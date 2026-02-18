@@ -290,7 +290,7 @@ function Footer() {
         <div className="grid md:grid-cols-4 gap-8 mb-8">
           <div className="col-span-2">
             <div className="flex items-center mb-4">
-              <Image src="/logo-full-white.png" alt="PlayKit.ai" width={180} height={40} className="h-8 w-auto" />
+              <Image src="/logo-full-light.png" alt="PlayKit.ai" width={180} height={40} className="h-8 w-auto" />
             </div>
             <p className="text-gray-600 max-w-sm">
               {t("tagline")}

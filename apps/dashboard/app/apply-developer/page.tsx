@@ -44,7 +44,7 @@ export default async function ApplyDeveloperPage({
           <Link href="/" className="flex items-center">
             {/* 桌面端显示完整logo */}
             <Image
-              src="/logo-full.png"
+              src="/logo-full-dark.png"
               alt="PlayKit.ai"
               width={200}
               height={23}

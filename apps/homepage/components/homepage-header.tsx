@@ -78,7 +78,7 @@ export function HomepageHeader() {
         <div className="flex items-center">
           {/* 所有设备显示完整logo */}
           <Image
-            src="/logo-full.png"
+            src="/logo-full-dark.png"
             alt="PlayKit.ai"
             width={200}
             height={23}

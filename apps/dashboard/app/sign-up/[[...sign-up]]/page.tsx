@@ -22,7 +22,7 @@ export default function SignUpPage() {
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <Link href="/" className="flex items-center transition-transform hover:scale-105 duration-300">
             <Image 
-              src="/logo-full.png" 
+              src="/logo-full-dark.png" 
               alt="PlayKit.ai" 
               width={200} 
               height={23} 

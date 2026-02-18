@@ -26,6 +26,17 @@
   max-height: 36px;
   object-fit: contain;
   user-select: none;
+  opacity: 0;
+  animation: logo-fade-in 1s ease-out 0.8s forwards;
+}
+
+@keyframes logo-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @media (prefers-color-scheme: dark) {

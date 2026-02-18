@@ -11,7 +11,7 @@ export default function WhatsThisPage() {
         <div className="text-center space-y-3">
           <div className="flex justify-center">
             <Image
-              src="/logo-full.png"
+              src="/logo-full-dark.png"
               alt="PlayKit.ai"
               width={400}
               height={100}
