@@ -13,7 +13,6 @@ interface Dot {
   y: number
   phase: number
   duration: number
-  outer: boolean
 }
 
 export function GridBackground() {
@@ -32,24 +31,13 @@ export function GridBackground() {
     const offsetX = (width - (cols - 1) * GRID_GAP) / 2
     const offsetY = (height - (rows - 1) * GRID_GAP) / 2
 
-    // Center of grid
-    const cx = width / 2
-    const cy = height / 2
-    const maxDist = Math.sqrt(cx * cx + cy * cy)
-
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
-        const x = offsetX + col * GRID_GAP
-        const y = offsetY + row * GRID_GAP
-        const distFromCenter = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2)
-        const normalized = distFromCenter / maxDist
-
         dots.push({
-          x,
-          y,
+          x: offsetX + col * GRID_GAP,
+          y: offsetY + row * GRID_GAP,
           phase: Math.random() * Math.PI * 2,
           duration: 1 + Math.random() * 1,
-          outer: normalized > 0.4,
         })
       }
     }
@@ -81,19 +69,10 @@ export function GridBackground() {
       const dy = dot.y - mouse.y
       const dist = Math.sqrt(dx * dx + dy * dy)
 
-      // Spinner-style independent pulse per dot
-      const pulse = Math.sin(time / dot.duration + dot.phase) * 0.5 + 0.5 // 0→1
-      let baseOpacity: number
-      if (dot.outer) {
-        // pulse-opacity-dim: 0 → 0.2
-        baseOpacity = pulse * 0.2
-      } else {
-        // pulse-opacity: 0.4 → 1
-        baseOpacity = 0.4 + pulse * 0.6
-      }
-
-      // Scale down for background subtlety
-      baseOpacity *= 0.25
+      // Spinner-style independent pulse per dot (0→1)
+      const pulse = Math.sin(time / dot.duration + dot.phase) * 0.5 + 0.5
+      // pulse-opacity style: 0.04 → 0.2
+      const baseOpacity = 0.04 + pulse * 0.16
 
       // Mouse proximity boost
       let mouseInfluence = 0
