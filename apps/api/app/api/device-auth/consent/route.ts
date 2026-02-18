@@ -1,0 +1,174 @@
+/**
+ * POST /api/device-auth/consent
+ *
+ * 用户在浏览器中确认授权
+ * 需要验证用户已登录
+ * - 游戏特定 scope：需要验证是游戏所有者
+ * - 全局 developer:full scope：需要验证用户是开发者（拥有至少一个游戏）
+ */
+
+import { NextRequest, NextResponse } from "next/server"
+import { auth } from "@clerk/nextjs/server"
+import {
+  getPendingSession,
+  authorizeSession,
+  denySession,
+} from "@/lib/device-auth/session"
+import { getGameById, getGames } from "@playkit/db"
+import {
+  createPlayerToken,
+  createDeveloperTokenWithExpiry,
+  createGlobalDeveloperToken,
+} from "@playkit/db"
+import { SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
+import { captureAuthError } from "@playkit/common/sentry"
+// 注意：ensureNewUserBonus 已移除
+// 首次登录赠金现在由 player-info 接口处理，每个游戏独立配置
+// 参见: lib/db/game-bonus.ts
+
+export async function POST(request: NextRequest) {
+  try {
+    // 验证用户登录
+    const { userId } = await auth()
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'unauthorized', error_description: 'User not authenticated' },
+        { status: 401 }
+      )
+    }
+
+    const body = await request.json()
+    const { session_id, approved, initial_balance_usd } = body
+
+    // 验证必填参数
+    if (!session_id) {
+      return NextResponse.json(
+        { error: 'invalid_request', error_description: 'session_id is required' },
+        { status: 400 }
+      )
+    }
+
+    if (typeof approved !== 'boolean') {
+      return NextResponse.json(
+        { error: 'invalid_request', error_description: 'approved must be a boolean' },
+        { status: 400 }
+      )
+    }
+
+    // 获取 session
+    const session = await getPendingSession(session_id)
+    if (!session) {
+      return NextResponse.json(
+        { error: 'invalid_request', error_description: 'Session not found or expired' },
+        { status: 404 }
+      )
+    }
+
+    // 用户拒绝授权
+    if (!approved) {
+      await denySession(session_id)
+      return NextResponse.json({
+        success: true,
+        message: 'Authorization denied',
+      })
+    }
+
+    // Check if this is global developer scope (no game_id)
+    const isGlobalDeveloperScope = session.scope === SCOPES.DEVELOPER_FULL && !session.game_id
+
+    let token
+
+    if (isGlobalDeveloperScope) {
+      // Global developer scope - verify user is a developer (owns at least one game)
+      const userGames = await getGames(userId)
+      if (!userGames || userGames.length === 0) {
+        return NextResponse.json(
+          {
+            error: 'access_denied',
+            error_description: 'Only developers who own games can authorize global developer access',
+          },
+          { status: 403 }
+        )
+      }
+
+      // Create global developer token with optional custom initial balance
+      token = await createGlobalDeveloperToken(
+        userId,
+        'device_auth',
+        session.scope,
+        undefined,  // ownerId - use default
+        initial_balance_usd  // Custom initial balance if provided
+      )
+    } else {
+      // Game-specific scope
+      const game = await getGameById(session.game_id!)
+      if (!game) {
+        return NextResponse.json(
+          { error: 'invalid_request', error_description: 'Game not found' },
+          { status: 404 }
+        )
+      }
+
+      if (game.is_suspended) {
+        return NextResponse.json(
+          { error: 'access_denied', error_description: 'Game is suspended' },
+          { status: 403 }
+        )
+      }
+
+      // developer:full scope 需要验证游戏所有者
+      if (session.scope === SCOPES.DEVELOPER_FULL) {
+        if (game.user_id !== userId) {
+          return NextResponse.json(
+            {
+              error: 'access_denied',
+              error_description: 'Only game owner can get developer:full scope',
+            },
+            { status: 403 }
+          )
+        }
+      }
+
+      // 根据 scope 创建对应类型的 token
+      const tokenType = getTokenTypeForScope(session.scope)
+
+      if (tokenType === 'developer') {
+        token = await createDeveloperTokenWithExpiry(
+          session.game_id!,
+          userId,
+          'device_auth',
+          session.scope,
+          undefined,  // ownerId - use default
+          initial_balance_usd  // Custom initial balance if provided
+        )
+      } else {
+        token = await createPlayerToken(
+          session.game_id!,
+          userId,
+          'device_auth',
+          session.scope
+        )
+      }
+    }
+
+    // 注意：首次登录赠金已移至 player-info 接口
+    // 现在每个游戏可独立配置首次登录赠金和每日登录赠金
+    // 参见: checkAndGrantWelcomeBonus() 和 checkAndGrantDailyBonus() in lib/db/game-bonus.ts
+
+    // 更新 session 状态为已授权
+    await authorizeSession(session_id, userId, token.id)
+
+    return NextResponse.json({
+      success: true,
+      message: 'Authorization granted. You can close this window.',
+    })
+
+  } catch (error) {
+    console.error('[device-auth/consent] Error:', error)
+    await captureAuthError(error, "device_auth_consent")
+    return NextResponse.json(
+      { error: 'server_error', error_description: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}

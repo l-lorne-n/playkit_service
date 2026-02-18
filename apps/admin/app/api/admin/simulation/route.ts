@@ -1,0 +1,151 @@
+/**
+ * Provider Simulation API
+ *
+ * Manage simulated failures for testing circuit breaker and failover.
+ *
+ * GET  - Get all active simulations
+ * POST - Enable simulation for a provider
+ * DELETE - Clear all simulations
+ */
+
+import { NextRequest, NextResponse } from "next/server"
+import { auth } from "@clerk/nextjs/server"
+import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
+import { captureApiError } from "@playkit/common/sentry"
+import { requireRole } from "@playkit/auth/server"
+import {
+  getAllActiveSimulations,
+  enableSimulation,
+  clearAllSimulations,
+  type SimulationMode,
+} from "@/lib/ai/simulation"
+
+// GET - Get all active simulations
+export async function GET(request: NextRequest) {
+  try {
+    const { userId } = await auth()
+    if (!userId) {
+      return NextResponse.json(
+        { error: getErrorMessage(ERROR_CODES.UNAUTHORIZED) },
+        { status: 401 }
+      )
+    }
+
+    // Require maintainer+ role
+    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+
+    const simulations = await getAllActiveSimulations()
+
+    return NextResponse.json({
+      simulations,
+      count: simulations.length,
+    })
+  } catch (error) {
+    console.error("[SIMULATION-API] Failed to get simulations:", error)
+    if (error instanceof Error && error.message === "Insufficient permissions") {
+      return NextResponse.json(
+        { error: "Maintainer role required", code: ERROR_CODES.AUTH_UNAUTHORIZED },
+        { status: 403 }
+      )
+    }
+    await captureApiError(error, "/api/admin/simulation", "GET")
+    return NextResponse.json(
+      { error: getErrorMessage(ERROR_CODES.INTERNAL_ERROR) },
+      { status: 500 }
+    )
+  }
+}
+
+// POST - Enable simulation for a provider
+export async function POST(request: NextRequest) {
+  try {
+    const { userId } = await auth()
+    if (!userId) {
+      return NextResponse.json(
+        { error: getErrorMessage(ERROR_CODES.UNAUTHORIZED) },
+        { status: 401 }
+      )
+    }
+
+    // Require maintainer+ role
+    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+
+    const body = await request.json()
+    const { templateId, mode } = body as {
+      templateId: string
+      mode: SimulationMode
+    }
+
+    if (!templateId) {
+      return NextResponse.json(
+        { error: "templateId is required" },
+        { status: 400 }
+      )
+    }
+
+    // Validate mode
+    const validModes: SimulationMode[] = ["once", "5min", "10min", "60min"]
+    if (!mode || !validModes.includes(mode)) {
+      return NextResponse.json(
+        { error: `mode must be one of: ${validModes.join(", ")}` },
+        { status: 400 }
+      )
+    }
+
+    const config = await enableSimulation(templateId, mode, userId)
+
+    return NextResponse.json({
+      success: true,
+      simulation: config,
+    })
+  } catch (error) {
+    console.error("[SIMULATION-API] Failed to enable simulation:", error)
+    if (error instanceof Error && error.message === "Insufficient permissions") {
+      return NextResponse.json(
+        { error: "Maintainer role required", code: ERROR_CODES.AUTH_UNAUTHORIZED },
+        { status: 403 }
+      )
+    }
+    await captureApiError(error, "/api/admin/simulation", "POST")
+    return NextResponse.json(
+      { error: getErrorMessage(ERROR_CODES.INTERNAL_ERROR) },
+      { status: 500 }
+    )
+  }
+}
+
+// DELETE - Clear all simulations
+export async function DELETE(request: NextRequest) {
+  try {
+    const { userId } = await auth()
+    if (!userId) {
+      return NextResponse.json(
+        { error: getErrorMessage(ERROR_CODES.UNAUTHORIZED) },
+        { status: 401 }
+      )
+    }
+
+    // Require maintainer+ role
+    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+
+    const count = await clearAllSimulations()
+
+    return NextResponse.json({
+      success: true,
+      cleared: count,
+    })
+  } catch (error) {
+    console.error("[SIMULATION-API] Failed to clear simulations:", error)
+    if (error instanceof Error && error.message === "Insufficient permissions") {
+      return NextResponse.json(
+        { error: "Maintainer role required", code: ERROR_CODES.AUTH_UNAUTHORIZED },
+        { status: 403 }
+      )
+    }
+    await captureApiError(error, "/api/admin/simulation", "DELETE")
+    return NextResponse.json(
+      { error: getErrorMessage(ERROR_CODES.INTERNAL_ERROR) },
+      { status: 500 }
+    )
+  }
+}

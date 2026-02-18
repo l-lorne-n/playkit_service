@@ -1,0 +1,14 @@
+{
+  "common": {
+    "signIn": "Sign In",
+    "signUp": "Sign Up",
+    "getStarted": "Get Started",
+    "learnMore": "Learn More"
+  },
+  "nav": {
+    "home": "Home",
+    "features": "Features",
+    "docs": "Documentation",
+    "about": "About"
+  }
+}

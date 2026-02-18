@@ -1,0 +1,467 @@
+// Database module unified entry point
+// Export all type definitions
+export * from "./types"
+
+// Export Drizzle ORM database instance
+export { db } from "./drizzle"
+
+// Export schema and relations
+export * from "./schema/schema"
+export * from "./schema/relations"
+
+// Export database utility functions and constants
+export { DEFAULT_CREDITS, DAILY_REFRESH_CREDITS, generateUUID, generateGiftCode, generateApiKeyPlaceholder } from "./operations/utils"
+
+// Export user credits functions
+export {
+  getUserCredits,
+  deductUserCredits,
+  addUserCredits,
+  refreshMonthlyCredits,
+  refreshDailyCredits,
+  checkUserCredits,
+} from "./operations/credits"
+
+// Export transaction functions
+export {
+  createCreditTransaction,
+  getCreditTransactions,
+  getCreditTransactionsByType,
+} from "./operations/transactions"
+
+// Export gift code functions
+export {
+  createGiftCode,
+  redeemGiftCode,
+  getGiftCodes,
+  getGiftCodeRedemptions,
+  deactivateGiftCode,
+} from "./operations/gift-codes"
+
+// Export admin functions
+export {
+  createAdminAction,
+  getAdminActions,
+  getAdminStats,
+  recordInvitationAction,
+  getInvitationHistory,
+} from "./operations/admin"
+
+// Export channel type definitions
+export {
+  DISTRIBUTION_CHANNELS,
+  CHANNEL_INFO,
+  isValidChannel,
+  isKnownChannel,
+  getChannelInfo,
+  getAvailableChannels,
+  hasParentChannel,
+  getParentChannel,
+  isSteamChannel,
+  getSteamChannels,
+  getChildChannelTypes,
+  type DistributionChannel,
+  type AllDistributionChannel,
+  type ChannelInfo,
+} from "./operations/channel-types"
+
+// Export title management functions
+export {
+  createTitle,
+  getTitlesByOwner,
+  getTitlesWithGamesByOwner,
+  getTitleById,
+  getTitleWithGames,
+  updateTitle,
+  deleteTitle,
+  getGamesByTitle,
+  getGameByTitleAndChannel,
+  titleHasChannel,
+  getUsedChannels,
+  isTitleOwner,
+  transferTitleOwnership,
+  type TitleWithGames,
+} from "./operations/titles"
+
+// Export game management functions
+export {
+  createGame,
+  updateGame,
+  updateGameDiscountRate,
+  updateGameSteamConfig,
+  deleteGame,
+  suspendGame,
+  unsuspendGame,
+  hostGame,
+  unhostGame,
+  enableGameSteamAuth,
+  disableGameSteamAuth,
+  getGames,
+  getAllGames,
+  getGame,
+  getGameById,
+  isGameDeveloper,
+  createGameTransfer,
+  getGameTransfers,
+  getSystemConfig,
+  getGamesByOwner,
+  createGameWithTitle,
+  createChannelVersion,
+  syncGameConfig,
+  disableConfigSync,
+  isGameOwner,
+  getGameWithTitle,
+  validateGameShortName,
+  checkGameShortNameAvailability,
+  getGameSteamConfig,
+} from "./operations/games"
+
+// Export platform model functions
+export {
+  getPlatformModelTemplates,
+  getActivePlatformModelTemplates,
+  getActiveTemplates,
+  getActiveTemplateByModel,
+  getRecommendedTemplates,
+  createPlatformModelTemplate,
+  updatePlatformModelTemplate,
+  togglePlatformModelTemplateStatus,
+  deletePlatformModelTemplate,
+  resolvePlatformTemplateApiKey,
+  testPlatformModelTemplate,
+  extractPriceFields,
+} from "./operations/platform-models"
+
+// Export model reroutes functions
+export {
+  createReroute,
+  getReroutes,
+  getRerouteById,
+  getActiveRerouteForModel,
+  updateReroute,
+  deleteReroute,
+  toggleRerouteStatus,
+  getRerouteStats,
+  checkRerouteLoop,
+  resolveModelWithLoopDetection,
+  getDefaultModelMappings,
+  createDefaultModelMapping,
+  updateDefaultModelMapping,
+  deleteDefaultModelMapping,
+} from "./operations/model-reroutes"
+
+// Export token management functions
+export {
+  createDeveloperToken,
+  createDeveloperTokenWithExpiry,
+  createGlobalDeveloperToken,
+  createPlayerToken,
+  createGlobalPlayerToken,
+  getTokenById,
+  updateTokenLastUsed,
+  getUserDeveloperTokens,
+  getDeveloperTokensByGameAndUser,
+  getGameTokens,
+  getTokensByOwner,
+  getDeveloperTokensByOwner,
+  updateTokenName,
+  deleteToken,
+  regenerateToken,
+  revokeDeveloperTokens,
+  revokeTokensByCreator,
+} from "./operations/tokens"
+
+// Export payment functions
+export {
+  recordStripePayment,
+  updateStripePayment,
+  getStripePaymentBySessionId,
+  getStripePaymentsByUser,
+} from "./operations/payments"
+
+// Export log functions
+export {
+  createLog,
+  getLogs,
+  getLogsCount,
+  getLogsByBilledTo,
+} from "./operations/logs"
+
+// Export role management functions
+export {
+  syncUserRoleToCache,
+  getUsersByRole,
+  getAllRoleUsers,
+  getRoleCacheStats,
+  getAllCachedUsers,
+} from "./operations/roles"
+
+// Export developer billing functions
+export {
+  ensureDeveloperAccount,
+  getDeveloperAccount,
+  rechargeDeveloperAccount,
+  chargeDeveloperAccount,
+  getDeveloperRecords,
+  getDeveloperRecordsByGame,
+  getDeveloperRechargeRecords,
+  createDeveloperAccount,
+  getGiftType,
+  getAvailableGiftsForUser,
+  claimGiftForUser,
+  getUserGiftClaims,
+  getAvailablePromotionsForUser,
+  calculatePromotionDiscount,
+  recordPromotionClaim,
+} from "./operations/developer-billing"
+
+// Export invitation code functions
+export {
+  createInvitationCode,
+  validateInvitationCode,
+  useInvitationCode,
+  getInvitationCodes,
+  deactivateInvitationCode,
+  getInvitationCodeUses,
+  getUserInvitationHistory,
+  generateInvitationCode,
+  type InvitationCode,
+  type InvitationCodeUse,
+} from "./operations/invitation-codes"
+
+// Export player nickname functions
+export {
+  validateNickname,
+  getGamePlayerNickname,
+  setGamePlayerNickname,
+  deleteGamePlayerNickname,
+  getAllPlayerNicknames,
+} from "./operations/player-nicknames"
+
+// Export SDK version management functions
+export {
+  buildDownloadUrl,
+  DEFAULT_CHANNEL,
+  SDK_CHANNELS,
+  getAllSDKVersions,
+  getPublishedVersionsByPlatform,
+  getLatestVersionByChannel,
+  getLatestPublishedVersion,
+  getAllChannelLatestVersions,
+  getVersionByNumber,
+  getSDKVersionById,
+  createSDKVersion,
+  updateSDKVersion,
+  publishSDKVersion,
+  deprecateSDKVersion,
+  republishSDKVersion,
+  setRecommendedVersion,
+  unsetRecommendedVersion,
+  deleteSDKVersion,
+  getVersionOrFallback,
+} from "./operations/sdk-versions"
+
+// Export user management functions
+export {
+  createUserFromMigration,
+  createUsersFromMigration,
+  ensureUser,
+  getUserByClerkId,
+  updateUserPreferences,
+  setUserPreferredEngine,
+  getUserPreferredEngine,
+  userExists,
+  getUserStats,
+  getAllWalletUserIds,
+  getPendingUserIds,
+} from "./operations/users"
+
+// Export survey response functions
+export {
+  getSurveyStatus,
+  getSurveyResponse,
+  saveSurveyResponse,
+  markSurveySkipped,
+  completeSurvey,
+  getSurveyStats,
+  getSurveyFieldStats,
+} from "./operations/survey-responses"
+
+// Export unified wallet functions
+export {
+  ensureWallet,
+  getWallet,
+  checkBalance,
+  rechargeWallet,
+  chargeWallet,
+  getTransactions,
+  getRechargeRecords,
+  getConsumptionRecords,
+  adjustBalance,
+  updateMaxOverdraft,
+  setWalletActive,
+  getWalletStats,
+  refreshDailyCredits as refreshWalletDailyCredits,
+  // Overdraft functions and constants
+  getAllowedOverdraft,
+  isChargeWithinOverdraftLimit,
+  PLAYER_MAX_OVERDRAFT_USD,
+  DEFAULT_DEVELOPER_OVERDRAFT_USD,
+  // Exchange rate constants
+  USD_TO_CNY_DISPLAY_RATE,
+  CNY_TO_USD_RATE,
+  CREDITS_TO_CNY_RATE,
+  CREDITS_TO_USD_RATE,
+  DAILY_GIFT_USD,
+  DAILY_GIFT_THRESHOLD,
+  // API response formatting
+  walletToApiResponse,
+  transactionToApiResponse,
+  formatBalanceForDisplay,
+  formatUsd,
+  formatUsdWithCny,
+  usdToCnyDisplay,
+  // Type exports
+  type UnifiedWallet,
+  type UnifiedTransaction,
+  type TransactionType,
+  type RechargeOptions,
+  type ChargeOptions,
+  type ChargeResult,
+  type WalletApiResponse,
+  type TransactionApiResponse,
+} from "./operations/unified-wallet"
+
+// Export channel player wallet functions
+export {
+  ensureChannelWallet,
+  getChannelWallet,
+  getChannelWalletBalance,
+  checkChannelBalance,
+  rechargeChannelWallet,
+  chargeChannelWallet,
+  handleChannelRefund,
+  getChannelTransactions,
+  adjustChannelBalance,
+  setChannelWalletActive,
+  // Type exports
+  type ChannelWallet,
+  type ChannelWalletTransaction,
+  type ChannelTransactionType,
+  type ChannelChargeOptions,
+  type ChannelRechargeOptions,
+  type ChannelChargeResult,
+} from "./operations/channel-wallet"
+
+// Export game currency config functions
+export {
+  getGameCurrencyConfig,
+  ensureGameCurrencyConfig,
+  updateGameCurrencyConfig,
+  deleteGameCurrencyConfig,
+  usdToDisplayAmount,
+  displayAmountToUsd,
+  calculateDisplayAmountForPurchase,
+  usdToDisplayAmountSync,
+  displayAmountToUsdSync,
+  DEFAULT_USD_TO_DISPLAY_RATE,
+  STANDALONE_DISPLAY_RATE,
+  // Type exports
+  type GameCurrencyConfig,
+  type UpdateCurrencyConfigInput,
+} from "./operations/game-currency"
+
+// Export IAP product functions
+export {
+  getIapProducts,
+  getIapProduct,
+  getIapProductBySku,
+  createIapProduct,
+  updateIapProduct,
+  deleteIapProduct,
+  updateIapProductsOrder,
+  toggleIapProductActive,
+  recalculateIapProductAmounts,
+  validateSku,
+  // Type exports
+  type IapProduct,
+  type CreateIapProductInput,
+  type UpdateIapProductInput,
+} from "./operations/iap-products"
+
+// Export Steam transaction functions
+export {
+  createSteamTransaction,
+  getSteamTransaction,
+  getSteamTransactionByOrderId,
+  updateSteamTransaction,
+  updateSteamTransactionStatus,
+  getPendingSteamTransactions,
+  getFinalizedSteamTransactions,
+  getSteamTransactionsBySteamId,
+  // Type exports
+  type SteamTransaction,
+  type SteamTxnStatus,
+  type CreateSteamTransactionInput,
+  type UpdateSteamTransactionInput,
+} from "./operations/steam-transactions"
+
+// Export model groups functions
+export * from "./operations/model-groups"
+
+// Export failover events functions
+export * from "./operations/failover-events"
+
+// Export global failover functions
+export * from "./operations/global-failover"
+
+// Export key vault functions
+export * from "./operations/key-vault"
+
+// Export model usage functions
+export * from "./operations/model-usage"
+
+// Export model requests functions
+export * from "./operations/model-requests"
+
+// Export notifications functions
+export * from "./operations/notifications"
+
+// Export player billing functions
+export * from "./operations/player-billing"
+
+// Export refresh tokens functions
+export * from "./operations/refresh-tokens"
+
+// Export support system functions
+export * from "./operations/support-system"
+
+// Export generation tasks functions
+export * from "./operations/generation-tasks"
+
+// Export exclusive balance functions
+export * from "./operations/exclusive-balance"
+
+// Export game bonus functions
+export * from "./operations/game-bonus"
+
+// Export token channels functions
+export * from "./operations/token-channels"
+
+// Export token config functions
+export * from "./operations/token-config"
+
+// Export token balance functions
+export * from "./operations/token-balance"
+
+// Export model unlock functions
+export * from "./operations/model-unlocks"
+
+// Export organization functions
+export * from "./operations/organizations"
+
+// Export custom types utilities
+export {
+  toNumericString,
+  NUMERIC_PRECISION,
+} from "./schema/custom-types"

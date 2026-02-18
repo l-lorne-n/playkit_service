@@ -1,0 +1,13 @@
+{
+   "crons": [{
+     "path": "/api/cron/cleanup-pending-payments",
+     "schedule": "0 2 * * *"
+   }, {
+     "path": "/api/cron/sync-exchange-rates",
+     "schedule": "5 0 * * *"
+   }, {
+     "path": "/api/cron/steam-settlement",
+     "schedule": "0,15,30,45 * * * *"
+   }],
+   "rewrites": [{"source": "/docs/:path*","destination": "https://docs.playkit.ai/:path*"}]
+ }

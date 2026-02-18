@@ -1,0 +1,92 @@
+/**
+ * Helper functions to extract billing parameters from domain objects.
+ *
+ * These bridge the gap between domain objects (Game, Token, PlatformModelTemplate)
+ * and the decoupled billing interfaces (PricingInfo, BillingTarget, TokenLimit).
+ *
+ * Usage: Call these in route handlers / core handlers before passing to recordUsageAndCharge.
+ */
+
+import type { PlatformModelTemplate, Token, Game } from "@playkit/db"
+
+/**
+ * Pricing information extracted from a PlatformModelTemplate.
+ * Contains everything needed for cost calculation.
+ */
+export interface PricingInfo {
+  templateId: string
+  provider: string
+  billingMode: "token" | "call" | "hybrid"
+  billingEnabled: boolean
+  inputCostUsdPerMtok: number
+  outputCostUsdPerMtok: number
+  usdCostPerCall: number
+}
+
+/**
+ * Billing target information extracted from Game and Token.
+ * Determines who pays and how.
+ */
+export interface BillingTarget {
+  billingTo: "player" | "developer"
+  playerId: string
+  ownerId: string
+  gameId: string | null
+  channelType: string | null
+  discountRate: number
+  isDeveloperContext: boolean
+}
+
+/**
+ * Token spending limit (only for developer tokens).
+ */
+export interface TokenLimit {
+  tokenId: string
+}
+
+/**
+ * Extract pricing information from a PlatformModelTemplate.
+ */
+export function extractPricing(template: PlatformModelTemplate): PricingInfo {
+  return {
+    templateId: template.id,
+    provider: template.provider,
+    billingMode: (template.billing_mode as "token" | "call" | "hybrid") || "token",
+    billingEnabled: template.billing_enabled ?? false,
+    inputCostUsdPerMtok: Number(template.input_cost_usd_per_mtok) || 0,
+    outputCostUsdPerMtok: Number(template.output_cost_usd_per_mtok) || 0,
+    usdCostPerCall: Number(template.usd_cost_per_call) || 0,
+  }
+}
+
+/**
+ * Extract billing target from Game (nullable) and Token.
+ *
+ * When game is null (Direct API), defaults to developer billing
+ * with the token owner as the payer.
+ */
+export function extractBilling(game: Game | null, token: Token): BillingTarget {
+  const billingTo = (game?.billing_to || "developer") as "player" | "developer"
+  const isDeveloperToken = token.token_type === "developer"
+
+  return {
+    billingTo,
+    playerId: token.user_uuid,
+    ownerId: game?.owner_id || game?.user_id || token.user_uuid,
+    gameId: game?.id || null,
+    channelType: (game as any)?.channel_type || null,
+    discountRate: Number(game?.discount_rate) || 1.0,
+    isDeveloperContext: isDeveloperToken || billingTo === "developer",
+  }
+}
+
+/**
+ * Extract token spending limit if applicable.
+ * Returns undefined for non-developer tokens.
+ */
+export function extractTokenLimit(token: Token): TokenLimit | undefined {
+  if (token.token_type === "developer") {
+    return { tokenId: token.id }
+  }
+  return undefined
+}

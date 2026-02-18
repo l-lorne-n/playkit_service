@@ -1,0 +1,19 @@
+{
+  "name": "playkit-monorepo",
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "dev:homepage": "turbo run dev --filter=@playkit/homepage",
+    "dev:admin": "turbo run dev --filter=@playkit/admin",
+    "dev:api": "turbo run dev --filter=@playkit/api",
+    "dev:dashboard": "turbo run dev --filter=@playkit/dashboard",
+    "dev:player": "turbo run dev --filter=@playkit/player",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0"
+  },
+  "packageManager": "pnpm@9.15.0"
+}

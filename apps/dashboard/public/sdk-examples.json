@@ -1,0 +1,36 @@
+{
+  "javascript": [
+    {
+      "id": "ai-visual-novel",
+      "title": "AI Visual Novel",
+      "description": {
+        "zh": "一个AI驱动的文字恋爱游戏。",
+        "en": "An AI-powered visual novel romance game."
+      },
+      "github_url": "https://github.com/PlayKit-ai/AI-Visual-Novel-Example"
+    }
+  ],
+  "unity": [
+    {
+      "id": "oc-generator",
+      "title": "OC Generator",
+      "description": {
+        "zh": "使用这个Unity SDK驱动的示例工程制作你自己的OC角色。随意修改本工程来适配你的游戏需求。",
+        "en": "Make your own character with this Unity SDK sample. Refactor it to fit your game's need."
+      },
+      "github_url": "https://github.com/PlayKit-ai/OC-Generator-Example"
+    }
+  ],
+  "godot": [],
+  "unreal": [
+    {
+      "id": "ai-garden",
+      "title": "AI Garden",
+      "description": {
+        "zh": "在这款放置装饰沙盒中，运用AI自由创造独一无二的装饰品——每件作品都拥有专属故事。",
+        "en": "Create and place unique decorations with limitless freedom using AI—each piece tells its own story in this idle decoration sandbox."
+      },
+      "github_url": "https://github.com/PlayKit-ai/AI-Garden-Example"
+    }
+  ]
+}

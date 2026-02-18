@@ -1,0 +1,14 @@
+{
+  "common": {
+    "signIn": "登入",
+    "signUp": "註冊",
+    "getStarted": "開始使用",
+    "learnMore": "瞭解更多"
+  },
+  "nav": {
+    "home": "首頁",
+    "features": "功能特性",
+    "docs": "文件",
+    "about": "關於"
+  }
+}

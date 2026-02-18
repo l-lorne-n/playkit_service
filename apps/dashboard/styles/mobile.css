@@ -1,0 +1,150 @@
+/* Mobile-specific styles for PlayKit.ai */
+
+/* Hide scrollbars on mobile for cleaner look */
+@media (max-width: 768px) {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  
+  /* Touch-friendly button sizes */
+  button, .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Input field optimizations for mobile */
+  input[type="text"], 
+  input[type="email"], 
+  input[type="password"], 
+  textarea, 
+  select {
+    font-size: 16px; /* Prevents zoom on iOS */
+    padding: 12px 16px;
+    border-radius: 8px;
+  }
+  
+  /* Improved tap targets */
+  a, button, [role="button"] {
+    -webkit-tap-highlight-color: rgba(59, 130, 246, 0.1);
+  }
+  
+  /* Better text selection on mobile */
+  * {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  
+  /* Smooth scrolling for mobile */
+  html {
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  /* Modal and dialog improvements */
+  .dialog-content {
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  
+  /* Card hover effects disabled on touch devices */
+  @media (hover: none) and (pointer: coarse) {
+    .hover\:shadow-md:hover {
+      box-shadow: none;
+    }
+    
+    .hover\:bg-gray-50:hover {
+      background-color: inherit;
+    }
+  }
+  
+  /* Mobile navigation improvements */
+  .mobile-nav-overlay {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  
+  /* Form improvements for mobile */
+  .form-group {
+    margin-bottom: 16px;
+  }
+  
+  .form-label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  
+  /* Table improvements for mobile */
+  .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  /* Loading states */
+  .loading-spinner {
+    animation: spin 1s linear infinite;
+  }
+  
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  
+  /* Safe area insets for devices with notches */
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  
+  /* Toast improvements for mobile */
+  .toast-container {
+    padding: 16px;
+    bottom: env(safe-area-inset-bottom, 16px);
+  }
+}
+
+/* Landscape mode optimizations */
+@media (max-width: 768px) and (orientation: landscape) {
+  .mobile-nav {
+    height: 56px; /* Reduce height in landscape */
+  }
+  
+  .mobile-content {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}
+
+/* Focus styles for accessibility */
+@media (max-width: 768px) {
+  *:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  
+  /* High contrast for better visibility */
+  .btn-primary:focus-visible {
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+  }
+}
+
+/* Dark mode mobile adaptations */
+@media (max-width: 768px) and (prefers-color-scheme: dark) {
+  .mobile-nav {
+    background-color: rgba(17, 24, 39, 0.95);
+  }
+  
+  .modal-overlay {
+    background-color: rgba(0, 0, 0, 0.8);
+  }
+}

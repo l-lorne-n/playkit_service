@@ -1,0 +1,809 @@
+// Key Vault 统一密钥管理系统
+import * as Sentry from "@sentry/nextjs"
+import { db } from "../drizzle"
+import { provider_keys, platform_model_templates } from "../schema/schema"
+import { encryptApiKey, decryptApiKey } from "../encryption"
+import { createAdminAction } from "./admin"
+import { ERROR_CODES, ErrorCode } from "@playkit/common/errors"
+import { eq, and, asc, desc, sql, isNull, isNotNull, ne, lte, gt } from "drizzle-orm"
+import type { ProviderKey, KeyVaultStats } from "../types"
+
+/**
+ * 获取所有provider密钥
+ */
+export async function getAllProviderKeys(): Promise<ProviderKey[]> {
+  return await db
+    .select()
+    .from(provider_keys)
+    .orderBy(asc(provider_keys.provider), asc(provider_keys.key_name))
+}
+
+/**
+ * 获取指定provider的所有密钥
+ */
+export async function getProviderKeys(provider: string): Promise<ProviderKey[]> {
+  return await db
+    .select()
+    .from(provider_keys)
+    .where(eq(provider_keys.provider, provider))
+    .orderBy(asc(provider_keys.key_name))
+}
+
+/**
+ * 获取指定provider的激活密钥
+ */
+export async function getActiveProviderKeys(provider: string): Promise<ProviderKey[]> {
+  return await db
+    .select()
+    .from(provider_keys)
+    .where(and(
+      eq(provider_keys.provider, provider),
+      eq(provider_keys.is_active, true)
+    ))
+    .orderBy(asc(provider_keys.consecutive_errors), asc(provider_keys.usage_count))
+}
+
+/**
+ * 创建新的provider密钥
+ */
+export async function createProviderKey(data: {
+  provider: string
+  keyName: string
+  description: string
+  apiKey: string
+  expiresAt?: string | null
+  adminUserId: string
+}): Promise<ProviderKey> {
+  try {
+    // 检查密钥名称是否已存在
+    const existing = await db
+      .select({ id: provider_keys.id })
+      .from(provider_keys)
+      .where(and(
+        eq(provider_keys.provider, data.provider),
+        eq(provider_keys.key_name, data.keyName)
+      ))
+
+    if (existing.length > 0) {
+      throw new Error(`密钥名称 "${data.keyName}" 在 ${data.provider} provider 中已存在`)
+    }
+
+    // 加密API密钥
+    const encryptedApiKey = await encryptApiKey(data.apiKey)
+
+    const result = await db
+      .insert(provider_keys)
+      .values({
+        provider: data.provider,
+        key_name: data.keyName,
+        description: data.description,
+        encrypted_api_key: encryptedApiKey,
+        expires_at: data.expiresAt || null,
+        last_success_at: new Date().toISOString()
+      })
+      .returning()
+
+    const providerKey = result[0] as ProviderKey
+
+    // 记录管理员操作
+    await createAdminAction(data.adminUserId, "create_provider_key", "provider_key", providerKey.id, {
+      provider: data.provider,
+      key_name: data.keyName,
+      description: data.description
+    })
+
+    return providerKey
+  } catch (error) {
+    console.error("Failed to create provider key:", error)
+    Sentry.captureException(error, {
+      tags: { feature: "key-vault", action: "create-provider-key" },
+      extra: { provider: data.provider, keyName: data.keyName }
+    })
+    const message = error instanceof Error ? error.message : "Unknown error"
+    throw new Error(`Failed to create provider key: ${message}`)
+  }
+}
+
+/**
+ * 更新provider密钥
+ */
+export async function updateProviderKey(
+  keyId: string,
+  data: {
+    keyName?: string
+    description?: string
+    apiKey?: string
+    isActive?: boolean
+    expiresAt?: string | null
+    adminUserId: string
+  }
+): Promise<ProviderKey> {
+  try {
+    // 获取现有密钥信息
+    const existing = await db
+      .select()
+      .from(provider_keys)
+      .where(eq(provider_keys.id, keyId))
+
+    if (existing.length === 0) {
+      throw new Error("Provider key not found")
+    }
+
+    const currentKey = existing[0] as ProviderKey
+
+    // 准备更新数据
+    const updateData: any = {
+      updated_at: new Date().toISOString()
+    }
+
+    if (data.keyName !== undefined) {
+      // 检查新名称是否与其他密钥冲突
+      const nameCheck = await db
+        .select({ id: provider_keys.id })
+        .from(provider_keys)
+        .where(and(
+          eq(provider_keys.provider, currentKey.provider),
+          eq(provider_keys.key_name, data.keyName),
+          ne(provider_keys.id, keyId)
+        ))
+
+      if (nameCheck.length > 0) {
+        throw new Error(`密钥名称 "${data.keyName}" 在 ${currentKey.provider} provider 中已存在`)
+      }
+
+      updateData.key_name = data.keyName
+    }
+
+    if (data.description !== undefined) {
+      updateData.description = data.description
+    }
+
+    if (data.apiKey !== undefined) {
+      // 重新加密新的API密钥
+      updateData.encrypted_api_key = await encryptApiKey(data.apiKey)
+      updateData.consecutive_errors = 0 // 重置错误计数
+      updateData.last_success_at = new Date().toISOString()
+    }
+
+    if (data.isActive !== undefined) {
+      updateData.is_active = data.isActive
+    }
+
+    if (data.expiresAt !== undefined) {
+      updateData.expires_at = data.expiresAt
+    }
+
+    // 执行更新
+    const result = await db
+      .update(provider_keys)
+      .set(updateData)
+      .where(eq(provider_keys.id, keyId))
+      .returning()
+
+    if (!result || result.length === 0) {
+      throw new Error("No key was updated - key may not exist")
+    }
+
+    const updatedKey = result[0] as ProviderKey
+
+    // 记录管理员操作
+    await createAdminAction(data.adminUserId, "update_provider_key", "provider_key", keyId, {
+      provider: currentKey.provider,
+      key_name: currentKey.key_name,
+      changes: {
+        key_name: data.keyName,
+        description: data.description,
+        api_key_changed: data.apiKey !== undefined,
+        is_active: data.isActive,
+        expires_at: data.expiresAt
+      }
+    })
+
+    return updatedKey
+  } catch (error) {
+    console.error("Failed to update provider key:", error)
+    Sentry.captureException(error, {
+      tags: { feature: "key-vault", action: "update-provider-key" },
+      extra: { keyId }
+    })
+    const message = error instanceof Error ? error.message : "Unknown error"
+    throw new Error(`Failed to update provider key: ${message}`)
+  }
+}
+
+export interface DeleteProviderKeyResult {
+  success: boolean
+  errorCode?: ErrorCode
+  templatesUsingKey?: Array<{
+    id: string
+    model_name: string
+    corresponding_model_name: string
+    provider: string
+    is_active: boolean
+  }>
+}
+
+/**
+ * 删除provider密钥
+ */
+export async function deleteProviderKey(keyId: string, adminUserId: string): Promise<DeleteProviderKeyResult> {
+  try {
+    // 获取密钥信息用于日志
+    const keyInfo = await db
+      .select({
+        provider: provider_keys.provider,
+        key_name: provider_keys.key_name
+      })
+      .from(provider_keys)
+      .where(eq(provider_keys.id, keyId))
+
+    if (keyInfo.length === 0) {
+      return { success: false, errorCode: ERROR_CODES.KEY_NOT_FOUND }
+    }
+
+    const keyData = keyInfo[0]
+    const keyReference = `${keyData.provider}:${keyData.key_name}`
+
+    // 检查是否有平台模型模板正在使用此密钥
+    const templatesUsingKey = await db
+      .select({
+        id: platform_model_templates.id,
+        model_name: platform_model_templates.model_name,
+        corresponding_model_name: platform_model_templates.corresponding_model_name,
+        provider: platform_model_templates.provider,
+        is_active: platform_model_templates.is_active
+      })
+      .from(platform_model_templates)
+      .where(eq(platform_model_templates.key_reference, keyReference))
+
+    if (templatesUsingKey && templatesUsingKey.length > 0) {
+      return {
+        success: false,
+        errorCode: ERROR_CODES.KEY_IN_USE,
+        templatesUsingKey
+      }
+    }
+
+    // 删除密钥（会级联删除相关的usage logs）
+    await db
+      .delete(provider_keys)
+      .where(eq(provider_keys.id, keyId))
+
+    // 记录管理员操作
+    await createAdminAction(adminUserId, "delete_provider_key", "provider_key", keyId, {
+      provider: keyData.provider,
+      key_name: keyData.key_name
+    })
+
+    return { success: true }
+
+  } catch (error) {
+    console.error("Failed to delete provider key:", error)
+    Sentry.captureException(error, {
+      tags: { feature: "key-vault", action: "delete-provider-key" },
+      extra: { keyId }
+    })
+    return { success: false, errorCode: ERROR_CODES.KEY_DELETE_FAILED }
+  }
+}
+
+/**
+ * 根据密钥引用解密API密钥
+ * 格式：provider:key_name
+ */
+export async function resolveKeyReference(keyReference: string, operation: string = "decrypt"): Promise<string> {
+  try {
+    const [provider, keyName] = keyReference.split(':')
+
+    if (!provider || !keyName) {
+      throw new Error(`Invalid key reference format: ${keyReference}. Expected format: provider:key_name`)
+    }
+
+    const startTime = Date.now()
+
+    // 查找密钥
+    const keyResult = await db
+      .select()
+      .from(provider_keys)
+      .where(and(
+        eq(provider_keys.provider, provider),
+        eq(provider_keys.key_name, keyName)
+      ))
+
+    if (keyResult.length === 0) {
+      throw new Error(`密钥引用未找到: ${keyReference}`)
+    }
+
+    const providerKey = keyResult[0] as ProviderKey
+
+    if (!providerKey.is_active) {
+      throw new Error(`密钥已禁用: ${keyReference}`)
+    }
+
+    // 解密API密钥
+    const decryptedKey = await decryptApiKey(providerKey.encrypted_api_key)
+
+    // 更新使用统计 (fire-and-forget, 不阻塞关键路径)
+    db.update(provider_keys)
+      .set({
+        usage_count: sql`${provider_keys.usage_count} + 1`,
+        consecutive_errors: 0,
+        last_used_at: new Date().toISOString(),
+        last_success_at: new Date().toISOString()
+      })
+      .where(eq(provider_keys.id, providerKey.id))
+      .catch(err => console.error("[KEY-VAULT] Failed to update usage stats:", err))
+
+    return decryptedKey
+
+  } catch (error) {
+    console.error("Failed to resolve key reference:", error)
+    Sentry.captureException(error, {
+      tags: { feature: "key-vault", action: "resolve-key-reference" },
+      extra: { keyReference, operation }
+    })
+    throw error
+  }
+}
+
+/**
+ * 测试密钥的有效性
+ * 通过内部API端点调用核心AI逻辑
+ */
+export async function testProviderKey(keyId: string): Promise<{
+  success: boolean
+  error?: string
+  responseTime: number
+  testedModel?: string
+}> {
+  const startTime = Date.now()
+  console.log(`[KEY-VAULT] Starting test for keyId: ${keyId}`)
+
+  try {
+    const keyResult = await db
+      .select()
+      .from(provider_keys)
+      .where(eq(provider_keys.id, keyId))
+
+    if (keyResult.length === 0) {
+      console.log(`[KEY-VAULT] Key not found: ${keyId}`)
+      return {
+        success: false,
+        error: "密钥不存在",
+        responseTime: Date.now() - startTime
+      }
+    }
+
+    const providerKey = keyResult[0] as ProviderKey
+    console.log(`[KEY-VAULT] Found key: ${providerKey.provider}:${providerKey.key_name}, active: ${providerKey.is_active}`)
+
+    // 构建密钥引用
+    const keyReference = `${providerKey.provider}:${providerKey.key_name}`
+    console.log(`[KEY-VAULT] Key reference: ${keyReference}`)
+
+    // 查找使用此密钥的活跃模型模板
+    const modelsUsingKey = await db
+      .select({
+        id: platform_model_templates.id,
+        model_name: platform_model_templates.model_name,
+        corresponding_model_name: platform_model_templates.corresponding_model_name,
+        base_url: platform_model_templates.base_url,
+        model_type: platform_model_templates.model_type,
+        provider: platform_model_templates.provider
+      })
+      .from(platform_model_templates)
+      .where(and(
+        eq(platform_model_templates.key_reference, keyReference),
+        eq(platform_model_templates.is_active, true)
+      ))
+
+    console.log(`[KEY-VAULT] Found ${modelsUsingKey.length} active models using this key:`)
+    modelsUsingKey.forEach((model, index) => {
+      console.log(`[KEY-VAULT]   [${index}] ${model.model_name} (${model.model_type}) -> ${model.corresponding_model_name} @ ${model.base_url}`)
+    })
+
+    if (modelsUsingKey.length === 0) {
+      console.log(`[KEY-VAULT] No active models found for key: ${keyReference}`)
+      return {
+        success: false,
+        error: "没有找到使用此密钥的活跃模型",
+        responseTime: Date.now() - startTime
+      }
+    }
+
+    // 随机选择一个模型进行测试
+    const randomModelIndex = Math.floor(Math.random() * modelsUsingKey.length)
+    const randomModel = modelsUsingKey[randomModelIndex]
+    console.log(`[KEY-VAULT] Selected model for testing: [${randomModelIndex}] ${randomModel.model_name} (${randomModel.model_type})`)
+
+    // 解密密钥进行测试
+    const decryptedKey = await decryptApiKey(providerKey.encrypted_api_key)
+    console.log(`[KEY-VAULT] Decrypted API key successfully, length: ${decryptedKey.length}`)
+
+    // 通过内部API端点进行测试
+    let testSuccess = false
+    let testError: string | null = null
+
+    try {
+      console.log(`[KEY-VAULT] Calling internal test API for ${randomModel.model_type} model: ${randomModel.model_name}`)
+
+      // Build absolute URL for server-side fetch (required on Vercel)
+      const baseUrl = process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+
+      // 调用内部测试端点
+      const internalTestResponse = await fetch(`${baseUrl}/api/internal/test-model`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          template: randomModel,
+          apiKey: decryptedKey
+        })
+      })
+
+      if (internalTestResponse.ok) {
+        const testResult = await internalTestResponse.json()
+
+        if (testResult.success) {
+          console.log(`[KEY-VAULT] Internal test successful:`, {
+            text: testResult.result?.text?.substring(0, 50) + '...',
+            usage: testResult.result?.usage,
+            finishReason: testResult.result?.finishReason
+          })
+          testSuccess = true
+        } else {
+          testError = testResult.error || "Internal test reported failure"
+          console.log(`[KEY-VAULT] Internal test failed:`, testError)
+        }
+      } else {
+        const errorData = await internalTestResponse.json().catch(() => ({}))
+        testError = errorData.error || `Internal API error: ${internalTestResponse.status}`
+        console.log(`[KEY-VAULT] Internal API call failed:`, testError)
+      }
+
+    } catch (error) {
+      testError = error instanceof Error ? error.message : "Internal API call failed"
+      console.log(`[KEY-VAULT] Exception during internal API call:`, error)
+      Sentry.captureException(error, {
+        tags: { feature: "key-vault", action: "test-provider-key-internal" },
+        extra: { keyId, modelName: randomModel.model_name }
+      })
+    }
+
+    const responseTime = Date.now() - startTime
+    console.log(`[KEY-VAULT] Test completed in ${responseTime}ms, success: ${testSuccess}`)
+
+    if (testSuccess) {
+      console.log(`[KEY-VAULT] Test passed! Updating success statistics.`)
+      // 更新成功统计
+      await db
+        .update(provider_keys)
+        .set({
+          consecutive_errors: 0,
+          last_success_at: new Date().toISOString()
+        })
+        .where(eq(provider_keys.id, keyId))
+
+      return {
+        success: true,
+        responseTime,
+        testedModel: randomModel.model_name
+      }
+    } else {
+      console.log(`[KEY-VAULT] Test failed with error: ${testError}. Updating error statistics.`)
+      // 更新错误统计
+      await db
+        .update(provider_keys)
+        .set({
+          consecutive_errors: sql`${provider_keys.consecutive_errors} + 1`,
+          last_error_at: new Date().toISOString()
+        })
+        .where(eq(provider_keys.id, keyId))
+
+      return {
+        success: false,
+        error: testError || "API测试失败",
+        responseTime,
+        testedModel: randomModel.model_name
+      }
+    }
+
+  } catch (error) {
+    const responseTime = Date.now() - startTime
+    const errorMessage = error instanceof Error ? error.message : "Unknown error"
+
+    Sentry.captureException(error, {
+      tags: { feature: "key-vault", action: "test-provider-key" },
+      extra: { keyId, responseTime }
+    })
+
+    // 更新错误统计
+    if (keyId) {
+      await db
+        .update(provider_keys)
+        .set({
+          consecutive_errors: sql`${provider_keys.consecutive_errors} + 1`,
+          last_error_at: new Date().toISOString()
+        })
+        .where(eq(provider_keys.id, keyId))
+    }
+
+    return {
+      success: false,
+      error: errorMessage,
+      responseTime
+    }
+  }
+}
+
+/**
+ * 获取Key Vault统计信息
+ */
+export async function getKeyVaultStats(): Promise<KeyVaultStats> {
+  try {
+    // 总体统计
+    const totalStats = await db
+      .select({
+        total_keys: sql<number>`COUNT(*)::int`,
+        active_keys: sql<number>`COUNT(*) FILTER (WHERE ${provider_keys.is_active} = true)::int`,
+        inactive_keys: sql<number>`COUNT(*) FILTER (WHERE ${provider_keys.is_active} = false)::int`,
+        keys_with_errors: sql<number>`COUNT(*) FILTER (WHERE ${provider_keys.consecutive_errors} > 0)::int`
+      })
+      .from(provider_keys)
+
+    // 按provider分组统计
+    const providerStats = await db
+      .select({
+        provider: provider_keys.provider,
+        key_count: sql<number>`COUNT(*)::int`,
+        active_count: sql<number>`COUNT(*) FILTER (WHERE ${provider_keys.is_active} = true)::int`,
+        error_count: sql<number>`COUNT(*) FILTER (WHERE ${provider_keys.consecutive_errors} > 0)::int`
+      })
+      .from(provider_keys)
+      .groupBy(provider_keys.provider)
+      .orderBy(asc(provider_keys.provider))
+
+    const stats = totalStats[0]
+
+    return {
+      totalKeys: Number(stats.total_keys) || 0,
+      activeKeys: Number(stats.active_keys) || 0,
+      inactiveKeys: Number(stats.inactive_keys) || 0,
+      keysWithErrors: Number(stats.keys_with_errors) || 0,
+      providers: providerStats.map(p => ({
+        provider: p.provider,
+        key_count: Number(p.key_count) || 0,
+        active_count: Number(p.active_count) || 0,
+        error_count: Number(p.error_count) || 0
+      }))
+    }
+  } catch (error) {
+    console.error("Failed to get key vault stats:", error)
+    Sentry.captureException(error, {
+      tags: { feature: "key-vault", action: "get-stats" }
+    })
+    return {
+      totalKeys: 0,
+      activeKeys: 0,
+      inactiveKeys: 0,
+      keysWithErrors: 0,
+      providers: []
+    }
+  }
+}
+
+/**
+ * 获取即将过期的密钥（15天内）
+ */
+export async function getExpiringKeys(): Promise<ProviderKey[]> {
+  try {
+    return await db
+      .select()
+      .from(provider_keys)
+      .where(and(
+        isNotNull(provider_keys.expires_at),
+        lte(provider_keys.expires_at, sql`NOW() + INTERVAL '15 days'`),
+        gt(provider_keys.expires_at, sql`NOW()`)
+      ))
+      .orderBy(asc(provider_keys.expires_at))
+  } catch (error) {
+    console.error("Failed to get expiring keys:", error)
+    Sentry.captureException(error, {
+      tags: { feature: "key-vault", action: "get-expiring-keys" }
+    })
+    return []
+  }
+}
+
+/**
+ * 检查密钥是否即将过期（15天内）
+ */
+export function isKeyExpiringSoon(key: ProviderKey): boolean {
+  if (!key.expires_at) return false
+
+  const expiryDate = new Date(key.expires_at)
+  const now = new Date()
+  const fifteenDaysFromNow = new Date(now.getTime() + (15 * 24 * 60 * 60 * 1000))
+
+  return expiryDate <= fifteenDaysFromNow && expiryDate > now
+}
+
+/**
+ * 检查密钥是否已过期
+ */
+export function isKeyExpired(key: ProviderKey): boolean {
+  if (!key.expires_at) return false
+
+  const expiryDate = new Date(key.expires_at)
+  const now = new Date()
+
+  return expiryDate <= now
+}
+
+/**
+ * 获取密钥过期状态信息
+ */
+export function getKeyExpiryStatus(key: ProviderKey): {
+  status: 'valid' | 'warning' | 'expired'
+  daysRemaining?: number
+  message?: string
+} {
+  if (!key.expires_at) {
+    return { status: 'valid' }
+  }
+
+  const expiryDate = new Date(key.expires_at)
+  const now = new Date()
+  const diffTime = expiryDate.getTime() - now.getTime()
+  const daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+
+  if (daysRemaining <= 0) {
+    return {
+      status: 'expired',
+      daysRemaining: 0,
+      message: '密钥已过期'
+    }
+  } else if (daysRemaining <= 15) {
+    return {
+      status: 'warning',
+      daysRemaining,
+      message: `密钥将在 ${daysRemaining} 天后过期`
+    }
+  } else {
+    return {
+      status: 'valid',
+      daysRemaining,
+      message: `密钥将在 ${daysRemaining} 天后过期`
+    }
+  }
+}
+
+/**
+ * 获取使用指定密钥的所有模板
+ */
+export async function getTemplatesUsingKey(keyId: string): Promise<Array<{
+  id: string
+  model_name: string
+  corresponding_model_name: string
+  provider: string
+  is_active: boolean
+}>> {
+  try {
+    // 先获取密钥信息
+    const keyInfo = await db
+      .select({
+        provider: provider_keys.provider,
+        key_name: provider_keys.key_name
+      })
+      .from(provider_keys)
+      .where(eq(provider_keys.id, keyId))
+
+    if (keyInfo.length === 0) {
+      return []
+    }
+
+    const keyData = keyInfo[0]
+    const keyReference = `${keyData.provider}:${keyData.key_name}`
+
+    // 查询使用此密钥的模板
+    const result = await db
+      .select({
+        id: platform_model_templates.id,
+        model_name: platform_model_templates.model_name,
+        corresponding_model_name: platform_model_templates.corresponding_model_name,
+        provider: platform_model_templates.provider,
+        is_active: platform_model_templates.is_active
+      })
+      .from(platform_model_templates)
+      .where(eq(platform_model_templates.key_reference, keyReference))
+      .orderBy(asc(platform_model_templates.model_name))
+
+    return result
+  } catch (error) {
+    console.error("Failed to get templates using key:", error)
+    Sentry.captureException(error, {
+      tags: { feature: "key-vault", action: "get-templates-using-key" },
+      extra: { keyId }
+    })
+    return []
+  }
+}
+
+/**
+ * 批量迁移模板到新密钥
+ */
+export async function migrateTemplatesToNewKey(
+  fromKeyId: string,
+  toKeyId: string,
+  adminUserId: string
+): Promise<{ success: boolean; migratedCount: number; error?: string }> {
+  try {
+    // 获取源密钥信息
+    const fromKeyInfo = await db
+      .select({
+        provider: provider_keys.provider,
+        key_name: provider_keys.key_name
+      })
+      .from(provider_keys)
+      .where(eq(provider_keys.id, fromKeyId))
+
+    if (fromKeyInfo.length === 0) {
+      return { success: false, migratedCount: 0, error: "源密钥不存在" }
+    }
+
+    // 获取目标密钥信息
+    const toKeyInfo = await db
+      .select({
+        provider: provider_keys.provider,
+        key_name: provider_keys.key_name
+      })
+      .from(provider_keys)
+      .where(eq(provider_keys.id, toKeyId))
+
+    if (toKeyInfo.length === 0) {
+      return { success: false, migratedCount: 0, error: "目标密钥不存在" }
+    }
+
+    const fromKeyData = fromKeyInfo[0]
+    const toKeyData = toKeyInfo[0]
+
+    // 检查provider是否相同
+    if (fromKeyData.provider !== toKeyData.provider) {
+      return { success: false, migratedCount: 0, error: "源密钥和目标密钥的Provider不同" }
+    }
+
+    const fromKeyReference = `${fromKeyData.provider}:${fromKeyData.key_name}`
+    const toKeyReference = `${toKeyData.provider}:${toKeyData.key_name}`
+
+    // 执行批量更新
+    const result = await db
+      .update(platform_model_templates)
+      .set({
+        key_reference: toKeyReference,
+        updated_at: new Date().toISOString()
+      })
+      .where(eq(platform_model_templates.key_reference, fromKeyReference))
+      .returning({ id: platform_model_templates.id })
+
+    const migratedCount = result.length
+
+    // 记录管理员操作
+    await createAdminAction(adminUserId, "migrate_key_templates", "provider_key", fromKeyId, {
+      from_key: fromKeyReference,
+      to_key: toKeyReference,
+      migrated_count: migratedCount
+    })
+
+    return { success: true, migratedCount }
+  } catch (error) {
+    console.error("Failed to migrate templates:", error)
+    Sentry.captureException(error, {
+      tags: { feature: "key-vault", action: "migrate-templates" },
+      extra: { fromKeyId, toKeyId }
+    })
+    return { success: false, migratedCount: 0, error: "迁移失败" }
+  }
+}

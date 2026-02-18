@@ -1,0 +1,92 @@
+import { type NextRequest, NextResponse } from "next/server"
+import { currentUser } from "@clerk/nextjs/server"
+import { getGames } from "@playkit/db"
+import { captureApiError } from "@playkit/common/sentry"
+
+const ALLOWED_ORIGINS = [
+  'https://docs.playkit.ai',
+  // Add development origins if needed
+  process.env.NODE_ENV === 'development' ? 'http://localhost:3001' : null,
+].filter(Boolean) as string[]
+
+// Security headers helper
+function getCorsHeaders(origin: string | null) {
+  const isAllowedOrigin = origin && ALLOWED_ORIGINS.includes(origin)
+
+  return {
+    'Access-Control-Allow-Origin': isAllowedOrigin ? origin : 'null',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Credentials': 'true',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  }
+}
+
+export async function OPTIONS(request: NextRequest) {
+  const origin = request.headers.get('origin')
+  return NextResponse.json({}, {
+    status: 200,
+    headers: getCorsHeaders(origin)
+  })
+}
+
+export async function GET(request: NextRequest) {
+  const origin = request.headers.get('origin')
+  const corsHeaders = getCorsHeaders(origin)
+
+  try {
+    // Verify origin
+    if (!origin || !ALLOWED_ORIGINS.includes(origin)) {
+      console.error('[get-my-games] Unauthorized origin:', origin)
+      return NextResponse.json(
+        { error: "Unauthorized origin" },
+        { status: 403, headers: corsHeaders }
+      )
+    }
+
+    // Verify user authentication via Clerk
+    const user = await currentUser()
+    if (!user) {
+      console.error('[get-my-games] Unauthorized access - no user')
+      return NextResponse.json(
+        { error: "Unauthorized - please log in" },
+        { status: 401, headers: corsHeaders }
+      )
+    }
+
+    console.log('[get-my-games] Fetching games for user:', user.id)
+
+    // Get all games for the user
+    const games = await getGames(user.id)
+
+    // Return minimal game information with channel info
+    const gamesList = games.map(game => ({
+      id: game.id,
+      name: game.name,
+      description: game.description,
+      created_at: game.created_at,
+      is_suspended: game.is_suspended,
+      is_hosted: game.is_hosted,
+      title_id: game.title_id,
+      channel_type: game.channel_type,
+    }))
+
+    return NextResponse.json(
+      {
+        success: true,
+        games: gamesList,
+        user_id: user.id,
+      },
+      { status: 200, headers: corsHeaders }
+    )
+  } catch (error) {
+    console.error('[get-my-games] Error:', error)
+    await captureApiError(error, "/api/docs/get-my-games", "GET")
+    return NextResponse.json(
+      { error: "Failed to fetch games" },
+      { status: 500, headers: corsHeaders }
+    )
+  }
+}

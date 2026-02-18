@@ -1,0 +1,107 @@
+import { type NextRequest } from "next/server"
+import { createApiError } from "@playkit/common/errors"
+import { handleCorsOptions, createCorsResponse } from "@/lib/cors"
+import { getRefreshToken, updateRefreshTokenAccessToken, createRefreshToken, revokeRefreshToken } from "@playkit/db/operations/refresh-tokens"
+import { createGlobalPlayerToken, createPlayerToken, getTokenById, createDeveloperTokenWithExpiry } from "@/lib/database"
+import { getAccessTokenExpiresSec, getRefreshTokenExpiresSec } from "@playkit/db/operations/token-config"
+import { db } from "@playkit/db"
+import { tokens } from "@playkit/db/schema"
+import { eq } from "drizzle-orm"
+import { getTokenTypeForScope, SCOPES, type TokenScope } from "@/lib/auth/scope"
+import { logDeprecatedChannelUsage } from "@playkit/db/operations/token-channels"
+import { captureApiError } from "@playkit/common/sentry"
+
+interface RefreshRequest {
+  refresh_token: string
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return handleCorsOptions(request)
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    console.log(`[AUTH] Received token refresh request`)
+    const { refresh_token }: RefreshRequest = await request.json()
+
+    // --- Parameter Validation ---
+    if (!refresh_token) {
+      return createCorsResponse(
+        createApiError("MISSING_PARAMETERS", "refresh_token is required", 400),
+        { status: 400 }
+      )
+    }
+
+    // --- Get Refresh Token ---
+    const rt = await getRefreshToken(refresh_token)
+    if (!rt) {
+      console.warn(`[AUTH] Invalid or expired refresh token: ${refresh_token}`)
+      return createCorsResponse(
+        createApiError("INVALID_REQUEST", "Invalid or expired refresh token", 401),
+        { status: 401 }
+      )
+    }
+
+    console.log(`[AUTH] Refresh token validated for user: ${rt.user_uuid}`)
+
+    // --- Get old token to preserve scope ---
+    const oldToken = await getTokenById(rt.access_token_id)
+    const oldScope = (oldToken?.scope as TokenScope) || SCOPES.PLAYER_PLAY
+
+    // --- Revoke old access token ---
+    console.log(`[AUTH] Revoking old access token: ${rt.access_token_id}`)
+    await db
+      .update(tokens)
+      .set({ is_active: false })
+      .where(eq(tokens.id, rt.access_token_id))
+
+    // --- Create new access token with preserved scope ---
+    let newAccessToken
+    const tokenType = getTokenTypeForScope(oldScope)
+
+    if (rt.game_id) {
+      // Game-bound token
+      console.log(`[AUTH] Creating new game-bound access token for game: ${rt.game_id}, scope: ${oldScope}`)
+      if (tokenType === 'developer') {
+        newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScope)
+      } else {
+        newAccessToken = await createPlayerToken(rt.game_id, rt.user_uuid, rt.channel, oldScope)
+      }
+    } else {
+      // Global token (player only, no global developer tokens)
+      // TODO [Recommendation 3]: 强制游戏绑定
+      // 全局 token 刷新是遗留功能，应逐步迁移到游戏绑定的 token
+      // 当所有客户端都迁移到游戏绑定模式后，此分支可以返回错误
+      logDeprecatedChannelUsage(rt.channel, `token refresh for user ${rt.user_uuid}`)
+      console.log(`[AUTH] Creating new global access token with channel: ${rt.channel}`)
+      newAccessToken = await createGlobalPlayerToken(rt.user_uuid, rt.channel)
+    }
+    console.log(`[AUTH] New access token created: ${newAccessToken.id}`)
+
+    // --- Update refresh token to point to new access token ---
+    await updateRefreshTokenAccessToken(refresh_token, newAccessToken.id)
+
+    // --- Optionally rotate refresh token (security best practice) ---
+    // For now, we keep the same refresh token. Rotation can be enabled later if needed.
+
+    console.log(`[AUTH] Token refresh successful, scope: ${newAccessToken.scope}`)
+
+    return createCorsResponse({
+      access_token: newAccessToken.id,
+      token_type: "Bearer",
+      expires_in: getAccessTokenExpiresSec(),
+      refresh_token: rt.id,
+      refresh_expires_in: getRefreshTokenExpiresSec(),
+      game_id: rt.game_id || null,
+      scope: newAccessToken.scope || oldScope,
+    })
+
+  } catch (error) {
+    console.error('[AUTH] Token refresh error:', error)
+    await captureApiError(error, "/api/auth/refresh", "POST")
+    return createCorsResponse(
+      createApiError("INTERNAL_ERROR", "Internal server error", 500),
+      { status: 500 }
+    )
+  }
+}

@@ -1,0 +1,428 @@
+"use client"
+
+import { useCallback, useRef, useEffect } from "react"
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  MiniMap,
+  addEdge,
+  applyNodeChanges,
+  applyEdgeChanges,
+  useReactFlow,
+  type Connection,
+  type Edge,
+  type NodeTypes,
+  type EdgeTypes,
+  type OnConnect,
+  type OnConnectEnd,
+  ReactFlowProvider,
+} from "@xyflow/react"
+import "@xyflow/react/dist/style.css"
+import { useAtom, useAtomValue, useSetAtom } from "jotai"
+import {
+  nodesAtom,
+  edgesAtom,
+  selectedNodeIdAtom,
+  isDirtyAtom,
+  pushHistoryAtom,
+  undoAtom,
+  redoAtom,
+  canUndoAtom,
+  canRedoAtom,
+} from "@/lib/microbackend/editor/atoms"
+import { NODE_DEFINITIONS } from "@/lib/microbackend/plugins/registry"
+import { WorkflowNode } from "./workflow-node"
+import { NodePanel } from "./node-panel"
+import { NodeToolbar } from "./node-toolbar"
+import { AnimatedEdge } from "./custom-edge"
+import { Button } from "@/components/ui/button"
+import { Save, Play, ArrowLeft, Undo2, Redo2 } from "lucide-react"
+import type { NodeType } from "@/lib/microbackend/types"
+import { toast } from "sonner"
+
+// Register all node types as the same component
+const nodeTypes: NodeTypes = {
+  start: WorkflowNode,
+  'document-query': WorkflowNode,
+  'document-write': WorkflowNode,
+  'blob-upload': WorkflowNode,
+  'blob-read': WorkflowNode,
+  'ai-chat': WorkflowNode,
+  'ai-image': WorkflowNode,
+  'ai-3d': WorkflowNode,
+  'ai-transcribe': WorkflowNode,
+  billing: WorkflowNode,
+  condition: WorkflowNode,
+  transform: WorkflowNode,
+  end: WorkflowNode,
+} as unknown as NodeTypes
+
+const edgeTypes: EdgeTypes = {
+  animated: AnimatedEdge,
+} as unknown as EdgeTypes
+
+interface WorkflowEditorProps {
+  workflowId: string
+  workflowName: string
+  onSave: (nodes: unknown[], edges: unknown[]) => Promise<void>
+  onTest: (inputs: Record<string, unknown>) => Promise<unknown>
+  onBack: () => void
+}
+
+function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack }: WorkflowEditorProps) {
+  const [nodes, setNodes] = useAtom(nodesAtom)
+  const [edges, setEdges] = useAtom(edgesAtom)
+  const [selectedNodeId, setSelectedNodeId] = useAtom(selectedNodeIdAtom)
+  const [isDirty, setDirty] = useAtom(isDirtyAtom)
+  const pushHistory = useSetAtom(pushHistoryAtom)
+  const undo = useSetAtom(undoAtom)
+  const redo = useSetAtom(redoAtom)
+  const canUndo = useAtomValue(canUndoAtom)
+  const canRedo = useAtomValue(canRedoAtom)
+  const reactFlowWrapper = useRef<HTMLDivElement>(null)
+  const { screenToFlowPosition } = useReactFlow()
+  const connectingFromRef = useRef<{ nodeId: string; handleType: string } | null>(null)
+
+  // ---- Keyboard shortcuts: Ctrl+Z, Ctrl+Shift+Z ----
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        undo()
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'Z' || (e.key === 'z' && e.shiftKey))) {
+        e.preventDefault()
+        redo()
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault()
+        if (isDirty) handleSave()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [undo, redo, isDirty]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- Node/edge change handlers ----
+  const onNodesChange = useCallback((changes: any) => {
+    // Only push history for structural changes, not position/selection
+    const hasStructural = changes.some((c: any) =>
+      c.type === 'remove' || c.type === 'add'
+    )
+    if (hasStructural) pushHistory()
+    setNodes((nds: any) => applyNodeChanges(changes, nds))
+    // Only mark dirty for non-selection changes
+    const hasMutation = changes.some((c: any) => c.type !== 'select')
+    if (hasMutation) setDirty(true)
+  }, [setNodes, setDirty, pushHistory])
+
+  const onEdgesChange = useCallback((changes: any) => {
+    const hasStructural = changes.some((c: any) => c.type === 'remove' || c.type === 'add')
+    if (hasStructural) pushHistory()
+    setEdges((eds: any) => applyEdgeChanges(changes, eds))
+    setDirty(true)
+  }, [setEdges, setDirty, pushHistory])
+
+  // ---- Connection handling with validation ----
+  const onConnect: OnConnect = useCallback(
+    (connection: Connection) => {
+      if (!connection.source || !connection.target) return
+      // Block self-connections
+      if (connection.source === connection.target) return
+      // Block duplicate edges
+      const isDuplicate = edges.some(e =>
+        e.source === connection.source &&
+        e.target === connection.target &&
+        e.sourceHandle === connection.sourceHandle &&
+        e.targetHandle === connection.targetHandle
+      )
+      if (isDuplicate) return
+      // Block connecting TO start or FROM end
+      const sourceNode = nodes.find(n => n.id === connection.source)
+      const targetNode = nodes.find(n => n.id === connection.target)
+      if (targetNode?.type === 'start' || sourceNode?.type === 'end') return
+
+      pushHistory()
+      setEdges((eds) => addEdge({
+        ...connection,
+        id: `${connection.source}-${connection.sourceHandle ?? 'src'}-${connection.target}-${connection.targetHandle ?? 'tgt'}`,
+        type: 'animated',
+      } as Edge, eds))
+      setDirty(true)
+    },
+    [edges, nodes, setEdges, setDirty, pushHistory]
+  )
+
+  // ---- Track connection start for drag-to-empty-canvas ----
+  const onConnectStart = useCallback((_: any, params: any) => {
+    connectingFromRef.current = {
+      nodeId: params.nodeId,
+      handleType: params.handleType,
+    }
+  }, [])
+
+  // ---- Drag-from-handle to empty canvas creates new node ----
+  const onConnectEnd: OnConnectEnd = useCallback((event: any) => {
+    const from = connectingFromRef.current
+    connectingFromRef.current = null
+    if (!from) return
+
+    // Check if released on a node or handle (then onConnect handled it)
+    const target = ('changedTouches' in event)
+      ? document.elementFromPoint(event.changedTouches[0].clientX, event.changedTouches[0].clientY)
+      : (event.target as Element)
+    if (target?.closest('.react-flow__node') || target?.closest('.react-flow__handle')) return
+
+    // Released on empty canvas — create a new node
+    const clientX = 'changedTouches' in event ? event.changedTouches[0].clientX : event.clientX
+    const clientY = 'changedTouches' in event ? event.changedTouches[0].clientY : event.clientY
+    const position = screenToFlowPosition({ x: clientX, y: clientY })
+
+    // Default to a transform node (generic, always useful)
+    const newType: NodeType = 'transform'
+    const id = `${newType}-${Date.now()}`
+    const def = NODE_DEFINITIONS[newType]
+
+    pushHistory()
+
+    const newNode = {
+      id,
+      type: newType,
+      data: { label: def.label, config: {} },
+      position,
+    }
+    setNodes((nds) => [...nds, newNode])
+
+    // Create connecting edge
+    const isFromSource = from.handleType === 'source'
+    const newEdge: Edge = {
+      id: `${isFromSource ? from.nodeId : id}-src-${isFromSource ? id : from.nodeId}-tgt`,
+      source: isFromSource ? from.nodeId : id,
+      target: isFromSource ? id : from.nodeId,
+      type: 'animated',
+    }
+    setEdges((eds) => addEdge(newEdge, eds))
+    setSelectedNodeId(id)
+    setDirty(true)
+  }, [screenToFlowPosition, setNodes, setEdges, setSelectedNodeId, setDirty, pushHistory])
+
+  // ---- Insert node on edge (called from CustomEdge) ----
+  const handleInsertNodeOnEdge = useCallback((nodeType: NodeType, sourceId: string, targetId: string) => {
+    pushHistory()
+
+    const def = NODE_DEFINITIONS[nodeType]
+    const sourceNode = nodes.find(n => n.id === sourceId)
+    const targetNode = nodes.find(n => n.id === targetId)
+    if (!sourceNode || !targetNode) return
+
+    // Position: midpoint between source and target
+    const midX = (sourceNode.position.x + targetNode.position.x) / 2
+    const midY = (sourceNode.position.y + targetNode.position.y) / 2
+
+    const newId = `${nodeType}-${Date.now()}`
+    const newNode = {
+      id: newId,
+      type: nodeType,
+      data: { label: def.label, config: {} },
+      position: { x: midX, y: midY },
+    }
+
+    // Remove old edge, add two new ones
+    setNodes((nds) => [...nds, newNode])
+    setEdges((eds) => {
+      const filtered = eds.filter(e => !(e.source === sourceId && e.target === targetId))
+      return [
+        ...filtered,
+        { id: `${sourceId}-src-${newId}-tgt`, source: sourceId, target: newId, type: 'animated' },
+        { id: `${newId}-src-${targetId}-tgt`, source: newId, target: targetId, type: 'animated' },
+      ]
+    })
+    setSelectedNodeId(newId)
+    setDirty(true)
+  }, [nodes, setNodes, setEdges, setSelectedNodeId, setDirty, pushHistory])
+
+  // Inject callback into edge data
+  const edgesWithCallbacks = edges.map(e => ({
+    ...e,
+    data: { ...e.data, onInsertNode: handleInsertNodeOnEdge },
+  }))
+
+  const onNodeClick = useCallback((_: React.MouseEvent, node: any) => {
+    setSelectedNodeId(node.id)
+  }, [setSelectedNodeId])
+
+  const onPaneClick = useCallback(() => {
+    setSelectedNodeId(null)
+  }, [setSelectedNodeId])
+
+  // ---- Add node with smart positioning ----
+  const handleAddNode = useCallback((type: NodeType) => {
+    const wrapper = document.querySelector('.react-flow')
+    if (!wrapper) return
+
+    const rect = wrapper.getBoundingClientRect()
+    const centerX = rect.left + rect.width / 2
+    const centerY = rect.top + rect.height / 2
+    let position = screenToFlowPosition({ x: centerX, y: centerY })
+
+    // Collision avoidance: nudge if overlapping
+    const threshold = 40
+    let attempts = 0
+    while (attempts < 20) {
+      const overlap = nodes.some(n =>
+        Math.abs(n.position.x - position.x) < threshold &&
+        Math.abs(n.position.y - position.y) < threshold
+      )
+      if (!overlap) break
+      position = { x: position.x + 20, y: position.y + 20 }
+      attempts++
+    }
+
+    const def = NODE_DEFINITIONS[type]
+    const id = `${type}-${Date.now()}`
+    const newNode = {
+      id,
+      type,
+      data: { label: def.label, config: {} },
+      position,
+    }
+
+    pushHistory()
+    setNodes((nds) => [...nds, newNode])
+    setDirty(true)
+    setSelectedNodeId(id)
+  }, [nodes, screenToFlowPosition, setNodes, setDirty, setSelectedNodeId, pushHistory])
+
+  // ---- Pre-run validation ----
+  const validateWorkflow = useCallback((): string[] => {
+    const issues: string[] = []
+    const startNode = nodes.find(n => n.type === 'start')
+    const endNode = nodes.find(n => n.type === 'end')
+    if (!startNode) issues.push('Missing Start node')
+    if (!endNode) issues.push('Missing End node')
+
+    for (const node of nodes) {
+      if (node.type === 'start') continue
+      // Every non-start node must have at least one incoming edge
+      const hasIncoming = edges.some(e => e.target === node.id)
+      if (!hasIncoming) {
+        const label = (node.data?.label as string) || node.type
+        issues.push(`"${label}" has no incoming connection`)
+      }
+    }
+
+    for (const node of nodes) {
+      if (node.type === 'start' || node.type === 'end' || node.type === 'condition' || node.type === 'transform') continue
+      // Every non-start/end/logic node must have at least one outgoing edge
+      const hasOutgoing = edges.some(e => e.source === node.id)
+      if (!hasOutgoing) {
+        const label = (node.data?.label as string) || node.type
+        issues.push(`"${label}" has no outgoing connection`)
+      }
+    }
+
+    return issues
+  }, [nodes, edges])
+
+  const handleSave = useCallback(async () => {
+    await onSave(nodes, edges)
+    setDirty(false)
+  }, [nodes, edges, onSave, setDirty])
+
+  const handleTest = useCallback(async () => {
+    const issues = validateWorkflow()
+    if (issues.length > 0) {
+      toast.error('Workflow has issues', {
+        description: issues.join('\n'),
+        duration: 5000,
+      })
+      return
+    }
+    await onTest({})
+  }, [validateWorkflow, onTest])
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* Top bar */}
+      <div className="flex items-center justify-between border-b px-4 py-2 bg-card">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onBack}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <span className="font-medium">{workflowName}</span>
+          {isDirty && <span className="text-xs text-muted-foreground">(unsaved)</span>}
+        </div>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => undo()} disabled={!canUndo} title="Undo (Ctrl+Z)">
+            <Undo2 className="h-3.5 w-3.5" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => redo()} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">
+            <Redo2 className="h-3.5 w-3.5" />
+          </Button>
+          <div className="w-px h-5 bg-border mx-1" />
+          <Button variant="outline" size="sm" onClick={handleSave} disabled={!isDirty}>
+            <Save className="h-3.5 w-3.5 mr-1" /> Save
+          </Button>
+          <Button variant="default" size="sm" onClick={handleTest}>
+            <Play className="h-3.5 w-3.5 mr-1" /> Test
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-1 overflow-hidden">
+        {/* Node toolbar (left) */}
+        <NodeToolbar onAddNode={handleAddNode} />
+
+        {/* Canvas */}
+        <div className="flex-1" ref={reactFlowWrapper}>
+          <ReactFlow
+            nodes={nodes}
+            edges={edgesWithCallbacks}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            onConnectStart={onConnectStart}
+            onConnectEnd={onConnectEnd}
+            onNodeClick={onNodeClick}
+            onPaneClick={onPaneClick}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            defaultEdgeOptions={{ type: 'animated' }}
+            fitView
+            deleteKeyCode="Delete"
+            className="bg-background"
+            snapToGrid
+            snapGrid={[16, 16]}
+          >
+            <Background gap={16} size={1} />
+            <Controls />
+            <MiniMap
+              nodeStrokeWidth={3}
+              className="!bg-muted"
+            />
+          </ReactFlow>
+        </div>
+
+        {/* Config panel (right) */}
+        <NodePanel />
+      </div>
+
+      {/* CSS for animated edges */}
+      <style>{`
+        @keyframes dashdraw {
+          from { stroke-dashoffset: 9; }
+          to { stroke-dashoffset: 0; }
+        }
+      `}</style>
+    </div>
+  )
+}
+
+export function WorkflowEditor(props: WorkflowEditorProps) {
+  return (
+    <ReactFlowProvider>
+      <WorkflowEditorInner {...props} />
+    </ReactFlowProvider>
+  )
+}
