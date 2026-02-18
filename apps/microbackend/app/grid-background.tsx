@@ -8,28 +8,48 @@ const DOT_SIZE = 3
 const DOT_RADIUS = 1
 const INFLUENCE_RADIUS = 180
 
+interface Dot {
+  x: number
+  y: number
+  phase: number
+  duration: number
+  outer: boolean
+}
+
 export function GridBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const mouseRef = useRef({ x: -1000, y: -1000 })
   const rafRef = useRef<number>(0)
-  const dotsRef = useRef<{ x: number; y: number; basePhase: number; baseDuration: number }[]>([])
+  const dotsRef = useRef<Dot[]>([])
   const timeRef = useRef(0)
   const lastTimeRef = useRef(0)
+  const isDarkRef = useRef(true)
 
   const initDots = useCallback((width: number, height: number) => {
-    const dots: typeof dotsRef.current = []
+    const dots: Dot[] = []
     const cols = Math.ceil(width / GRID_GAP) + 1
     const rows = Math.ceil(height / GRID_GAP) + 1
     const offsetX = (width - (cols - 1) * GRID_GAP) / 2
     const offsetY = (height - (rows - 1) * GRID_GAP) / 2
 
+    // Center of grid
+    const cx = width / 2
+    const cy = height / 2
+    const maxDist = Math.sqrt(cx * cx + cy * cy)
+
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
+        const x = offsetX + col * GRID_GAP
+        const y = offsetY + row * GRID_GAP
+        const distFromCenter = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2)
+        const normalized = distFromCenter / maxDist
+
         dots.push({
-          x: offsetX + col * GRID_GAP,
-          y: offsetY + row * GRID_GAP,
-          basePhase: Math.random() * Math.PI * 2,
-          baseDuration: 2 + Math.random() * 2,
+          x,
+          y,
+          phase: Math.random() * Math.PI * 2,
+          duration: 1 + Math.random() * 1,
+          outer: normalized > 0.4,
         })
       }
     }
@@ -50,6 +70,7 @@ export function GridBackground() {
     const { width, height } = canvas
     const mouse = mouseRef.current
     const time = timeRef.current
+    const isDark = isDarkRef.current
 
     ctx.clearRect(0, 0, width, height)
 
@@ -60,20 +81,34 @@ export function GridBackground() {
       const dy = dot.y - mouse.y
       const dist = Math.sqrt(dx * dx + dy * dy)
 
-      // Base ambient pulse (very dim)
-      const basePulse = 0.04 + 0.03 * Math.sin(time / dot.baseDuration + dot.basePhase)
+      // Spinner-style independent pulse per dot
+      const pulse = Math.sin(time / dot.duration + dot.phase) * 0.5 + 0.5 // 0→1
+      let baseOpacity: number
+      if (dot.outer) {
+        // pulse-opacity-dim: 0 → 0.2
+        baseOpacity = pulse * 0.2
+      } else {
+        // pulse-opacity: 0.4 → 1
+        baseOpacity = 0.4 + pulse * 0.6
+      }
 
-      // Mouse proximity influence
+      // Scale down for background subtlety
+      baseOpacity *= 0.25
+
+      // Mouse proximity boost
       let mouseInfluence = 0
       if (dist < INFLUENCE_RADIUS) {
         const t = 1 - dist / INFLUENCE_RADIUS
-        // Smooth falloff with easing
         mouseInfluence = t * t * (3 - 2 * t)
       }
 
-      const opacity = basePulse + mouseInfluence * 0.55
+      const opacity = baseOpacity + mouseInfluence * 0.5
 
-      ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`
+      if (isDark) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`
+      } else {
+        ctx.fillStyle = `rgba(0, 0, 0, ${opacity})`
+      }
       ctx.beginPath()
       ctx.roundRect(
         dot.x - DOT_SIZE / 2,
@@ -91,6 +126,13 @@ export function GridBackground() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
+
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)")
+    isDarkRef.current = darkQuery.matches
+    const handleColorScheme = (e: MediaQueryListEvent) => {
+      isDarkRef.current = e.matches
+    }
+    darkQuery.addEventListener("change", handleColorScheme)
 
     const resize = () => {
       const dpr = window.devicePixelRatio || 1
@@ -118,6 +160,7 @@ export function GridBackground() {
     rafRef.current = requestAnimationFrame(draw)
 
     return () => {
+      darkQuery.removeEventListener("change", handleColorScheme)
       window.removeEventListener("resize", resize)
       window.removeEventListener("mousemove", handleMouseMove)
       document.removeEventListener("mouseleave", handleMouseLeave)
@@ -129,7 +172,18 @@ export function GridBackground() {
     <div className="grid-bg">
       <canvas ref={canvasRef} className="grid-bg-canvas" />
       <div className="grid-bg-label">
-        <span className="grid-bg-title">PlayKit Microbackend</span>
+        <img
+          src="/logo-full.png"
+          alt="PlayKit"
+          className="grid-bg-logo grid-bg-logo-dark"
+          draggable={false}
+        />
+        <img
+          src="/logo-full-white.png"
+          alt="PlayKit"
+          className="grid-bg-logo grid-bg-logo-light"
+          draggable={false}
+        />
       </div>
     </div>
   )
