@@ -28,24 +28,8 @@
   user-select: none;
 }
 
-.grid-bg-logo-dark {
-  display: block;
-}
-
-.grid-bg-logo-light {
-  display: none;
-}
-
 @media (prefers-color-scheme: dark) {
   .grid-bg {
     background: #0a0a0a;
-  }
-
-  .grid-bg-logo-dark {
-    display: none;
-  }
-
-  .grid-bg-logo-light {
-    display: block;
   }
 }

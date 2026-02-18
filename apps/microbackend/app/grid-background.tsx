@@ -151,18 +151,15 @@ export function GridBackground() {
     <div className="grid-bg">
       <canvas ref={canvasRef} className="grid-bg-canvas" />
       <div className="grid-bg-label">
-        <img
-          src="/logo-full.png"
-          alt="PlayKit"
-          className="grid-bg-logo grid-bg-logo-dark"
-          draggable={false}
-        />
-        <img
-          src="/logo-full-white.png"
-          alt="PlayKit"
-          className="grid-bg-logo grid-bg-logo-light"
-          draggable={false}
-        />
+        <picture>
+          <source srcSet="/logo-full-white.png" media="(prefers-color-scheme: dark)" />
+          <img
+            src="/logo-full.png"
+            alt="PlayKit"
+            className="grid-bg-logo"
+            draggable={false}
+          />
+        </picture>
       </div>
     </div>
   )
