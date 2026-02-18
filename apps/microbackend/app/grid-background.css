@@ -17,12 +17,14 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
+  z-index: 1;
 }
 
 .grid-bg-logo {
-  height: 36px;
-  width: auto;
-  opacity: 0.08;
+  max-width: calc(100% - 48px);
+  height: auto;
+  max-height: 36px;
+  object-fit: contain;
   user-select: none;
 }
 
