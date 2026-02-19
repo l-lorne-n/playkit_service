@@ -8,6 +8,16 @@ const nextConfig = {
       bodySizeLimit: "10mb",
     },
   },
+  async rewrites() {
+    const microbackendUrl = process.env.NEXT_PUBLIC_MICROBACKEND_URL || "http://localhost:15604"
+    return [
+      // api.playkit.ai/mb/{gameId}/{path} → microbackend /api/microbackend/{gameId}/{path}
+      {
+        source: "/mb/:path*",
+        destination: `${microbackendUrl}/api/microbackend/:path*`,
+      },
+    ]
+  },
 }
 
 export default withSentryConfig(nextConfig, {
