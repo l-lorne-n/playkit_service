@@ -3,26 +3,21 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "build": "next build",
-    "dev": "next dev -p 15605",
-    "start": "next start",
+    "dev": "vercel dev -l 15605",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/nextjs": "^6.35.1",
+    "@clerk/backend": "^1.25.0",
     "@playkit/common": "workspace:*",
     "@playkit/db": "workspace:*",
-    "@sentry/nextjs": "10",
+    "@sentry/node": "^10.0.0",
     "drizzle-orm": "^0.45.1",
-    "next": "^16.0.10",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "hono": "^4.7.0",
     "stripe": "^17.5.0",
     "svix": "^1.70.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "@types/react": "^19.0.0",
     "typescript": "^5.1.0"
   }
 }

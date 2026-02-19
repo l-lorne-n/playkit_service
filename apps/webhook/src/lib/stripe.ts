@@ -1,6 +1,5 @@
 import Stripe from "stripe"
 
-// Server-side Stripe instance - lazy initialization
 let stripeInstance: Stripe | null = null
 
 export const getStripeInstance = (): Stripe => {

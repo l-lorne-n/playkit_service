@@ -1,18 +1,16 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { headers } from "next/headers"
-import { getStripeInstance } from "@/lib/stripe"
+import type { Context } from "hono"
+import { getStripeInstance } from "../lib/stripe"
 import { rechargeDeveloperAccount, recordPromotionClaim } from "@playkit/db"
 import { createPlayerRechargeRecord } from "@playkit/db"
 import { rechargeWallet } from "@playkit/db"
 import { db } from "@playkit/db"
 import { sql } from "drizzle-orm"
-import { pending_payments, developer_recharge_records, pending_model_unlocks } from "@playkit/db/schema"
+import { pending_payments, developer_recharge_records } from "@playkit/db/schema"
 import { eq, and, desc } from "drizzle-orm"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
-import { captureApiError } from "@playkit/common/sentry"
+import { captureApiError } from "@playkit/common/sentry-node"
 import { completeModelUnlock, failPendingUnlock } from "@playkit/db"
 
-// 处理支付的通用函数
 async function processPayment(
   payment: any,
   sessionOrPaymentId: string,
@@ -33,9 +31,8 @@ async function processPayment(
 
   console.log(`Processing ${accountType} payment for user ${userId}: ${currency.toUpperCase()} ${amount}, ${creditsGranted} credits`)
 
-  // 统一钱包充值（新版本）
   if (accountType === 'unified') {
-    const amountUsd = payment.amount_usd || amount  // 优先使用amount_usd字段
+    const amountUsd = payment.amount_usd || amount
 
     await rechargeWallet(userId, Number(amountUsd), {
       paymentMethod,
@@ -48,7 +45,6 @@ async function processPayment(
 
     console.log(`✅ Successfully processed unified wallet recharge for user ${userId}: $${amountUsd} via ${paymentMethod}`)
   } else if (accountType === 'player') {
-    // 玩家充值逻辑
     const currencySymbol = currency === 'cny' ? '¥' : '$'
 
     await createPlayerRechargeRecord(
@@ -67,7 +63,6 @@ async function processPayment(
 
     console.log(`✅ Successfully processed player recharge for user ${userId}: ${currencySymbol}${amount} (${currency.toUpperCase()}), ${creditsGranted} Credits via ${paymentMethod}`)
   } else {
-    // 开发者充值逻辑
     await rechargeDeveloperAccount(
       userId,
       creditsGranted,
@@ -79,8 +74,6 @@ async function processPayment(
 
     console.log(`✅ Successfully processed developer recharge for user ${userId}: ¥${creditsGranted} to developer account via ${paymentMethod}`)
 
-    // 如果使用了充值活动，记录使用
-    // 注意：promotionId 可能是空字符串，discountAmount 可能为 0
     const hasPromotion = promotionId && promotionId.trim() !== ''
     console.log(`[PROMOTION] Checking promotion claim - promotionId: "${promotionId}", hasPromotion: ${hasPromotion}, originalAmount: ${originalAmount}, discountAmount: ${discountAmount}`)
     if (hasPromotion && originalAmount != null && discountAmount != null) {
@@ -118,7 +111,6 @@ async function processPayment(
     }
   }
 
-  // 标记支付为已完成
   await db
     .update(pending_payments)
     .set({
@@ -130,14 +122,13 @@ async function processPayment(
   console.log(`✅ Payment marked as completed: ${sessionOrPaymentId}`)
 }
 
-export async function POST(request: NextRequest) {
+export async function stripeWebhook(c: Context) {
   try {
-    const body = await request.text()
-    const headersList = await headers()
-    const signature = headersList.get("stripe-signature")
+    const body = await c.req.text()
+    const signature = c.req.header("stripe-signature")
 
     if (!signature) {
-      return NextResponse.json({ error: getErrorMessage(ERROR_CODES.WEBHOOK_NO_SIGNATURE), code: ERROR_CODES.WEBHOOK_NO_SIGNATURE }, { status: 400 })
+      return c.json({ error: getErrorMessage(ERROR_CODES.WEBHOOK_NO_SIGNATURE), code: ERROR_CODES.WEBHOOK_NO_SIGNATURE }, 400)
     }
 
     const stripe = getStripeInstance()
@@ -145,7 +136,7 @@ export async function POST(request: NextRequest) {
 
     if (!webhookSecret) {
       console.error("STRIPE_WEBHOOK_SECRET is not set")
-      return NextResponse.json({ error: getErrorMessage(ERROR_CODES.WEBHOOK_SECRET_NOT_CONFIGURED), code: ERROR_CODES.WEBHOOK_SECRET_NOT_CONFIGURED }, { status: 500 })
+      return c.json({ error: getErrorMessage(ERROR_CODES.WEBHOOK_SECRET_NOT_CONFIGURED), code: ERROR_CODES.WEBHOOK_SECRET_NOT_CONFIGURED }, 500)
     }
 
     let event
@@ -153,18 +144,16 @@ export async function POST(request: NextRequest) {
       event = stripe.webhooks.constructEvent(body, signature, webhookSecret)
     } catch (err) {
       console.error("Webhook signature verification failed:", err)
-      return NextResponse.json({ error: getErrorMessage(ERROR_CODES.WEBHOOK_INVALID_SIGNATURE), code: ERROR_CODES.WEBHOOK_INVALID_SIGNATURE }, { status: 400 })
+      return c.json({ error: getErrorMessage(ERROR_CODES.WEBHOOK_INVALID_SIGNATURE), code: ERROR_CODES.WEBHOOK_INVALID_SIGNATURE }, 400)
     }
 
     console.log("Received webhook event:", event.type)
 
-    // 处理 Checkout Session 完成事件（传统 Checkout 方式）
+    // 处理 Checkout Session 完成事件
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as any
       const sessionId = session.id
 
-      // 获取实际使用的支付方式
-      // Checkout Session 完成后需要从关联的 PaymentIntent 获取实际支付方式
       let paymentMethod = 'stripe'
       if (session.payment_intent) {
         try {
@@ -193,10 +182,9 @@ export async function POST(request: NextRequest) {
             console.log(`✅ Successfully processed model unlock for session ${sessionId}`)
           } else {
             console.error(`❌ Model unlock failed: ${result.error}`)
-            // Don't fail the webhook - the unlock may have already been processed
           }
 
-          return NextResponse.json({ received: true })
+          return c.json({ received: true })
         } catch (unlockError) {
           console.error("❌ Error processing model unlock:", unlockError)
           await captureApiError(unlockError, "/api/stripe/webhook", "POST", {
@@ -205,20 +193,18 @@ export async function POST(request: NextRequest) {
             paymentType: "model_unlock"
           })
 
-          // Mark as failed
           try {
             await failPendingUnlock(sessionId)
           } catch (e) {
             console.error("Failed to mark unlock as failed:", e)
           }
 
-          return NextResponse.json({ error: "Model unlock processing failed" }, { status: 500 })
+          return c.json({ error: "Model unlock processing failed" }, 500)
         }
       }
 
       // Regular payment processing
       try {
-        // 🔒 从数据库查询支付信息（而不是依赖metadata）
         const payments = await db
           .select()
           .from(pending_payments)
@@ -231,8 +217,7 @@ export async function POST(request: NextRequest) {
 
         if (payments.length === 0) {
           console.warn(`Payment not found or already processed: ${sessionId}`)
-          // 返回成功以防止Stripe重试
-          return NextResponse.json({ received: true })
+          return c.json({ received: true })
         }
 
         const payment = payments[0]
@@ -248,15 +233,14 @@ export async function POST(request: NextRequest) {
         } catch (updateError) {
           console.error("Failed to update payment status:", updateError)
         }
-        return NextResponse.json({ error: getErrorMessage(ERROR_CODES.DATABASE_ERROR), code: ERROR_CODES.DATABASE_ERROR }, { status: 500 })
+        return c.json({ error: getErrorMessage(ERROR_CODES.DATABASE_ERROR), code: ERROR_CODES.DATABASE_ERROR }, 500)
       }
     }
 
-    // 处理 PaymentIntent 成功事件（嵌入式支付方式）
+    // 处理 PaymentIntent 成功事件
     if (event.type === "payment_intent.succeeded") {
       const paymentIntent = event.data.object as any
       const paymentIntentId = paymentIntent.id
-      // 使用实际支付方式，而不是配置的支付方式列表
       const paymentMethodType = paymentIntent.payment_method_details?.type ||
                                 paymentIntent.charges?.data?.[0]?.payment_method_details?.type ||
                                 'card'
@@ -264,7 +248,6 @@ export async function POST(request: NextRequest) {
       console.log(`Processing webhook for payment intent: ${paymentIntentId}, payment method: ${paymentMethodType}`)
 
       try {
-        // 从数据库查询支付信息（使用 session_id 或 payment_intent 字段）
         const payments = await db
           .select()
           .from(pending_payments)
@@ -277,7 +260,7 @@ export async function POST(request: NextRequest) {
 
         if (payments.length === 0) {
           console.warn(`Payment not found or already processed: ${paymentIntentId}`)
-          return NextResponse.json({ received: true })
+          return c.json({ received: true })
         }
 
         const payment = payments[0]
@@ -295,14 +278,14 @@ export async function POST(request: NextRequest) {
         } catch (updateError) {
           console.error("Failed to update payment status:", updateError)
         }
-        return NextResponse.json({ error: getErrorMessage(ERROR_CODES.DATABASE_ERROR), code: ERROR_CODES.DATABASE_ERROR }, { status: 500 })
+        return c.json({ error: getErrorMessage(ERROR_CODES.DATABASE_ERROR), code: ERROR_CODES.DATABASE_ERROR }, 500)
       }
     }
 
-    return NextResponse.json({ received: true })
+    return c.json({ received: true })
   } catch (error) {
     console.error("Webhook error:", error)
     await captureApiError(error, "/api/stripe/webhook", "POST")
-    return NextResponse.json({ error: getErrorMessage(ERROR_CODES.WEBHOOK_PROCESSING_FAILED), code: ERROR_CODES.WEBHOOK_PROCESSING_FAILED }, { status: 500 })
+    return c.json({ error: getErrorMessage(ERROR_CODES.WEBHOOK_PROCESSING_FAILED), code: ERROR_CODES.WEBHOOK_PROCESSING_FAILED }, 500)
   }
 }

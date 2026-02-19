@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./errors": "./src/error-codes.ts",
     "./sentry": "./src/sentry-utils.ts",
+    "./sentry-node": "./src/sentry-node.ts",
     "./redis": "./src/redis.ts"
   },
   "scripts": {
@@ -15,6 +16,7 @@
   },
   "dependencies": {
     "@sentry/nextjs": "^10.0.0",
+    "@sentry/node": "^10.0.0",
     "ioredis": "^5.8.2"
   },
   "devDependencies": {
