@@ -7,20 +7,10 @@ await build({
   target: "node20",
   format: "esm",
   outfile: "index.mjs",
-  // Externalize npm packages (available in node_modules at runtime)
-  // but NOT @playkit/* workspace packages (they export raw .ts)
-  external: [
-    "hono",
-    "stripe",
-    "svix",
-    "@clerk/backend",
-    "@sentry/node",
-    "@sentry/core",
-    "drizzle-orm",
-    "postgres",
-    "ioredis",
-    "crypto",
-  ],
+  banner: {
+    // Some CJS packages need require() — create it for ESM context
+    js: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);",
+  },
 })
 
 console.log("✅ Built index.mjs")
