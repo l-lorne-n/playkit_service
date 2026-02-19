@@ -700,12 +700,13 @@ if (game.is_suspended) {
     const decryptedApiKey = template.api_key
 
     // 创建AI SDK图像模型实例
-    const configuredModel = createImageModel(template, decryptedApiKey)
+    const modelResult = createImageModel(template, decryptedApiKey)
 
-    // 检查是否返回了错误响应（如区域限制）
-    if (isErrorResponse(configuredModel)) {
-      return configuredModel
+    // 检查是否返回了错误响应
+    if (isErrorResponse(modelResult)) {
+      return modelResult as Response
     }
+    const configuredModel = modelResult
 
     // 构建 prompt - 支持文本模式和图片输入模式
     const finalPrompt = buildImagePrompt(prompt, images, mask)

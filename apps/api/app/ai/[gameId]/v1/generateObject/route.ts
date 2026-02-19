@@ -472,12 +472,13 @@ if (game.is_suspended) {
     const decryptedApiKey = template.api_key
 
     // 创建AI SDK模型实例
-    const configuredModel = createChatModel(template, decryptedApiKey)
+    const modelResult = createChatModel(template, decryptedApiKey)
 
-    // 检查是否返回了错误响应（如区域限制）
-    if (isErrorResponse(configuredModel)) {
-      return configuredModel
+    // 检查是否返回了错误响应
+    if (isErrorResponse(modelResult)) {
+      return modelResult as Response
     }
+    const configuredModel = modelResult
 
     // 创建超时控制器
     const timeout = createTimeoutController(startTime, "generateObject")

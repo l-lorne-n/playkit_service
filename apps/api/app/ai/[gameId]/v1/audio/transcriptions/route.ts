@@ -501,12 +501,13 @@ if (game.is_suspended) {
     await updateTokenLastUsed(tokenResult)
 
     // 创建AI SDK转录模型实例 (template.api_key already decrypted)
-    const configuredModel = createTranscriptionModel(template, template.api_key)
+    const modelResult = createTranscriptionModel(template, template.api_key)
 
-    // 检查是否返回了错误响应（如区域限制）
-    if (isErrorResponse(configuredModel)) {
-      return configuredModel
+    // 检查是否返回了错误响应
+    if (isErrorResponse(modelResult)) {
+      return modelResult as Response
     }
+    const configuredModel = modelResult
 
     // 准备转录参数
     const transcribeParams: any = {

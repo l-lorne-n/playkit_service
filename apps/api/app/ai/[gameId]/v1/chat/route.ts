@@ -774,12 +774,13 @@ if (game.is_suspended) {
     }
 
     // 创建AI SDK模型实例
-    const configuredModel = createChatModel(template, decryptedApiKey)
+    const modelResult = createChatModel(template, decryptedApiKey)
 
-    // 检查是否返回了错误响应（如区域限制）
-    if (isErrorResponse(configuredModel)) {
-      return configuredModel
+    // 检查是否返回了错误响应
+    if (isErrorResponse(modelResult)) {
+      return modelResult as Response
     }
+    const configuredModel = modelResult
 
     // 过滤掉没有content的消息（特别是空的assistant消息）
     const validMessages = messages.filter((msg: any) => {
