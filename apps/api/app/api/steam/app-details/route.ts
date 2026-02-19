@@ -61,17 +61,20 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Check Redis cache first
+    // Check Redis cache first (best-effort)
     const cacheKey = `${CACHE_PREFIX}${appId}`
-    const redis = getRedis()
-    const cachedData = await redis.get(cacheKey)
-
-    if (cachedData) {
-      const parsed = JSON.parse(cachedData) as SteamAppDetailsResponse
-      return NextResponse.json({ ...parsed, cached: true })
+    try {
+      const redis = getRedis()
+      const cachedData = await redis.get(cacheKey)
+      if (cachedData) {
+        const parsed = JSON.parse(cachedData) as SteamAppDetailsResponse
+        return NextResponse.json({ ...parsed, cached: true })
+      }
+    } catch (cacheError) {
+      console.error("[STEAM] Redis cache read failed, fetching from Steam API:", cacheError)
     }
 
-    // Cache miss - fetch from Steam Store API
+    // Cache miss or Redis unavailable - fetch from Steam Store API
     const response = await fetch(
       `https://store.steampowered.com/api/appdetails?appids=${appId}&l=english`,
       {
@@ -93,13 +96,16 @@ export async function GET(request: NextRequest) {
 
     // Check if app was found
     if (!appData?.success || !appData?.data) {
-      // Cache negative result for shorter time (5 minutes)
-      await redis.set(
-        cacheKey,
-        JSON.stringify({ valid: false, error: "App not found" }),
-        "EX",
-        300
-      )
+      // Cache negative result for shorter time (5 minutes, best-effort)
+      try {
+        const redis = getRedis()
+        await redis.set(
+          cacheKey,
+          JSON.stringify({ valid: false, error: "App not found" }),
+          "EX",
+          300
+        )
+      } catch {}
       return NextResponse.json(
         { error: "App not found on Steam", valid: false },
         { status: 404 }
@@ -131,8 +137,11 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Cache the result
-    await redis.set(cacheKey, JSON.stringify(result), "EX", CACHE_TTL_SECONDS)
+    // Cache the result (best-effort)
+    try {
+      const redis = getRedis()
+      await redis.set(cacheKey, JSON.stringify(result), "EX", CACHE_TTL_SECONDS)
+    } catch {}
 
     return NextResponse.json({ ...result, cached: false })
   } catch (error) {

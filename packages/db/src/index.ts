@@ -189,11 +189,11 @@ export {
 
 // Export role management functions
 export {
-  syncUserRoleToCache,
+  syncUserRole,
   getUsersByRole,
   getAllRoleUsers,
-  getRoleCacheStats,
-  getAllCachedUsers,
+  getRoleStats,
+  getAllUsersWithRoles,
 } from "./operations/roles"
 
 // Export developer billing functions

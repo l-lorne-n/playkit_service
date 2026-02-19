@@ -1,47 +1,48 @@
 // 角色管理相关功能
 import { db } from "../drizzle"
-import { role_lookup_cache } from "../schema/schema"
+import { users } from "../schema/schema"
 import { eq, isNotNull, desc, sql as drizzleSql } from "drizzle-orm"
 
-// ==================== Role Lookup Cache Functions ====================
-// These functions manage the role_lookup_cache table for fast role queries
-// ⚠️ Note: This is a CACHE table synced from Clerk publicMetadata
+// ==================== User Role Functions ====================
+// These functions manage the role column on the users table
+// ⚠️ Note: Role is synced from Clerk publicMetadata
 // Use /api/admin/users/role API to update user roles
 
-export async function syncUserRoleToCache(userId: string, role: string): Promise<void> {
+export async function syncUserRole(userId: string, role: string): Promise<void> {
   await db
-    .insert(role_lookup_cache)
+    .insert(users)
     .values({
-      user_id: userId,
+      clerk_user_id: userId,
       role: role === "player" ? null : role,
+      source: "webhook",
       last_synced_at: drizzleSql`NOW()`,
       updated_at: drizzleSql`NOW()`,
     })
     .onConflictDoUpdate({
-      target: role_lookup_cache.user_id,
+      target: users.clerk_user_id,
       set: {
         role: role === "player" ? null : role,
         last_synced_at: drizzleSql`NOW()`,
         updated_at: drizzleSql`NOW()`,
       },
     })
-  console.log(`[ROLE_CACHE] Synced user ${userId} with role: ${role}`)
+  console.log(`[ROLE] Synced user ${userId} with role: ${role}`)
 }
 
 export async function getUsersByRole(role: string): Promise<string[]> {
   const result = await db
-    .select({ user_id: role_lookup_cache.user_id })
-    .from(role_lookup_cache)
-    .where(eq(role_lookup_cache.role, role))
-    .orderBy(desc(role_lookup_cache.updated_at))
+    .select({ clerk_user_id: users.clerk_user_id })
+    .from(users)
+    .where(eq(users.role, role))
+    .orderBy(desc(users.updated_at))
 
-  return result.map(row => row.user_id)
+  return result.map(row => row.clerk_user_id)
 }
 
 export async function getAllRoleUsers(): Promise<Record<string, string[]>> {
   const result = await db.execute<{ role: string; user_ids: string[] }>(drizzleSql`
-    SELECT role, array_agg(user_id ORDER BY updated_at DESC) as user_ids
-    FROM role_lookup_cache
+    SELECT role, array_agg(clerk_user_id ORDER BY updated_at DESC) as user_ids
+    FROM users
     WHERE role IS NOT NULL
     GROUP BY role
   `)
@@ -54,13 +55,13 @@ export async function getAllRoleUsers(): Promise<Record<string, string[]>> {
   return roleMap
 }
 
-export async function getRoleCacheStats(): Promise<Array<{role: string, count: number, last_sync: string}>> {
+export async function getRoleStats(): Promise<Array<{role: string, count: number, last_sync: string}>> {
   const result = await db.execute<{ role: string; count: number; last_sync: string }>(drizzleSql`
     SELECT
       role,
       COUNT(*) as count,
       MAX(last_synced_at) as last_sync
-    FROM role_lookup_cache
+    FROM users
     WHERE role IS NOT NULL
     GROUP BY role
     ORDER BY count DESC
@@ -68,14 +69,14 @@ export async function getRoleCacheStats(): Promise<Array<{role: string, count: n
   return result as Array<{role: string, count: number, last_sync: string}>
 }
 
-export async function getAllCachedUsers(): Promise<Array<{user_id: string, role: string | null}>> {
+export async function getAllUsersWithRoles(): Promise<Array<{user_id: string, role: string | null}>> {
   const result = await db
     .select({
-      user_id: role_lookup_cache.user_id,
-      role: role_lookup_cache.role,
+      user_id: users.clerk_user_id,
+      role: users.role,
     })
-    .from(role_lookup_cache)
-    .orderBy(desc(role_lookup_cache.updated_at))
+    .from(users)
+    .orderBy(desc(users.updated_at))
 
   return result as Array<{user_id: string, role: string | null}>
 }

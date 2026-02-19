@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { requireRole } from "@playkit/auth/server"
 import { createClerkClient } from "@clerk/nextjs/server"
-import { createAdminAction, syncUserRoleToCache, getAllCachedUsers } from "@playkit/db"
+import { createAdminAction, syncUserRole, getAllUsersWithRoles } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 const clerkClient = createClerkClient({
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
           for (const clerkUser of userList.data) {
             try {
               const clerkRole = (clerkUser.publicMetadata?.role as string) || "player"
-              await syncUserRoleToCache(clerkUser.id, clerkRole)
+              await syncUserRole(clerkUser.id, clerkRole)
               syncCount++
               
               if (syncCount % 50 === 0) {
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
         try {
           const clerkUser = await clerkClient.users.getUser(userId)
           const clerkRole = String(clerkUser.publicMetadata?.role || "player")
-          await syncUserRoleToCache(userId, clerkRole)
+          await syncUserRole(userId, clerkRole)
           syncCount++
         } catch (error) {
           console.error(`Failed to sync user ${userId}:`, error)

@@ -177,15 +177,6 @@ export const stripe_payments = pgTable("stripe_payments", {
 	unique("stripe_payments_stripe_session_id_key").on(table.stripe_session_id),
 ]);
 
-export const role_lookup_cache = pgTable("role_lookup_cache", {
-	user_id: varchar({ length: 255 }).primaryKey().notNull(),
-	role: varchar({ length: 50 }),
-	last_synced_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
-	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
-}, (table) => [
-	index("idx_role_lookup_cache_role").using("btree", table.role.asc().nullsLast().op("text_ops")),
-	index("idx_role_lookup_cache_updated").using("btree", table.updated_at.asc().nullsLast().op("timestamp_ops")),
-]);
 
 export const game_transfers = pgTable("game_transfers", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -1149,11 +1140,14 @@ export const generation_tasks = pgTable("generation_tasks", {
 
 export const users = pgTable("users", {
 	clerk_user_id: varchar({ length: 255 }).primaryKey().notNull(),
+	role: varchar({ length: 50 }),
 	preferred_engine: varchar({ length: 50 }),
 	source: varchar({ length: 50 }),
+	last_synced_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
+	index("idx_users_role").using("btree", table.role.asc().nullsLast().op("text_ops")),
 	index("idx_users_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
 	index("idx_users_preferred_engine").using("btree", table.preferred_engine.asc().nullsLast().op("text_ops")),
 	index("idx_users_source").using("btree", table.source.asc().nullsLast().op("text_ops")),

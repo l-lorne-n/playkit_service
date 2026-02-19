@@ -1,13 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { requireRole } from "@playkit/auth/server"
-import { getRoleCacheStats } from "@playkit/db"
+import { getRoleStats } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 export async function GET(request: NextRequest) {
   try {
     await requireRole(["administrator", "super_admin", "creator"])
 
-    const stats = await getRoleCacheStats()
+    const stats = await getRoleStats()
 
     return NextResponse.json(stats)
   } catch (error) {

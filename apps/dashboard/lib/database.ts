@@ -41,7 +41,7 @@ export {
   markSurveySkipped,
 
   // Roles
-  syncUserRoleToCache,
+  syncUserRole,
 
   // Invitation codes
   useInvitationCode,

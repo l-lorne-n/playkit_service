@@ -22,19 +22,23 @@ function cacheKey(gameId: string, slug: string): string {
 
 /**
  * Load a published workflow definition by gameId + slug.
- * Uses Redis cache with 5-minute TTL.
+ * Uses Redis cache with 5-minute TTL. Falls back to DB if Redis is unavailable.
  */
 export async function loadWorkflow(
   gameId: string,
   slug: string
 ): Promise<LoadedWorkflow | null> {
-  const redis = getRedis()
   const key = cacheKey(gameId, slug)
 
   // Try cache first
-  const cached = await redis.get(key)
-  if (cached) {
-    return JSON.parse(cached) as LoadedWorkflow
+  try {
+    const redis = getRedis()
+    const cached = await redis.get(key)
+    if (cached) {
+      return JSON.parse(cached) as LoadedWorkflow
+    }
+  } catch (error) {
+    console.error("[WORKFLOW_LOADER] Redis cache read failed, falling back to DB:", error)
   }
 
   // Query DB
@@ -53,19 +57,29 @@ export async function loadWorkflow(
     rateLimitRpm: row.rate_limit_rpm ?? 60,
   }
 
-  // Cache the result
-  await redis.set(key, JSON.stringify(loaded), 'EX', CACHE_TTL)
+  // Cache the result (best-effort)
+  try {
+    const redis = getRedis()
+    await redis.set(key, JSON.stringify(loaded), 'EX', CACHE_TTL)
+  } catch (error) {
+    console.error("[WORKFLOW_LOADER] Redis cache write failed:", error)
+  }
 
   return loaded
 }
 
 /**
  * Invalidate cached workflow when published/unpublished.
+ * Best-effort: silently skips if Redis is unavailable.
  */
 export async function invalidateWorkflowCache(
   gameId: string,
   slug: string
 ): Promise<void> {
-  const redis = getRedis()
-  await redis.del(cacheKey(gameId, slug))
+  try {
+    const redis = getRedis()
+    await redis.del(cacheKey(gameId, slug))
+  } catch (error) {
+    console.error("[WORKFLOW_LOADER] Redis cache invalidation failed:", error)
+  }
 }

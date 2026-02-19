@@ -3,7 +3,7 @@ import { eq, and, desc, sql, or, lt, count, sum, inArray } from "drizzle-orm"
 import { db } from "../drizzle"
 import {
   admin_actions,
-  role_lookup_cache,
+  users,
   games,
   gift_codes,
   credit_transactions,
@@ -85,11 +85,11 @@ export async function getAdminStats(requestingUserRole?: string): Promise<AdminS
       // 获取所有用户角色，并过滤掉权限等级 >= 当前管理员的用户
       const allUsersResult = await db
         .selectDistinct({
-          user_id: role_lookup_cache.user_id,
-          role: role_lookup_cache.role,
+          user_id: users.clerk_user_id,
+          role: users.role,
         })
-        .from(role_lookup_cache)
-        .where(sql`${role_lookup_cache.role} IS NOT NULL`)
+        .from(users)
+        .where(sql`${users.role} IS NOT NULL`)
 
       const visibleUsers = allUsersResult.filter((user) => {
         const userLevel = roleHierarchy[user.role || ""] || 0
@@ -100,9 +100,9 @@ export async function getAdminStats(requestingUserRole?: string): Promise<AdminS
     } else {
       // 如果没有提供请求用户角色，返回所有用户（向后兼容）
       const totalUsersResult = await db
-        .select({ count: sql<number>`COUNT(DISTINCT ${role_lookup_cache.user_id})` })
-        .from(role_lookup_cache)
-        .where(sql`${role_lookup_cache.role} IS NOT NULL`)
+        .select({ count: sql<number>`COUNT(DISTINCT ${users.clerk_user_id})` })
+        .from(users)
+        .where(sql`${users.role} IS NOT NULL`)
 
       totalUsers = Number(totalUsersResult[0]?.count || 0)
     }

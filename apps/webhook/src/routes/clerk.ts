@@ -2,12 +2,11 @@ import type { Context } from "hono"
 import { Webhook } from "svix"
 import { createClerkClient } from "@clerk/backend"
 import {
-  syncUserRoleToCache,
+  syncUserRole,
   createAdminAction,
   createDeveloperAccount,
   getDeveloperAccount,
   useInvitationCode,
-  ensureUser,
   revokeTokensByCreator,
   revokeRefreshTokensByCreator,
 } from "@playkit/db"
@@ -154,20 +153,12 @@ export async function clerkWebhook(c: Context) {
         }
       }
 
-      // 🔄 自动同步角色到缓存
+      // 🔄 同步用户角色到数据库（ensureUser + role sync 合并为一次 upsert）
       try {
-        await syncUserRoleToCache(userId, userRole)
-        console.log(`[WEBHOOK] Successfully synced user ${userId} to role cache with role: ${userRole}`)
-      } catch (cacheError) {
-        console.error(`[WEBHOOK] Failed to sync user ${userId} to role cache:`, cacheError)
-      }
-
-      // 👤 确保用户记录存在于 users 表
-      try {
-        await ensureUser(userId)
-        console.log(`[WEBHOOK] Ensured user record exists for ${userId}`)
-      } catch (userError) {
-        console.error(`[WEBHOOK] Failed to ensure user record for ${userId}:`, userError)
+        await syncUserRole(userId, userRole)
+        console.log(`[WEBHOOK] Successfully synced user ${userId} with role: ${userRole}`)
+      } catch (syncError) {
+        console.error(`[WEBHOOK] Failed to sync user ${userId}:`, syncError)
       }
 
       // 🎯 检查是否需要创建开发者账户
