@@ -1,5 +1,27 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalEnv": [
+    "DATABASE_URL",
+    "MICROBACKEND_DATABASE_URL",
+    "MONGODB_URI",
+    "MONGODB_DB_NAME",
+    "REDIS_URL",
+    "CLERK_SECRET_KEY",
+    "CLERK_WEBHOOK_SECRET",
+    "STRIPE_SECRET_KEY",
+    "STRIPE_WEBHOOK_SECRET",
+    "RESEND_API_KEY",
+    "RESEND_FROM_EMAIL",
+    "SMS_SERVICE_URL",
+    "SMS_API_KEY",
+    "ENCRYPTION_KEY",
+    "REGION",
+    "CRON_SECRET",
+    "SENTRY_AUTH_TOKEN",
+    "GRAFANA_LOKI_URL",
+    "GRAFANA_LOKI_USER",
+    "GRAFANA_LOKI_TOKEN"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
