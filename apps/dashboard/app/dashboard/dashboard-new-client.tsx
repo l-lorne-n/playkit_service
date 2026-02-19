@@ -301,7 +301,7 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
 
     switch (viewId) {
       case 'overview':
-        return <GameOverview game={selectedGame} />
+        return <GameOverview game={selectedGame} onViewChange={handleViewChange} />
       case 'data':
         return <GameDataSection gameId={selectedGame.id} />
       case 'logs':

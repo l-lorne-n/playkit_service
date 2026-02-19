@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlayKit Dashboard Mock</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwindcss.config={theme:{extend:{fontFamily:{
+  pixel:['"DinkieBitmap"','monospace'],
+  mono:['"JetBrains Mono"','monospace'],
+  sans:['"IBM Plex Sans"','system-ui']
+},colors:{
+  fill:{tertiary:'hsl(0 0% 96%)',quaternary:'hsl(0 0% 98%)'},
+  border:'hsl(0 0% 89.8%)',
+  muted:{DEFAULT:'hsl(0 0% 96.1%)',foreground:'hsl(0 0% 45.1%)'},
+  primary:{DEFAULT:'hsl(0 0% 9%)',foreground:'hsl(0 0% 98%)'},
+  sidebar:{DEFAULT:'hsl(0 0% 98%)',foreground:'hsl(240 5.3% 26.1%)'}
+},borderRadius:{lg:'0',md:'0',sm:'0'}}}}</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   PlayKit Design System
+   Mirrors: apps/dashboard/app/globals.css + tailwind.config.ts
+   ============================================================ */
+
+/* --- Fonts --- */
+@font-face{font-family:'DinkieBitmap';src:url('../dashboard/public/fonts/DinkieBitmap-9px.woff2') format('woff2');font-weight:normal;font-style:normal}
+
+/* --- Reset & Base --- */
+*{margin:0;padding:0;box-sizing:border-box;border-color:hsl(0 0% 89.8%)}
+body{font-family:'IBM Plex Sans',system-ui;color:hsl(0 0% 3.9%);background:hsl(0 0% 100%)}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#ddd}
+
+/* --- Typography Scale --- */
+.t-page{font-family:'DinkieBitmap',monospace;font-size:18px}                         /* page title (pixel) */
+.t-section{font-family:'DinkieBitmap',monospace;font-size:15px}                      /* section title (pixel) */
+.t-label{font-size:11px;font-weight:600;color:hsl(0 0% 45.1%);text-transform:uppercase;letter-spacing:.05em} /* field label */
+.t-body{font-size:14px;color:hsl(0 0% 3.9%)}                                        /* body text */
+.t-caption{font-size:13px;color:hsl(0 0% 45.1%)}                                    /* muted caption */
+.t-mono{font-family:'JetBrains Mono',monospace;font-size:12px}                       /* code/mono */
+
+/* --- Stat Numbers --- */
+.sn{font-family:'DinkieBitmap',monospace;font-size:22px;letter-spacing:-.01em}
+.sl{font-size:13px;color:hsl(0 0% 45.1%);margin-top:2px}
+
+/* --- Section Header --- */
+.sh{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px}
+.st{font-family:'DinkieBitmap',monospace;font-size:15px}
+.sd{font-size:13px;color:hsl(0 0% 45.1%);margin-top:2px}
+
+/* --- Navigation --- */
+.ni{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:14px;color:hsl(0 0% 40%);cursor:pointer;transition:color .2s,background .2s,font-weight .2s;border:none;background:none;width:100%;text-align:left;text-decoration:none;position:relative}
+.ni::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%) scaleY(0);width:2px;height:16px;background:hsl(0 0% 3.9%);transition:transform .25s cubic-bezier(.4,0,.2,1);transform-origin:center}
+.ni:hover{background:hsla(0 0% 0%/.04)}.ni.a{color:hsl(0 0% 3.9%);font-weight:500;background:hsla(0 0% 0%/.06)}
+.ni.a::before{transform:translateY(-50%) scaleY(1)}
+
+/* --- Buttons --- */
+.btn{padding:7px 16px;font-size:13px;font-weight:600;background:hsl(0 0% 3.9%);color:hsl(0 0% 98%);border:none;cursor:pointer;transition:opacity .15s}.btn:hover{opacity:.85}
+.bto{padding:7px 16px;font-size:13px;font-weight:500;background:hsl(0 0% 100%);color:hsl(0 0% 20%);border:1px solid hsl(0 0% 89.8%);cursor:pointer;transition:all .15s}.bto:hover{background:hsl(0 0% 96%)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;font-size:13px;font-weight:500;border:1px solid hsl(0 0% 89.8%);background:hsl(0 0% 100%);color:hsl(0 0% 27%);cursor:pointer;transition:all .15s}.pill:hover{background:hsl(0 0% 96%)}
+.tb{padding:6px 14px;font-size:13px;font-weight:500;border:1px solid transparent;background:transparent;color:hsl(0 0% 40%);cursor:pointer;transition:all .12s}.tb:hover{color:hsl(0 0% 20%)}.tb.a{color:hsl(0 0% 3.9%);border-color:hsl(0 0% 89.8%);background:hsl(0 0% 96%)}
+
+/* --- Badges --- */
+.bs{display:inline-flex;padding:2px 8px;font-size:11px;font-weight:600;background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9}
+.be{display:inline-flex;padding:2px 8px;font-size:11px;font-weight:600;background:#ffebee;color:#c62828;border:1px solid #ffcdd2}
+.bm{display:inline-flex;padding:2px 8px;font-size:11px;font-weight:500;background:#f3e8ff;color:#6b21a8;border:1px solid #e9d5ff}
+.bo{display:inline-flex;padding:2px 8px;font-size:11px;font-weight:500;background:hsl(0 0% 96%);color:hsl(0 0% 33%);border:1px solid hsl(0 0% 89.8%)}
+
+/* --- Form Controls --- */
+.inp{width:100%;padding:8px 12px;border:1px solid hsl(0 0% 89.8%);font-size:14px;font-family:inherit;outline:none;transition:border .15s;background:hsl(0 0% 100%)}.inp:focus{border-color:hsl(0 0% 60%)}
+.tgl{width:36px;height:20px;background:#ddd;border:none;cursor:pointer;position:relative;transition:background .2s}
+.tgl.on{background:hsl(0 0% 3.9%)}.tgl::after{content:'';position:absolute;width:16px;height:16px;background:#fff;top:2px;left:2px;transition:transform .2s}.tgl.on::after{transform:translateX(16px)}
+
+/* --- Surfaces --- */
+.rh{transition:background .12s;cursor:pointer}.rh:hover{background:hsl(0 0% 98%)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:13px;font-weight:500;border:1px solid hsl(0 0% 89.8%);cursor:pointer;transition:all .15s}.chip:hover{background:hsl(0 0% 96%)}
+.ig{width:36px;height:36px;background:linear-gradient(135deg,#ede9fe,#dbeafe);display:flex;align-items:center;justify-content:center}
+.cg{background-image:linear-gradient(hsl(0 0% 96%) 1px,transparent 1px),linear-gradient(90deg,hsl(0 0% 96%) 1px,transparent 1px);background-size:40px 30px}
+
+/* --- Status --- */
+.dot{width:6px;height:6px;background:#22c55e;display:inline-block;animation:pd 2s ease infinite}
+@keyframes pd{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* --- Model Detail Sheet --- */
+#model-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;opacity:0;pointer-events:none;transition:opacity .25s ease}
+#model-overlay.open{opacity:1;pointer-events:auto}
+#model-sheet{position:fixed;top:0;right:0;bottom:0;width:420px;background:#fff;z-index:101;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:-4px 0 24px rgba(0,0,0,.08);overflow-y:auto}
+#model-sheet.open{transform:translateX(0)}
+
+/* --- Copyable URL --- */
+.copy-url{display:flex;align-items:center;gap:8px;padding:8px 12px;background:hsl(0 0% 96%);border:1px solid hsl(0 0% 89.8%);font-family:'JetBrains Mono',monospace;font-size:12px;color:hsl(0 0% 33%);cursor:pointer;transition:all .15s;user-select:all}
+.copy-url:hover{background:hsl(0 0% 93%);border-color:hsl(0 0% 80%)}
+.copy-url svg{flex-shrink:0;color:hsl(0 0% 60%)}
+
+/* --- View Routing --- */
+[data-v]{display:none}[data-v].x{display:block}
+
+/* --- Workflow Editor Nodes --- */
+.nd{border:1px solid hsl(0 0% 89.8%);background:hsl(0 0% 100%);min-width:180px;position:absolute;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.nh{padding:8px 12px;font-size:12px;font-weight:600;border-bottom:1px solid hsl(0 0% 89.8%);display:flex;align-items:center;gap:6px}
+.nb{padding:10px 12px;font-size:12px;color:hsl(0 0% 40%)}
+.np{width:8px;height:8px;border:2px solid hsl(0 0% 60%);background:hsl(0 0% 100%);position:absolute;transform:translate(-50%,-50%)}
+</style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col">
+
+<!-- HEADER -->
+<header class="h-14 shrink-0 flex items-center border-b px-4 z-10">
+<nav class="flex items-center text-sm gap-1">
+<button class="flex items-center gap-1.5 px-2 py-1 hover:bg-gray-50 font-medium"><div class="w-5 h-5 bg-gray-900 flex items-center justify-center"><span class="text-white text-[10px] font-bold">P</span></div><span>playkit</span><svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 10l5 5 5-5"/></svg></button>
+<span class="text-gray-300 mx-1">/</span>
+<button class="flex items-center gap-1.5 px-2 py-1 hover:bg-gray-50 font-medium"><span>My RPG Game</span><svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 10l5 5 5-5"/></svg></button>
+<span class="text-gray-300 mx-1">/</span>
+<button class="flex items-center gap-1.5 px-2 py-1 hover:bg-gray-50 font-medium"><span class="w-2 h-2 bg-orange-500 inline-block"></span><span>Standalone</span><svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 10l5 5 5-5"/></svg></button>
+</nav>
+<div class="ml-auto flex items-center gap-1">
+<button class="px-2.5 py-1.5 text-sm text-gray-500 hover:text-gray-900 hover:bg-gray-50 flex items-center gap-1.5"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>Docs</button>
+<div class="w-8 h-8 bg-gray-200 ml-2 flex items-center justify-center"><span class="text-sm font-medium text-gray-600">U</span></div>
+</div>
+</header>
+
+<div class="flex flex-1 overflow-hidden">
+<!-- SIDEBAR -->
+<aside class="w-[220px] shrink-0 border-r bg-[#fafafa] overflow-hidden py-2 relative" id="sb">
+<!-- TOP LEVEL -->
+<div id="sb-top" class="absolute inset-0 py-2 overflow-y-auto transition-transform duration-200" style="transform:translateX(0)">
+<div class="px-3 py-2"><span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Title</span></div>
+<nav class="flex flex-col gap-0.5 px-2">
+<button class="ni a" onclick="go('overview')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>Overview</button>
+<button class="ni" onclick="go('data')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h18M3 14h18M3 18h18M3 6h18"/></svg>Data</button>
+<button class="ni" onclick="go('logs')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>Logs</button>
+<button class="ni" onclick="enterSub('ai')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg><span class="flex-1">AI</span><svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>
+<button class="ni" onclick="enterSub('pay')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg><span class="flex-1">Payment</span><svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>
+<button class="ni" onclick="enterSub('mb')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg><span class="flex-1">Microbackend</span><svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>
+<button class="ni" onclick="go('safety')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>Content Safety</button>
+<button class="ni" onclick="enterSub('set')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span class="flex-1">Settings</span><svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>
+</nav>
+<div class="my-3 mx-3 border-t"></div>
+<div class="px-3 py-2"><span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Account</span></div>
+<nav class="flex flex-col gap-0.5 px-2">
+<button class="ni" onclick="go('keys')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>Developer Keys</button>
+<button class="ni" onclick="go('sdk')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>SDK Integration</button>
+<button class="ni" onclick="go('wallet')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>Wallet</button>
+<button class="ni" onclick="go('support')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Support</button>
+</nav>
+<div class="my-2 mx-3 border-t"></div>
+<nav class="flex flex-col gap-0.5 px-2">
+<a class="ni text-gray-400 hover:text-gray-600" href="https://docs.playkit.ai" target="_blank"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>Documentation</a>
+</nav>
+</div>
+<!-- SUB-LEVEL: AI -->
+<div id="sb-ai" class="absolute inset-0 py-2 overflow-y-auto transition-transform duration-200" style="transform:translateX(100%)">
+<nav class="flex flex-col gap-0.5 px-2">
+<button class="ni" onclick="sbBack()" style="margin-bottom:4px"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg><span class="font-medium">AI</span></button>
+<button class="ni" onclick="go('models')">Models</button>
+<button class="ni" onclick="go('playground')">Playground</button>
+<div class="my-2 mx-1 border-t"></div>
+<a class="ni text-gray-400 hover:text-gray-600" href="https://docs.playkit.ai" target="_blank"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>Documentation</a>
+</nav>
+</div>
+<!-- SUB-LEVEL: Payment -->
+<div id="sb-pay" class="absolute inset-0 py-2 overflow-y-auto transition-transform duration-200" style="transform:translateX(100%)">
+<nav class="flex flex-col gap-0.5 px-2">
+<button class="ni" onclick="sbBack()" style="margin-bottom:4px"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg><span class="font-medium">Payment</span></button>
+<button class="ni" onclick="go('billing')">Billing Mode</button>
+<button class="ni" onclick="go('currency')">Currency</button>
+<button class="ni" onclick="go('iap')">IAP Products</button>
+<button class="ni" onclick="go('bonus')">Bonuses</button>
+<div class="my-2 mx-1 border-t"></div>
+<a class="ni text-gray-400 hover:text-gray-600" href="https://docs.playkit.ai" target="_blank"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>Documentation</a>
+</nav>
+</div>
+<!-- SUB-LEVEL: Microbackend -->
+<div id="sb-mb" class="absolute inset-0 py-2 overflow-y-auto transition-transform duration-200" style="transform:translateX(100%)">
+<nav class="flex flex-col gap-0.5 px-2">
+<button class="ni" onclick="sbBack()" style="margin-bottom:4px"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg><span class="font-medium">Microbackend</span></button>
+<button class="ni" onclick="go('workflows')">Workflows</button>
+<button class="ni" onclick="go('storage')">Storage Browser</button>
+<button class="ni" onclick="go('mbusage')">MB Usage</button>
+<div class="my-2 mx-1 border-t"></div>
+<a class="ni text-gray-400 hover:text-gray-600" href="https://docs.playkit.ai" target="_blank"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>Documentation</a>
+</nav>
+</div>
+<!-- SUB-LEVEL: Settings -->
+<div id="sb-set" class="absolute inset-0 py-2 overflow-y-auto transition-transform duration-200" style="transform:translateX(100%)">
+<nav class="flex flex-col gap-0.5 px-2">
+<button class="ni" onclick="sbBack()" style="margin-bottom:4px"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg><span class="font-medium">Settings</span></button>
+<button class="ni" onclick="go('settings')">General</button>
+<button class="ni" onclick="go('auth')">Auth</button>
+<div class="my-2 mx-1 border-t"></div>
+<a class="ni text-gray-400 hover:text-gray-600" href="https://docs.playkit.ai" target="_blank"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>Documentation</a>
+</nav>
+</div>
+</aside>
+
+<!-- MAIN -->
+<main class="flex-1 overflow-y-auto" id="main">
+
+<!-- OVERVIEW -->
+<div data-v="overview" class="x"><div class="p-6 max-w-[1400px]">
+<div class="border grid grid-cols-1 lg:grid-cols-[1fr_360px]">
+<div>
+<div class="sh"><div><div class="st">Usage</div><div class="sd">API usage in the last 7 days</div></div><div class="flex gap-2"><button class="pill" onclick="go('data')">Analytics</button><button class="pill" onclick="go('logs')">Logs</button></div></div>
+<div class="px-6 pb-5 grid grid-cols-4 gap-4">
+<div><div class="sn">1,247</div><div class="sl">Requests</div></div>
+<div><div class="sn">$12.84</div><div class="sl">Spend</div></div>
+<div><div class="sn">3</div><div class="sl">Errors</div></div>
+<div><div class="sn">0.8s</div><div class="sl">Avg. Latency</div></div>
+</div>
+<div class="px-6 pb-6">
+<div class="cg relative h-[180px] border border-gray-100 overflow-hidden">
+<svg class="w-full h-full" viewBox="0 0 600 180" preserveAspectRatio="none">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6" stop-opacity=".12"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity=".01"/></linearGradient></defs>
+<path d="M0,140 C50,130 80,100 120,110 C160,120 200,60 250,70 C300,80 340,40 380,50 C420,60 460,30 500,45 C540,55 570,35 600,40" fill="none" stroke="#8b5cf6" stroke-width="2"/>
+<path d="M0,140 C50,130 80,100 120,110 C160,120 200,60 250,70 C300,80 340,40 380,50 C420,60 460,30 500,45 C540,55 570,35 600,40 L600,180 L0,180Z" fill="url(#g1)"/>
+<path d="M0,160 C50,155 80,145 120,150 C160,152 200,130 250,135 C300,140 340,120 380,125 C420,128 460,115 500,120 C540,122 570,118 600,115" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 2"/>
+</svg>
+<div class="absolute bottom-0 left-0 right-0 flex justify-between px-4 pb-2 text-[11px] text-gray-400 font-mono"><span>Feb 13</span><span>Feb 15</span><span>Feb 17</span><span>Feb 19</span></div>
+</div>
+<div class="flex gap-5 mt-3 text-[12px] text-gray-500"><span class="flex items-center gap-1.5"><span class="w-3 h-[2px] bg-purple-500 inline-block"></span>gpt-4o-mini</span><span class="flex items-center gap-1.5"><span class="w-3 h-[2px] bg-amber-500 inline-block"></span>claude-3.5-sonnet</span></div>
+</div>
+</div>
+<div class="border-l">
+<div class="px-6 pt-5 pb-4">
+<div class="ig mb-3"><svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+<div class="st">Get started with PlayKit</div>
+<p class="text-[13px] text-gray-500 mt-1 leading-relaxed">Set up your game's AI integration in minutes.</p>
+</div>
+<div class="border-t">
+<button onclick="go('sdk')" class="rh flex items-center gap-3 w-full px-6 py-3 text-left border-b"><svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg><span class="flex-1 text-sm text-gray-700">Download SDK</span><svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>
+<button class="rh flex items-center gap-3 w-full px-6 py-3 text-left border-b"><svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg><span class="flex-1 text-sm text-gray-700">Read documentation</span><svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>
+<button onclick="go('keys')" class="rh flex items-center gap-3 w-full px-6 py-3 text-left border-b"><svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg><span class="flex-1 text-sm text-gray-700">View API keys</span><svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>
+<button onclick="go('playground')" class="rh flex items-center gap-3 w-full px-6 py-3 text-left"><svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg><span class="flex-1 text-sm text-gray-700">Try AI Playground</span><svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>
+</div>
+</div>
+</div>
+<!-- Recent Logs + Channel -->
+<div class="border border-t-0 grid grid-cols-1 lg:grid-cols-[1fr_360px]">
+<div>
+<div class="sh border-t"><div><div class="st">Recent Logs</div><div class="sd">Latest API calls</div></div><button class="pill" onclick="go('logs')">View all ›</button></div>
+<div class="px-6 pb-5">
+<div class="grid grid-cols-[120px_1fr_90px_70px] gap-4 px-3 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b"><span>Time</span><span>Model</span><span>Status</span><span class="text-right">Cost</span></div>
+<div class="grid grid-cols-[120px_1fr_90px_70px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-500">2 min ago</span><span><span class="bm">gpt-4o-mini</span></span><span><span class="bs">Success</span></span><span class="text-right font-mono text-[12px] text-gray-600">$0.003</span></div>
+<div class="grid grid-cols-[120px_1fr_90px_70px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-500">5 min ago</span><span><span class="bm">claude-3.5</span></span><span><span class="bs">Success</span></span><span class="text-right font-mono text-[12px] text-gray-600">$0.016</span></div>
+<div class="grid grid-cols-[120px_1fr_90px_70px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-500">12 min ago</span><span><span class="bm">gpt-4o-mini</span></span><span><span class="be">Error</span></span><span class="text-right font-mono text-[12px] text-gray-600">$0.000</span></div>
+<div class="grid grid-cols-[120px_1fr_90px_70px] gap-4 px-3 py-2.5 text-sm rh"><span class="font-mono text-[12px] text-gray-500">18 min ago</span><span><span class="bm">dall-e-3</span></span><span><span class="bs">Success</span></span><span class="text-right font-mono text-[12px] text-gray-600">$0.040</span></div>
+</div>
+</div>
+<div class="border-l border-t">
+<div class="px-6 pt-5 pb-5"><div class="st mb-4">Channel</div>
+<div class="space-y-3 text-sm">
+<div class="flex justify-between"><span class="text-gray-500">Type</span><span class="font-medium flex items-center gap-2"><span class="w-2 h-2 bg-orange-500"></span>Standalone</span></div>
+<div class="flex justify-between"><span class="text-gray-500">Game ID</span><code class="font-mono text-xs bg-gray-50 px-2 py-1 border cursor-pointer hover:bg-gray-100" title="Click to copy">game_8f3k2m9x</code></div>
+<div class="flex justify-between"><span class="text-gray-500">Created</span><span>Jan 15, 2025</span></div>
+<div class="flex justify-between"><span class="text-gray-500">Billing</span><span class="flex items-center gap-1.5"><span class="bs">Player-Pays</span></span></div>
+<div class="flex justify-between"><span class="text-gray-500">Status</span><span class="flex items-center gap-2"><span class="dot"></span>Running</span></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Active Models -->
+</div></div>
+
+<!-- DATA / ANALYTICS -->
+<div data-v="data"><div class="p-6 max-w-[1400px]">
+<div class="border">
+<div class="sh"><div><div class="st">Analytics</div><div class="sd">Detailed usage metrics and trends</div></div><div class="flex gap-2"><button class="tb a">7d</button><button class="tb">14d</button><button class="tb">30d</button></div></div>
+<div class="px-6 pb-5 grid grid-cols-5 gap-4">
+<div><div class="sn">1,247</div><div class="sl">Total Requests</div></div>
+<div><div class="sn">$12.84</div><div class="sl">Total Spend</div></div>
+<div><div class="sn">3</div><div class="sl">Errors</div></div>
+<div><div class="sn">0.8s</div><div class="sl">Avg. Latency</div></div>
+<div><div class="sn">1,244</div><div class="sl">Successful</div></div>
+</div>
+<div class="px-6 pb-6"><div class="cg h-[240px] border border-gray-100 flex items-center justify-center text-gray-400 text-sm">[Multi-metric chart — Requests / Spend / Errors over time]</div></div>
+</div>
+<div class="border border-t-0">
+<div class="sh"><div><div class="st">Model Breakdown</div><div class="sd">Usage per model</div></div></div>
+<div class="px-6 pb-5">
+<div class="grid grid-cols-[1fr_100px_100px_100px] gap-4 px-3 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b"><span>Model</span><span class="text-right">Requests</span><span class="text-right">Spend</span><span class="text-right">Avg. Latency</span></div>
+<div class="grid grid-cols-[1fr_100px_100px_100px] gap-4 px-3 py-3 text-sm border-b"><span class="font-medium">gpt-4o-mini</span><span class="text-right font-mono text-gray-600">842</span><span class="text-right font-mono text-gray-600">$3.21</span><span class="text-right font-mono text-gray-600">0.6s</span></div>
+<div class="grid grid-cols-[1fr_100px_100px_100px] gap-4 px-3 py-3 text-sm border-b"><span class="font-medium">claude-3.5-sonnet</span><span class="text-right font-mono text-gray-600">405</span><span class="text-right font-mono text-gray-600">$9.63</span><span class="text-right font-mono text-gray-600">1.2s</span></div>
+<div class="grid grid-cols-[1fr_100px_100px_100px] gap-4 px-3 py-3 text-sm border-b"><span class="font-medium">dall-e-3</span><span class="text-right font-mono text-gray-600">28</span><span class="text-right font-mono text-gray-600">$1.12</span><span class="text-right font-mono text-gray-600">3.4s</span></div>
+<div class="grid grid-cols-[1fr_100px_100px_100px] gap-4 px-3 py-3 text-sm"><span class="font-medium">whisper-1</span><span class="text-right font-mono text-gray-600">12</span><span class="text-right font-mono text-gray-600">$0.07</span><span class="text-right font-mono text-gray-600">2.1s</span></div>
+</div>
+</div>
+</div></div>
+
+<!-- LOGS -->
+<div data-v="logs"><div class="p-6 max-w-[1400px]">
+<div class="border">
+<div class="sh"><div><div class="st">Logs</div><div class="sd">API call history</div></div>
+<div class="flex gap-2">
+<select class="inp" style="width:170px;padding:5px 10px;font-size:13px"><option>All actions</option><option>ai_completion</option><option>ai_error</option><option>image_generation</option><option>audio_transcription</option><option>3d_generation</option><option>ai_moderation_blocked</option></select>
+<select class="inp" style="width:140px;padding:5px 10px;font-size:13px"><option>Last 24h</option><option>Last 7d</option><option>Last 30d</option></select>
+</div>
+</div>
+<div class="px-6 pb-5">
+<div class="grid grid-cols-[160px_1fr_120px_90px_80px] gap-4 px-3 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b"><span>Timestamp</span><span>Action</span><span>Model</span><span>Status</span><span class="text-right">Cost</span></div>
+<div class="grid grid-cols-[160px_1fr_120px_90px_80px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-500">2025-02-19 14:23</span><span class="bo">ai_completion</span><span class="text-[12px]">gpt-4o-mini</span><span><span class="bs">200</span></span><span class="text-right font-mono text-[12px]">$0.003</span></div>
+<div class="grid grid-cols-[160px_1fr_120px_90px_80px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-500">2025-02-19 14:18</span><span class="bo">image_generation</span><span class="text-[12px]">dall-e-3</span><span><span class="bs">200</span></span><span class="text-right font-mono text-[12px]">$0.040</span></div>
+<div class="grid grid-cols-[160px_1fr_120px_90px_80px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-500">2025-02-19 14:11</span><span class="bo">ai_error</span><span class="text-[12px]">gpt-4o-mini</span><span><span class="be">429</span></span><span class="text-right font-mono text-[12px]">$0.000</span></div>
+<div class="grid grid-cols-[160px_1fr_120px_90px_80px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-500">2025-02-19 14:05</span><span class="bo">ai_completion</span><span class="text-[12px]">claude-3.5</span><span><span class="bs">200</span></span><span class="text-right font-mono text-[12px]">$0.016</span></div>
+<div class="grid grid-cols-[160px_1fr_120px_90px_80px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-500">2025-02-19 14:00</span><span class="bo">audio_transcription</span><span class="text-[12px]">whisper-1</span><span><span class="bs">200</span></span><span class="text-right font-mono text-[12px]">$0.006</span></div>
+<div class="grid grid-cols-[160px_1fr_120px_90px_80px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-500">2025-02-19 13:54</span><span class="bo">ai_moderation_blocked</span><span class="text-[12px]">gpt-4o-mini</span><span><span class="be">403</span></span><span class="text-right font-mono text-[12px]">$0.001</span></div>
+<div class="grid grid-cols-[160px_1fr_120px_90px_80px] gap-4 px-3 py-2.5 text-sm rh"><span class="font-mono text-[12px] text-gray-500">2025-02-19 13:48</span><span class="bo">3d_generation</span><span class="text-[12px]">meshy-v4</span><span><span class="bs">200</span></span><span class="text-right font-mono text-[12px]">$0.050</span></div>
+</div>
+<div class="px-6 pb-4 text-center text-[12px] text-gray-400">Showing 7 of 1,247 logs · Click row to expand details</div>
+</div>
+</div></div>
+
+<!-- AI MODELS -->
+<div data-v="models"><div class="p-6 max-w-[1400px] space-y-8">
+<div class="flex items-center justify-between"><div><div class="st">AI Models</div><div class="text-[13px] text-gray-500 mt-0.5">Browse and enable AI models for your game</div></div><div class="flex gap-2"><button class="bto text-[12px] py-1.5">Request Model</button></div></div>
+
+<!-- Default Models (SDK Virtual Names) -->
+<div>
+<div class="flex items-center gap-2 mb-3"><svg class="w-4 h-4 text-yellow-500" fill="currentColor" viewBox="0 0 24 24"><path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg><span class="text-sm font-semibold">Default Models</span><span class="text-[12px] text-gray-400 ml-1">— Platform-managed routing via SDK virtual names</span></div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<!-- Default: text -->
+<div class="border rh overflow-hidden">
+<div class="h-1 bg-gradient-to-r from-yellow-400 to-orange-400"></div>
+<div class="p-4 space-y-3">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 bg-blue-50 flex items-center justify-center rounded-lg"><svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 011.037-.443 48.2 48.2 0 005.023-.435c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.4 48.4 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/></svg></div>
+<div class="flex-1">
+<div class="flex items-center gap-2"><code class="font-mono text-sm font-semibold cursor-pointer hover:text-blue-600" onclick="navigator.clipboard.writeText('default-text')" title="Copy">default-text</code><button class="text-gray-300 hover:text-gray-600" onclick="navigator.clipboard.writeText('default-text')"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3a2.25 2.25 0 00-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg></button><span class="inline-flex items-center gap-1 text-[10px] bg-yellow-50 text-yellow-700 border border-yellow-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24"><path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>Default</span></div>
+<div class="flex items-center gap-1 mt-0.5"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+</div>
+</div>
+<div class="flex items-center gap-1 text-[11px] text-gray-400"><span>→</span><span class="w-4 h-4 bg-black text-white flex items-center justify-center text-[8px] font-bold shrink-0">G</span><span>gpt-4o-mini</span></div>
+<div class="border-t pt-2 mt-1 text-[11px] text-gray-400 space-y-1">
+<div class="flex justify-between"><span>Input</span><span class="font-mono">$0.0011 / 1K tok</span></div>
+<div class="flex justify-between"><span>Output</span><span class="font-mono">$0.0022 / 1K tok</span></div>
+</div>
+</div>
+</div>
+<!-- Default: image -->
+<div class="border rh overflow-hidden">
+<div class="h-1 bg-gradient-to-r from-yellow-400 to-orange-400"></div>
+<div class="p-4 space-y-3">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 bg-purple-50 flex items-center justify-center rounded-lg"><svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.41a2.25 2.25 0 013.182 0l2.909 2.91m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg></div>
+<div class="flex-1">
+<div class="flex items-center gap-2"><code class="font-mono text-sm font-semibold cursor-pointer hover:text-blue-600" onclick="navigator.clipboard.writeText('default-image')" title="Copy">default-image</code><button class="text-gray-300 hover:text-gray-600" onclick="navigator.clipboard.writeText('default-image')"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3a2.25 2.25 0 00-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg></button><span class="inline-flex items-center gap-1 text-[10px] bg-yellow-50 text-yellow-700 border border-yellow-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24"><path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>Default</span></div>
+<div class="flex items-center gap-1 mt-0.5"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+</div>
+</div>
+<div class="flex items-center gap-1 text-[11px] text-gray-400"><span>→</span><span class="w-4 h-4 bg-black text-white flex items-center justify-center text-[8px] font-bold shrink-0">G</span><span>dall-e-3</span></div>
+<div class="border-t pt-2 mt-1 text-[11px] text-gray-400"><div class="flex justify-between"><span>Per call</span><span class="font-mono">$0.30 / image</span></div></div>
+</div>
+</div>
+<!-- Default: 3D -->
+<div class="border rh overflow-hidden">
+<div class="h-1 bg-gradient-to-r from-yellow-400 to-orange-400"></div>
+<div class="p-4 space-y-3">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 bg-orange-50 flex items-center justify-center rounded-lg"><svg class="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg></div>
+<div class="flex-1">
+<div class="flex items-center gap-2"><code class="font-mono text-sm font-semibold cursor-pointer hover:text-blue-600" onclick="navigator.clipboard.writeText('default-3d')" title="Copy">default-3d</code><button class="text-gray-300 hover:text-gray-600" onclick="navigator.clipboard.writeText('default-3d')"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3a2.25 2.25 0 00-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg></button><span class="inline-flex items-center gap-1 text-[10px] bg-yellow-50 text-yellow-700 border border-yellow-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24"><path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>Default</span></div>
+<div class="flex items-center gap-1 mt-0.5"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+</div>
+</div>
+<div class="flex items-center gap-1 text-[11px] text-gray-400"><span>→</span><span class="w-4 h-4 bg-purple-600 text-white flex items-center justify-center text-[8px] font-bold shrink-0">M</span><span>meshy-v4</span></div>
+<div class="border-t pt-2 mt-1 text-[11px] text-gray-400"><div class="flex justify-between"><span>Per call</span><span class="font-mono">$0.35 / generation</span></div></div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 mt-2 p-3 bg-blue-50 border border-blue-100 text-[12px] text-blue-700"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/></svg><span>Default models are platform-managed. Use the SDK virtual name (e.g. <code class="font-mono bg-blue-100 px-1">default-text</code>) — PlayKit routes to the optimal model automatically.</span></div>
+</div>
+
+<!-- Available Models Table -->
+<div>
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2"><span class="text-sm font-semibold">Available Models</span><span class="text-[12px] text-gray-400">— Specific models you can use by name</span></div>
+<div class="flex gap-1"><button class="tb a">All</button><button class="tb">Text</button><button class="tb">Image</button><button class="tb">Audio</button><button class="tb">3D</button></div>
+</div>
+<div class="border">
+<!-- Text Models group -->
+<div class="bg-blue-50 px-4 py-2 border-b flex items-center gap-2"><svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 011.037-.443 48.2 48.2 0 005.023-.435c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.4 48.4 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/></svg><span class="text-[12px] font-semibold text-blue-700">Text Generation Models</span></div>
+<div class="divide-y">
+<div class="flex items-center gap-4 px-4 py-3 rh cursor-pointer" onclick="openModel('gpt4omini')">
+<div class="w-7 h-7 bg-black text-white flex items-center justify-center text-[9px] font-bold shrink-0">G</div>
+<div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-sm font-medium">GPT-4o Mini</span><code class="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 text-gray-500">gpt-4o-mini</code><button class="text-gray-300 hover:text-gray-500" onclick="event.stopPropagation();navigator.clipboard.writeText('gpt-4o-mini')"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3a2.25 2.25 0 00-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg></button></div></div>
+<div class="flex items-center gap-1 shrink-0"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+<div class="text-[11px] text-gray-400 font-mono shrink-0 w-[120px] text-right">$0.0011/1K tok</div>
+<div class="shrink-0"><span class="inline-flex items-center gap-1 text-[10px] bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Available</span></div>
+</div>
+<div class="flex items-center gap-4 px-4 py-3 rh cursor-pointer" onclick="openModel('claude35')">
+<div class="w-7 h-7 bg-[#d4a27f] text-white flex items-center justify-center text-[9px] font-bold shrink-0">A</div>
+<div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-sm font-medium">Claude 3.5 Sonnet</span><code class="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 text-gray-500">claude-3.5-sonnet</code><button class="text-gray-300 hover:text-gray-500" onclick="event.stopPropagation();navigator.clipboard.writeText('claude-3.5-sonnet')"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3a2.25 2.25 0 00-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg></button></div></div>
+<div class="flex items-center gap-1 shrink-0"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+<div class="text-[11px] text-gray-400 font-mono shrink-0 w-[120px] text-right">$0.024/1K tok</div>
+<div class="shrink-0"><span class="inline-flex items-center gap-1 text-[10px] bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Available</span></div>
+</div>
+<div class="flex items-center gap-4 px-4 py-3 rh cursor-pointer" onclick="openModel('deepseek')">
+<div class="w-7 h-7 bg-blue-600 text-white flex items-center justify-center text-[9px] font-bold shrink-0">D</div>
+<div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-sm font-medium">DeepSeek V3</span><code class="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 text-gray-500">deepseek-v3</code><button class="text-gray-300 hover:text-gray-500" onclick="event.stopPropagation();navigator.clipboard.writeText('deepseek-v3')"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3a2.25 2.25 0 00-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg></button></div></div>
+<div class="flex items-center gap-1 shrink-0"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+<div class="text-[11px] text-gray-400 font-mono shrink-0 w-[120px] text-right">$0.002/1K tok</div>
+<div class="shrink-0"><span class="inline-flex items-center gap-1 text-[10px] bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Available</span></div>
+</div>
+<div class="flex items-center gap-4 px-4 py-3 rh cursor-pointer opacity-60" onclick="openModel('gpt4o')">
+<div class="w-7 h-7 bg-black text-white flex items-center justify-center text-[9px] font-bold shrink-0">G</div>
+<div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-sm font-medium">GPT-4o</span><code class="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 text-gray-500">gpt-4o</code></div></div>
+<div class="flex items-center gap-1 shrink-0"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+<div class="text-[11px] text-gray-400 font-mono shrink-0 w-[120px] text-right">$0.025/1K tok</div>
+<div class="shrink-0"><span class="inline-flex items-center gap-1 text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>Unlock $5</span></div>
+</div>
+</div>
+<!-- Image Models group -->
+<div class="bg-purple-50 px-4 py-2 border-y flex items-center gap-2"><svg class="w-3.5 h-3.5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.41a2.25 2.25 0 013.182 0l2.909 2.91m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg><span class="text-[12px] font-semibold text-purple-700">Image Generation Models</span></div>
+<div class="divide-y">
+<div class="flex items-center gap-4 px-4 py-3 rh cursor-pointer" onclick="openModel('dalle3')">
+<div class="w-7 h-7 bg-black text-white flex items-center justify-center text-[9px] font-bold shrink-0">G</div>
+<div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-sm font-medium">DALL-E 3</span><code class="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 text-gray-500">dall-e-3</code></div></div>
+<div class="flex items-center gap-1 shrink-0"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+<div class="text-[11px] text-gray-400 font-mono shrink-0 w-[120px] text-right">$0.30/image</div>
+<div class="shrink-0"><span class="inline-flex items-center gap-1 text-[10px] bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Available</span></div>
+</div>
+<div class="flex items-center gap-4 px-4 py-3 rh cursor-pointer" onclick="openModel('flux')">
+<div class="w-7 h-7 bg-gray-800 text-white flex items-center justify-center text-[9px] font-bold shrink-0">F</div>
+<div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-sm font-medium">Flux 1.1 Pro</span><code class="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 text-gray-500">flux-1.1-pro</code></div></div>
+<div class="flex items-center gap-1 shrink-0"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+<div class="text-[11px] text-gray-400 font-mono shrink-0 w-[120px] text-right">$0.35/image</div>
+<div class="shrink-0"><span class="inline-flex items-center gap-1 text-[10px] bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Available</span></div>
+</div>
+</div>
+<!-- Audio Models group -->
+<div class="bg-green-50 px-4 py-2 border-y flex items-center gap-2"><svg class="w-3.5 h-3.5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg><span class="text-[12px] font-semibold text-green-700">Transcription Models</span></div>
+<div class="divide-y">
+<div class="flex items-center gap-4 px-4 py-3 rh cursor-pointer" onclick="openModel('whisper')">
+<div class="w-7 h-7 bg-black text-white flex items-center justify-center text-[9px] font-bold shrink-0">G</div>
+<div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-sm font-medium">Whisper-1</span><code class="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 text-gray-500">whisper-1</code></div></div>
+<div class="flex items-center gap-1 shrink-0"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+<div class="text-[11px] text-gray-400 font-mono shrink-0 w-[120px] text-right">$0.006/min</div>
+<div class="shrink-0"><span class="inline-flex items-center gap-1 text-[10px] bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Available</span></div>
+</div>
+</div>
+<!-- 3D Models group -->
+<div class="bg-orange-50 px-4 py-2 border-y flex items-center gap-2"><svg class="w-3.5 h-3.5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg><span class="text-[12px] font-semibold text-orange-700">3D Generation Models</span></div>
+<div class="divide-y">
+<div class="flex items-center gap-4 px-4 py-3 rh cursor-pointer" onclick="openModel('meshy')">
+<div class="w-7 h-7 bg-purple-600 text-white flex items-center justify-center text-[9px] font-bold shrink-0">M</div>
+<div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-sm font-medium">Meshy v4</span><code class="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 text-gray-500">meshy-v4</code></div></div>
+<div class="flex items-center gap-1 shrink-0"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+<div class="text-[11px] text-gray-400 font-mono shrink-0 w-[120px] text-right">$0.35/gen</div>
+<div class="shrink-0"><span class="inline-flex items-center gap-1 text-[10px] bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Available</span></div>
+</div>
+<div class="flex items-center gap-4 px-4 py-3 rh cursor-pointer" onclick="openModel('tripo')">
+<div class="w-7 h-7 bg-indigo-600 text-white flex items-center justify-center text-[9px] font-bold shrink-0">T</div>
+<div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-sm font-medium">Tripo SR 2.0</span><code class="font-mono text-[10px] bg-gray-100 px-1.5 py-0.5 text-gray-500">tripo-sr-2.0</code></div></div>
+<div class="flex items-center gap-1 shrink-0"><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg><svg class="w-3 h-3 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+<div class="text-[11px] text-gray-400 font-mono shrink-0 w-[120px] text-right">$0.40/gen</div>
+<div class="shrink-0"><span class="inline-flex items-center gap-1 text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>Unlock $8</span></div>
+</div>
+</div>
+</div>
+</div>
+</div></div>
+
+<!-- PLAYGROUND -->
+<div data-v="playground"><div class="flex flex-col h-full">
+<!-- Header with tabs -->
+<div class="flex items-center justify-between px-6 py-3 border-b shrink-0">
+<div class="flex items-center gap-4">
+<span class="font-semibold text-sm">Playground</span>
+<div class="flex gap-1"><button class="tb a" onclick="pgTab('text')">Text</button><button class="tb" onclick="pgTab('image')">Image</button><button class="tb" onclick="pgTab('3d')">3D</button></div>
+</div>
+</div>
+
+<!-- TEXT TAB: chat left + params right -->
+<div class="flex-1 flex overflow-hidden" id="pg-t-text">
+<div class="flex-1 border-r flex flex-col overflow-hidden">
+<div class="px-6 py-3 border-b bg-gray-50/50">
+<div class="flex items-center gap-2 mb-1.5"><span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">System</span></div>
+<textarea class="w-full text-sm text-gray-600 bg-transparent border-0 outline-none resize-none p-0" rows="2" placeholder="You are a helpful assistant">You are a game NPC named "Elder Sage". You speak in a wise, mysterious tone.</textarea>
+</div>
+<div class="flex-1 overflow-y-auto">
+<div class="border-b px-6 py-4">
+<div class="flex items-center justify-between mb-2"><span class="text-[11px] font-semibold text-blue-600 uppercase tracking-wider">User</span><button class="text-gray-300 hover:text-gray-500 text-[11px]">Remove</button></div>
+<div class="text-sm">Where can I find the ancient sword?</div>
+</div>
+<div class="border-b px-6 py-4 bg-gray-50/30">
+<div class="flex items-center justify-between mb-2"><span class="text-[11px] font-semibold text-green-600 uppercase tracking-wider">Assistant</span><button class="text-gray-300 hover:text-gray-500 text-[11px]">Remove</button></div>
+<div class="text-sm italic text-gray-700">The blade you seek lies where the river bends beneath the crimson oak.</div>
+</div>
+<div class="border-b px-6 py-4">
+<div class="flex items-center justify-between mb-2"><span class="text-[11px] font-semibold text-blue-600 uppercase tracking-wider">User</span><button class="text-gray-300 hover:text-gray-500 text-[11px]">Remove</button></div>
+<input class="w-full text-sm bg-transparent border-0 outline-none p-0" value="Is it in the forest temple?">
+</div>
+<div class="border-b px-6 py-4 bg-gray-50/30">
+<div class="flex items-center justify-between mb-2"><span class="text-[11px] font-semibold text-green-600 uppercase tracking-wider">Assistant</span></div>
+<div class="text-sm italic text-gray-700">"The forest temple... The trees whisper of an ancient chamber hidden beneath roots older than memory."</div>
+<div class="text-gray-400 text-[11px] mt-3 pt-2 border-t border-dashed">348 tokens · 0.82s · $0.0013</div>
+</div>
+</div>
+<div class="border-t px-6 py-3 flex items-center gap-2">
+<button class="bto text-[12px] py-1.5 flex items-center gap-1"><span>+</span> User</button>
+<button class="bto text-[12px] py-1.5 flex items-center gap-1"><span>+</span> Assistant</button>
+<div class="flex-1"></div>
+<button class="btn text-[12px] py-1.5">Send ▶</button>
+</div>
+</div>
+<!-- Text params sidebar -->
+<div class="w-[280px] shrink-0 flex flex-col overflow-hidden">
+<div class="px-4 py-3 border-b flex items-center gap-2"><svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><circle cx="12" cy="12" r="3"/></svg><span class="text-sm font-semibold">Settings</span></div>
+<div class="flex-1 overflow-y-auto p-4 space-y-4">
+<div><div class="text-[12px] font-medium mb-2">Model</div><select class="inp text-sm" id="pg-model"><option>gpt-4o-mini</option><option>claude-3.5-sonnet</option><option>deepseek-v3</option></select></div>
+<div><div class="flex items-center justify-between text-sm mb-2"><span class="text-gray-500">Temperature</span><span class="font-mono text-[12px]">0.7</span></div><input type="range" class="w-full" min="0" max="100" value="70" style="accent-color:#0a0a0a"></div>
+<div><div class="flex items-center justify-between text-sm mb-2"><span class="text-gray-500">Max tokens</span><span class="font-mono text-[12px]">1024</span></div><input type="range" class="w-full" min="0" max="100" value="25" style="accent-color:#0a0a0a"></div>
+<div class="flex items-center justify-between text-sm"><span class="text-gray-500">Stream</span><div class="w-9 h-5 bg-gray-900 rounded-full relative cursor-pointer"><div class="w-4 h-4 bg-white rounded-full absolute top-0.5 right-0.5"></div></div></div>
+</div>
+</div>
+</div>
+
+<!-- IMAGE TAB: settings left + results right -->
+<div class="flex-1 flex overflow-hidden hidden" id="pg-t-image">
+<!-- Image settings sidebar -->
+<div class="w-[340px] shrink-0 border-r flex flex-col overflow-hidden">
+<div class="px-4 py-3 border-b flex items-center gap-2"><svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><circle cx="12" cy="12" r="3"/></svg><span class="text-sm font-semibold">Settings</span></div>
+<div class="flex-1 overflow-y-auto p-4 space-y-4">
+<!-- Model selector + model card -->
+<div><div class="text-[12px] font-medium mb-2">Model</div><select class="inp text-sm"><option>dall-e-3</option><option>flux-1.1-pro</option></select>
+<div class="mt-2 border p-3 bg-gray-50/50 space-y-1.5">
+<div class="flex items-center gap-2"><div class="w-5 h-5 bg-black text-white flex items-center justify-center text-[8px] font-bold">G</div><span class="text-[13px] font-medium">DALL-E 3</span></div>
+<div class="flex gap-1.5 flex-wrap"><span class="text-[10px] bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.5">Image</span><span class="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5">Per call</span></div>
+<div class="text-[11px] text-gray-500 line-clamp-2">High-quality image generation with excellent prompt following.</div>
+<div class="text-[11px] text-gray-400 font-mono">$0.30 / image</div>
+</div>
+</div>
+<!-- Image size -->
+<div><div class="text-[12px] font-medium mb-2">Image Size</div><select class="inp text-sm"><option>1024×1024 (Square)</option><option>1792×1024 (Landscape)</option><option>1024×1792 (Portrait)</option><option>512×512 (Small)</option></select></div>
+<!-- Transparent BG -->
+<div class="flex items-center justify-between text-sm"><span class="text-gray-500">Transparent Background</span><div class="w-9 h-5 bg-gray-200 rounded-full relative cursor-pointer"><div class="w-4 h-4 bg-white rounded-full absolute top-0.5 left-0.5 shadow-sm"></div></div></div>
+<div class="text-[11px] text-gray-400">Remove background from generated image. Works best with single subjects.</div>
+<!-- Input images -->
+<div>
+<div class="text-[12px] font-medium mb-2">Input Images <span class="text-gray-400 font-normal">(optional)</span></div>
+<div class="grid grid-cols-2 gap-2 mb-2">
+<div class="h-20 border-2 border-dashed flex items-center justify-center text-gray-300 hover:bg-gray-50 cursor-pointer transition-colors"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg></div>
+</div>
+<div class="text-[11px] text-gray-400">Upload reference images for img2img generation.</div>
+</div>
+<!-- Description -->
+<div><div class="text-[12px] font-medium mb-2">Image Description</div><textarea class="inp text-sm" rows="4" placeholder="Describe the image you want to generate...">A mystical forest temple overgrown with glowing vines, fantasy game art style</textarea></div>
+<!-- Generate -->
+<button class="btn text-[12px] w-full flex items-center justify-center gap-2 py-2"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>Generate Image</button>
+</div>
+</div>
+<!-- Image results panel -->
+<div class="flex-1 flex flex-col overflow-hidden">
+<div class="px-5 py-3 border-b flex items-center gap-2"><svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.41a2.25 2.25 0 013.182 0l2.909 2.91m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"/></svg><span class="text-sm font-semibold">Generated Results</span></div>
+<div class="flex-1 overflow-y-auto p-5">
+<div class="h-full border-2 border-dashed flex items-center justify-center">
+<div class="text-center text-gray-400 space-y-3">
+<svg class="w-12 h-12 mx-auto text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.41a2.25 2.25 0 013.182 0l2.909 2.91m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"/></svg>
+<div class="text-[13px]">Images will show here</div>
+<div class="text-[11px] text-gray-300">Click "Generate Image" to start</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 3D TAB: settings left + results right -->
+<div class="flex-1 flex overflow-hidden hidden" id="pg-t-3d">
+<!-- 3D settings sidebar -->
+<div class="w-[340px] shrink-0 border-r flex flex-col overflow-hidden">
+<div class="px-4 py-3 border-b flex items-center gap-2"><svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><circle cx="12" cy="12" r="3"/></svg><span class="text-sm font-semibold">Settings</span></div>
+<div class="flex-1 overflow-y-auto p-4 space-y-4">
+<!-- Model selector + model card -->
+<div><div class="text-[12px] font-medium mb-2">Model</div><select class="inp text-sm"><option>meshy-v4</option><option>tripo-sr-2.0</option></select>
+<div class="mt-2 border p-3 bg-gray-50/50 space-y-1.5">
+<div class="flex items-center gap-2"><div class="w-5 h-5 bg-purple-600 text-white flex items-center justify-center text-[8px] font-bold">M</div><span class="text-[13px] font-medium">Meshy v4</span></div>
+<div class="flex gap-1.5 flex-wrap"><span class="text-[10px] bg-orange-50 text-orange-700 border border-orange-200 px-1.5 py-0.5">3D</span><span class="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5">Per call</span></div>
+<div class="text-[11px] text-gray-500 line-clamp-2">Text and image to 3D model generation. Output .glb format.</div>
+<div class="text-[11px] text-gray-400 font-mono">$0.35 / generation</div>
+</div>
+</div>
+<!-- 3D description -->
+<div><div class="text-[12px] font-medium mb-2">3D Description</div><textarea class="inp text-sm" rows="5" placeholder="Describe the 3D object you want to generate...">A medieval sword with ornate golden handle, game asset, clean geometry</textarea></div>
+<!-- Generate -->
+<button class="btn text-[12px] w-full flex items-center justify-center gap-2 py-2"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>Generate 3D</button>
+</div>
+</div>
+<!-- 3D results panel -->
+<div class="flex-1 flex flex-col overflow-hidden">
+<div class="px-5 py-3 border-b flex items-center gap-2"><svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg><span class="text-sm font-semibold">3D Results</span></div>
+<div class="flex-1 overflow-y-auto p-5">
+<div class="h-full border-2 border-dashed flex items-center justify-center">
+<div class="text-center text-gray-400 space-y-3">
+<svg class="w-12 h-12 mx-auto text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>
+<div class="text-[13px]">3D objects will show here</div>
+<div class="text-[11px] text-gray-300">Click "Generate 3D" to start</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div></div>
+
+<!-- BILLING MODE -->
+<div data-v="billing"><div class="p-6 max-w-[900px]">
+<div class="border">
+<div class="sh"><div><div class="st">Billing Mode</div><div class="sd">Configure who pays for AI usage in this game</div></div></div>
+<div class="px-6 pb-6 space-y-4">
+<label class="flex items-start gap-3 border p-4 cursor-pointer rh border-green-200 bg-green-50/30"><input type="radio" name="bill" checked class="mt-1"><div><div class="text-sm font-medium">Player-Pays <span class="bs ml-2">Default</span></div><div class="text-[13px] text-gray-500 mt-1">Players top up via PlayKit wallet. AI costs deducted from player balance. <strong>Zero cost for developers.</strong></div><div class="text-[12px] text-gray-400 mt-1">Only available on Standalone channels.</div></div></label>
+<label class="flex items-start gap-3 border p-4 cursor-pointer rh"><input type="radio" name="bill" class="mt-1"><div><div class="text-sm font-medium">Developer-Pays</div><div class="text-[13px] text-gray-500 mt-1">Developer pays all AI costs from their wallet. Players use AI for free.</div><div class="text-[12px] text-gray-400 mt-1">Available on all channels. Required for Steam / iOS / Android channels.</div></div></label>
+<div class="border p-4 bg-gray-50 text-[13px] text-gray-500">
+<strong class="text-gray-700">Channel: Standalone</strong> — Both modes available. In Developer-Pays mode, you can still charge players via Microbackend's Billing node for custom payment flows.
+</div>
+<button class="btn mt-2">Save changes</button>
+</div>
+</div>
+</div></div>
+
+<!-- CURRENCY -->
+<div data-v="currency"><div class="p-6 max-w-[900px]">
+<div class="border">
+<div class="sh"><div><div class="st">In-Game Currency</div><div class="sd">Configure the exchange rate between USD and your game's virtual currency</div></div></div>
+<div class="px-6 pb-6 space-y-5">
+<div class="grid grid-cols-2 gap-4">
+<div><label class="text-[12px] font-medium text-gray-500 uppercase tracking-wider mb-2 block">Currency Name</label><input class="inp" value="Gold Coins" placeholder="e.g. Gems, Coins, Credits"></div>
+<div><label class="text-[12px] font-medium text-gray-500 uppercase tracking-wider mb-2 block">Exchange Rate (per $1 USD)</label><input class="inp font-mono" type="number" value="100" min="1"></div>
+</div>
+<div class="border p-4 bg-gray-50">
+<div class="text-[12px] font-semibold text-gray-500 uppercase tracking-wider mb-3">Preview — Player sees:</div>
+<div class="grid grid-cols-4 gap-4 text-sm">
+<div class="border bg-white p-3 text-center"><div class="font-semibold">$0.99</div><div class="text-gray-500 text-[12px]">99 Gold</div></div>
+<div class="border bg-white p-3 text-center"><div class="font-semibold">$4.99</div><div class="text-gray-500 text-[12px]">499 Gold</div></div>
+<div class="border bg-white p-3 text-center"><div class="font-semibold">$9.99</div><div class="text-gray-500 text-[12px]">999 Gold</div></div>
+<div class="border bg-white p-3 text-center"><div class="font-semibold">$19.99</div><div class="text-gray-500 text-[12px]">1,999 Gold</div></div>
+</div>
+</div>
+<button class="btn">Save changes</button>
+</div>
+</div>
+</div></div>
+
+<!-- IAP PRODUCTS -->
+<div data-v="iap"><div class="p-6 max-w-[1200px]">
+<div class="border">
+<div class="sh"><div><div class="st">IAP Products</div><div class="sd">Manage in-app purchase products for players</div></div><button class="btn text-[12px]">+ Create product</button></div>
+<div class="px-6 pb-5">
+<div class="grid grid-cols-[60px_1fr_1fr_90px_90px_100px_80px] gap-3 px-3 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b"><span>Order</span><span>SKU</span><span>Name (EN / ZH)</span><span class="text-right">Price</span><span class="text-right">Rate</span><span class="text-right">Display</span><span></span></div>
+<div class="grid grid-cols-[60px_1fr_1fr_90px_90px_100px_80px] gap-3 px-3 py-3 text-sm border-b items-center rh"><span class="text-gray-400">1</span><span class="font-mono text-[12px]">gold_small</span><span class="text-[12px]">Small Pouch / 小金袋</span><span class="text-right font-mono text-[12px]">$0.99</span><span class="text-right font-mono text-[12px]">65%</span><span class="text-right font-mono text-[12px]">99 Gold</span><span class="text-right"><button class="bto text-[11px] py-0.5 px-2">Edit</button></span></div>
+<div class="grid grid-cols-[60px_1fr_1fr_90px_90px_100px_80px] gap-3 px-3 py-3 text-sm border-b items-center rh"><span class="text-gray-400">2</span><span class="font-mono text-[12px]">gold_medium</span><span class="text-[12px]">Gold Chest / 金币宝箱</span><span class="text-right font-mono text-[12px]">$4.99</span><span class="text-right font-mono text-[12px]">65%</span><span class="text-right font-mono text-[12px]">499 Gold</span><span class="text-right"><button class="bto text-[11px] py-0.5 px-2">Edit</button></span></div>
+<div class="grid grid-cols-[60px_1fr_1fr_90px_90px_100px_80px] gap-3 px-3 py-3 text-sm border-b items-center rh"><span class="text-gray-400">3</span><span class="font-mono text-[12px]">gold_large</span><span class="text-[12px]">Gold Vault / 金币宝库</span><span class="text-right font-mono text-[12px]">$9.99</span><span class="text-right font-mono text-[12px]">65%</span><span class="text-right font-mono text-[12px]">999 Gold</span><span class="text-right"><button class="bto text-[11px] py-0.5 px-2">Edit</button></span></div>
+<div class="grid grid-cols-[60px_1fr_1fr_90px_90px_100px_80px] gap-3 px-3 py-3 text-sm items-center rh"><span class="text-gray-400">4</span><span class="font-mono text-[12px]">gold_mega</span><span class="text-[12px]">Dragon Hoard / 龙之宝藏</span><span class="text-right font-mono text-[12px]">$19.99</span><span class="text-right font-mono text-[12px]">65%</span><span class="text-right font-mono text-[12px]">1,999 Gold</span><span class="text-right"><button class="bto text-[11px] py-0.5 px-2">Edit</button></span></div>
+</div>
+</div>
+</div></div>
+
+<!-- BONUSES -->
+<div data-v="bonus"><div class="p-6 max-w-[900px]">
+<div class="border">
+<div class="sh"><div><div class="st">Bonuses</div><div class="sd">Configure player incentives to boost retention</div></div></div>
+<div class="px-6 pb-6 space-y-4">
+<div class="flex items-center justify-between py-4 border-b"><div><div class="text-sm font-medium">Welcome Bonus</div><div class="text-[13px] text-gray-500 mt-0.5">Gift credits to new players on first login</div></div><div class="flex items-center gap-4"><div class="flex items-center gap-2"><span class="text-sm text-gray-500">$</span><input class="inp font-mono text-right" style="width:80px" value="0.50"></div><button class="tgl on" onclick="this.classList.toggle('on')"></button></div></div>
+<div class="flex items-center justify-between py-4 border-b"><div><div class="text-sm font-medium">Daily Login Bonus</div><div class="text-[13px] text-gray-500 mt-0.5">Gift credits on each daily first login</div></div><div class="flex items-center gap-4"><div class="flex items-center gap-2"><span class="text-sm text-gray-500">$</span><input class="inp font-mono text-right" style="width:80px" value="0.05"></div><button class="tgl on" onclick="this.classList.toggle('on')"></button></div></div>
+<div class="border p-4 bg-gray-50 text-[13px] text-gray-500">
+<strong class="text-gray-700">Cost note:</strong> Bonus costs are covered by the developer's wallet in player-pays mode, or absorbed in developer-pays mode.
+</div>
+<button class="btn">Save changes</button>
+</div>
+</div>
+</div></div>
+
+<!-- CONTENT SAFETY -->
+<div data-v="safety"><div class="p-6 max-w-[900px]">
+<div class="border">
+<div class="sh"><div><div class="st">Content Safety</div><div class="sd">Configure AI input/output moderation for compliance</div></div></div>
+<div class="px-6 pb-6 space-y-4">
+<div class="flex items-center justify-between py-3 border-b"><div><div class="text-sm font-medium">Input Moderation</div><div class="text-[13px] text-gray-500">Scan player messages sent to AI</div></div><button class="tgl on" onclick="this.classList.toggle('on')"></button></div>
+<div class="flex items-center justify-between py-3 border-b"><div><div class="text-sm font-medium">Output Moderation</div><div class="text-[13px] text-gray-500">Scan AI-generated responses before delivery</div></div><button class="tgl on" onclick="this.classList.toggle('on')"></button></div>
+<div class="py-3 border-b"><div class="text-sm font-medium mb-2">Moderation Strategy</div>
+<div class="space-y-2">
+<label class="flex items-start gap-3 border p-3 cursor-pointer rh"><input type="radio" name="mod" class="mt-0.5"><div><div class="text-sm font-medium">Flag</div><div class="text-[12px] text-gray-500">AI still responds, but flagged content is scored and logged</div></div></label>
+<label class="flex items-start gap-3 border p-3 cursor-pointer rh"><input type="radio" name="mod" checked class="mt-0.5"><div><div class="text-sm font-medium">Error (Block)</div><div class="text-[12px] text-gray-500">Reject request and return error. Required for App Store compliance.</div></div></label>
+</div>
+</div>
+<div class="text-[13px] text-gray-500 py-2">Blocked requests appear in Logs as <code class="bg-gray-100 px-1 py-0.5 text-[12px]">ai_moderation_blocked</code></div>
+<button class="btn">Save changes</button>
+</div>
+</div>
+</div></div>
+
+<!-- WORKFLOWS -->
+<div data-v="workflows">
+<!-- Workflow List View -->
+<div id="wf-list" class="flex h-full flex-col">
+<div class="flex items-center justify-between px-6 py-3 border-b shrink-0">
+<div><div class="font-semibold text-sm">Workflows</div><div class="text-[12px] text-gray-500 mt-0.5">Each workflow becomes a REST API endpoint your game can call</div></div>
+<button class="btn text-[12px]">+ New Workflow</button>
+</div>
+<div class="flex-1 overflow-y-auto p-6">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-[1200px]">
+<!-- Card 1: Published -->
+<div class="border rh p-5 cursor-pointer" onclick="wfOpen('npc')">
+<div class="flex items-center justify-between mb-2"><span class="font-semibold text-sm">NPC Conversation</span><button class="bs cursor-pointer hover:opacity-80" onclick="event.stopPropagation();wfOpen('npc')" title="Click to view version history">Published v3 ›</button></div>
+<div class="text-[13px] text-gray-500 mb-3">Handles player-to-NPC dialogue with content moderation and billing.</div>
+<div class="flex items-center gap-2 mb-3"><span class="font-mono text-[11px] bg-blue-50 text-blue-700 px-1.5 py-0.5 border border-blue-200">POST</span><code class="font-mono text-[11px] text-gray-500 bg-gray-50 px-1.5 py-0.5 border">/api/mb/game_8f3k/npc-chat</code></div>
+<div class="flex items-center justify-between text-[12px] text-gray-400"><span>6 nodes · 1,204 executions</span><span>2 hrs ago</span></div>
+</div>
+<!-- Card 2: Draft -->
+<div class="border rh p-5 cursor-pointer" onclick="wfOpen('quest')">
+<div class="flex items-center justify-between mb-2"><span class="font-semibold text-sm">Quest Generator</span><span class="bo">Draft</span></div>
+<div class="text-[13px] text-gray-500 mb-3">Generates procedural side quests based on player progress and world state.</div>
+<div class="flex items-center gap-2 mb-3"><span class="font-mono text-[11px] bg-blue-50 text-blue-700 px-1.5 py-0.5 border border-blue-200">POST</span><span class="text-[11px] text-gray-400 italic">Not published — no endpoint yet</span></div>
+<div class="flex items-center justify-between text-[12px] text-gray-400"><span>4 nodes · 0 executions</span><span>1 day ago</span></div>
+</div>
+<!-- Card 3: Published -->
+<div class="border rh p-5 cursor-pointer" onclick="wfOpen('loot')">
+<div class="flex items-center justify-between mb-2"><span class="font-semibold text-sm">Loot Describer</span><button class="bs cursor-pointer hover:opacity-80" onclick="event.stopPropagation();wfOpen('loot')" title="Click to view version history">Published v1 ›</button></div>
+<div class="text-[13px] text-gray-500 mb-3">Generates creative item descriptions and saves to player inventory.</div>
+<div class="flex items-center gap-2 mb-3"><span class="font-mono text-[11px] bg-green-50 text-green-700 px-1.5 py-0.5 border border-green-200">GET</span><code class="font-mono text-[11px] text-gray-500 bg-gray-50 px-1.5 py-0.5 border">/api/mb/game_8f3k/loot-desc</code></div>
+<div class="flex items-center justify-between text-[12px] text-gray-400"><span>3 nodes · 89 executions</span><span>3 days ago</span></div>
+</div>
+<!-- Empty card -->
+<div class="border border-dashed p-5 flex flex-col items-center justify-center text-gray-400 cursor-pointer hover:bg-gray-50 transition-colors" onclick="alert('Create new workflow dialog')">
+<svg class="w-8 h-8 mb-2 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v16m8-8H4"/></svg>
+<span class="text-sm">New Workflow</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Workflow Editor View (shown when clicking a workflow) -->
+<div id="wf-editor" class="hidden flex h-full flex-col">
+<div class="flex items-center justify-between px-4 py-2 border-b shrink-0 bg-[#fafafa]">
+<div class="flex items-center gap-3">
+<button class="bto text-[12px] py-1" onclick="wfBack()">← Back</button>
+<span class="text-gray-300">|</span>
+<span class="font-semibold text-sm" id="wf-name">NPC Conversation</span>
+<span class="bs" id="wf-status">Published v3</span>
+<span class="font-mono text-[11px] text-gray-400 bg-gray-100 px-2 py-0.5 border" id="wf-endpoint">POST /api/mb/game_8f3k/npc-chat</span>
+</div>
+<div class="flex gap-2">
+<!-- Version history dropdown -->
+<div class="relative" id="vh-wrap">
+<button class="bto text-[12px] py-1 flex items-center gap-1" onclick="document.getElementById('vh-dd').classList.toggle('hidden')">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+History
+</button>
+<div id="vh-dd" class="hidden absolute right-0 top-full mt-1 w-[260px] bg-white border shadow-lg z-50 text-[12px]">
+<div class="px-3 py-2 border-b font-semibold text-gray-600">Version History</div>
+<div class="max-h-[200px] overflow-y-auto">
+<div class="px-3 py-2 bg-blue-50 border-l-2 border-l-blue-500 flex items-center justify-between"><div><span class="font-medium">v3</span><span class="text-gray-400 ml-2">Current · Published</span></div><span class="text-gray-400">2 hrs ago</span></div>
+<div class="px-3 py-2 hover:bg-gray-50 cursor-pointer flex items-center justify-between"><div><span class="font-medium">v2</span><span class="text-gray-400 ml-2">Added billing node</span></div><span class="text-gray-400">1 day ago</span></div>
+<div class="px-3 py-2 hover:bg-gray-50 cursor-pointer flex items-center justify-between"><div><span class="font-medium">v1</span><span class="text-gray-400 ml-2">Initial publish</span></div><span class="text-gray-400">3 days ago</span></div>
+</div>
+</div>
+</div>
+<span class="text-gray-300">|</span>
+<button class="bto text-[12px] py-1">Undo</button>
+<button class="bto text-[12px] py-1">Redo</button>
+<span class="text-gray-300">|</span>
+<button class="bto text-[12px] py-1">Test</button>
+<button class="btn text-[12px] py-1">Save</button>
+<button class="btn text-[12px] py-1" style="background:#16a34a">Publish</button>
+</div>
+</div>
+<div class="flex flex-1 overflow-hidden">
+<!-- Left: Node toolbar -->
+<div class="w-[200px] shrink-0 border-r bg-[#fafafa] overflow-y-auto p-3">
+<div class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Trigger</div>
+<div class="mb-3"><div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-green-100 flex items-center justify-center text-green-700 text-[10px] shrink-0">▶</span>Start</div></div>
+<div class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Data</div>
+<div class="space-y-1 mb-3">
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-blue-100 flex items-center justify-center text-blue-700 text-[10px] shrink-0">Q</span>Doc Query</div>
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-blue-100 flex items-center justify-center text-blue-700 text-[10px] shrink-0">W</span>Doc Write</div>
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-blue-100 flex items-center justify-center text-blue-700 text-[10px] shrink-0">↑</span>Blob Upload</div>
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-blue-100 flex items-center justify-center text-blue-700 text-[10px] shrink-0">↓</span>Blob Read</div>
+</div>
+<div class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">AI</div>
+<div class="space-y-1 mb-3">
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-purple-100 flex items-center justify-center text-purple-700 text-[10px] shrink-0">✦</span>AI Chat</div>
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-purple-100 flex items-center justify-center text-purple-700 text-[10px] shrink-0">◻</span>AI Image</div>
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-purple-100 flex items-center justify-center text-purple-700 text-[10px] shrink-0">△</span>AI 3D</div>
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-purple-100 flex items-center justify-center text-purple-700 text-[10px] shrink-0">♪</span>AI Transcribe</div>
+</div>
+<div class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Billing</div>
+<div class="space-y-1 mb-3">
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-amber-100 flex items-center justify-center text-amber-700 text-[10px] shrink-0">$</span>Billing</div>
+</div>
+<div class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Logic</div>
+<div class="space-y-1 mb-3">
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-gray-200 flex items-center justify-center text-gray-600 text-[10px] shrink-0">?</span>Condition</div>
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-gray-200 flex items-center justify-center text-gray-600 text-[10px] shrink-0">⟳</span>Transform</div>
+</div>
+<div class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Output</div>
+<div class="border bg-white p-2 text-[12px] flex items-center gap-2 cursor-grab rh"><span class="w-5 h-5 bg-red-100 flex items-center justify-center text-red-700 text-[10px] shrink-0">■</span>End</div>
+</div>
+<!-- Center: Canvas -->
+<div class="flex-1 relative overflow-hidden" style="background:#fafafa;background-image:radial-gradient(#ddd 1px,transparent 1px);background-size:20px 20px">
+<!-- Node: Start -->
+<div class="nd" style="top:30px;left:300px;min-width:220px">
+<div class="nh" style="background:#f0fdf4;color:#166534"><span class="w-4 h-4 flex items-center justify-center text-[10px]">▶</span>Start — Input Variables</div>
+<div class="nb space-y-1.5">
+<div class="flex items-center gap-2"><span class="text-[10px] bg-blue-50 text-blue-600 px-1 border border-blue-200">text</span><span class="font-mono text-[11px]">userMessage</span><span class="text-[10px] text-red-400">*</span></div>
+<div class="flex items-center gap-2"><span class="text-[10px] bg-gray-100 text-gray-600 px-1 border">json</span><span class="font-mono text-[11px]">chatHistory</span></div>
+<div class="flex items-center gap-2"><span class="text-[10px] bg-green-50 text-green-600 px-1 border border-green-200">text</span><span class="font-mono text-[11px]">npcId</span><span class="text-[10px] text-red-400">*</span></div>
+</div>
+<div class="np" style="right:-4px;top:50%;background:#22c55e;border-color:#22c55e"></div>
+</div>
+<!-- Node: AI Chat -->
+<div class="nd" style="top:20px;left:600px;min-width:200px;border-color:#d8b4fe">
+<div class="nh" style="background:#f3e8ff;color:#6b21a8"><span class="w-4 h-4 flex items-center justify-center text-[10px]">✦</span>AI Chat</div>
+<div class="nb space-y-1">
+<div><span class="text-[10px] text-gray-400">Model</span><div class="text-[11px]">gpt-4o-mini</div></div>
+<div><span class="text-[10px] text-gray-400">System</span><div class="text-[11px] truncate">You are NPC: {{#start.npcId#}}</div></div>
+<div><span class="text-[10px] text-gray-400">Message</span><div class="text-[11px] truncate font-mono">{{#start.userMessage#}}</div></div>
+</div>
+<div class="np" style="left:-4px;top:50%;background:#a855f7;border-color:#a855f7"></div>
+<div class="np" style="right:-4px;top:40%;background:#a855f7;border-color:#a855f7"></div>
+<div class="np" style="right:-4px;top:70%;background:#ef4444;border-color:#ef4444"></div>
+</div>
+<!-- Node: Billing -->
+<div class="nd" style="top:190px;left:600px;min-width:180px;border-color:#fcd34d">
+<div class="nh" style="background:#fefce8;color:#a16207"><span class="w-4 h-4 flex items-center justify-center text-[10px]">$</span>Billing</div>
+<div class="nb space-y-1">
+<div><span class="text-[10px] text-gray-400">Action</span><div class="text-[11px]">charge</div></div>
+<div><span class="text-[10px] text-gray-400">Target</span><div class="text-[11px]">player</div></div>
+<div><span class="text-[10px] text-gray-400">Amount</span><div class="text-[11px] font-mono">{{#ai-chat.costUsd#}}</div></div>
+</div>
+<div class="np" style="left:-4px;top:50%;background:#eab308;border-color:#eab308"></div>
+<div class="np" style="right:-4px;top:50%;background:#eab308;border-color:#eab308"></div>
+</div>
+<!-- Node: Doc Write -->
+<div class="nd" style="top:60px;left:890px;min-width:180px;border-color:#93c5fd">
+<div class="nh" style="background:#eff6ff;color:#1e40af"><span class="w-4 h-4 flex items-center justify-center text-[10px]">W</span>Doc Write</div>
+<div class="nb space-y-1">
+<div><span class="text-[10px] text-gray-400">Collection</span><div class="text-[11px]">chat_logs</div></div>
+<div><span class="text-[10px] text-gray-400">Operation</span><div class="text-[11px]">insert</div></div>
+</div>
+<div class="np" style="left:-4px;top:50%;background:#3b82f6;border-color:#3b82f6"></div>
+<div class="np" style="right:-4px;top:50%;background:#3b82f6;border-color:#3b82f6"></div>
+</div>
+<!-- Node: End -->
+<div class="nd" style="top:120px;left:1150px;min-width:200px">
+<div class="nh" style="background:#fef2f2;color:#991b1b"><span class="w-4 h-4 flex items-center justify-center text-[10px]">■</span>End — Output</div>
+<div class="nb space-y-1.5">
+<div class="flex items-center gap-2"><span class="font-mono text-[11px] text-gray-700">reply</span><span class="text-[10px] text-gray-400">←</span><span class="font-mono text-[10px] text-purple-600">{{#ai-chat.text#}}</span></div>
+<div class="flex items-center gap-2"><span class="font-mono text-[11px] text-gray-700">cost</span><span class="text-[10px] text-gray-400">←</span><span class="font-mono text-[10px] text-purple-600">{{#ai-chat.costUsd#}}</span></div>
+<div class="mt-1 pt-1 border-t"><span class="text-[10px] text-gray-400">Status Code:</span><span class="font-mono text-[11px] ml-1">200</span></div>
+</div>
+<div class="np" style="left:-4px;top:50%;background:#ef4444;border-color:#ef4444"></div>
+</div>
+<!-- Connection lines -->
+<svg class="absolute inset-0 pointer-events-none" style="width:100%;height:100%">
+<path d="M524,90 C560,90 565,65 600,65" stroke="#22c55e" stroke-width="1.5" fill="none"/>
+<path d="M804,58 C845,58 850,100 890,100" stroke="#a855f7" stroke-width="1.5" fill="none"/>
+<path d="M804,82 C840,82 840,240 600,240" stroke="#ef4444" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+<path d="M784,240 C820,240 820,160 890,160" stroke="#eab308" stroke-width="1.5" fill="none"/>
+<path d="M1074,100 C1110,100 1110,165 1150,165" stroke="#3b82f6" stroke-width="1.5" fill="none"/>
+<path d="M784,240 C900,240 1050,200 1150,175" stroke="#eab308" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+</svg>
+</div>
+<!-- Right: Node config panel -->
+<div class="w-[280px] shrink-0 border-l overflow-y-auto bg-white">
+<div class="px-4 py-3 border-b"><div class="text-sm font-semibold">AI Chat</div><div class="text-[11px] text-gray-400">Configure AI model call</div></div>
+<div class="p-4 space-y-4">
+<div><label class="text-[11px] font-medium text-gray-500 uppercase tracking-wider mb-1.5 block">Model</label><select class="inp text-[13px]" style="padding:6px 10px"><option>gpt-4o-mini</option><option>claude-3.5-sonnet</option><option>gpt-4o</option></select></div>
+<div><label class="text-[11px] font-medium text-gray-500 uppercase tracking-wider mb-1.5 block">System Prompt</label><textarea class="inp font-mono text-[12px]" rows="3" style="padding:6px 10px">You are NPC: {{#start.npcId#}}. Respond in character.</textarea></div>
+<div><label class="text-[11px] font-medium text-gray-500 uppercase tracking-wider mb-1.5 block">User Message</label>
+<div class="inp font-mono text-[12px] bg-gray-50 cursor-pointer hover:bg-gray-100" style="padding:6px 10px" title="Click to select variable">
+<span class="text-purple-600">{{#start.userMessage#}}</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div><label class="text-[11px] font-medium text-gray-500 uppercase tracking-wider mb-1.5 block">Temperature</label><input class="inp font-mono text-[12px]" value="0.7" style="padding:6px 10px"></div>
+<div><label class="text-[11px] font-medium text-gray-500 uppercase tracking-wider mb-1.5 block">Max Tokens</label><input class="inp font-mono text-[12px]" value="512" style="padding:6px 10px"></div>
+</div>
+<div class="pt-3 border-t">
+<div class="text-[11px] font-medium text-gray-500 uppercase tracking-wider mb-2">Output Variables</div>
+<div class="space-y-1 text-[12px]">
+<div class="flex items-center gap-2 text-gray-600"><span class="w-1.5 h-1.5 bg-purple-400"></span><span class="font-mono">text</span><span class="text-gray-400">— AI response</span></div>
+<div class="flex items-center gap-2 text-gray-600"><span class="w-1.5 h-1.5 bg-purple-400"></span><span class="font-mono">json</span><span class="text-gray-400">— Parsed JSON</span></div>
+<div class="flex items-center gap-2 text-gray-600"><span class="w-1.5 h-1.5 bg-purple-400"></span><span class="font-mono">costUsd</span><span class="text-gray-400">— Cost in USD</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- STORAGE BROWSER -->
+<div data-v="storage"><div class="p-6 max-w-[1200px]">
+<div class="border">
+<div class="sh"><div><div class="st">Storage Browser</div><div class="sd">Browse microbackend storage for debugging</div></div>
+<div class="flex gap-1"><button class="tb a">Documents</button><button class="tb">Blobs</button></div>
+</div>
+<div class="px-6 pb-4"><input class="inp" placeholder="Search by document ID, user ID, or content..." style="max-width:400px"></div>
+<div class="px-6 pb-5">
+<div class="grid grid-cols-[200px_140px_1fr_120px] gap-4 px-3 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b"><span>Document ID</span><span>User</span><span>Content</span><span>Created</span></div>
+<div class="grid grid-cols-[200px_140px_1fr_120px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-600">doc_a8f3k2m9</span><span class="text-[12px] text-gray-500">player_001</span><span class="text-[12px] text-gray-500 truncate">{"quest_state":"active","progress":3}</span><span class="text-[12px] text-gray-500">2 min ago</span></div>
+<div class="grid grid-cols-[200px_140px_1fr_120px] gap-4 px-3 py-2.5 text-sm border-b rh"><span class="font-mono text-[12px] text-gray-600">doc_b2x7n4p1</span><span class="text-[12px] text-gray-500">player_042</span><span class="text-[12px] text-gray-500 truncate">{"inventory":["sword","shield"],"gold":150}</span><span class="text-[12px] text-gray-500">15 min ago</span></div>
+<div class="grid grid-cols-[200px_140px_1fr_120px] gap-4 px-3 py-2.5 text-sm rh"><span class="font-mono text-[12px] text-gray-600">doc_c9m1k5r3</span><span class="text-[12px] text-gray-500">player_007</span><span class="text-[12px] text-gray-500 truncate">{"chat_history":[{"role":"user","msg":"hello"}]}</span><span class="text-[12px] text-gray-500">1 hr ago</span></div>
+</div>
+</div>
+</div></div>
+
+<!-- MB USAGE -->
+<div data-v="mbusage"><div class="p-6 max-w-[1000px]">
+<div class="border">
+<div class="sh"><div><div class="st">Microbackend Usage</div><div class="sd">Resource consumption and costs</div></div></div>
+<div class="px-6 pb-5 grid grid-cols-4 gap-4">
+<div class="border p-4"><div class="sn">156</div><div class="sl">Documents</div></div>
+<div class="border p-4"><div class="sn">2.4 MB</div><div class="sl">Blob Storage</div></div>
+<div class="border p-4"><div class="sn">1,842</div><div class="sl">Executions (30d)</div></div>
+<div class="border p-4"><div class="sn">3</div><div class="sl">Published Workflows</div></div>
+</div>
+<div class="px-6 pb-5">
+<div class="text-[12px] font-semibold text-gray-500 uppercase tracking-wider mb-3">Cost Breakdown (Last 7 days)</div>
+<div class="grid grid-cols-[1fr_100px] gap-4 px-3 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b"><span>Service</span><span class="text-right">Cost</span></div>
+<div class="grid grid-cols-[1fr_100px] gap-4 px-3 py-2.5 text-sm border-b"><span>Document Storage</span><span class="text-right font-mono text-[12px]">$0.02</span></div>
+<div class="grid grid-cols-[1fr_100px] gap-4 px-3 py-2.5 text-sm border-b"><span>Blob Storage</span><span class="text-right font-mono text-[12px]">$0.01</span></div>
+<div class="grid grid-cols-[1fr_100px] gap-4 px-3 py-2.5 text-sm border-b"><span>Workflow Executions</span><span class="text-right font-mono text-[12px]">$0.18</span></div>
+<div class="grid grid-cols-[1fr_100px] gap-4 px-3 py-2.5 text-sm border-b"><span>AI Calls (via workflows)</span><span class="text-right font-mono text-[12px]">$2.64</span></div>
+<div class="grid grid-cols-[1fr_100px] gap-4 px-3 py-2.5 text-sm font-semibold"><span>Total</span><span class="text-right font-mono text-[12px]">$2.85</span></div>
+</div>
+</div>
+</div></div>
+
+<!-- SETTINGS -->
+<div data-v="settings"><div class="p-6 max-w-[900px]">
+<div class="border">
+<div class="sh"><div><div class="st">General Settings</div><div class="sd">Game information and configuration</div></div></div>
+<div class="px-6 pb-6 space-y-5">
+<div><label class="text-[12px] font-medium text-gray-500 uppercase tracking-wider mb-2 block">Game Name</label><input class="inp" value="My RPG Game"></div>
+<div><label class="text-[12px] font-medium text-gray-500 uppercase tracking-wider mb-2 block">Description</label><textarea class="inp" rows="3">An AI-powered RPG with dynamic NPC conversations and procedural quests.</textarea></div>
+<div><label class="text-[12px] font-medium text-gray-500 uppercase tracking-wider mb-2 block">Game Icon</label><div class="flex items-center gap-3"><div class="w-16 h-16 bg-gray-100 border flex items-center justify-center text-gray-400 text-xs">64x64</div><button class="bto text-[12px]">Upload</button></div></div>
+<div class="flex gap-3"><button class="btn">Save changes</button><button class="bto" style="color:#dc2626;border-color:#fca5a5">Delete game</button></div>
+</div>
+</div>
+</div></div>
+
+<!-- AUTH -->
+<div data-v="auth"><div class="p-6 max-w-[900px]">
+<div class="border">
+<div class="sh"><div><div class="st">Authentication</div><div class="sd">Configure player login methods for this channel</div></div></div>
+<div class="px-6 pb-6 space-y-4">
+<div class="flex items-center justify-between py-3 border-b"><div><div class="text-sm font-medium">Basic Login (Email / Phone)</div><div class="text-[13px] text-gray-500">Players sign up with email or phone number</div></div><span class="bs">Available</span></div>
+<div class="flex items-center justify-between py-3 border-b"><div><div class="text-sm font-medium">Guest Mode</div><div class="text-[13px] text-gray-500">Players can use AI without creating an account</div></div><button class="tgl" onclick="this.classList.toggle('on')"></button></div>
+<div class="flex items-center justify-between py-3 border-b opacity-50"><div><div class="text-sm font-medium">Steam Login</div><div class="text-[13px] text-gray-500">Only available for Steam Release / Steam Demo channels</div></div><span class="bo">Not available</span></div>
+<div class="border p-4 bg-gray-50 text-[13px] text-gray-500">
+<strong class="text-gray-700">Channel: Standalone</strong> — Basic Login is the default auth method. Switch to a Steam channel to configure Steam authentication.
+</div>
+</div>
+</div>
+</div></div>
+
+<!-- DEVELOPER KEYS -->
+<div data-v="keys"><div class="p-6 max-w-[1000px]">
+<div class="border">
+<div class="sh"><div><div class="st">Developer Keys</div><div class="sd">Development tokens for debugging and direct API access. SDK handles authentication automatically — these are optional.</div></div><button class="btn text-[12px]">+ Create token</button></div>
+<div class="px-6 pb-5">
+<div class="grid grid-cols-[1fr_200px_120px_100px] gap-4 px-3 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b"><span>Name</span><span>Key</span><span>Created</span><span></span></div>
+<div class="grid grid-cols-[1fr_200px_120px_100px] gap-4 px-3 py-3 text-sm border-b items-center"><span class="font-medium">Production</span><span class="font-mono text-[12px] text-gray-500">pk_live_••••••••K3m9</span><span class="text-[12px] text-gray-500">Jan 15, 2025</span><span><button class="bto text-[11px] py-1">Revoke</button></span></div>
+<div class="grid grid-cols-[1fr_200px_120px_100px] gap-4 px-3 py-3 text-sm border-b items-center"><span class="font-medium">Development</span><span class="font-mono text-[12px] text-gray-500">pk_test_••••••••R7x2</span><span class="text-[12px] text-gray-500">Jan 15, 2025</span><span><button class="bto text-[11px] py-1">Revoke</button></span></div>
+<div class="grid grid-cols-[1fr_200px_120px_100px] gap-4 px-3 py-3 text-sm items-center"><span class="font-medium">CI/CD Pipeline</span><span class="font-mono text-[12px] text-gray-500">pk_test_••••••••M4p1</span><span class="text-[12px] text-gray-500">Feb 10, 2025</span><span><button class="bto text-[11px] py-1">Revoke</button></span></div>
+</div>
+</div>
+</div></div>
+
+<!-- SDK -->
+<div data-v="sdk"><div class="p-6 max-w-[1000px]">
+<div class="flex items-center justify-between mb-6"><div><div class="st">SDK Integration</div><div class="text-[13px] text-gray-500 mt-0.5">Add PlayKit to your game engine via package manager</div></div></div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="border p-5"><div class="flex items-center gap-3 mb-3"><div class="w-10 h-10 bg-gray-900 flex items-center justify-center"><span class="text-white text-xs font-bold">U</span></div><div><div class="font-semibold text-sm">Unity SDK</div><div class="text-[12px] text-gray-500">Unity 2021+ · Git Package</div></div></div><div class="text-[13px] text-gray-500 mb-3">Add via Unity Package Manager → "Add package from git URL"</div><div class="font-mono text-[11px] bg-gray-50 border p-3 mb-2 break-all select-all cursor-pointer" title="Click to copy">https://gitlab.com/playkit-ai/playkit-unitysdk.git?path=Packages/ai.playkit.sdk</div><div class="text-[11px] text-gray-400 mb-3">Steam addon: <span class="font-mono break-all">...playkit-unitysdk.git?path=Packages/ai.playkit.sdk.steam</span></div><button class="bto text-[12px] w-full" onclick="navigator.clipboard.writeText('https://gitlab.com/playkit-ai/playkit-unitysdk.git?path=Packages/ai.playkit.sdk')">Copy git URL</button></div>
+<div class="border p-5"><div class="flex items-center gap-3 mb-3"><div class="w-10 h-10 bg-blue-600 flex items-center justify-center"><span class="text-white text-xs font-bold">UE</span></div><div><div class="font-semibold text-sm">Unreal Engine SDK</div><div class="text-[12px] text-gray-500">UE 5.3+ · GitHub</div></div></div><div class="text-[13px] text-gray-500 mb-3">Clone or add as Git submodule to your Plugins folder.</div><div class="font-mono text-[11px] bg-gray-50 border p-3 mb-3 break-all select-all cursor-pointer" title="Click to copy">https://github.com/PlayKit-ai/PlayKit-UnrealSDK</div><button class="bto text-[12px] w-full" onclick="navigator.clipboard.writeText('https://github.com/PlayKit-ai/PlayKit-UnrealSDK')">Copy repo URL</button></div>
+<div class="border p-5"><div class="flex items-center gap-3 mb-3"><div class="w-10 h-10 bg-yellow-500 flex items-center justify-center"><span class="text-white text-xs font-bold">JS</span></div><div><div class="font-semibold text-sm">JavaScript SDK</div><div class="text-[12px] text-gray-500">Web & Node.js · npm</div></div></div><div class="text-[13px] text-gray-500 mb-3">Install via npm for web-based games and Node.js backends.</div><div class="font-mono text-[12px] bg-gray-50 border p-3 mb-3 select-all cursor-pointer" title="Click to copy">npm install playkit-sdk</div><button class="bto text-[12px] w-full" onclick="navigator.clipboard.writeText('npm install playkit-sdk')">Copy install command</button></div>
+<div class="border p-5 opacity-60"><div class="flex items-center gap-3 mb-3"><div class="w-10 h-10 bg-green-700 flex items-center justify-center"><span class="text-white text-xs font-bold">Go</span></div><div><div class="font-semibold text-sm">Godot SDK</div><div class="text-[12px] text-gray-500">Coming Soon</div></div></div><div class="text-[13px] text-gray-500 mb-4">GDScript plugin for Godot 4.x — currently in development.</div><button class="btn text-[12px] w-full opacity-50 cursor-not-allowed" disabled>Coming Soon</button></div>
+</div>
+</div></div>
+
+<!-- WALLET -->
+<div data-v="wallet"><div class="p-6 max-w-[900px]">
+<div class="border">
+<div class="sh"><div><div class="st">Wallet</div><div class="sd">Developer account balance — used for Playground testing and developer-pays mode</div></div><button class="btn text-[12px]">+ Add credits</button></div>
+<div class="px-6 pb-6">
+<div class="grid grid-cols-3 gap-4 mb-6">
+<div class="border p-4"><div class="sn">$87.16</div><div class="sl">Balance</div></div>
+<div class="border p-4"><div class="sn">$12.84</div><div class="sl">This month spent</div></div>
+<div class="border p-4"><div class="sn">$100.00</div><div class="sl">Total deposited</div></div>
+</div>
+<div class="text-[12px] font-semibold text-gray-400 uppercase tracking-wider mb-3">Recent Transactions</div>
+<div class="grid grid-cols-[1fr_120px_100px] gap-4 px-3 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider border-b"><span>Description</span><span class="text-right">Amount</span><span class="text-right">Date</span></div>
+<div class="grid grid-cols-[1fr_120px_100px] gap-4 px-3 py-3 text-sm border-b"><span>Playground testing — gpt-4o-mini</span><span class="text-right font-mono text-[12px] text-red-600">-$0.21</span><span class="text-right text-[12px] text-gray-500">Feb 19</span></div>
+<div class="grid grid-cols-[1fr_120px_100px] gap-4 px-3 py-3 text-sm border-b"><span>Workflow execution costs</span><span class="text-right font-mono text-[12px] text-red-600">-$2.85</span><span class="text-right text-[12px] text-gray-500">Feb 19</span></div>
+<div class="grid grid-cols-[1fr_120px_100px] gap-4 px-3 py-3 text-sm border-b"><span>Player bonus payouts</span><span class="text-right font-mono text-[12px] text-red-600">-$9.78</span><span class="text-right text-[12px] text-gray-500">Feb 18</span></div>
+<div class="grid grid-cols-[1fr_120px_100px] gap-4 px-3 py-3 text-sm"><span>Credit top-up (Stripe)</span><span class="text-right font-mono text-[12px] text-green-600">+$100.00</span><span class="text-right text-[12px] text-gray-500">Jan 15</span></div>
+</div>
+</div>
+</div></div>
+
+<!-- SUPPORT -->
+<div data-v="support"><div class="p-6 max-w-[900px]">
+<div class="border">
+<div class="sh"><div><div class="st">Support</div><div class="sd">Get help with PlayKit</div></div><button class="btn text-[12px]">+ New ticket</button></div>
+<div class="px-6 pb-6">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+<a href="#" class="border p-4 rh block"><div class="font-medium text-sm mb-1">Documentation</div><div class="text-[13px] text-gray-500">Guides, API reference, and tutorials</div></a>
+<a href="#" class="border p-4 rh block"><div class="font-medium text-sm mb-1">Community</div><div class="text-[13px] text-gray-500">Discord / Feishu developer group</div></a>
+</div>
+<div class="text-[12px] font-semibold text-gray-400 uppercase tracking-wider mb-3">Your Tickets</div>
+<div class="flex flex-col items-center justify-center py-12 text-gray-400">
+<svg class="w-10 h-10 mb-3 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+<div class="text-sm">No support tickets yet</div>
+<div class="text-[12px] mt-1">Create a ticket if you need help</div>
+</div>
+</div>
+</div>
+</div></div>
+
+</main>
+</div>
+
+<script>
+// Sidebar level → sub-items mapping
+const subMap={models:'ai',playground:'ai',billing:'pay',currency:'pay',iap:'pay',bonus:'pay',workflows:'mb',storage:'mb',mbusage:'mb',settings:'set',auth:'set'};
+const subFirstView={ai:'models',pay:'billing',mb:'workflows',set:'settings'};
+let currentSub=null;
+
+// Slide sidebar to a sub-level
+function enterSub(id){
+  currentSub=id;
+  document.getElementById('sb-top').style.transform='translateX(-100%)';
+  document.getElementById('sb-'+id).style.transform='translateX(0)';
+  // Navigate to first item in sub-level
+  go(subFirstView[id]);
+}
+
+// Slide back to top level
+function sbBack(){
+  document.getElementById('sb-top').style.transform='translateX(0)';
+  if(currentSub) document.getElementById('sb-'+currentSub).style.transform='translateX(100%)';
+  currentSub=null;
+}
+
+function go(v){
+  // Switch main view
+  document.querySelectorAll('[data-v]').forEach(e=>e.classList.remove('x'));
+  const t=document.querySelector(`[data-v="${v}"]`);
+  if(t)t.classList.add('x');
+
+  // Auto-slide sidebar to correct sub-level if needed
+  const grp=subMap[v];
+  if(grp && currentSub!==grp){
+    currentSub=grp;
+    document.getElementById('sb-top').style.transform='translateX(-100%)';
+    ['ai','pay','mb','set'].forEach(id=>{
+      document.getElementById('sb-'+id).style.transform=id===grp?'translateX(0)':'translateX(100%)';
+    });
+  } else if(!grp && currentSub){
+    // Top-level item clicked, slide back
+    sbBack();
+  }
+
+  // Update active state across ALL sidebar panels
+  document.querySelectorAll('.ni').forEach(b=>b.classList.remove('a'));
+  const label=viewLabel(v);
+  document.querySelectorAll('.ni').forEach(b=>{
+    if(b.textContent.trim()===label) b.classList.add('a');
+  });
+
+  // Reset workflow to list view
+  if(v==='workflows'){
+    document.getElementById('wf-list')?.classList.remove('hidden');
+    document.getElementById('wf-editor')?.classList.add('hidden');
+  }
+  document.getElementById('main').scrollTop=0;
+}
+
+function viewLabel(v){
+  const m={overview:'Overview',data:'Data',logs:'Logs',models:'Models',playground:'Playground',billing:'Billing Mode',currency:'Currency',iap:'IAP Products',bonus:'Bonuses',safety:'Content Safety',workflows:'Workflows',storage:'Storage Browser',mbusage:'MB Usage',settings:'General',auth:'Auth',keys:'Developer Keys',sdk:'SDK Integration',wallet:'Wallet',support:'Support'};
+  return m[v]||v;
+}
+
+// Workflow list/editor navigation
+function wfOpen(id){
+  document.getElementById('wf-list').classList.add('hidden');
+  document.getElementById('wf-editor').classList.remove('hidden');
+}
+function wfBack(){
+  document.getElementById('wf-editor').classList.add('hidden');
+  document.getElementById('wf-list').classList.remove('hidden');
+}
+
+function pgTab(tab){
+  // Toggle tab buttons
+  const wrap=document.querySelector('[data-v="playground"]');
+  wrap.querySelectorAll('.tb').forEach(b=>{
+    b.classList.toggle('a',b.textContent.trim().toLowerCase()===tab||b.textContent.trim()==='3D'&&tab==='3d');
+  });
+  // Toggle tab panels
+  ['text','image','3d'].forEach(t=>{
+    const el=document.getElementById('pg-t-'+t);
+    if(el) el.classList.toggle('hidden',t!==tab);
+  });
+  // Swap model dropdown options per tab type
+  const m=document.getElementById('pg-model');
+  if(m){
+    const opts={text:['gpt-4o-mini','claude-3.5-sonnet','deepseek-v3'],image:['dall-e-3','flux-1.1-pro'],'3d':['meshy-v4','tripo-sr-2.0']};
+    m.innerHTML=(opts[tab]||opts.text).map(o=>'<option>'+o+'</option>').join('');
+  }
+}
+
+// Wire tab buttons (visual toggle)
+document.querySelectorAll('.tb').forEach(b=>{
+  b.addEventListener('click',e=>{
+    if(e.target.onclick)return;
+    const sibs=e.target.parentElement.querySelectorAll('.tb');
+    sibs.forEach(s=>s.classList.remove('a'));
+    e.target.classList.add('a');
+  });
+});
+// Model detail sheet
+const modelData={
+  gpt4omini:{name:'GPT-4o Mini',id:'gpt-4o-mini',provider:'OpenAI',providerLetter:'G',providerBg:'bg-black',type:'Text',typeBg:'bg-blue-50 text-blue-700',speed:3,desc:'Small, fast, and affordable. Ideal for lightweight tasks like NPC dialogue, item descriptions, and simple game logic. Best balance of cost and quality for high-volume use cases.',billing:'token',inputCost:'$0.0011/1K tok',outputCost:'$0.0022/1K tok',locked:false},
+  claude35:{name:'Claude 3.5 Sonnet',id:'claude-3.5-sonnet',provider:'Anthropic',providerLetter:'A',providerBg:'bg-[#d4a27f]',type:'Text',typeBg:'bg-blue-50 text-blue-700',speed:2,desc:'Excellent at nuanced reasoning, creative writing, and following complex instructions. Great for story-driven game content and sophisticated NPC conversations.',billing:'token',inputCost:'$0.024/1K tok',outputCost:'$0.048/1K tok',locked:false},
+  deepseek:{name:'DeepSeek V3',id:'deepseek-v3',provider:'DeepSeek',providerLetter:'D',providerBg:'bg-blue-600',type:'Text',typeBg:'bg-blue-50 text-blue-700',speed:3,desc:'High-performance open-source model with strong multilingual capabilities. Cost-effective for Chinese and English game content.',billing:'token',inputCost:'$0.002/1K tok',outputCost:'$0.004/1K tok',locked:false},
+  gpt4o:{name:'GPT-4o',id:'gpt-4o',provider:'OpenAI',providerLetter:'G',providerBg:'bg-black',type:'Text',typeBg:'bg-blue-50 text-blue-700',speed:2,desc:'Most capable model for complex reasoning, multimodal understanding, and high-fidelity content generation. Premium pricing.',billing:'token',inputCost:'$0.025/1K tok',outputCost:'$0.075/1K tok',locked:true,unlockPrice:'$5'},
+  dalle3:{name:'DALL-E 3',id:'dall-e-3',provider:'OpenAI',providerLetter:'G',providerBg:'bg-black',type:'Image',typeBg:'bg-purple-50 text-purple-700',speed:2,desc:'High-quality image generation with excellent prompt following. Supports transparent backgrounds for game assets.',billing:'call',inputCost:'$0.30/image',locked:false},
+  flux:{name:'Flux 1.1 Pro',id:'flux-1.1-pro',provider:'Black Forest Labs',providerLetter:'F',providerBg:'bg-gray-800',type:'Image',typeBg:'bg-purple-50 text-purple-700',speed:3,desc:'Fast, high-quality image generation with consistent style. Great for batch asset production.',billing:'call',inputCost:'$0.35/image',locked:false},
+  whisper:{name:'Whisper-1',id:'whisper-1',provider:'OpenAI',providerLetter:'G',providerBg:'bg-black',type:'Audio',typeBg:'bg-green-50 text-green-700',speed:2,desc:'Industry-leading speech-to-text. Supports 99 languages for voice commands and in-game transcription.',billing:'call',inputCost:'$0.006/min',locked:false},
+  meshy:{name:'Meshy v4',id:'meshy-v4',provider:'Meshy',providerLetter:'M',providerBg:'bg-purple-600',type:'3D',typeBg:'bg-orange-50 text-orange-700',speed:1,desc:'Text and image to 3D model generation. Output .glb format directly usable in Unity/Unreal game engines.',billing:'call',inputCost:'$0.35/generation',locked:false},
+  tripo:{name:'Tripo SR 2.0',id:'tripo-sr-2.0',provider:'Tripo',providerLetter:'T',providerBg:'bg-indigo-600',type:'3D',typeBg:'bg-orange-50 text-orange-700',speed:2,desc:'High-fidelity 3D reconstruction from single images. Great for converting 2D concept art to 3D game assets.',billing:'call',inputCost:'$0.40/generation',locked:true,unlockPrice:'$8'}
+};
+function openModel(key){
+  const d=modelData[key]; if(!d)return;
+  const s=document.getElementById('model-sheet');
+  const speedHtml=Array.from({length:4},(_,i)=>`<svg class="w-3.5 h-3.5 ${i<d.speed?'text-yellow-400':'text-gray-200'}" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>`).join('');
+  const costHtml=d.billing==='token'?
+    `<div class="flex justify-between py-2"><span class="text-gray-500">Input cost</span><span class="font-mono font-medium">${d.inputCost}</span></div><div class="flex justify-between py-2 border-t"><span class="text-gray-500">Output cost</span><span class="font-mono font-medium">${d.outputCost}</span></div>`:
+    `<div class="flex justify-between py-2"><span class="text-gray-500">Cost per call</span><span class="font-mono font-medium">${d.inputCost}</span></div>`;
+  const unlockHtml=d.locked?
+    `<div class="border border-amber-200 bg-amber-50 p-4 space-y-3"><div class="flex items-center gap-2 text-amber-700 font-semibold text-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>Premium Model</div><div class="text-[13px] text-amber-600">Unlock for <strong>${d.unlockPrice}</strong> · 80% returns to your wallet as credit</div><button class="btn w-full text-[13px] mt-2" style="background:#d97706">Unlock Model</button></div>`:
+    `<button class="btn w-full text-[13px]" onclick="go('playground')">Test in Playground</button>`;
+  s.innerHTML=`
+    <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
+      <span class="font-semibold">Model Details</span>
+      <button onclick="closeModel()" class="w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div class="p-6 space-y-6">
+      <div class="flex items-start gap-4">
+        <div class="w-12 h-12 ${d.providerBg} text-white flex items-center justify-center text-sm font-bold shrink-0">${d.providerLetter}</div>
+        <div class="flex-1">
+          <div class="flex items-center gap-2 flex-wrap"><span class="text-lg font-semibold">${d.name}</span><span class="inline-flex px-2 py-0.5 text-[11px] font-medium ${d.typeBg} border">${d.type}</span><button class="text-gray-400 hover:text-gray-600" onclick="navigator.clipboard.writeText('${d.id}')"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3a2.25 2.25 0 00-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg></button></div>
+          <code class="font-mono text-[12px] text-gray-500">${d.id}</code>
+          <div class="flex items-center gap-2 mt-2 flex-wrap">
+            <span class="text-[12px] text-gray-400">${d.provider}</span>
+            <div class="flex items-center gap-0.5">${speedHtml}</div>
+          </div>
+        </div>
+      </div>
+      <div><div class="text-sm text-gray-500 leading-relaxed">${d.desc}</div></div>
+      <div class="border">
+        <div class="px-4 py-2 bg-gray-50 border-b text-[12px] font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Pricing · ${d.billing==='token'?'Per Token':'Per Call'}</div>
+        <div class="px-4 text-[13px]">${costHtml}</div>
+      </div>
+      ${unlockHtml}
+    </div>`;
+  s.classList.add('open');
+  document.getElementById('model-overlay').classList.add('open');
+}
+function closeModel(){
+  document.getElementById('model-sheet').classList.remove('open');
+  document.getElementById('model-overlay').classList.remove('open');
+}
+</script>
+
+<!-- Model detail overlay + sheet -->
+<div id="model-overlay" onclick="closeModel()"></div>
+<div id="model-sheet"></div>
+
+</body>
+</html>

@@ -186,32 +186,32 @@ export async function POST(request: NextRequest) {
       if (paymentType === 'model_unlock') {
         try {
           console.log(`[MODEL-UNLOCK WEBHOOK] Processing model unlock for session: ${sessionId}`)
-          
+
           const result = await completeModelUnlock(sessionId, session.payment_intent)
-          
+
           if (result.success) {
             console.log(`✅ Successfully processed model unlock for session ${sessionId}`)
           } else {
             console.error(`❌ Model unlock failed: ${result.error}`)
             // Don't fail the webhook - the unlock may have already been processed
           }
-          
+
           return NextResponse.json({ received: true })
         } catch (unlockError) {
           console.error("❌ Error processing model unlock:", unlockError)
-          await captureApiError(unlockError, "/api/stripe/webhook", "POST", { 
-            sessionId, 
+          await captureApiError(unlockError, "/api/stripe/webhook", "POST", {
+            sessionId,
             eventType: "checkout.session.completed",
             paymentType: "model_unlock"
           })
-          
+
           // Mark as failed
           try {
             await failPendingUnlock(sessionId)
           } catch (e) {
             console.error("Failed to mark unlock as failed:", e)
           }
-          
+
           return NextResponse.json({ error: "Model unlock processing failed" }, { status: 500 })
         }
       }

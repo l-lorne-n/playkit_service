@@ -1,8 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { Webhook } from "svix"
 import { createClerkClient } from "@clerk/nextjs/server"
-import { syncUserRoleToCache, createAdminAction, createDeveloperAccount, getDeveloperAccount, useInvitationCode, getUserInvitationHistory, ensureUser, revokeTokensByCreator } from "@/lib/database"
-import { revokeRefreshTokensByCreator } from "@playkit/db"
+import {
+  syncUserRoleToCache,
+  createAdminAction,
+  createDeveloperAccount,
+  getDeveloperAccount,
+  useInvitationCode,
+  ensureUser,
+  revokeTokensByCreator,
+  revokeRefreshTokensByCreator,
+} from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -73,7 +81,7 @@ interface ClerkWebhookEvent {
 export async function POST(request: NextRequest) {
   try {
     const payload = await request.text()
-    
+
     // 🔐 验证webhook签名
     const headerPayload = {
       "svix-id": request.headers.get("svix-id")!,
@@ -83,7 +91,7 @@ export async function POST(request: NextRequest) {
 
     const webhook = new Webhook(webhookSecret!)
     const event = webhook.verify(payload, headerPayload) as ClerkWebhookEvent
-    
+
     console.log(`[WEBHOOK] Received Clerk event: ${event.type}`)
 
     // 处理用户创建和更新事件
@@ -99,11 +107,11 @@ export async function POST(request: NextRequest) {
       // 用户需要在前端页面提交学校信息后才能升级
       // 不再自动升级
       let isEduEmailUpgrade = false
-      
+
       // 🎟️ 处理邀请码逻辑（仅在用户创建时）
       if (event.type === "user.created" && invitationCode) {
         console.log(`[WEBHOOK] User ${userId} registered with invitation code: ${invitationCode}`)
-        
+
         try {
           const invitationResult = await useInvitationCode({
             code: invitationCode,
@@ -111,14 +119,14 @@ export async function POST(request: NextRequest) {
             userEmail,
             userPhone,
             userAgent: request.headers.get("user-agent") || undefined,
-            ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0] || 
+            ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0] ||
                        request.headers.get("x-real-ip") || undefined
           })
-          
+
           if (invitationResult.success && invitationResult.assignedRole) {
             userRole = invitationResult.assignedRole
             console.log(`[WEBHOOK] Invitation code ${invitationCode} used successfully, assigned role: ${userRole}`)
-            
+
             // 记录邀请码使用
             await createAdminAction(
               invitationResult.invitation?.creator_user_id || "system",
@@ -189,7 +197,7 @@ export async function POST(request: NextRequest) {
       if (isDeveloperOrAbove) {
         try {
           console.log(`[WEBHOOK] User ${userId} has developer+ role (${userRole}), checking/creating developer account`)
-          
+
           // 检查是否已有开发者账户
           const existingAccount = await getDeveloperAccount(userId)
           if (!existingAccount) {
@@ -237,10 +245,10 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      return NextResponse.json({ 
-        success: true, 
+      return NextResponse.json({
+        success: true,
         eventType: event.type,
-        message: `User ${eventAction} processed successfully: ${userId} with role: ${userRole}` 
+        message: `User ${eventAction} processed successfully: ${userId} with role: ${userRole}`
       })
     }
 
@@ -296,7 +304,7 @@ export async function POST(request: NextRequest) {
         }
       } catch (error) {
         console.error(`[WEBHOOK] Error processing SMS event:`, error)
-        await captureApiError(error, "/api/webhooks/clerk", "POST", { eventType: "sms.created" })
+        await captureApiError(error, "/api/clerk", "POST", { eventType: "sms.created" })
         return NextResponse.json({
           success: false,
           message: "Error processing SMS event"
@@ -348,7 +356,7 @@ export async function POST(request: NextRequest) {
         })
       } catch (error) {
         console.error("[WEBHOOK] Error processing organizationMembership.deleted:", error)
-        await captureApiError(error, "/api/webhooks/clerk", "POST", { eventType: "organizationMembership.deleted" })
+        await captureApiError(error, "/api/clerk", "POST", { eventType: "organizationMembership.deleted" })
         return NextResponse.json({
           success: false,
           message: "Error processing member leave event"
@@ -362,22 +370,22 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     console.error("[WEBHOOK] Error processing Clerk webhook:", error)
-    
+
     if (error instanceof Error) {
       if (error.message.includes("Invalid signature")) {
         return NextResponse.json({ error: getErrorMessage(ERROR_CODES.WEBHOOK_INVALID_SIGNATURE), code: ERROR_CODES.WEBHOOK_INVALID_SIGNATURE }, { status: 400 })
       }
     }
 
-    await captureApiError(error, "/api/webhooks/clerk", "POST")
+    await captureApiError(error, "/api/clerk", "POST")
     return NextResponse.json({ error: getErrorMessage(ERROR_CODES.WEBHOOK_PROCESSING_FAILED), code: ERROR_CODES.WEBHOOK_PROCESSING_FAILED }, { status: 500 })
   }
 }
 
 // 健康检查
 export async function GET() {
-  return NextResponse.json({ 
-    status: "ok", 
+  return NextResponse.json({
+    status: "ok",
     message: "Clerk webhook endpoint is active",
     timestamp: new Date().toISOString()
   })

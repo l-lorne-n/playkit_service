@@ -229,7 +229,7 @@ async function sendToFeishu(
 }
 
 /**
- * POST /api/webhook-reforward
+ * POST /api/sentry-webhook-reforward
  * Receives Sentry webhooks and forwards them to Feishu
  *
  * Required env vars:
@@ -240,14 +240,14 @@ async function sendToFeishu(
  */
 export async function POST(request: NextRequest) {
   return withApiSpan(
-    "POST /api/webhook-reforward",
+    "POST /api/sentry-webhook-reforward",
     "http.server",
     async () => {
       try {
         const feishuWebhookUrl = "https://open.feishu.cn/open-apis/bot/v2/hook/80ba4d93-7d50-40b3-9543-44763003b6b8";
 
         if (!feishuWebhookUrl) {
-          console.error("[webhook-reforward] FEISHU_WEBHOOK_URL is not configured");
+          console.error("[sentry-webhook-reforward] FEISHU_WEBHOOK_URL is not configured");
           return NextResponse.json(
             { error: "Feishu webhook URL not configured" },
             { status: 500 }
@@ -273,7 +273,7 @@ export async function POST(request: NextRequest) {
         const sentryTimestamp = request.headers.get("sentry-hook-timestamp");
         const requestId = request.headers.get("request-id");
 
-        console.log(`[webhook-reforward] Received ${sentryResource} webhook`, {
+        console.log(`[sentry-webhook-reforward] Received ${sentryResource} webhook`, {
           requestId,
           timestamp: sentryTimestamp,
           action: payload.action,
@@ -284,7 +284,7 @@ export async function POST(request: NextRequest) {
         if (webhookSecret && sentrySignature) {
           const isValid = verifySentrySignature(body, sentrySignature, webhookSecret);
           if (!isValid) {
-            console.warn("[webhook-reforward] Invalid Sentry signature");
+            console.warn("[sentry-webhook-reforward] Invalid Sentry signature");
             return NextResponse.json(
               { error: "Invalid signature" },
               { status: 401 }
@@ -299,18 +299,18 @@ export async function POST(request: NextRequest) {
         const result = await sendToFeishu(feishuWebhookUrl, feishuMessage);
 
         if (!result.success) {
-          console.error("[webhook-reforward] Failed to send to Feishu:", result.error);
+          console.error("[sentry-webhook-reforward] Failed to send to Feishu:", result.error);
           return NextResponse.json(
             { error: "Failed to forward to Feishu", details: result.error },
             { status: 502 }
           );
         }
 
-        console.log(`[webhook-reforward] Successfully forwarded ${sentryResource} to Feishu`);
+        console.log(`[sentry-webhook-reforward] Successfully forwarded ${sentryResource} to Feishu`);
         return NextResponse.json({ received: true, forwarded: true });
       } catch (error) {
-        console.error("[webhook-reforward] Error:", error);
-        await captureApiError(error, "/api/webhook-reforward", "POST");
+        console.error("[sentry-webhook-reforward] Error:", error);
+        await captureApiError(error, "/api/sentry-webhook-reforward", "POST");
         return NextResponse.json(
           { error: "Internal server error" },
           { status: 500 }
