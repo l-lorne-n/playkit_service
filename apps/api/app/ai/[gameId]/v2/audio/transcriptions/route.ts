@@ -81,10 +81,11 @@ export const POST = createAIHandler(
     await updateTokenLastUsed(ctx.token.id)
 
     // ========== Create AI model ==========
-    const configuredModel = createTranscriptionModel(ctx.template!, ctx.template!.api_key!)
-    if (isErrorResponse(configuredModel)) {
-      return configuredModel
+    const modelResult = createTranscriptionModel(ctx.template!, ctx.template!.api_key!)
+    if (isErrorResponse(modelResult)) {
+      return modelResult as Response
     }
+    const configuredModel = modelResult
 
     // ========== Execute transcription ==========
     try {
