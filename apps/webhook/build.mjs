@@ -8,8 +8,13 @@ await build({
   format: "esm",
   outfile: "index.mjs",
   banner: {
-    // Some CJS packages need require() — create it for ESM context
     js: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);",
+  },
+  alias: {
+    // @playkit/db imports @sentry/nextjs directly — redirect to @sentry/node
+    "@sentry/nextjs": "@sentry/node",
+    // @playkit/db imports next/server (for `after()`) — stub it out
+    "next/server": "./src/stubs/next-server.ts",
   },
 })
 
