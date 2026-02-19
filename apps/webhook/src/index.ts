@@ -1,6 +1,6 @@
 import { Hono } from "hono"
-import { stripeWebhook } from "./routes/stripe"
-import { clerkWebhook, clerkHealthCheck } from "./routes/clerk"
+import { stripeWebhook } from "./routes/stripe.js"
+import { clerkWebhook, clerkHealthCheck } from "./routes/clerk.js"
 
 const app = new Hono()
 

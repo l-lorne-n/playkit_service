@@ -1,5 +1,5 @@
 import type { Context } from "hono"
-import { getStripeInstance } from "../lib/stripe"
+import { getStripeInstance } from "../lib/stripe.js"
 import { rechargeDeveloperAccount, recordPromotionClaim } from "@playkit/db"
 import { createPlayerRechargeRecord } from "@playkit/db"
 import { rechargeWallet } from "@playkit/db"
