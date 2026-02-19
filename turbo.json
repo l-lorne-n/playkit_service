@@ -19,7 +19,8 @@
     "CRON_SECRET",
     "SENTRY_AUTH_TOKEN",
     "AXIOM_GAME_LOGS_TOKEN",
-    "AXIOM_GAME_LOGS_DATASET"
+    "AXIOM_GAME_LOGS_DATASET",
+    "MACHINE_VERIFICATION_TOKEN"
   ],
   "tasks": {
     "build": {
