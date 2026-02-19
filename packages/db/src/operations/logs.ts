@@ -1,40 +1,36 @@
-// 日志相关功能 - 使用 Grafana Loki
-import { Log } from "../types"
+// 日志相关功能 - 使用 Axiom
 import { generateUUID } from "./utils"
-import {
-  isLokiConfigured,
-  pushToLoki,
-  queryLoki,
-  queryLokiMetric,
-  buildLabelSelector,
-  escapeLabelValue,
-} from "../loki"
+import { isAxiomConfigured, ingestEvents, queryAxiom, getDataset } from "../axiom"
+
+export interface Log {
+  id: string
+  user_id: string
+  game_id: string | null
+  action: string
+  details: any
+  ip_address: string | null
+  user_agent: string | null
+  created_at: string
+}
 
 /**
  * Redact base64 content from log data
- * Matches common base64 patterns (data URIs, long base64 strings)
  */
 function redactBase64(obj: any): any {
-  if (obj === null || obj === undefined) {
-    return obj
-  }
+  if (obj === null || obj === undefined) return obj
 
   if (typeof obj === "string") {
-    // Match data URI (data:image/png;base64,xxxx or data:audio/wav;base64,xxxx etc.)
     const dataUriRedacted = obj.replace(
       /data:([a-zA-Z0-9]+\/[a-zA-Z0-9\-+.]+)?;base64,[A-Za-z0-9+/=]{50,}/g,
       "[BASE64_DATA_URI_REDACTED]"
     )
-    // Match standalone base64 strings (at least 100 chars, typical for images/audio)
     return dataUriRedacted.replace(
       /(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{100,}={0,2}(?![A-Za-z0-9+/])/g,
       "[BASE64_REDACTED]"
     )
   }
 
-  if (Array.isArray(obj)) {
-    return obj.map(redactBase64)
-  }
+  if (Array.isArray(obj)) return obj.map(redactBase64)
 
   if (typeof obj === "object") {
     const redacted: Record<string, any> = {}
@@ -64,25 +60,7 @@ export async function createLog(data: {
   const logId = generateUUID()
   const timestamp = new Date()
 
-  // Labels (indexed, LOW CARDINALITY only)
-  const labels: Record<string, string> = {
-    app: "developerworks",
-    action,
-    level: "info",
-    billing_mode: billingMode || "none",
-    sdk_type: sdkType || "None",
-  }
-
-  // Structured metadata (searchable, supports high cardinality)
-  const metadata: Record<string, string> = {
-    user_id: userId,
-    game_id: gameId || "none",
-    billed_to: billedTo || userId,
-    sdk_version: sdkVersion || "None",
-  }
-
-  // Log line (full data as JSON)
-  const line = JSON.stringify(redactBase64({
+  const event = redactBase64({
     id: logId,
     action,
     user_id: userId,
@@ -94,26 +72,21 @@ export async function createLog(data: {
     billing_mode: billingMode || null,
     sdk_type: sdkType || "None",
     sdk_version: sdkVersion || "None",
-  }))
+    _time: timestamp.toISOString(),
+  })
 
-  // 1. Console log first (guaranteed, never lost)
+  // 1. Console log (guaranteed)
   console.log(`[LOG] action=${action} userId=${userId} gameId=${gameId || "null"} sdk=${sdkType || "None"}/${sdkVersion || "None"}`)
 
-  // 2. Push to Loki (failure does not affect return value)
+  // 2. Push to Axiom
   try {
-    if (isLokiConfigured()) {
-      await pushToLoki({
-        streams: [{
-          stream: labels,
-          values: [[`${timestamp.getTime() * 1_000_000}`, line, metadata]],
-        }],
-      })
+    if (isAxiomConfigured()) {
+      await ingestEvents([event])
     }
   } catch (err) {
-    console.error("[Loki] Push failed:", err)
+    console.error("[Axiom] Ingest failed:", err)
   }
 
-  // Return Log object for compatibility
   return {
     id: logId,
     user_id: userId,
@@ -135,26 +108,18 @@ export async function getLogsByBilledTo(
   billedTo: string,
   limit: number = 20
 ): Promise<Log[]> {
-  console.log(`[Loki] getLogsByBilledTo: gameId=${gameId}, billedTo=${billedTo}, limit=${limit}`)
-
   try {
-    if (!isLokiConfigured()) {
-      console.warn("[Loki] Not configured, returning empty logs")
-      return []
-    }
+    if (!isAxiomConfigured()) return []
 
-    // LogQL: label filter on app, structured metadata filter on game_id and billed_to
-    const query = `{app="developerworks"} | game_id="${escapeLabelValue(gameId)}" | billed_to="${escapeLabelValue(billedTo)}"`
+    const apl = `['${getDataset()}']
+      | where game_id == '${escapeApl(gameId)}' and billed_to == '${escapeApl(billedTo)}'
+      | sort by _time desc
+      | limit ${limit}`
 
-    const result = await queryLoki({
-      query,
-      limit,
-      direction: "backward",
-    })
-
-    return parseLokiStreamResults(result.data.result)
+    const result = await queryAxiom(apl)
+    return parseAxiomResults(result)
   } catch (error) {
-    console.error("[Loki] Query failed:", error)
+    console.error("[Axiom] Query failed:", error)
     return []
   }
 }
@@ -172,39 +137,27 @@ export async function getLogs(filters: {
 }): Promise<Log[]> {
   const { gameId, userId, action, limit = 100, offset = 0 } = filters
 
-  console.log(`[Loki] getLogs:`, filters)
-
   try {
-    if (!isLokiConfigured()) {
-      console.warn("[Loki] Not configured, returning empty logs")
-      return []
-    }
+    if (!isAxiomConfigured()) return []
 
-    // Build label selector (low cardinality fields)
-    const labelParts: Record<string, string | undefined> = {
-      app: "developerworks",
-    }
-    if (action) labelParts.action = action
+    const conditions: string[] = []
+    if (action) conditions.push(`action == '${escapeApl(action)}'`)
+    if (gameId) conditions.push(`game_id == '${escapeApl(gameId)}'`)
+    if (userId) conditions.push(`user_id == '${escapeApl(userId)}'`)
 
-    let query = `{${buildLabelSelector(labelParts)}}`
-
-    // Add structured metadata filters (high cardinality fields)
-    if (gameId) query += ` | game_id="${escapeLabelValue(gameId)}"`
-    if (userId) query += ` | user_id="${escapeLabelValue(userId)}"`
-
-    // Loki doesn't support offset natively, so we fetch limit+offset and slice
+    const where = conditions.length > 0 ? `| where ${conditions.join(" and ")}` : ""
     const fetchLimit = limit + offset
 
-    const result = await queryLoki({
-      query,
-      limit: fetchLimit,
-      direction: "backward",
-    })
+    const apl = `['${getDataset()}']
+      ${where}
+      | sort by _time desc
+      | limit ${fetchLimit}`
 
-    const allLogs = parseLokiStreamResults(result.data.result)
+    const result = await queryAxiom(apl)
+    const allLogs = parseAxiomResults(result)
     return allLogs.slice(offset, offset + limit)
   } catch (error) {
-    console.error("[Loki] Query failed:", error)
+    console.error("[Axiom] Query failed:", error)
     return []
   }
 }
@@ -220,67 +173,58 @@ export async function getLogsCount(filters: {
 }): Promise<number> {
   const { gameId, userId, action } = filters
 
-  console.log(`[Loki] getLogsCount:`, filters)
-
   try {
-    if (!isLokiConfigured()) {
-      return 0
+    if (!isAxiomConfigured()) return 0
+
+    const conditions: string[] = []
+    if (action) conditions.push(`action == '${escapeApl(action)}'`)
+    if (gameId) conditions.push(`game_id == '${escapeApl(gameId)}'`)
+    if (userId) conditions.push(`user_id == '${escapeApl(userId)}'`)
+
+    const where = conditions.length > 0 ? `| where ${conditions.join(" and ")}` : ""
+
+    const apl = `['${getDataset()}']
+      ${where}
+      | summarize count()`
+
+    const result = await queryAxiom(apl)
+
+    // Axiom returns count in the first match
+    if (result.matches && result.matches.length > 0) {
+      const count = result.matches[0].data?.["count_"] ?? result.matches[0]["count_"]
+      return typeof count === "number" ? count : parseInt(String(count), 10) || 0
     }
-
-    // Build label selector
-    const labelParts: Record<string, string | undefined> = {
-      app: "developerworks",
-    }
-    if (action) labelParts.action = action
-
-    let innerQuery = `{${buildLabelSelector(labelParts)}}`
-    if (gameId) innerQuery += ` | game_id="${escapeLabelValue(gameId)}"`
-    if (userId) innerQuery += ` | user_id="${escapeLabelValue(userId)}"`
-
-    // Use count_over_time with a large range (30 days)
-    const query = `count_over_time(${innerQuery} [720h])`
-
-    const result = await queryLokiMetric(query)
-
-    // Sum all values from the result
-    let total = 0
-    for (const entry of result.data.result) {
-      if (entry.value) {
-        total += parseInt(entry.value[1], 10)
-      }
-    }
-    return total
+    return 0
   } catch (error) {
-    console.error("[Loki] Count query failed:", error)
+    console.error("[Axiom] Count query failed:", error)
     return 0
   }
 }
 
 /**
- * Parse Loki stream results into Log objects
+ * Escape string for APL queries
  */
-function parseLokiStreamResults(streams: { stream: Record<string, string>; values: [string, string][] }[]): Log[] {
-  const logs: Log[] = []
+function escapeApl(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/'/g, "\\'")
+}
 
-  for (const stream of streams) {
-    for (const [_timestamp, logLine] of stream.values) {
-      try {
-        const parsed = JSON.parse(logLine)
-        logs.push({
-          id: parsed.id || generateUUID(),
-          user_id: parsed.user_id || "",
-          game_id: parsed.game_id || null,
-          action: parsed.action || "",
-          details: parsed.details || null,
-          ip_address: parsed.ip_address || null,
-          user_agent: parsed.user_agent || null,
-          created_at: parsed.created_at || new Date(parseInt(_timestamp) / 1_000_000).toISOString(),
-        })
-      } catch {
-        console.warn("[Loki] Failed to parse log line:", logLine.substring(0, 200))
-      }
+/**
+ * Parse Axiom query results into Log objects
+ */
+function parseAxiomResults(result: { matches?: any[] }): Log[] {
+  if (!result.matches) return []
+
+  return result.matches.map((match) => {
+    const d = match.data ?? match
+    return {
+      id: d.id || generateUUID(),
+      user_id: d.user_id || "",
+      game_id: d.game_id || null,
+      action: d.action || "",
+      details: d.details || null,
+      ip_address: d.ip_address || null,
+      user_agent: d.user_agent || null,
+      created_at: d._time || match._time || new Date().toISOString(),
     }
-  }
-
-  return logs
+  })
 }

@@ -16,7 +16,6 @@ import {
 import {
   FileCode,
   Wallet,
-  HelpCircle,
   Activity,
   Key as KeyIcon,
   Settings as SettingsIcon,
@@ -156,9 +155,6 @@ export function DashboardMobileNav({
   const { orgId } = useAuth()
 
   const isOrganization = !!orgId
-  const enableHelperCenter = process.env.NEXT_PUBLIC_ENABLE_HELPER_CENTER !== "false"
-  const enableOrganization = process.env.NEXT_PUBLIC_ENABLE_CLERK_ORGANIZATION === "true"
-
   const [isOpen, setIsOpen] = useState(false)
   const [navLevel, setNavLevel] = useState<NavLevel>("top")
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1)
@@ -231,9 +227,6 @@ export function DashboardMobileNav({
     { id: "tokens", title: t("developerKeys"), icon: KeyIcon },
     { id: "sdk", title: t("sdk"), icon: FileCode },
     { id: "wallet", title: isOrganization ? t("orgWallet") : t("wallet"), icon: Wallet },
-    ...(enableHelperCenter
-      ? [{ id: "support", title: t("support"), icon: HelpCircle }]
-      : []),
   ]
 
   const paymentSubNav: NavItem[] = [
@@ -390,22 +383,18 @@ export function DashboardMobileNav({
             >
               {/* Org + Title Switchers */}
               <div className="flex items-center gap-1 px-4 py-3 border-b">
-                {enableOrganization && (
-                  <>
-                    <OrganizationSwitcher
-                      hidePersonal={false}
-                      appearance={{
-                        elements: {
-                          rootBox: "flex items-center",
-                          organizationSwitcherTrigger:
-                            "flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent/50 text-sm font-medium transition-colors [&>span]:max-w-[100px] [&>span]:truncate",
-                          organizationPreviewAvatarBox: "size-5",
-                        }
-                      }}
-                    />
-                    <span className="text-muted-foreground/40 mx-1 select-none">/</span>
-                  </>
-                )}
+                <OrganizationSwitcher
+                  hidePersonal={false}
+                  appearance={{
+                    elements: {
+                      rootBox: "flex items-center",
+                      organizationSwitcherTrigger:
+                        "flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent/50 text-sm font-medium transition-colors [&>span]:max-w-[100px] [&>span]:truncate",
+                      organizationPreviewAvatarBox: "size-5",
+                    }
+                  }}
+                />
+                <span className="text-muted-foreground/40 mx-1 select-none">/</span>
 
                 {/* Title Switcher */}
                 <DropdownMenu>

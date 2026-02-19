@@ -1,33 +1,9 @@
-import { NextResponse } from "next/server"
 import { gateway, createGateway } from "ai"
 import { createOpenAI } from "@ai-sdk/openai"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
 import { createReplicate } from "@ai-sdk/replicate"
-import { createCorsResponse } from "@/lib/cors"
-import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
-import { generateUUID } from "@playkit/db"
 import type { PlatformModelTemplate, ChatModelResult, ImageModelResult, TranscriptionModelResult } from "./types"
-
-const Region = process.env.REGION || "LOCAL"
-
-/**
- * Creates a region-blocked error response
- */
-function createRegionBlockedResponse(): NextResponse {
-  return createCorsResponse(
-    {
-      error: {
-        code: ERROR_CODES.PROVIDER_UNSUPPORTED_REGION,
-        message: getErrorMessage(ERROR_CODES.PROVIDER_UNSUPPORTED_REGION),
-        traceId: generateUUID(),
-      },
-    },
-    { status: 400 },
-    undefined,
-    true
-  )
-}
 
 /**
  * Creates a chat/text model from a platform template
@@ -39,9 +15,6 @@ export function createChatModel(
 ): ChatModelResult {
   switch (template.provider) {
     case "openai": {
-      if (Region === "DOMESTIC") {
-        return createRegionBlockedResponse()
-      }
       const openai = createOpenAI({
         apiKey: decryptedApiKey,
       })
@@ -49,9 +22,6 @@ export function createChatModel(
     }
 
     case "google": {
-      if (Region === "DOMESTIC") {
-        return createRegionBlockedResponse()
-      }
       const google = createGoogleGenerativeAI({
         apiKey: decryptedApiKey,
       })
@@ -98,9 +68,6 @@ export function createImageModel(
 ): ImageModelResult {
   switch (template.provider) {
     case "openai": {
-      if (Region === "DOMESTIC") {
-        return createRegionBlockedResponse()
-      }
       const openai = createOpenAI({
         apiKey: decryptedApiKey,
         baseURL: template.base_url || undefined,
@@ -109,9 +76,6 @@ export function createImageModel(
     }
 
     case "google": {
-      if (Region === "DOMESTIC") {
-        return createRegionBlockedResponse()
-      }
       const google = createGoogleGenerativeAI({
         apiKey: decryptedApiKey,
       })
@@ -152,9 +116,6 @@ export function createImageModel(
     }
 
     case "replicate": {
-      if (Region === "DOMESTIC") {
-        return createRegionBlockedResponse()
-      }
       const replicate = createReplicate({
         apiToken: decryptedApiKey,
       })
@@ -176,9 +137,6 @@ export function createTranscriptionModel(
 ): TranscriptionModelResult {
   switch (template.provider) {
     case "openai": {
-      if (Region === "DOMESTIC") {
-        return createRegionBlockedResponse()
-      }
       const openai = createOpenAI({
         apiKey: decryptedApiKey,
         baseURL: template.base_url || undefined,

@@ -305,13 +305,6 @@ export const AIErrors = {
   providerRateLimit: (traceId?: string) =>
     createAIErrorResponse(ERROR_CODES.PROVIDER_RATE_LIMIT, { traceId }),
 
-  providerUnsupportedRegion: (domestic: boolean = false) =>
-    createAIErrorResponse(
-      domestic
-        ? ERROR_CODES.PROVIDER_UNSUPPORTED_REGION_DOMESTIC
-        : ERROR_CODES.PROVIDER_UNSUPPORTED_REGION
-    ),
-
   // Timeout
   timeout: (traceId?: string) =>
     createAIErrorResponse(ERROR_CODES.TIMEOUT_REACHED, { traceId }),

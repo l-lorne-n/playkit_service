@@ -21,7 +21,6 @@ import { Loader2, Plus, Check, ChevronsUpDown, ImageIcon } from "lucide-react"
 import { Switch } from "@playkit/ui"
 import { toast } from "sonner"
 import { PREDEFINED_PROVIDERS } from "@/lib/provider-definitions"
-import { isProviderAvailableInCurrentRegion } from "@/lib/region-utils"
 
 // Provider data for editing
 export interface ProviderData {
@@ -404,7 +403,6 @@ export function ProviderCreateDialog({
   // Get available providers for this model type
   const availableProviders = Object.entries(PREDEFINED_PROVIDERS)
     .filter(([_, config]) =>
-      isProviderAvailableInCurrentRegion(config.regionLock) &&
       (config.supportedModelTypes as readonly string[])?.includes(modelType)
     )
 

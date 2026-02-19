@@ -29,7 +29,6 @@
       "sdk": "SDK Download",
       "wallet": "Wallet",
       "orgWallet": "Org Wallet",
-      "support": "Support",
       "titleScoped": "Title",
       "accountLevel": "Account",
       "aiOverview": "Overview",
@@ -889,98 +888,6 @@
       "ueGithubTitle": "Get SDK from GitHub",
       "ueGithubDesc": "Unreal Engine SDK is distributed via GitHub. Click the button below to visit the repository.",
       "viewOnGithub": "View on GitHub"
-    },
-    "support": {
-      "title": "Support Center",
-      "subtitle": "Get help and technical support",
-      "actions": {
-        "createTicket": "Submit Ticket",
-        "createTicketDesc": "Report an issue or request help",
-        "viewDocs": "View Docs",
-        "viewDocsDesc": "Detailed guides and API documentation"
-      },
-      "stats": {
-        "title": "Ticket Statistics",
-        "total": "{count} tickets total"
-      },
-      "status": {
-        "open": "Open",
-        "pending": "Pending",
-        "inProgress": "In Progress",
-        "resolved": "Resolved",
-        "closed": "Closed",
-        "expired": "Expired"
-      },
-      "tickets": {
-        "title": "My Tickets",
-        "description": "View and manage your submitted tickets",
-        "create": "Create Ticket",
-        "loginRequired": "Please login to view tickets"
-      },
-      "faq": {
-        "title": "FAQ",
-        "description": "Quick answers to common questions",
-        "items": {
-          "createGame": {
-            "title": "How to create a game?",
-            "description": "Learn how to create and configure your game project on the platform."
-          },
-          "aiConfig": {
-            "title": "AI Model Configuration",
-            "description": "Learn how to configure and use AI model endpoints for your game."
-          },
-          "billing": {
-            "title": "Billing and Payment",
-            "description": "Understand the platform's billing model and how to manage your bills."
-          },
-          "api": {
-            "title": "API Usage Guide",
-            "description": "View detailed API documentation and usage examples."
-          }
-        }
-      },
-      "dialog": {
-        "title": "Create Ticket",
-        "description": "Describe your issue or request in detail, and we will handle it as soon as possible",
-        "category": "Category",
-        "categoryPlaceholder": "Select category",
-        "priority": "Priority",
-        "priorityPlaceholder": "Select priority",
-        "priorityLow": "Low priority",
-        "priorityMedium": "Medium priority",
-        "priorityHigh": "High priority",
-        "priorityUrgent": "Urgent",
-        "titleLabel": "Title",
-        "titlePlaceholder": "Brief description of the issue or request",
-        "descriptionLabel": "Detailed Description",
-        "descriptionPlaceholder": "Please describe your issue in detail, including:\n- Specific steps taken\n- Expected result\n- Actual result\n- Error messages (if any)\n- Environment information",
-        "tagsLabel": "Tags (optional)",
-        "tagsPlaceholder": "Add tag and press Enter",
-        "addTag": "Add",
-        "cancel": "Cancel",
-        "submit": "Create Ticket",
-        "submitting": "Creating...",
-        "loginRequired": "Please login first",
-        "formIncomplete": "Please complete all required fields",
-        "createSuccess": "Ticket {ticketNumber} created successfully",
-        "createFailed": "Failed to create ticket"
-      },
-      "list": {
-        "searchPlaceholder": "Search tickets...",
-        "allStatus": "All Status",
-        "allPriority": "All Priority",
-        "priorityLow": "Low",
-        "priorityMedium": "Medium",
-        "priorityHigh": "High",
-        "priorityUrgent": "Urgent",
-        "prioritySuffix": "priority",
-        "noTickets": "No Tickets",
-        "noMatchingTickets": "No matching tickets found",
-        "noCreatedTickets": "You haven't created any tickets yet",
-        "createdAt": "Created {time}",
-        "replies": "{count} replies",
-        "view": "View"
-      }
     },
     "welcome": {
       "title": "Welcome to Developerworks AI!",

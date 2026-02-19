@@ -80,34 +80,7 @@ export const games = pgTable("games", {
 	check("chk_games_channel_type", sql`(channel_type IS NULL) OR ((channel_type)::text = ANY ((ARRAY['standalone'::character varying, 'steam'::character varying, 'steam_release'::character varying, 'steam_demo'::character varying, 'steam_playtest'::character varying, 'ios'::character varying, 'android'::character varying, 'xbox'::character varying, 'playstation'::character varying, 'nintendo'::character varying, 'epic'::character varying])::text[]))`),
 ]);
 
-export const developer_logs = pgTable("developer_logs", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	user_id: varchar({ length: 255 }).notNull(),
-	game_id: uuid(),
-	action: varchar({ length: 100 }).notNull(),
-	resource_type: varchar({ length: 50 }),
-	resource_id: varchar({ length: 255 }),
-	details: jsonb(),
-	ip_address: varchar({ length: 45 }),
-	user_agent: text(),
-	success: boolean().default(true),
-	error_message: text(),
-	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
-}, (table) => [
-	index("idx_developer_logs_action").using("btree", table.action.asc().nullsLast().op("text_ops")),
-	index("idx_developer_logs_created_at").using("btree", table.created_at.asc().nullsLast().op("timestamp_ops")),
-	index("idx_developer_logs_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_developer_logs_resource").using("btree", table.resource_type.asc().nullsLast().op("text_ops"), table.resource_id.asc().nullsLast().op("text_ops")),
-	index("idx_developer_logs_user_game").using("btree", table.user_id.asc().nullsLast().op("text_ops"), table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_developer_logs_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
-	foreignKey({
-			columns: [table.game_id],
-			foreignColumns: [games.id],
-			name: "developer_logs_game_id_fkey"
-		}).onDelete("cascade"),
-]);
-
-// logs table removed — migrated to Grafana Loki
+// developer_logs table removed — logs migrated to Grafana Loki
 
 export const tokens = pgTable("tokens", {
 	id: text().primaryKey().notNull(),

@@ -106,7 +106,6 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
   const t = useTranslations("dashboard.header")
   const tSidebar = useTranslations("dashboard.sidebar")
-  const enableOrganization = process.env.NEXT_PUBLIC_ENABLE_CLERK_ORGANIZATION === "true"
   const { user } = useUser()
   const { signOut } = useClerk()
   const [showUserProfile, setShowUserProfile] = useState(false)
@@ -135,8 +134,7 @@ export function DashboardHeader({
               <ChevronLeft className="size-5" />
             </button>
           )}
-          {enableOrganization && (
-            <OrganizationSwitcher
+          <OrganizationSwitcher
               hidePersonal={false}
               appearance={{
                 elements: {
@@ -147,7 +145,6 @@ export function DashboardHeader({
                 }
               }}
             />
-          )}
         </div>
 
         {/* Center: Title + Channel switchers */}
@@ -325,23 +322,19 @@ export function DashboardHeader({
       <div className="hidden md:flex flex-1 items-center px-4">
         {/* Breadcrumb-style navigation */}
         <nav className="flex items-center text-sm">
-          {/* Organization Switcher - 仅在启用时显示 */}
-          {enableOrganization && (
-            <>
-              <OrganizationSwitcher
-                hidePersonal={false}
-                appearance={{
-                  elements: {
-                    rootBox: "flex items-center",
-                    organizationSwitcherTrigger:
-                      "flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent/50 text-sm font-medium transition-colors [&>span]:max-w-[140px] [&>span]:truncate",
-                    organizationPreviewAvatarBox: "size-5",
-                  }
-                }}
-              />
-              <span className="text-muted-foreground/60 mx-2 select-none">/</span>
-            </>
-          )}
+          {/* Organization Switcher */}
+          <OrganizationSwitcher
+            hidePersonal={false}
+            appearance={{
+              elements: {
+                rootBox: "flex items-center",
+                organizationSwitcherTrigger:
+                  "flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent/50 text-sm font-medium transition-colors [&>span]:max-w-[140px] [&>span]:truncate",
+                organizationPreviewAvatarBox: "size-5",
+              }
+            }}
+          />
+          <span className="text-muted-foreground/60 mx-2 select-none">/</span>
 
           {/* Title Switcher */}
           <DropdownMenu>

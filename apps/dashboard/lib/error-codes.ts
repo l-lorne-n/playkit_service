@@ -27,8 +27,6 @@ export const ERROR_CODES = {
   PROVIDER_RATE_LIMIT: "PROVIDER_RATE_LIMIT",
   PROVIDER_PAYMENT_REQUIRED: "PROVIDER_PAYMENT_REQUIRED",
   PROVIDER_UNAVAILABLE: "PROVIDER_UNAVAILABLE",
-  PROVIDER_UNSUPPORTED_REGION: "PROVIDER_UNSUPPORTED_REGION",
-  PROVIDER_UNSUPPORTED_REGION_DOMESTIC: "PROVIDER_UNSUPPORTED_REGION_DOMESTIC",
 
   // Gateway errors
   GATEWAY_AUTH_FAILED: "GATEWAY_AUTH_FAILED",
@@ -317,9 +315,7 @@ export function getErrorMessage(code: ErrorCode): string {
     [ERROR_CODES.INSUFFICIENT_CREDITS]: "Insufficient credit balance.积分余额不足。",
     [ERROR_CODES.INVALID_ENDPOINT]: "Invalid endpoint.无效的端点。",
     [ERROR_CODES.ENDPOINT_READ_ONLY]: "Model endpoint is read-only, cannot perform write operations.模型端点为只读模式,无法执行写操作。",
-    [ERROR_CODES.PROVIDER_UNSUPPORTED_REGION]: "AI provider does not support current region, use dwoversea.agentlandlab.com.AI提供商不支持当前区域,使用dwoversea.agentlandlab.com。",
-    [ERROR_CODES.PROVIDER_UNSUPPORTED_REGION_DOMESTIC]: "AI provider does not support current region, use developerworks.agentlandlab.com.AI提供商不支持当前区域,使用developerworks.agentlandlab.com。",
-    [ERROR_CODES.GATEWAY_AUTH_FAILED]: "Gateway authentication failed. Check AI_GATEWAY_API_KEY or deploy to Vercel for OIDC.网关认证失败，请检查AI_GATEWAY_API_KEY或部署到Vercel使用OIDC。",
+[ERROR_CODES.GATEWAY_AUTH_FAILED]: "Gateway authentication failed. Check AI_GATEWAY_API_KEY or deploy to Vercel for OIDC.网关认证失败，请检查AI_GATEWAY_API_KEY或部署到Vercel使用OIDC。",
     [ERROR_CODES.GATEWAY_MODEL_NOT_FOUND]: "Model not found in AI Gateway.AI网关中未找到该模型。",
     [ERROR_CODES.GATEWAY_RATE_LIMITED]: "AI Gateway rate limit exceeded.AI网关频率限制。",
     [ERROR_CODES.INVALID_SIZE_FORMAT]: "Invalid image size format.无效的图像尺寸格式。",

@@ -77,7 +77,7 @@ Bearer Token（玩家或开发者令牌）
 
 - 端点：`https://api.vveai.com/v1/moderations`
 - 模型：`gi-semantic-moderation`
-- 环境变量：`VVEAI_KEY`
+- 环境变量：`VVEAI_MODERATION_API_KEY`
 
 ## 文件结构
 

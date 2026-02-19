@@ -9,7 +9,7 @@ export const EMAIL_CONFIG = {
   // 发件人邮箱 - 需要在 Resend 中验证的域名
   from: process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev',
   // 应用名称
-  appName: process.env.NEXT_PUBLIC_APP_NAME || 'PlayKit',
+  appName: 'PlayKit',
   // 应用URL
   appUrl: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 }

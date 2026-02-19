@@ -18,9 +18,8 @@
     "REGION",
     "CRON_SECRET",
     "SENTRY_AUTH_TOKEN",
-    "GRAFANA_LOKI_URL",
-    "GRAFANA_LOKI_USER",
-    "GRAFANA_LOKI_TOKEN"
+    "AXIOM_GAME_LOGS_TOKEN",
+    "AXIOM_GAME_LOGS_DATASET"
   ],
   "tasks": {
     "build": {

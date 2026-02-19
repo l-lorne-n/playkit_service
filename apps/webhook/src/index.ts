@@ -4,6 +4,8 @@ import { clerkWebhook, clerkHealthCheck } from "./routes/clerk.js"
 
 const app = new Hono()
 
+app.get("/", (c) => c.redirect("https://playkit.ai"))
+
 // Stripe webhook
 app.post("/api/stripe/webhook", stripeWebhook)
 

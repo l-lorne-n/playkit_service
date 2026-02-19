@@ -2,22 +2,20 @@
   "name": "@playkit/internal-team",
   "version": "0.0.1",
   "private": true,
+  "type": "module",
   "scripts": {
-    "build": "next build",
-    "dev": "next dev -p 15606",
-    "start": "next start",
+    "build": "node build.mjs",
+    "dev": "vercel dev -l 15606",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@playkit/common": "workspace:*",
-    "@sentry/nextjs": "^10.32.1",
-    "next": "^16.0.10",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "@sentry/node": "^10.0.0",
+    "hono": "^4.7.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "@types/react": "^19.0.0",
+    "esbuild": "^0.24.0",
     "typescript": "^5.1.0"
   }
 }

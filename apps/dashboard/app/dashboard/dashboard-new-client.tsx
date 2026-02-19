@@ -18,7 +18,6 @@ import { GameBonusSection } from "@/components/game-bonus-section"
 import { GameIapSection } from "@/components/game-iap-section"
 import { SDKSection } from "@/components/sdk-section"
 import { WalletSection } from "@/components/wallet-section"
-import { SupportSection } from "@/components/support-section"
 import { WelcomeBanner } from "@/components/welcome-banner"
 import { DeveloperGiftsBanner } from "@/components/developer-gifts-banner"
 import { ProfileCompletionTrigger } from "@/components/profile-completion-trigger"
@@ -164,8 +163,6 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
     [titles]
   )
 
-  const enableHelperCenter = process.env.NEXT_PUBLIC_ENABLE_HELPER_CENTER !== "false"
-
   // Handle view change from sidebar
   const handleViewChange = useCallback((viewId: string) => {
     setActiveView(viewId)
@@ -289,8 +286,6 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
         return <SDKSection />
       case 'wallet':
         return <WalletSection />
-      case 'support':
-        return enableHelperCenter ? <SupportSection /> : null
       default:
         return null
     }

@@ -20,7 +20,6 @@ import { cn } from "@/lib/utils"
 import {
   FileCode,
   Wallet,
-  HelpCircle,
   Activity,
   Key as KeyIcon,
   Settings as SettingsIcon,
@@ -114,8 +113,6 @@ export function DashboardSidebar({
   const { orgId } = useAuth()
 
   const isOrganization = !!orgId
-  const enableHelperCenter = process.env.NEXT_PUBLIC_ENABLE_HELPER_CENTER !== "false"
-
   const [sidebarLevel, setSidebarLevel] = useState<SidebarLevel>("top")
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1)
 
@@ -157,9 +154,6 @@ export function DashboardSidebar({
     { id: "tokens", title: t("developerKeys"), icon: KeyIcon },
     { id: "sdk", title: t("sdk"), icon: FileCode },
     { id: "wallet", title: isOrganization ? t("orgWallet") : t("wallet"), icon: Wallet },
-    ...(enableHelperCenter
-      ? [{ id: "support", title: t("support"), icon: HelpCircle }]
-      : []),
   ]
 
   // Sub-level definitions

@@ -68,9 +68,9 @@ export class VVEAIProvider implements ModerationProvider {
   private apiKey: string
 
   constructor() {
-    const apiKey = process.env.VVEAI_KEY
+    const apiKey = process.env.VVEAI_MODERATION_API_KEY
     if (!apiKey) {
-      throw new Error('VVEAI_KEY environment variable is not set')
+      throw new Error('VVEAI_MODERATION_API_KEY environment variable is not set')
     }
     this.apiKey = apiKey
   }

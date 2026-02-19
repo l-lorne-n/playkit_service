@@ -21,6 +21,7 @@
     "db:drop": "drizzle-kit drop"
   },
   "dependencies": {
+    "@axiomhq/js": "^2.0.0",
     "@playkit/common": "workspace:*",
     "@sentry/nextjs": "^10.0.0",
     "drizzle-orm": "^0.45.1",

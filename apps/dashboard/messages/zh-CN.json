@@ -29,7 +29,6 @@
       "sdk": "SDK 下载",
       "wallet": "钱包",
       "orgWallet": "组织钱包",
-      "support": "支持中心",
       "titleScoped": "作品",
       "accountLevel": "账户",
       "aiOverview": "概览",
@@ -888,98 +887,6 @@
       "ueGithubTitle": "从 GitHub 获取 SDK",
       "ueGithubDesc": "Unreal Engine SDK 目前通过 GitHub 分发，点击下方按钮访问仓库",
       "viewOnGithub": "前往 GitHub"
-    },
-    "support": {
-      "title": "支持中心",
-      "subtitle": "获取帮助和技术支持",
-      "actions": {
-        "createTicket": "提交工单",
-        "createTicketDesc": "报告问题或请求帮助",
-        "viewDocs": "查看文档",
-        "viewDocsDesc": "详细的使用指南和API文档"
-      },
-      "stats": {
-        "title": "工单统计",
-        "total": "共 {count} 个工单"
-      },
-      "status": {
-        "open": "待处理",
-        "pending": "等待回复",
-        "inProgress": "处理中",
-        "resolved": "已解决",
-        "closed": "已关闭",
-        "expired": "已过期"
-      },
-      "tickets": {
-        "title": "我的工单",
-        "description": "查看和管理您提交的工单",
-        "create": "创建工单",
-        "loginRequired": "请登录后查看工单"
-      },
-      "faq": {
-        "title": "常见问题",
-        "description": "快速找到常见问题的解答",
-        "items": {
-          "createGame": {
-            "title": "如何创建游戏？",
-            "description": "了解如何在平台上创建和配置您的游戏项目。"
-          },
-          "aiConfig": {
-            "title": "AI模型配置",
-            "description": "学习如何为您的游戏配置和使用AI模型端点。"
-          },
-          "billing": {
-            "title": "账单和付费",
-            "description": "了解平台的计费模式和如何管理您的账单。"
-          },
-          "api": {
-            "title": "API使用说明",
-            "description": "查看详细的API文档和使用示例。"
-          }
-        }
-      },
-      "dialog": {
-        "title": "创建工单",
-        "description": "详细描述您遇到的问题或需求，我们会尽快为您处理",
-        "category": "问题分类",
-        "categoryPlaceholder": "选择问题分类",
-        "priority": "优先级",
-        "priorityPlaceholder": "选择优先级",
-        "priorityLow": "低优先级",
-        "priorityMedium": "中等优先级",
-        "priorityHigh": "高优先级",
-        "priorityUrgent": "紧急",
-        "titleLabel": "标题",
-        "titlePlaceholder": "简要描述问题或需求",
-        "descriptionLabel": "详细描述",
-        "descriptionPlaceholder": "请详细描述您遇到的问题，包括：\n- 具体的操作步骤\n- 期望的结果\n- 实际发生的情况\n- 错误信息（如有）\n- 相关的环境信息",
-        "tagsLabel": "标签（可选）",
-        "tagsPlaceholder": "添加标签，按回车确认",
-        "addTag": "添加",
-        "cancel": "取消",
-        "submit": "创建工单",
-        "submitting": "创建中...",
-        "loginRequired": "请先登录",
-        "formIncomplete": "请填写完整的工单信息",
-        "createSuccess": "工单 {ticketNumber} 创建成功",
-        "createFailed": "创建工单失败"
-      },
-      "list": {
-        "searchPlaceholder": "搜索工单...",
-        "allStatus": "所有状态",
-        "allPriority": "所有优先级",
-        "priorityLow": "低",
-        "priorityMedium": "中",
-        "priorityHigh": "高",
-        "priorityUrgent": "紧急",
-        "prioritySuffix": "优先级",
-        "noTickets": "暂无工单",
-        "noMatchingTickets": "没有找到符合条件的工单",
-        "noCreatedTickets": "您还没有创建过工单",
-        "createdAt": "创建于 {time}",
-        "replies": "{count} 回复",
-        "view": "查看"
-      }
     },
     "welcome": {
       "title": "欢迎来到 Developerworks AI!",

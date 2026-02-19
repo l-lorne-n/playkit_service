@@ -24,7 +24,6 @@ export const PREDEFINED_PROVIDERS = {
       "glm-4.1v-thinking-flash",
     ],
     imageModels: [],
-    regionLock:null,
     supportedModelTypes: ["text"] as const,
   },
   gitee: {
@@ -33,7 +32,6 @@ export const PREDEFINED_PROVIDERS = {
     baseUrl: "https://ai.gitee.com/v1/",
     textModels: [],
     imageModels: [],
-    regionLock:null,
     supportedModelTypes: ["text"] as const,
   },
   v36: {
@@ -42,7 +40,6 @@ export const PREDEFINED_PROVIDERS = {
     baseUrl: "https://api.vveai.com/v1/",
     textModels: [],
     imageModels: [],
-    regionLock:null,
     supportedModelTypes: ["text", "image", "transcription"] as const,
   },
   deepseek: {
@@ -51,7 +48,6 @@ export const PREDEFINED_PROVIDERS = {
     baseUrl: "https://api.deepseek.com/v1/",
     textModels: ["deepseek-chat", "deepseek-reasoner"],
     imageModels: [],
-    regionLock:null,
     supportedModelTypes: ["text"] as const,
   },
   openai: {
@@ -60,7 +56,6 @@ export const PREDEFINED_PROVIDERS = {
     baseUrl: "",
     textModels: [],
     imageModels: [],
-    regionLock:'oversea',
     supportedModelTypes: ["text", "image", "transcription"] as const,
   },
   google: {
@@ -69,7 +64,6 @@ export const PREDEFINED_PROVIDERS = {
     native: true,
     textModels: ["gemini-1.5-pro", "gemini-1.5-flash"],
     imageModels: ["imagen-3.0-generate-002"],
-    regionLock: "oversea",
     supportedModelTypes: ["text", "image"] as const,
   },
   gateway: {
@@ -78,13 +72,11 @@ export const PREDEFINED_PROVIDERS = {
     baseUrl: "",
     textModels: [], // Dynamic discovery via getAvailableModels()
     imageModels: [],
-    regionLock: null,
     supportedModelTypes: ["text"] as const,
   },
   compatible: {
     name: "OpenAI Compatible",
     native: false,
-    regionLock:null,
     baseUrl: "",
     textModels: [],
     imageModels: [],
@@ -93,7 +85,6 @@ export const PREDEFINED_PROVIDERS = {
   tripo: {
     name: "Tripo",
     native: false,
-    regionLock: null,
     baseUrl: "https://api.tripo3d.ai/v2/openapi",
     textModels: [],
     imageModels: [],
@@ -110,7 +101,6 @@ export const PREDEFINED_PROVIDERS = {
   replicate: {
     name: "Replicate",
     native: true,
-    regionLock: "oversea",
     baseUrl: "https://api.replicate.com/v1",
     textModels: [],
     imageModels: [

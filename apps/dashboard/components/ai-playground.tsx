@@ -167,7 +167,7 @@ export function AIPlayground({ selectedGameId, games, initialModel, onModelUsed 
   const isLocalMode = searchParams.get('playground_send_local_request') === 'true'
   const apiBaseUrl = isLocalMode
     ? 'http://localhost:3000'
-    : (process.env.NEXT_PUBLIC_APP_URL || 'https://playkit.ai')
+    : (process.env.NEXT_PUBLIC_API_URL || 'https://api.playkit.ai')
 
   // Tab state for switching between chat, image and 3d
   const [activeTab, setActiveTab] = useState<string>("chat")

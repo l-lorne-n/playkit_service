@@ -383,17 +383,6 @@ export interface ProviderSelectionResult {
   attemptIndex: number
 }
 
-export interface Log {
-  id: string
-  user_id: string
-  game_id: string | null
-  action: string
-  details: any
-  ip_address: string | null
-  user_agent: string | null
-  created_at: string
-}
-
 export interface CreditTransaction {
   id: string
   user_id: string

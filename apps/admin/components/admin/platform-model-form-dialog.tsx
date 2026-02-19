@@ -21,7 +21,6 @@ import {
 import { Plus, Loader2, Check, ChevronsUpDown, Layers } from "lucide-react"
 import { Slider } from "@playkit/ui"
 import { PREDEFINED_PROVIDERS } from "@/lib/provider-definitions"
-import { isProviderAvailableInCurrentRegion } from "@/lib/region-utils"
 import { IconSelector } from "@/components/shared/icon-selector"
 import { I18nInput } from "@playkit/ui"
 import { type I18nValue } from "@/lib/i18n-utils"
@@ -603,7 +602,6 @@ export function PlatformModelFormDialog({
               <SelectContent>
                 {Object.entries(PREDEFINED_PROVIDERS)
                   .filter(([_, config]) =>
-                    isProviderAvailableInCurrentRegion(config.regionLock) &&
                     (config.supportedModelTypes as readonly string[])?.includes(formData.modelType)
                   )
                   .map(([key, config]) => (
