@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server"
 import { gateway, createGateway } from "ai"
 import { createOpenAI } from "@ai-sdk/openai"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
