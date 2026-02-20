@@ -1,9 +1,14 @@
-// 从环境变量获取加密密钥，如果没有则生成一个
-const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || "default-key-change-in-production-32-chars"
+const INSECURE_DEFAULTS = [
+  "default-key-change-in-production-32-chars",
+  "your-32-character-encryption-key!!",
+]
 
-if (!process.env.ENCRYPTION_KEY) {
-  console.warn(
-    "⚠️  ENCRYPTION_KEY not set in environment variables. Using default key. This is NOT secure for production!",
+const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || ""
+
+if (!ENCRYPTION_KEY || INSECURE_DEFAULTS.includes(ENCRYPTION_KEY)) {
+  throw new Error(
+    "ENCRYPTION_KEY is missing or set to an insecure default. " +
+    "Generate a secure key with: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
   )
 }
 
