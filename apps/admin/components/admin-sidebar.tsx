@@ -39,7 +39,6 @@ import {
   Bot,
   Key,
   Users,
-  UserPlus,
   MessageSquare,
   ArrowRightLeft,
   Bell,
@@ -132,12 +131,6 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
       title: "组织管理",
       icon: Building2,
       description: "组织、钱包和透支额度",
-    },
-    {
-      id: "invitations",
-      title: "邀请管理",
-      icon: UserPlus,
-      description: "邀请码系统",
     },
     {
       id: "tickets",

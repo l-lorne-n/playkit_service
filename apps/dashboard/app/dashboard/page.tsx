@@ -34,7 +34,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   // Check if user has developer access
   if (!(await canAccessDashboard())) {
-    redirect("/apply-developer")
+    redirect("/onboarding")
   }
 
   // Await searchParams

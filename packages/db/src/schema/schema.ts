@@ -700,52 +700,6 @@ export const ticket_replies = pgTable("ticket_replies", {
 		}).onDelete("cascade"),
 ]);
 
-export const invitation_code_uses = pgTable("invitation_code_uses", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	invitation_code_id: uuid().notNull(),
-	user_id: varchar({ length: 255 }).notNull(),
-	user_email: varchar({ length: 255 }),
-	user_phone: varchar({ length: 50 }),
-	assigned_role: varchar({ length: 50 }).notNull(),
-	used_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
-	user_agent: text(),
-	ip_address: inet(),
-}, (table) => [
-	index("idx_invitation_code_uses_code").using("btree", table.invitation_code_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_invitation_code_uses_user").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
-	foreignKey({
-			columns: [table.invitation_code_id],
-			foreignColumns: [invitation_codes.id],
-			name: "invitation_code_uses_invitation_code_id_fkey"
-		}).onDelete("cascade"),
-]);
-
-export const invitation_codes = pgTable("invitation_codes", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	code: varchar({ length: 12 }).notNull(),
-	creator_user_id: varchar({ length: 255 }).notNull(),
-	target_role: varchar({ length: 50 }).notNull(),
-	target_contact: varchar({ length: 255 }),
-	contact_type: varchar({ length: 10 }),
-	max_uses: integer().default(1),
-	current_uses: integer().default(0),
-	expires_at: timestamp({ withTimezone: true, mode: 'string' }),
-	is_active: boolean().default(true),
-	metadata: jsonb().default({}),
-	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
-	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
-}, (table) => [
-	index("idx_invitation_codes_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops"), table.expires_at.asc().nullsLast().op("timestamptz_ops")),
-	index("idx_invitation_codes_code").using("btree", table.code.asc().nullsLast().op("text_ops")),
-	index("idx_invitation_codes_creator").using("btree", table.creator_user_id.asc().nullsLast().op("text_ops")),
-	unique("invitation_codes_code_key").on(table.code),
-	check("invitation_codes_target_role_check", sql`(target_role)::text = ANY ((ARRAY['developer'::character varying, 'maintainer'::character varying, 'administrator'::character varying, 'super_admin'::character varying])::text[])`),
-	check("invitation_codes_contact_type_check", sql`(contact_type)::text = ANY ((ARRAY['email'::character varying, 'phone'::character varying])::text[])`),
-	check("check_max_uses_positive", sql`max_uses > 0`),
-	check("check_current_uses_valid", sql`(current_uses >= 0) AND (current_uses <= max_uses)`),
-	check("check_code_format", sql`(code)::text ~ '^[A-Z0-9]{4,12}$'::text`),
-]);
-
 export const ticket_categories = pgTable("ticket_categories", {
 	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
 	name: varchar({ length: 100 }).notNull(),

@@ -218,7 +218,9 @@ export function DashboardMobileNav({
     { id: "logs", title: t("logs"), icon: ScrollText },
     { id: "ai", title: t("aiNative"), icon: Sparkles, hasSubLevel: "ai" },
     { id: "payment", title: t("payment"), icon: CreditCard, hasSubLevel: "payment" },
-    { id: "microbackend", title: t("microbackend"), icon: Workflow, hasSubLevel: "microbackend" },
+    ...(process.env.NEXT_PUBLIC_SHOW_MICROBACKEND_UI !== "false"
+      ? [{ id: "microbackend", title: t("microbackend"), icon: Workflow, hasSubLevel: "microbackend" as NavLevel }]
+      : []),
     { id: "contentSafety", title: t("contentSafety"), icon: ShieldCheck },
     { id: "settings", title: t("settings"), icon: SettingsIcon, hasSubLevel: "settings" },
   ]

@@ -26,6 +26,11 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/',
+        destination: '/dashboard',
+        permanent: false,
+      },
+      {
         source: '/old/dashboard/:path*',
         destination: '/dashboard',
         permanent: true,

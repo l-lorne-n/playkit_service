@@ -43,10 +43,6 @@ export {
   // Roles
   syncUserRole,
 
-  // Invitation codes
-  useInvitationCode,
-  getUserInvitationHistory,
-
   // Tokens
   getDeveloperTokensByGameAndUser,
   getGameTokens,

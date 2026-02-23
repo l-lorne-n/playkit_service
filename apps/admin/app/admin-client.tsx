@@ -15,7 +15,6 @@ const ActivityOperations = lazy(() => import("@/components/admin/activity-operat
 const PlatformModelsManagement = lazy(() => import("@/components/admin/platform-models-management").then(m => ({ default: m.PlatformModelsManagement })))
 const KeyVaultManagement = lazy(() => import("@/components/admin/key-vault-management").then(m => ({ default: m.KeyVaultManagement })))
 const UserManagement = lazy(() => import("@/components/admin/user-management").then(m => ({ default: m.UserManagement })))
-const InvitationManagement = lazy(() => import("@/components/admin/invitation-management").then(m => ({ default: m.InvitationManagement })))
 const TicketManagement = lazy(() => import("@/components/admin/ticket-management").then(m => ({ default: m.TicketManagement })))
 const ModelReroutesManagement = lazy(() => import("@/components/admin/model-reroutes-management").then(m => ({ default: m.ModelReroutesManagement })))
 const DefaultModelsManagement = lazy(() => import("@/components/admin/default-models-management").then(m => ({ default: m.DefaultModelsManagement })))
@@ -102,13 +101,6 @@ export function AdminNewClient({ userRole }: AdminNewClientProps) {
               userRole={userRole}
               onNavigateToOrganization={handleNavigateToOrganization}
             />
-          </Suspense>
-        )
-
-      case 'invitations':
-        return (
-          <Suspense fallback={<LoadingSpinner />}>
-            <InvitationManagement userRole={userRole} />
           </Suspense>
         )
 

@@ -20,7 +20,6 @@ import { SDKSection } from "@/components/sdk-section"
 import { WalletSection } from "@/components/wallet-section"
 import { WelcomeBanner } from "@/components/welcome-banner"
 import { DeveloperGiftsBanner } from "@/components/developer-gifts-banner"
-import { ProfileCompletionTrigger } from "@/components/profile-completion-trigger"
 import { AIModelsSection } from "@/components/ai-models-section"
 import { ChooseTitlePrompt } from "@/components/choose-title-prompt"
 import { ErrorBoundary } from "@playkit/ui"
@@ -373,8 +372,6 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
             />
 
             <main className="flex-1 overflow-y-auto scroll-smooth">
-              {/* Profile Completion Dialog */}
-              <ProfileCompletionTrigger />
 
               <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 w-full">
                 {/* Welcome Banner - Show for new users (only in overview) */}

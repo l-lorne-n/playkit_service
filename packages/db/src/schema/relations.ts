@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { games, credit_transactions, tokens, game_player_nicknames, game_transfers, refresh_tokens, gift_codes, gift_code_redemptions, device_auth_sessions, _deprecated_developer_accounts, developer_records, model_usage, developer_gift_types, developer_gift_claims, unified_wallet, unified_transactions, platform_model_templates, tickets, ticket_replies, invitation_codes, invitation_code_uses, ticket_categories, ticket_category_maintainers, ticket_status_history, ticket_subscriptions, ticket_attachments, developer_recharge_records, recharge_promotions, recharge_promotion_claims, player_recharge_records, external_auth_authorizations, generation_tasks, channel_player_wallets, channel_wallet_transactions, steam_transactions, game_currency_configs, iap_products, model_provider_groups, failover_events } from "./schema";
+import { games, credit_transactions, tokens, game_player_nicknames, game_transfers, refresh_tokens, gift_codes, gift_code_redemptions, device_auth_sessions, _deprecated_developer_accounts, developer_records, model_usage, developer_gift_types, developer_gift_claims, unified_wallet, unified_transactions, platform_model_templates, tickets, ticket_replies, ticket_categories, ticket_category_maintainers, ticket_status_history, ticket_subscriptions, ticket_attachments, developer_recharge_records, recharge_promotions, recharge_promotion_claims, player_recharge_records, external_auth_authorizations, generation_tasks, channel_player_wallets, channel_wallet_transactions, steam_transactions, game_currency_configs, iap_products, model_provider_groups, failover_events } from "./schema";
 
 export const credit_transactionsRelations = relations(credit_transactions, ({one}) => ({
 	game: one(games, {
@@ -168,17 +168,6 @@ export const ticketsRelations = relations(tickets, ({one, many}) => ({
 	ticket_status_histories: many(ticket_status_history),
 	ticket_subscriptions: many(ticket_subscriptions),
 	ticket_attachments: many(ticket_attachments),
-}));
-
-export const invitation_code_usesRelations = relations(invitation_code_uses, ({one}) => ({
-	invitation_code: one(invitation_codes, {
-		fields: [invitation_code_uses.invitation_code_id],
-		references: [invitation_codes.id]
-	}),
-}));
-
-export const invitation_codesRelations = relations(invitation_codes, ({many}) => ({
-	invitation_code_uses: many(invitation_code_uses),
 }));
 
 export const ticket_category_maintainersRelations = relations(ticket_category_maintainers, ({one}) => ({
