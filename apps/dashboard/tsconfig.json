@@ -25,6 +25,7 @@
     "paths": {
       "@/*": ["./*"],
       "@playkit/db": ["../../packages/db/src"],
+      "@playkit/db/schema": ["../../packages/db/src/schema/schema"],
       "@playkit/db/*": ["../../packages/db/src/*"],
       "@playkit/ui": ["../../packages/ui/src"],
       "@playkit/ui/*": ["../../packages/ui/src/*"],
