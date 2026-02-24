@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useRef, useEffect } from "react"
+import { useCallback, useRef, useEffect, useState } from "react"
 import {
   ReactFlow,
   Background,
@@ -31,7 +31,7 @@ import {
   canUndoAtom,
   canRedoAtom,
 } from "@/lib/microbackend/editor/atoms"
-import { NODE_DEFINITIONS } from "@/lib/microbackend/plugins/registry"
+import { NODE_DEFINITIONS, NODE_CATEGORIES } from "@/lib/microbackend/plugins/registry"
 import { WorkflowNode } from "./workflow-node"
 import { NodePanel } from "./node-panel"
 import { NodeToolbar } from "./node-toolbar"
@@ -83,6 +83,12 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
   const { screenToFlowPosition } = useReactFlow()
   const connectingFromRef = useRef<{ nodeId: string; handleType: string } | null>(null)
+  const [dropMenu, setDropMenu] = useState<{
+    x: number
+    y: number
+    flowPosition: { x: number; y: number }
+    from: { nodeId: string; handleType: string }
+  } | null>(null)
 
   // ---- Keyboard shortcuts: Ctrl+Z, Ctrl+Shift+Z ----
   useEffect(() => {
@@ -162,7 +168,7 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
     }
   }, [])
 
-  // ---- Drag-from-handle to empty canvas creates new node ----
+  // ---- Drag-from-handle to empty canvas shows node picker ----
   const onConnectEnd: OnConnectEnd = useCallback((event: any) => {
     const from = connectingFromRef.current
     connectingFromRef.current = null
@@ -174,23 +180,28 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
       : (event.target as Element)
     if (target?.closest('.react-flow__node') || target?.closest('.react-flow__handle')) return
 
-    // Released on empty canvas — create a new node
+    // Released on empty canvas — show node picker popover
     const clientX = 'changedTouches' in event ? event.changedTouches[0].clientX : event.clientX
     const clientY = 'changedTouches' in event ? event.changedTouches[0].clientY : event.clientY
-    const position = screenToFlowPosition({ x: clientX, y: clientY })
+    const flowPosition = screenToFlowPosition({ x: clientX, y: clientY })
 
-    // Default to a transform node (generic, always useful)
-    const newType: NodeType = 'transform'
-    const id = `${newType}-${Date.now()}`
-    const def = NODE_DEFINITIONS[newType]
+    setDropMenu({ x: clientX, y: clientY, flowPosition, from })
+  }, [screenToFlowPosition])
+
+  const handleDropMenuSelect = useCallback((nodeType: NodeType) => {
+    if (!dropMenu) return
+
+    const { flowPosition, from } = dropMenu
+    const def = NODE_DEFINITIONS[nodeType]
+    const id = `${nodeType}-${Date.now()}`
 
     pushHistory()
 
     const newNode = {
       id,
-      type: newType,
+      type: nodeType,
       data: { label: def.label, config: {} },
-      position,
+      position: flowPosition,
     }
     setNodes((nds) => [...nds, newNode])
 
@@ -205,7 +216,8 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
     setEdges((eds) => addEdge(newEdge, eds))
     setSelectedNodeId(id)
     setDirty(true)
-  }, [screenToFlowPosition, setNodes, setEdges, setSelectedNodeId, setDirty, pushHistory])
+    setDropMenu(null)
+  }, [dropMenu, setNodes, setEdges, setSelectedNodeId, setDirty, pushHistory])
 
   // ---- Insert node on edge (called from CustomEdge) ----
   const handleInsertNodeOnEdge = useCallback((nodeType: NodeType, sourceId: string, targetId: string) => {
@@ -254,6 +266,7 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
 
   const onPaneClick = useCallback(() => {
     setSelectedNodeId(null)
+    setDropMenu(null)
   }, [setSelectedNodeId])
 
   // ---- Add node with smart positioning ----
@@ -375,7 +388,7 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
         <NodeToolbar onAddNode={handleAddNode} />
 
         {/* Canvas */}
-        <div className="flex-1" ref={reactFlowWrapper}>
+        <div className="flex-1 relative" ref={reactFlowWrapper}>
           <ReactFlow
             nodes={nodes}
             edges={edgesWithCallbacks}
@@ -391,7 +404,7 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
             defaultEdgeOptions={{ type: 'animated' }}
             fitView
             deleteKeyCode="Delete"
-            className="bg-background"
+            className="bg-background workflow-canvas"
             snapToGrid
             snapGrid={[16, 16]}
           >
@@ -402,17 +415,62 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
               className="!bg-muted"
             />
           </ReactFlow>
+
+          {/* Drop menu: pick node type after dragging from handle to canvas */}
+          {dropMenu && (
+            <div
+              className="fixed z-50 bg-popover border rounded-lg shadow-lg p-1 w-48 max-h-64 overflow-y-auto"
+              style={{ left: dropMenu.x, top: dropMenu.y }}
+            >
+              {NODE_CATEGORIES.map(cat => (
+                <div key={cat.key}>
+                  <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-2 pt-2 pb-1">
+                    {cat.label}
+                  </div>
+                  {cat.types.map(type => {
+                    const def = NODE_DEFINITIONS[type as NodeType]
+                    if (!def) return null
+                    const Icon = def.icon
+                    return (
+                      <button
+                        key={type}
+                        className="flex items-center gap-2 w-full px-2 py-1.5 text-xs rounded-sm hover:bg-accent text-left"
+                        onClick={() => handleDropMenuSelect(type as NodeType)}
+                      >
+                        <div
+                          className="w-4 h-4 rounded flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: `${def.color}20`, color: def.color }}
+                        >
+                          <Icon className="w-2.5 h-2.5" />
+                        </div>
+                        {def.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Config panel (right) */}
         <NodePanel />
       </div>
 
-      {/* CSS for animated edges */}
+      {/* CSS for animated edges + cursor fix */}
       <style>{`
         @keyframes dashdraw {
           from { stroke-dashoffset: 9; }
           to { stroke-dashoffset: 0; }
+        }
+        .workflow-canvas .react-flow__pane {
+          cursor: grab;
+        }
+        .workflow-canvas .react-flow__pane:active {
+          cursor: grabbing;
+        }
+        .workflow-canvas .react-flow__handle {
+          cursor: crosshair;
         }
       `}</style>
     </div>
