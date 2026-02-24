@@ -83,6 +83,7 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
   const { screenToFlowPosition } = useReactFlow()
   const connectingFromRef = useRef<{ nodeId: string; handleType: string } | null>(null)
+  const justOpenedDropMenuRef = useRef(false)
   const [dropMenu, setDropMenu] = useState<{
     x: number
     y: number
@@ -185,6 +186,7 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
     const clientY = 'changedTouches' in event ? event.changedTouches[0].clientY : event.clientY
     const flowPosition = screenToFlowPosition({ x: clientX, y: clientY })
 
+    justOpenedDropMenuRef.current = true
     setDropMenu({ x: clientX, y: clientY, flowPosition, from })
   }, [screenToFlowPosition])
 
@@ -266,6 +268,11 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
 
   const onPaneClick = useCallback(() => {
     setSelectedNodeId(null)
+    // Skip clearing drop menu if it was just opened by onConnectEnd
+    if (justOpenedDropMenuRef.current) {
+      justOpenedDropMenuRef.current = false
+      return
+    }
     setDropMenu(null)
   }, [setSelectedNodeId])
 
@@ -416,6 +423,14 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
             />
           </ReactFlow>
 
+          {/* Backdrop to dismiss drop menu on click outside */}
+          {dropMenu && (
+            <div
+              className="fixed inset-0 z-40"
+              onClick={() => setDropMenu(null)}
+            />
+          )}
+
           {/* Drop menu: pick node type after dragging from handle to canvas */}
           {dropMenu && (
             <div
@@ -464,13 +479,22 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
           to { stroke-dashoffset: 0; }
         }
         .workflow-canvas .react-flow__pane {
-          cursor: grab;
+          cursor: grab !important;
         }
         .workflow-canvas .react-flow__pane:active {
-          cursor: grabbing;
+          cursor: grabbing !important;
+        }
+        .workflow-canvas .react-flow__node {
+          cursor: pointer !important;
         }
         .workflow-canvas .react-flow__handle {
-          cursor: crosshair;
+          cursor: crosshair !important;
+        }
+        .workflow-canvas .react-flow__edgelabel-renderer {
+          cursor: default !important;
+        }
+        .workflow-canvas.connecting .react-flow__pane {
+          cursor: crosshair !important;
         }
       `}</style>
     </div>
