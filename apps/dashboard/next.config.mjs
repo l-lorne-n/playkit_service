@@ -47,6 +47,17 @@ const nextConfig = {
       },
     ]
   },
+  async rewrites() {
+    const microbackendUrl = process.env.NEXT_PUBLIC_MICROBACKEND_URL
+    return [
+      // Proxy microbackend API calls through dashboard's own domain
+      // so Clerk's __session cookie (scoped per-subdomain) is sent automatically.
+      ...(microbackendUrl ? [{
+        source: '/mb-api/:path*',
+        destination: `${microbackendUrl}/api/:path*`,
+      }] : []),
+    ]
+  },
   async headers() {
     return [
       {

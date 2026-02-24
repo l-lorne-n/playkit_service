@@ -22,13 +22,6 @@ interface UsageData {
   }>
 }
 
-const MB_API = process.env.NEXT_PUBLIC_MICROBACKEND_URL || ''
-
-/** fetch wrapper that includes credentials for cross-origin Clerk session */
-function mbFetch(input: string, init?: RequestInit) {
-  return fetch(input, { ...init, credentials: 'include' })
-}
-
 export function MicrobackendUsageSection({ gameId }: { gameId: string }) {
   const [data, setData] = useState<UsageData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -38,7 +31,7 @@ export function MicrobackendUsageSection({ gameId }: { gameId: string }) {
     setLoading(true)
     setError(null)
     try {
-      const res = await mbFetch(`${MB_API}/api/storage/${gameId}/usage`)
+      const res = await fetch(`/mb-api/storage/${gameId}/usage`)
       if (!res.ok) throw new Error(`Failed to fetch usage: ${res.status}`)
       const json = await res.json()
       setData(json)
