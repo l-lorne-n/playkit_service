@@ -110,6 +110,7 @@ export async function GET(
       })),
     })
   } catch (error) {
+    console.error("[storage/usage] GET error:", error instanceof Error ? error.message : error)
     await captureApiError(error, `/api/storage/${(await params).gameId}/usage`, "GET")
     return NextResponse.json({ error: "Failed to fetch usage data" }, { status: 500 })
   }
