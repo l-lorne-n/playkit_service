@@ -6,7 +6,7 @@ import {
   createAdminAction,
   createDeveloperAccount,
   getDeveloperAccount,
-  useInvitationCode,
+
   revokeTokensByCreator,
   revokeRefreshTokensByCreator,
 } from "@playkit/db"
@@ -85,55 +85,11 @@ export async function clerkWebhook(c: Context) {
     if (event.type === "user.created" || event.type === "user.updated") {
       const { id: userId, public_metadata, email_addresses, phone_numbers, first_name, last_name } = event.data
       let userRole = public_metadata?.role || "player"
-      const invitationCode = public_metadata?.invitation_code
       const userEmail = email_addresses?.[0]?.email_address
       const userPhone = phone_numbers?.[0]?.phone_number
       const userName = `${first_name || ""} ${last_name || ""}`.trim() || userEmail || "Unknown"
 
       let isEduEmailUpgrade = false
-
-      // 🎟️ 处理邀请码逻辑（仅在用户创建时）
-      if (event.type === "user.created" && invitationCode) {
-        console.log(`[WEBHOOK] User ${userId} registered with invitation code: ${invitationCode}`)
-
-        try {
-          const invitationResult = await useInvitationCode({
-            code: invitationCode,
-            userId,
-            userEmail,
-            userPhone,
-            userAgent: c.req.header("user-agent") || undefined,
-            ipAddress: c.req.header("x-forwarded-for")?.split(",")[0] ||
-                       c.req.header("x-real-ip") || undefined
-          })
-
-          if (invitationResult.success && invitationResult.assignedRole) {
-            userRole = invitationResult.assignedRole
-            console.log(`[WEBHOOK] Invitation code ${invitationCode} used successfully, assigned role: ${userRole}`)
-
-            await createAdminAction(
-              invitationResult.invitation?.creator_user_id || "system",
-              "invitation_code_used",
-              "invitation",
-              invitationCode,
-              {
-                user: {
-                  id: userId,
-                  email: userEmail,
-                  phone: userPhone,
-                  name: userName
-                },
-                assignedRole: userRole,
-                invitationCodeId: invitationResult.invitation?.id
-              }
-            )
-          } else {
-            console.error(`[WEBHOOK] Failed to use invitation code ${invitationCode}:`, invitationResult.error)
-          }
-        } catch (error) {
-          console.error(`[WEBHOOK] Error processing invitation code ${invitationCode}:`, error)
-        }
-      }
 
       const eventAction = event.type === "user.created" ? "创建" : "更新"
       console.log(`[WEBHOOK] User ${eventAction}: ${userId}, role: ${userRole}, email: ${userEmail}`)

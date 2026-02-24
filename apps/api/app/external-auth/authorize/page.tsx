@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import { useAuth, SignIn } from "@clerk/nextjs"
 
@@ -15,6 +15,14 @@ import { useAuth, SignIn } from "@clerk/nextjs"
  * 4. Page sends postMessage back to opener with authorization code
  */
 export default function ExternalAuthorizePage() {
+  return (
+    <Suspense fallback={<div style={styles.container}><div style={styles.card}><p style={styles.text}>Loading...</p></div></div>}>
+      <ExternalAuthorizeContent />
+    </Suspense>
+  )
+}
+
+function ExternalAuthorizeContent() {
   const searchParams = useSearchParams()
   const { isLoaded, isSignedIn } = useAuth()
   const [status, setStatus] = useState<"loading" | "authenticating" | "consenting" | "authorizing" | "done" | "error">("loading")
