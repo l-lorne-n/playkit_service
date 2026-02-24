@@ -268,7 +268,7 @@ export function AIPlayground({ selectedGameId, games, initialModel, onModelUsed 
     }
     setLoadingModels(true)
     try {
-      const response = await fetch(`/ai/${selectedGameId}/models`, {
+      const response = await fetch(`${apiBaseUrl}/ai/${selectedGameId}/models`, {
         headers: {
           'Authorization': `Bearer ${devToken}`
         }

@@ -43,7 +43,8 @@ export function GameNotificationsAlert({ gameId }: GameNotificationsAlertProps) 
     const fetchNotifications = async () => {
       setLoading(true)
       try {
-        const response = await fetch(`/api/health?gameId=${gameId}`)
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.playkit.ai'
+        const response = await fetch(`${apiUrl}/api/health?gameId=${gameId}`)
         if (response.ok) {
           const data = await response.json()
           setNotifications(data.notifications || [])

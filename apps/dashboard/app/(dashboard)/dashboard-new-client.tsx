@@ -21,6 +21,9 @@ import { WalletSection } from "@/components/wallet-section"
 import { WelcomeBanner } from "@/components/welcome-banner"
 import { DeveloperGiftsBanner } from "@/components/developer-gifts-banner"
 import { AIModelsSection } from "@/components/ai-models-section"
+import { WorkflowListSection } from "@/components/workflow-list-section"
+import { StorageBrowserSection } from "@/components/storage-browser-section"
+import { MicrobackendUsageSection } from "@/components/microbackend-usage-section"
 import { ChooseTitlePrompt } from "@/components/choose-title-prompt"
 import { ErrorBoundary } from "@playkit/ui"
 import { GameNotificationsAlert } from "@/components/game-notifications-alert"
@@ -31,7 +34,7 @@ import {
   MessageCircle, X, Plus,
   Activity, TableIcon, ScrollText, CreditCard,
   ShieldCheck, Settings as SettingsIcon, Info, Lock,
-  Sparkles, Store, FlaskConical,
+  Sparkles, Store, FlaskConical, Workflow,
   type LucideIcon,
 } from "lucide-react"
 
@@ -92,6 +95,7 @@ const TITLE_SCOPED_VIEWS = new Set([
   'billing', 'in-game-currency', 'iap-products', 'bonus',
   'contentSafety',
   'settings', 'auth',
+  'workflows', 'storage-browser', 'mb-usage',
 ])
 
 // Views that don't require a title/game
@@ -113,6 +117,9 @@ const FEATURE_ICONS: Record<string, LucideIcon> = {
   contentSafety: ShieldCheck,
   settings: SettingsIcon,
   auth: Lock,
+  workflows: Workflow,
+  'storage-browser': TableIcon,
+  'mb-usage': Activity,
 }
 
 export function DashboardNewClient({ titles, showWelcome, initialTitleId, initialGameId }: DashboardNewClientProps) {
@@ -318,6 +325,12 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
         return <AIModelsSection selectedGameId={selectedGame.id} games={selectedTitle?.games || []} initialTab="models" />
       case 'playground':
         return <AIModelsSection selectedGameId={selectedGame.id} games={selectedTitle?.games || []} initialTab="playground" />
+      case 'workflows':
+        return <WorkflowListSection gameId={selectedGame.id} />
+      case 'storage-browser':
+        return <StorageBrowserSection gameId={selectedGame.id} />
+      case 'mb-usage':
+        return <MicrobackendUsageSection gameId={selectedGame.id} />
       default:
         return null
     }

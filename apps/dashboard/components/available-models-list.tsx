@@ -84,7 +84,8 @@ export function AvailableModelsList({ gameId }: AvailableModelsListProps) {
     }
     try {
       setLoading(true)
-      const response = await fetch(`/ai/${gameId}/models`, {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.playkit.ai'
+      const response = await fetch(`${apiUrl}/ai/${gameId}/models`, {
         headers: {
           'Authorization': `Bearer ${devToken}`
         }

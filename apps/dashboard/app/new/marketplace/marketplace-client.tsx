@@ -159,7 +159,8 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
       return
     }
     try {
-      const response = await fetch(`/ai/${selectedGameId}/models`, {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.playkit.ai'
+      const response = await fetch(`${apiUrl}/ai/${selectedGameId}/models`, {
         headers: {
           'Authorization': `Bearer ${devToken}`
         }

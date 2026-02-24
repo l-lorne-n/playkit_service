@@ -50,7 +50,8 @@ export function DefaultModelsCards() {
   const fetchDefaultModels = async () => {
     try {
       setLoading(true)
-      const response = await fetch('/api/admin/default-models')
+      const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || 'https://admin.playkit.ai'
+      const response = await fetch(`${adminUrl}/api/admin/default-models`)
       if (response.ok) {
         const data = await response.json()
         setMappings(data)

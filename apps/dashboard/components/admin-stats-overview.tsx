@@ -33,7 +33,8 @@ export function AdminStatsOverview({ userRole }: AdminStatsOverviewProps) {
     const fetchStats = async () => {
       try {
         console.log("[ADMIN OVERVIEW] Fetching stats...")
-        const response = await fetch("/api/admin/stats?type=overview")
+        const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || 'https://admin.playkit.ai'
+        const response = await fetch(`${adminUrl}/api/admin/stats?type=overview`)
         if (response.ok) {
           const data = await response.json()
           console.log("[ADMIN OVERVIEW] Stats received:", data)

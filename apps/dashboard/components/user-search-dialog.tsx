@@ -63,7 +63,8 @@ export function UserSearchDialog({
 
     setSearching(true)
     try {
-      const response = await fetch(`/api/admin/users/search?query=${encodeURIComponent(query.trim())}&limit=20`)
+      const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || 'https://admin.playkit.ai'
+      const response = await fetch(`${adminUrl}/api/admin/users/search?query=${encodeURIComponent(query.trim())}&limit=20`)
       if (!response.ok) {
         const error = await response.json()
         throw new Error(error.error || "用户搜索失败")
