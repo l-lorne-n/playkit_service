@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import { SidebarProvider } from "@playkit/ui"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
@@ -31,7 +31,7 @@ import { CreateGameDialog } from "@/components/create-game-dialog"
 import { Button } from "@playkit/ui"
 import { useLocale, useTranslations } from "next-intl"
 import {
-  MessageCircle, X, Plus,
+  MessageCircle, X, Plus, PanelLeft,
   Activity, TableIcon, ScrollText, CreditCard,
   ShieldCheck, Settings as SettingsIcon, Info, Lock,
   Sparkles, Store, FlaskConical, Workflow,
@@ -128,6 +128,47 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
   const locale = useLocale()
   const t = useTranslations("dashboard.emptyState")
   const tSidebar = useTranslations("dashboard.sidebar")
+
+  // Sidebar resize state
+  const SIDEBAR_DEFAULT = 320
+  const SIDEBAR_MIN = 200
+  const SIDEBAR_COLLAPSE_THRESHOLD = 160
+  const SIDEBAR_MAX = 480
+  const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_DEFAULT)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const isResizing = useRef(false)
+
+  const handleResizeStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault()
+    isResizing.current = true
+    const startX = e.clientX
+    const startWidth = sidebarWidth
+
+    const onMouseMove = (e: MouseEvent) => {
+      const delta = e.clientX - startX
+      const newWidth = startWidth + delta
+      if (newWidth < SIDEBAR_COLLAPSE_THRESHOLD) {
+        setSidebarCollapsed(true)
+        setSidebarWidth(SIDEBAR_MIN)
+      } else {
+        setSidebarCollapsed(false)
+        setSidebarWidth(Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, newWidth)))
+      }
+    }
+
+    const onMouseUp = () => {
+      isResizing.current = false
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
+
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+    document.addEventListener('mousemove', onMouseMove)
+    document.addEventListener('mouseup', onMouseUp)
+  }, [sidebarWidth])
 
   // State
   const [selectedTitleId, setSelectedTitleId] = useState<string | null>(initialTitleId ?? null)
@@ -247,6 +288,9 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
       contentSafety: tSidebar("contentSafety"),
       settings: tSidebar("settings"),
       auth: tSidebar("login"),
+      workflows: tSidebar("workflows"),
+      'storage-browser': tSidebar("storageBrowser"),
+      'mb-usage': tSidebar("mbUsage"),
     }
     return nameMap[viewId] || viewId
   }, [tSidebar])
@@ -358,9 +402,11 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
   return (
     <ErrorBoundary name="DashboardNewClient">
       <SidebarProvider
+        open={!sidebarCollapsed}
+        onOpenChange={(open) => setSidebarCollapsed(!open)}
         style={
           {
-            "--sidebar-width": "18rem",
+            "--sidebar-width": `${sidebarWidth}px`,
           } as React.CSSProperties
         }
       >
@@ -378,11 +424,27 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
 
           {/* Sidebar + Content */}
           <div className="flex flex-1 w-full overflow-hidden">
+            {sidebarCollapsed && (
+              <button
+                onClick={() => setSidebarCollapsed(false)}
+                className="fixed left-2 top-14 z-30 flex h-8 w-8 items-center justify-center rounded-md border bg-background shadow-sm hover:bg-accent transition-colors"
+                title="Open sidebar"
+              >
+                <PanelLeft className="size-4" />
+              </button>
+            )}
             <DashboardSidebar
               selectedGameId={selectedGameId}
               activeView={activeView}
               onViewChange={handleViewChange}
             />
+            {/* Resize handle */}
+            {!sidebarCollapsed && (
+              <div
+                onMouseDown={handleResizeStart}
+                className="w-1 cursor-col-resize hover:bg-border active:bg-primary/30 transition-colors shrink-0 hidden md:block"
+              />
+            )}
 
             <main className="flex-1 overflow-y-auto scroll-smooth">
 

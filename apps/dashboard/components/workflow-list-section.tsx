@@ -17,6 +17,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 import type { Node, Edge } from "@xyflow/react"
 
 interface Workflow {
@@ -34,13 +35,18 @@ interface Workflow {
 
 const MB_API = process.env.NEXT_PUBLIC_MICROBACKEND_URL || ''
 
+function generateSlug() {
+  return crypto.randomUUID().slice(0, 8)
+}
+
 export function WorkflowListSection({ gameId }: { gameId: string }) {
+  const t = useTranslations("dashboard.workflows")
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [loading, setLoading] = useState(true)
   const [editingWorkflow, setEditingWorkflow] = useState<Workflow | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [newName, setNewName] = useState('')
-  const [newSlug, setNewSlug] = useState('')
+  const [newSlug, setNewSlug] = useState(generateSlug())
 
   const fetchWorkflows = useCallback(async () => {
     try {
@@ -66,12 +72,12 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
     if (res.ok) {
       setCreateOpen(false)
       setNewName('')
-      setNewSlug('')
+      setNewSlug(generateSlug())
       fetchWorkflows()
-      toast.success('Workflow created')
+      toast.success(t('created'))
     } else {
       const err = await res.json()
-      toast.error(err.error ?? 'Failed to create workflow')
+      toast.error(err.error ?? t('createFailed'))
     }
   }
 
@@ -83,7 +89,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
     })
     if (res.ok) {
       fetchWorkflows()
-      toast.success(action === 'publish' ? 'Published' : 'Unpublished')
+      toast.success(action === 'publish' ? t('published') : t('unpublished'))
     }
   }
 
@@ -91,7 +97,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
     const res = await fetch(`${MB_API}/api/workflows/${wf.id}`, { method: 'DELETE' })
     if (res.ok) {
       fetchWorkflows()
-      toast.success('Workflow deleted')
+      toast.success(t('deleted'))
     }
   }
 
@@ -103,10 +109,10 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
       body: JSON.stringify({ definitionJson: { nodes, edges } }),
     })
     if (res.ok) {
-      toast.success('Saved')
+      toast.success(t('saved'))
       fetchWorkflows()
     } else {
-      toast.error('Failed to save')
+      toast.error(t('saveFailed'))
     }
   }
 
@@ -119,9 +125,9 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
     })
     const result = await res.json()
     if (result.success) {
-      toast.success(`Test passed (${result.durationMs}ms, ${result.stepsExecuted} steps)`)
+      toast.success(t('testPassed', { duration: result.durationMs, steps: result.stepsExecuted }))
     } else {
-      toast.error(`Test failed: ${result.error}`)
+      toast.error(t('testFailed', { error: result.error }))
     }
     return result
   }
@@ -154,46 +160,49 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Workflows</h2>
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <h2 className="text-lg font-semibold">{t('title')}</h2>
+        <Dialog open={createOpen} onOpenChange={(open) => {
+          setCreateOpen(open)
+          if (open) setNewSlug(generateSlug())
+        }}>
           <DialogTrigger asChild>
-            <Button size="sm"><Plus className="h-4 w-4 mr-1" /> New Workflow</Button>
+            <Button size="sm"><Plus className="h-4 w-4 mr-1" /> {t('newWorkflow')}</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create Workflow</DialogTitle>
+              <DialogTitle>{t('createWorkflow')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <Label>Name</Label>
-                <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="My Workflow" />
+                <Label>{t('name')}</Label>
+                <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('namePlaceholder')} />
               </div>
               <div>
-                <Label>Slug (URL path)</Label>
+                <Label>{t('slug')}</Label>
                 <Input
                   value={newSlug}
                   onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
-                  placeholder="my-workflow"
+                  placeholder={t('slugPlaceholder')}
                   className="font-mono"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Endpoint: /api/microbackend/{'{gameId}'}/{newSlug || '...'}
+                  {t('endpoint', { gameId: '{gameId}', slug: newSlug || '...' })}
                 </p>
               </div>
             </div>
             <DialogFooter>
-              <Button onClick={handleCreate} disabled={!newName || !newSlug}>Create</Button>
+              <Button onClick={handleCreate} disabled={!newName || !newSlug}>{t('create')}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
 
       {loading ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <div className="text-sm text-muted-foreground">{t('loading')}</div>
       ) : workflows.length === 0 ? (
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
-            No workflows yet. Create one to define a custom API endpoint.
+            {t('empty')}
           </CardContent>
         </Card>
       ) : (
@@ -223,19 +232,19 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                     <DropdownMenuItem onClick={() => openEditor(wf)}>
-                      <Pencil className="h-3.5 w-3.5 mr-2" /> Edit
+                      <Pencil className="h-3.5 w-3.5 mr-2" /> {t('edit')}
                     </DropdownMenuItem>
                     {wf.status !== 'published' ? (
                       <DropdownMenuItem onClick={() => handlePublish(wf, 'publish')}>
-                        <Upload className="h-3.5 w-3.5 mr-2" /> Publish
+                        <Upload className="h-3.5 w-3.5 mr-2" /> {t('publish')}
                       </DropdownMenuItem>
                     ) : (
                       <DropdownMenuItem onClick={() => handlePublish(wf, 'unpublish')}>
-                        <ExternalLink className="h-3.5 w-3.5 mr-2" /> Unpublish
+                        <ExternalLink className="h-3.5 w-3.5 mr-2" /> {t('unpublish')}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(wf)}>
-                      <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete
+                      <Trash2 className="h-3.5 w-3.5 mr-2" /> {t('delete')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
