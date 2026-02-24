@@ -7,18 +7,14 @@ import { captureApiError } from "@playkit/common/sentry"
 
 export async function GET(request: NextRequest) {
   try {
-    console.log("[workflows] requireRole...")
     await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
-    console.log("[workflows] getOwnerContext...")
     const { ownerId } = await getOwnerContext()
-    console.log("[workflows] ownerId:", ownerId)
 
     const gameId = request.nextUrl.searchParams.get('gameId')
     if (!gameId) {
       return NextResponse.json({ error: "gameId is required", code: "MISSING_GAME_ID" }, { status: 400 })
     }
 
-    console.log("[workflows] querying DB for gameId:", gameId)
     const workflows = await mbDb
       .select()
       .from(workflow_definitions)
@@ -33,7 +29,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(workflows)
   } catch (error) {
-    console.error("[workflows] GET error:", error)
+    console.error("[workflows] GET error:", error instanceof Error ? error.message : error)
     if (error instanceof Error) {
       if (error.message === "Unauthorized") return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
       if (error.message === "Insufficient permissions") return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
