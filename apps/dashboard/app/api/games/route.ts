@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { getGamesByOwner, createGameWithTitle, createLog } from "@/lib/database"
+import { getGamesByOwner, createGameWithTitle, createLog } from "@playkit/db"
 import { requireRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { moderateText } from "@/lib/moderation"

@@ -1,6 +1,6 @@
 import { auth, clerkClient } from "@clerk/nextjs/server"
 import { NextResponse } from "next/server"
-import { createDeveloperAccount, getDeveloperAccount, createAdminAction } from "@/lib/database"
+import { createDeveloperAccount, getDeveloperAccount, createAdminAction } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 // Educational email pattern detection

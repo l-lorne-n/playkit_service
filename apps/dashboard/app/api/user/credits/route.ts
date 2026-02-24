@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { currentUser } from "@clerk/nextjs/server"
-import { getUserCredits } from "@/lib/database"
+import { getUserCredits } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 

@@ -14,7 +14,7 @@ export default function PaymentCancelPage() {
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer)
-          router.push("/dashboard")
+          router.push("/")
           return 0
         }
         return prev - 1
@@ -25,7 +25,7 @@ export default function PaymentCancelPage() {
   }, [router])
 
   const handleAction = () => {
-    router.push("/dashboard")
+    router.push("/")
   }
 
   return (

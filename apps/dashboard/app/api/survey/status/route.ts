@@ -6,7 +6,7 @@
 
 import { type NextRequest, NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
-import { getSurveyStatus, ensureUser } from "@/lib/database"
+import { getSurveyStatus, ensureUser } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 export async function GET(request: NextRequest) {

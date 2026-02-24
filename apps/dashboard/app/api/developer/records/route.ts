@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requireRole } from "@/utils/roles"
-import { getDeveloperRecords } from "@/lib/database"
+import { getDeveloperRecords } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 import { getOwnerContext } from "@/utils/owner"
 

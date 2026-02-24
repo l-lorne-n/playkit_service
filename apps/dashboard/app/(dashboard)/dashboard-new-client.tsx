@@ -166,9 +166,9 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
   const handleViewChange = useCallback((viewId: string) => {
     setActiveView(viewId)
 
-    // Update URL (always /dashboard?view=xxx)
+    // Update URL (always /?view=xxx)
     const urlParam = viewToUrlMap[viewId] || viewId
-    window.history.replaceState(null, '', `/dashboard?view=${urlParam}`)
+    window.history.replaceState(null, '', `/?view=${urlParam}`)
   }, [])
 
   // Initialize from URL on mount

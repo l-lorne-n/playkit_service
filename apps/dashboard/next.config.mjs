@@ -26,13 +26,13 @@ const nextConfig = {
   async redirects() {
     return [
       {
-        source: '/',
-        destination: '/dashboard',
-        permanent: false,
+        source: '/dashboard/:path*',
+        destination: '/:path*',
+        permanent: true,
       },
       {
         source: '/old/dashboard/:path*',
-        destination: '/dashboard',
+        destination: '/',
         permanent: true,
       },
       {

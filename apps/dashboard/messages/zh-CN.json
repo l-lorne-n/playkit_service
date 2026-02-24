@@ -39,7 +39,11 @@
       "signOut": "退出登录",
       "suspended": "已暂停",
       "hosted": "托管",
-      "running": "正常运行"
+      "running": "正常运行",
+      "microbackend": "微后端",
+      "workflows": "工作流",
+      "storageBrowser": "存储浏览器",
+      "mbUsage": "用量"
     },
     "groups": {
       "basic": "基础",

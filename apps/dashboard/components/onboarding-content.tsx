@@ -135,7 +135,7 @@ export function OnboardingContent() {
       }
 
       toast.success(t("saveSuccess"))
-      router.push("/dashboard?welcome=true")
+      router.push("/?welcome=true")
       router.refresh()
     } catch (error) {
       console.error("Onboarding failed:", error)

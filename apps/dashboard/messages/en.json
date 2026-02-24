@@ -39,7 +39,11 @@
       "signOut": "Sign Out",
       "suspended": "Suspended",
       "hosted": "Hosted",
-      "running": "Running"
+      "running": "Running",
+      "microbackend": "Microbackend",
+      "workflows": "Workflows",
+      "storageBrowser": "Storage Browser",
+      "mbUsage": "Usage"
     },
     "groups": {
       "basic": "Basic",

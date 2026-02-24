@@ -20,7 +20,7 @@ export default async function OnboardingPage() {
   }
 
   if (await canAccessDashboard()) {
-    redirect("/dashboard")
+    redirect("/")
   }
 
   return (

@@ -251,7 +251,7 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild tooltip="返回开发者控制台">
-                    <Link href="/dashboard">
+                    <Link href="/">
                       <LayoutDashboard className="size-4" />
                       {!isCollapsed && <span>开发者控制台</span>}
                     </Link>

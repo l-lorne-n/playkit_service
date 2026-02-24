@@ -52,7 +52,7 @@ export default async function DashboardGamePage({ params, searchParams }: Dashbo
   if (!targetTitle) {
     // Title not found, redirect to dashboard root (which will select first game)
     console.log(`[DASHBOARD] Title ${titleId} not found for user ${userId}, redirecting to dashboard`)
-    redirect("/dashboard")
+    redirect("/")
   }
 
   const targetGame = targetTitle.games.find((g: { id: string }) => g.id === gameId)
@@ -60,9 +60,9 @@ export default async function DashboardGamePage({ params, searchParams }: Dashbo
     // Game not found in this title, redirect to first game of this title or dashboard root
     console.log(`[DASHBOARD] Game ${gameId} not found in title ${titleId} for user ${userId}`)
     if (targetTitle.games.length > 0) {
-      redirect(`/dashboard/title/${titleId}/game/${targetTitle.games[0].id}`)
+      redirect(`/title/${titleId}/game/${targetTitle.games[0].id}`)
     } else {
-      redirect("/dashboard")
+      redirect("/")
     }
   }
 

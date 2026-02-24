@@ -1,5 +1,5 @@
 import { Roles } from '@/types/globals'
-import { getGameById } from '@/lib/database'
+import { getGameById } from '@playkit/db'
 import { ERROR_CODES } from '@playkit/common/errors'
 import { canManageGame, canDeleteGame } from './org-permissions'
 

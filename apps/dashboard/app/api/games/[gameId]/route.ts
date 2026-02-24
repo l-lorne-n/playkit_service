@@ -1,6 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { updateGame, deleteGame } from "@/lib/database"
-import { createLog } from "@/lib/database"
+import { updateGame, deleteGame, createLog } from "@playkit/db"
 import { requireRole } from "@/utils/roles"
 import { requireGameAccess, hasAdminGameAccess } from "@/utils/game-permissions"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"

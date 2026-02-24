@@ -13,7 +13,7 @@ import {
   completeSurvey,
   markSurveySkipped,
   updateUserPreferences,
-} from "@/lib/database"
+} from "@playkit/db"
 import type { SurveyResponsesV1 } from "@playkit/db"
 import { mapSurveyToPreferences, isSurveyComplete } from "@/lib/survey/mapper"
 import { captureApiError } from "@playkit/common/sentry"

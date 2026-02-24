@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { auth, currentUser, clerkClient } from "@clerk/nextjs/server"
-import { createDeveloperAccount, getDeveloperAccount, createAdminAction, getSurveyStatus } from "@/lib/database"
+import { createDeveloperAccount, getDeveloperAccount, createAdminAction, getSurveyStatus } from "@playkit/db"
 import { getCurrentRole } from "@/utils/roles"
 import { captureApiError } from "@playkit/common/sentry"
 

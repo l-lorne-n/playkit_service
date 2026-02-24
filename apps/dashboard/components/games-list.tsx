@@ -228,7 +228,7 @@ export function GamesList({ games }: GamesListProps) {
                 </div>
                 
                 <div className="flex items-center justify-between pt-2 border-t border-gray-200">
-                  <Link href={`/dashboard/games/${game.id}`}>
+                  <Link href={`/games/${game.id}`}>
                     <Button variant="outline" size="sm" className="flex-1 mr-2">
                       <SettingsIcon className="h-4 w-4 mr-2" />
                       管理游戏
@@ -243,7 +243,7 @@ export function GamesList({ games }: GamesListProps) {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem asChild>
-                        <Link href={`/dashboard/games/${game.id}`}>
+                        <Link href={`/games/${game.id}`}>
                           <ExternalLinkIcon className="h-4 w-4 mr-2" />
                           查看详情
                         </Link>
@@ -357,7 +357,7 @@ export function GamesList({ games }: GamesListProps) {
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button variant="outline" size="sm" asChild>
-                            <Link href={`/dashboard/games/${game.id}`}>
+                            <Link href={`/games/${game.id}`}>
                               <SettingsIcon className="h-4 w-4" />
                             </Link>
                           </Button>
@@ -376,7 +376,7 @@ export function GamesList({ games }: GamesListProps) {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                          <Link href={`/dashboard/games/${game.id}`}>
+                          <Link href={`/games/${game.id}`}>
                             <ExternalLinkIcon className="h-4 w-4 mr-2" />
                             查看详情
                           </Link>

@@ -7,7 +7,7 @@
 
 import { type NextRequest, NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
-import { ensureUser, getUserPreferredEngine, setUserPreferredEngine } from "@/lib/database"
+import { ensureUser, getUserPreferredEngine, setUserPreferredEngine } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 // 有效的引擎选项

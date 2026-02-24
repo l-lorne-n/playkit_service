@@ -4,7 +4,7 @@ import {
   getAvailableGiftsForUser,
   getUserGiftClaims,
   claimGiftForUser
-} from "@/lib/database"
+} from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 

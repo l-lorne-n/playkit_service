@@ -6,7 +6,7 @@ import {
   regenerateToken,
   updateTokenName,
   deleteToken,
-} from "@/lib/database"
+} from "@playkit/db"
 import { requireRole } from "@/utils/roles"
 import { requireTokenAccess } from "@/utils/game-permissions"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
