@@ -3,16 +3,18 @@ import { NextRequest, NextResponse } from "next/server"
 import { PRIMARY_DOMAIN, shouldRedirectDomain } from "@/lib/domain-config"
 
 // Routes that require Clerk authentication
+// Supports both /api/X and /X (flattened) paths
 const isProtectedRoute = createRouteMatcher([
   "/dashboard(.*)",
-  "/api/games(.*)",
-  "/api/user(.*)",
+  "/(api/)?games(.*)",
+  "/(api/)?user(.*)",
   "/apply-developer",
   "/admin(.*)",
   "/playerPortal"
 ])
 
 // Routes that are completely public (no authentication needed)
+// Supports both /api/X and /X (flattened) paths
 const isPublicRoute = createRouteMatcher([
   "/",
   "/sign-in(.*)",
@@ -20,14 +22,17 @@ const isPublicRoute = createRouteMatcher([
   "/sso-callback(.*)", // SSO callback for OAuth (Google, etc.)
   "/invitationRegister(.*)",
   "/oauth/authorize(.*)", // OAuth authorization page
-  "/api/oauth(.*)", // OAuth API endpoints
+  "/(api/)?oauth(.*)", // OAuth API endpoints
+  "/external-auth/authorize(.*)", // External auth popup page (handles own auth)
+  "/(api/)?external-auth(.*)", // External auth API endpoints
   "/whatsthis", // PlayKit introduction page
 ])
 
 // Routes that handle their own authentication (Bearer token or Clerk session)
+// Supports both /api/X and /X (flattened) paths
 const isCustomAuthRoute = createRouteMatcher([
-  "/api/player(.*)", // Player API endpoints have their own auth logic (Bearer token → Clerk fallback)
-  "/api/auth/get-player-global-token", // Uses Bearer token with Clerk verification
+  "/(api/)?player(.*)", // Player API endpoints have their own auth logic (Bearer token → Clerk fallback)
+  "/(api/)?auth/get-player-global-token", // Uses Bearer token with Clerk verification
 ])
 
 // Clerk middleware handler
@@ -68,7 +73,8 @@ export const config = {
   matcher: [
     // Skip Next.js internals and all static files, unless found in search params
     "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    // Always run for API routes
+    // Always run for API routes (both /api/* and flattened clean paths)
     "/(api|trpc)(.*)",
+    "/(auth|device-auth|external|external-auth|games|player|oauth|service|steam)(.*)",
   ],
 }

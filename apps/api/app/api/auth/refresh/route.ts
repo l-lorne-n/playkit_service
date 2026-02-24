@@ -78,19 +78,18 @@ export async function POST(request: NextRequest) {
     }
     console.log(`[AUTH] New access token created: ${newAccessToken.id}`)
 
-    // --- Update refresh token to point to new access token ---
-    await updateRefreshTokenAccessToken(refresh_token, newAccessToken.id)
+    // --- Refresh token rotation (security best practice) ---
+    // Revoke old refresh token and issue a new one
+    await revokeRefreshToken(refresh_token)
+    const newRefreshToken = await createRefreshToken(newAccessToken.id, rt.user_uuid, rt.game_id, rt.channel)
 
-    // --- Optionally rotate refresh token (security best practice) ---
-    // For now, we keep the same refresh token. Rotation can be enabled later if needed.
-
-    console.log(`[AUTH] Token refresh successful, scope: ${newAccessToken.scope}`)
+    console.log(`[AUTH] Token refresh successful with rotation, scope: ${newAccessToken.scope}`)
 
     return createCorsResponse({
       access_token: newAccessToken.id,
       token_type: "Bearer",
       expires_in: getAccessTokenExpiresSec(),
-      refresh_token: rt.id,
+      refresh_token: newRefreshToken.id,
       refresh_expires_in: getRefreshTokenExpiresSec(),
       game_id: rt.game_id || null,
       scope: newAccessToken.scope || oldScope,

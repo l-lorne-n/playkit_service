@@ -16,6 +16,22 @@ const nextConfig = {
         source: "/mb/:path*",
         destination: `${microbackendUrl}/api/microbackend/:path*`,
       },
+      // URL flattening: clean paths → /api/* routes
+      // Allows api.playkit.ai/auth/refresh instead of api.playkit.ai/api/auth/refresh
+      { source: "/auth/:path*", destination: "/api/auth/:path*" },
+      { source: "/config", destination: "/api/config" },
+      { source: "/cron/:path*", destination: "/api/cron/:path*" },
+      { source: "/device-auth/:path*", destination: "/api/device-auth/:path*" },
+      { source: "/external/:path*", destination: "/api/external/:path*" },
+      { source: "/external-auth/:path*", destination: "/api/external-auth/:path*" },
+      { source: "/geolocation", destination: "/api/geolocation" },
+      { source: "/health", destination: "/api/health" },
+      { source: "/openapi", destination: "/api/openapi" },
+      { source: "/reachability", destination: "/api/reachability" },
+      { source: "/recharge/:path*", destination: "/api/recharge/:path*" },
+      { source: "/sdk/:path*", destination: "/api/sdk/:path*" },
+      { source: "/service/:path*", destination: "/api/service/:path*" },
+      { source: "/steam/:path*", destination: "/api/steam/:path*" },
     ]
   },
 }
