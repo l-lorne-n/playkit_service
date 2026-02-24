@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Build verification URI (points to account app)
-    const baseUrl = process.env.NEXT_PUBLIC_ACCOUNT_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://account.playkit.ai'
+    const baseUrl = process.env.NEXT_PUBLIC_AUTHENTICATOR_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://authenticator.playkit.ai'
     const verificationUri = `${baseUrl}/oauth/authorize?session_id=${session.id}&flow=device`
 
     // Calculate expires_in

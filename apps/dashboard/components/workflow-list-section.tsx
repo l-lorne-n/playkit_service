@@ -35,6 +35,11 @@ interface Workflow {
 
 const MB_API = process.env.NEXT_PUBLIC_MICROBACKEND_URL || ''
 
+/** fetch wrapper that includes credentials for cross-origin Clerk session */
+function mbFetch(input: string, init?: RequestInit) {
+  return fetch(input, { ...init, credentials: 'include' })
+}
+
 function generateSlug() {
   return crypto.randomUUID().slice(0, 8)
 }
@@ -50,7 +55,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
 
   const fetchWorkflows = useCallback(async () => {
     try {
-      const res = await fetch(`${MB_API}/api/workflows?gameId=${gameId}`)
+      const res = await mbFetch(`${MB_API}/api/workflows?gameId=${gameId}`)
       if (res.ok) {
         const data = await res.json()
         setWorkflows(data)
@@ -64,7 +69,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
 
   const handleCreate = async () => {
     if (!newName || !newSlug) return
-    const res = await fetch(`${MB_API}/api/workflows`, {
+    const res = await mbFetch(`${MB_API}/api/workflows`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ gameId, name: newName, slug: newSlug }),
@@ -82,7 +87,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
   }
 
   const handlePublish = async (wf: Workflow, action: 'publish' | 'unpublish') => {
-    const res = await fetch(`${MB_API}/api/workflows/${wf.id}/publish`, {
+    const res = await mbFetch(`${MB_API}/api/workflows/${wf.id}/publish`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action }),
@@ -94,7 +99,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
   }
 
   const handleDelete = async (wf: Workflow) => {
-    const res = await fetch(`${MB_API}/api/workflows/${wf.id}`, { method: 'DELETE' })
+    const res = await mbFetch(`${MB_API}/api/workflows/${wf.id}`, { method: 'DELETE' })
     if (res.ok) {
       fetchWorkflows()
       toast.success(t('deleted'))
@@ -103,7 +108,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
 
   const handleSave = async (nodes: unknown[], edges: unknown[]) => {
     if (!editingWorkflow) return
-    const res = await fetch(`${MB_API}/api/workflows/${editingWorkflow.id}`, {
+    const res = await mbFetch(`${MB_API}/api/workflows/${editingWorkflow.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ definitionJson: { nodes, edges } }),
@@ -118,7 +123,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
 
   const handleTest = async (inputs: Record<string, unknown>) => {
     if (!editingWorkflow) return {}
-    const res = await fetch(`${MB_API}/api/workflows/${editingWorkflow.id}/test`, {
+    const res = await mbFetch(`${MB_API}/api/workflows/${editingWorkflow.id}/test`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ inputs }),
@@ -134,7 +139,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
 
   const openEditor = async (wf: Workflow) => {
     // Fetch full workflow with definition
-    const res = await fetch(`${MB_API}/api/workflows/${wf.id}`)
+    const res = await mbFetch(`${MB_API}/api/workflows/${wf.id}`)
     if (!res.ok) return
     const full = await res.json()
     setEditingWorkflow(full)

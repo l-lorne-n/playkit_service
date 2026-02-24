@@ -205,7 +205,7 @@ export async function POST(request: NextRequest) {
     })
 
     // 构建授权 URL（指向 account app）
-    const baseUrl = process.env.NEXT_PUBLIC_ACCOUNT_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://account.playkit.ai'
+    const baseUrl = process.env.NEXT_PUBLIC_AUTHENTICATOR_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://authenticator.playkit.ai'
     const authUrl = `${baseUrl}/oauth/authorize?` + new URLSearchParams({
       session_id: session.id,
       flow: 'device',  // 标记为 device auth 流程

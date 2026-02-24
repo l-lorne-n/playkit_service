@@ -30,6 +30,11 @@ interface BlobItem {
 
 const MB_API = process.env.NEXT_PUBLIC_MICROBACKEND_URL || ''
 
+/** fetch wrapper that includes credentials for cross-origin Clerk session */
+function mbFetch(input: string, init?: RequestInit) {
+  return fetch(input, { ...init, credentials: 'include' })
+}
+
 export function StorageBrowserSection({ gameId }: { gameId: string }) {
   return (
     <div className="space-y-4">
@@ -60,7 +65,7 @@ function DocumentBrowser({ gameId }: { gameId: string }) {
     if (!collection) return
     setLoading(true)
     try {
-      const res = await fetch(`${MB_API}/api/storage/${gameId}/documents?collection=${encodeURIComponent(collection)}`)
+      const res = await mbFetch(`${MB_API}/api/storage/${gameId}/documents?collection=${encodeURIComponent(collection)}`)
       if (res.ok) {
         const data = await res.json()
         setDocuments(data.documents ?? [])
@@ -72,7 +77,7 @@ function DocumentBrowser({ gameId }: { gameId: string }) {
   }, [gameId, collection])
 
   const handleDelete = async (docId: string) => {
-    const res = await fetch(`${MB_API}/api/storage/${gameId}/documents/${docId}`, { method: 'DELETE' })
+    const res = await mbFetch(`${MB_API}/api/storage/${gameId}/documents/${docId}`, { method: 'DELETE' })
     if (res.ok) {
       toast.success('Document deleted')
       search()
@@ -141,7 +146,7 @@ function BlobBrowser({ gameId }: { gameId: string }) {
     try {
       const params = new URLSearchParams()
       if (prefix) params.set('prefix', prefix)
-      const res = await fetch(`${MB_API}/api/storage/${gameId}/blobs?${params.toString()}`)
+      const res = await mbFetch(`${MB_API}/api/storage/${gameId}/blobs?${params.toString()}`)
       if (res.ok) {
         const data = await res.json()
         setBlobs(data.blobs ?? [])
@@ -154,7 +159,7 @@ function BlobBrowser({ gameId }: { gameId: string }) {
   useEffect(() => { fetchBlobs() }, [fetchBlobs])
 
   const handleDelete = async (blobId: string) => {
-    const res = await fetch(`${MB_API}/api/storage/${gameId}/blobs/${blobId}`, { method: 'DELETE' })
+    const res = await mbFetch(`${MB_API}/api/storage/${gameId}/blobs/${blobId}`, { method: 'DELETE' })
     if (res.ok) {
       toast.success('Blob deleted')
       fetchBlobs()

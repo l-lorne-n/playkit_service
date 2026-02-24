@@ -19,7 +19,7 @@
  * Response (RFC 8628 Section 3.2):
  *   - device_code: string (session_id)
  *   - user_code: string (XXXX-XXXX)
- *   - verification_uri: string (account.playkit.ai/device)
+ *   - verification_uri: string (authenticator.playkit.ai/device)
  *   - verification_uri_complete: string (with user_code pre-filled)
  *   - expires_in: number (seconds)
  *   - interval: number (poll interval in seconds)
@@ -175,7 +175,7 @@ export async function POST(request: NextRequest) {
       userCode,
     })
 
-    const baseUrl = process.env.NEXT_PUBLIC_ACCOUNT_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://account.playkit.ai'
+    const baseUrl = process.env.NEXT_PUBLIC_AUTHENTICATOR_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://authenticator.playkit.ai'
 
     // RFC 8628 verification_uri_complete: consent page with session pre-filled
     const verificationUriComplete = `${baseUrl}/oauth/authorize?` + new URLSearchParams({
