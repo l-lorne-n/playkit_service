@@ -142,6 +142,13 @@ function ConfigField({ label, children }: { label: string; children: React.React
   )
 }
 
+const SYSTEM_VARIABLES = [
+  { variable: 'sys.userId', type: 'text', description: 'Caller user ID' },
+  { variable: 'sys.gameId', type: 'text', description: 'Game ID' },
+  { variable: 'sys.timestamp', type: 'number', description: 'Trigger time (ms)' },
+  { variable: 'sys.tokenType', type: 'text', description: 'Auth token type' },
+] as const
+
 function StartNodeConfig({ config, onChange }: ConfigProps) {
   const variables = (config.variables as InputField[]) ?? []
 
@@ -164,60 +171,78 @@ function StartNodeConfig({ config, onChange }: ConfigProps) {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Label className="text-xs">Input Variables</Label>
-        <Button variant="outline" size="sm" className="h-6 text-xs" onClick={addVariable}>
-          <Plus className="w-3 h-3 mr-1" /> Add
-        </Button>
-      </div>
-      {variables.map((v, idx) => (
-        <div key={idx} className="border rounded-md p-2 space-y-2">
-          <div className="flex items-center justify-between">
-            <Input
-              value={v.variable}
-              onChange={(e) => updateVariable(idx, { variable: e.target.value })}
-              placeholder="variable name"
-              className="h-7 text-xs font-mono flex-1 mr-2"
-            />
-            <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeVariable(idx)}>
-              <Trash2 className="w-3 h-3 text-destructive" />
-            </Button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <Label className="text-[10px]">Type</Label>
-              <Select value={v.type} onValueChange={(val) => updateVariable(idx, { type: val as InputField['type'] })}>
-                <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="text">text</SelectItem>
-                  <SelectItem value="number">number</SelectItem>
-                  <SelectItem value="bool">bool</SelectItem>
-                  <SelectItem value="file">file</SelectItem>
-                  <SelectItem value="json">json</SelectItem>
-                  <SelectItem value="audio">audio</SelectItem>
-                </SelectContent>
-              </Select>
+    <div className="space-y-4">
+      {/* System variables (auto-injected, read-only) */}
+      <div className="space-y-2">
+        <Label className="text-xs text-muted-foreground">System Variables (auto-injected)</Label>
+        <div className="space-y-1">
+          {SYSTEM_VARIABLES.map(v => (
+            <div key={v.variable} className="flex items-center gap-2 px-2 py-1 rounded bg-muted/50 text-xs">
+              <code className="font-mono text-[11px] text-primary">{v.variable}</code>
+              <span className="text-muted-foreground">·</span>
+              <Badge variant="outline" className="text-[9px] h-4 px-1">{v.type}</Badge>
+              <span className="text-muted-foreground ml-auto text-[10px]">{v.description}</span>
             </div>
-            <div className="flex items-end gap-2">
-              <div className="flex items-center gap-1">
-                <Switch
-                  checked={v.required}
-                  onCheckedChange={(val) => updateVariable(idx, { required: val })}
-                  className="scale-75"
-                />
-                <Label className="text-[10px]">Required</Label>
+          ))}
+        </div>
+      </div>
+
+      {/* Custom input variables */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-xs">Custom Input Variables</Label>
+          <Button variant="outline" size="sm" className="h-6 text-xs" onClick={addVariable}>
+            <Plus className="w-3 h-3 mr-1" /> Add
+          </Button>
+        </div>
+        {variables.map((v, idx) => (
+          <div key={idx} className="border rounded-md p-2 space-y-2">
+            <div className="flex items-center justify-between">
+              <Input
+                value={v.variable}
+                onChange={(e) => updateVariable(idx, { variable: e.target.value })}
+                placeholder="variable name"
+                className="h-7 text-xs font-mono flex-1 mr-2"
+              />
+              <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeVariable(idx)}>
+                <Trash2 className="w-3 h-3 text-destructive" />
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label className="text-[10px]">Type</Label>
+                <Select value={v.type} onValueChange={(val) => updateVariable(idx, { type: val as InputField['type'] })}>
+                  <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="text">text</SelectItem>
+                    <SelectItem value="number">number</SelectItem>
+                    <SelectItem value="bool">bool</SelectItem>
+                    <SelectItem value="file">file</SelectItem>
+                    <SelectItem value="json">json</SelectItem>
+                    <SelectItem value="audio">audio</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-end gap-2">
+                <div className="flex items-center gap-1">
+                  <Switch
+                    checked={v.required}
+                    onCheckedChange={(val) => updateVariable(idx, { required: val })}
+                    className="scale-75"
+                  />
+                  <Label className="text-[10px]">Required</Label>
+                </div>
               </div>
             </div>
+            <Input
+              value={v.label ?? ''}
+              onChange={(e) => updateVariable(idx, { label: e.target.value })}
+              placeholder="Display label"
+              className="h-7 text-xs"
+            />
           </div>
-          <Input
-            value={v.label ?? ''}
-            onChange={(e) => updateVariable(idx, { label: e.target.value })}
-            placeholder="Display label"
-            className="h-7 text-xs"
-          />
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }
@@ -579,15 +604,15 @@ function BillingConfig({ config, onChange, nodeId }: ConfigProps) {
           </SelectContent>
         </Select>
       </ConfigField>
-      <ConfigField label="Target">
-        <Select value={(config.target as string) ?? 'developer'} onValueChange={(v) => onChange('target', v)}>
-          <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="developer">Developer</SelectItem>
-            <SelectItem value="player">Player</SelectItem>
-          </SelectContent>
-        </Select>
-      </ConfigField>
+      <div className="px-2 py-1.5 rounded bg-muted/50 text-xs space-y-0.5">
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">Target:</span>
+          <span className="font-medium">Auto (caller)</span>
+        </div>
+        <p className="text-[10px] text-muted-foreground">
+          Player token → charge player, Developer token → charge developer
+        </p>
+      </div>
       <ConfigField label="Amount (USD)">
         <VariableSelector
           value={(config.amountUsd as ValueSelector) ?? null}

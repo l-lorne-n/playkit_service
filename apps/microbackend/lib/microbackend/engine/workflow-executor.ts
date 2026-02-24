@@ -251,15 +251,21 @@ async function executeNode(
         language: resolveStr('language'),
       })
 
-    case 'billing':
+    case 'billing': {
+      const sys = ctx.pool['start']?.sys as Record<string, unknown> | undefined
+      const callerUserId = sys?.userId as string | undefined
+      const tokenType = sys?.tokenType as string | undefined
+      // Auto-determine target: player token → charge player, developer token → charge developer
+      const target = tokenType === 'developer' ? 'developer' : 'player'
       return executeBilling(ctx.ownerId, {
         action: (config.action as 'charge' | 'check_balance') ?? 'charge',
-        target: (config.target as 'developer' | 'player') ?? 'developer',
+        target,
         amountUsd: Number(resolve('amountUsd') ?? 0),
         description: resolveStr('description'),
         gameId: ctx.gameId,
-        callerUserId: (ctx.pool['start']?.sys as Record<string, unknown>)?.userId as string,
+        callerUserId,
       })
+    }
 
     case 'transform': {
       const outputs = config.outputs as Array<{
