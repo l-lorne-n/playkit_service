@@ -6,6 +6,7 @@ import { eq, and, isNull, desc } from "drizzle-orm"
 import { captureApiError } from "@playkit/common/sentry"
 
 export async function GET(request: NextRequest) {
+  console.log("[workflows] GET handler entered, MICROBACKEND_DATABASE_URL set:", !!process.env.MICROBACKEND_DATABASE_URL)
   try {
     await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
