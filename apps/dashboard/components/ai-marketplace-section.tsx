@@ -166,8 +166,7 @@ export function AIMarketplaceSection({ selectedGameId, games, onTestModel }: AIM
   // 获取默认模型映射
   const fetchDefaultModelMappings = async () => {
     try {
-      const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || 'https://admin.playkit.ai'
-      const response = await fetch(`${adminUrl}/api/admin/default-models`)
+      const response = await fetch('/api/models/default')
       if (response.ok) {
         const data = await response.json()
         setDefaultModelMappings(data)

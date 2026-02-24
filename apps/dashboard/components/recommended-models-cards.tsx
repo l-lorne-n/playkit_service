@@ -82,8 +82,7 @@ export function RecommendedModelsCards() {
   const fetchRecommendedModels = async () => {
     try {
       setLoading(true)
-      const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || 'https://admin.playkit.ai'
-      const response = await fetch(`${adminUrl}/api/admin/platform-models?recommended=true`)
+      const response = await fetch('/api/models/recommended')
       if (response.ok) {
         const data = await response.json()
         setModels(data)
