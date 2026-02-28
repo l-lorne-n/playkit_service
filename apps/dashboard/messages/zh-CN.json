@@ -574,7 +574,11 @@
       "saved": "已保存",
       "saveFailed": "保存失败",
       "testPassed": "测试通过（{duration}ms，{steps} 步）",
-      "testFailed": "测试失败：{error}"
+      "testFailed": "测试失败：{error}",
+      "exportWorkflow": "导出",
+      "importWorkflow": "导入工作流",
+      "exported": "工作流已导出",
+      "imported": "工作流已导入"
     },
     "defaultModels": {
       "title": "默认模型",

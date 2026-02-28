@@ -13,6 +13,7 @@ import { getMongoDb } from "../../db/mongodb"
 import { ObjectId } from "mongodb"
 import type { Collection, Filter, Sort } from "mongodb"
 import * as Sentry from "@sentry/nextjs"
+import { sanitizeFilter } from "./filter-sanitizer"
 
 // ---- Constants ----
 
@@ -223,7 +224,8 @@ export async function queryDocuments(
   // JSONB containment (@>) → MongoDB dot-notation match
   // { status: "active", level: 5 } → { "document.status": "active", "document.level": 5 }
   if (options?.filter && Object.keys(options.filter).length > 0) {
-    for (const [key, value] of Object.entries(options.filter)) {
+    const safeFilter = sanitizeFilter(options.filter)
+    for (const [key, value] of Object.entries(safeFilter)) {
       (filter as any)[`document.${key}`] = value
     }
   }
@@ -264,7 +266,8 @@ export async function countDocuments(
   }
 
   if (options?.filter && Object.keys(options.filter).length > 0) {
-    for (const [key, value] of Object.entries(options.filter)) {
+    const safeFilter = sanitizeFilter(options.filter)
+    for (const [key, value] of Object.entries(safeFilter)) {
       (filter as any)[`document.${key}`] = value
     }
   }

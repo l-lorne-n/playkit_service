@@ -53,6 +53,10 @@ const nodeTypes: NodeTypes = {
   'ai-3d': WorkflowNode,
   'ai-transcribe': WorkflowNode,
   billing: WorkflowNode,
+  'http-request': WorkflowNode,
+  random: WorkflowNode,
+  math: WorkflowNode,
+  array: WorkflowNode,
   condition: WorkflowNode,
   transform: WorkflowNode,
   end: WorkflowNode,
@@ -113,16 +117,27 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
 
   // ---- Node/edge change handlers ----
   const onNodesChange = useCallback((changes: any) => {
-    // Only push history for structural changes, not position/selection
-    const hasStructural = changes.some((c: any) =>
+    // Prevent deleting the Start node
+    const filtered = changes.filter((c: any) => {
+      if (c.type === 'remove') {
+        const node = nodes.find((n: any) => n.id === c.id)
+        if (node?.type === 'start') {
+          toast.error('Cannot delete Start node')
+          return false
+        }
+      }
+      return true
+    })
+    if (filtered.length === 0) return
+
+    const hasStructural = filtered.some((c: any) =>
       c.type === 'remove' || c.type === 'add'
     )
     if (hasStructural) pushHistory()
-    setNodes((nds: any) => applyNodeChanges(changes, nds))
-    // Only mark dirty for non-selection changes
-    const hasMutation = changes.some((c: any) => c.type !== 'select')
+    setNodes((nds: any) => applyNodeChanges(filtered, nds))
+    const hasMutation = filtered.some((c: any) => c.type !== 'select')
     if (hasMutation) setDirty(true)
-  }, [setNodes, setDirty, pushHistory])
+  }, [nodes, setNodes, setDirty, pushHistory])
 
   const onEdgesChange = useCallback((changes: any) => {
     const hasStructural = changes.some((c: any) => c.type === 'remove' || c.type === 'add')
@@ -149,6 +164,26 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
       const sourceNode = nodes.find(n => n.id === connection.source)
       const targetNode = nodes.find(n => n.id === connection.target)
       if (targetNode?.type === 'start' || sourceNode?.type === 'end') return
+
+      // Block connections that would create a cycle
+      // Check: is there already a path from target → source? If so, adding source → target creates a cycle.
+      const adj = new Map<string, string[]>()
+      for (const e of edges) {
+        if (!adj.has(e.source)) adj.set(e.source, [])
+        adj.get(e.source)!.push(e.target)
+      }
+      const visited = new Set<string>()
+      const stack = [connection.target]
+      while (stack.length > 0) {
+        const id = stack.pop()!
+        if (id === connection.source) {
+          toast.error('Cannot connect — this would create a cycle')
+          return
+        }
+        if (visited.has(id)) continue
+        visited.add(id)
+        for (const next of adj.get(id) ?? []) stack.push(next)
+      }
 
       pushHistory()
       setEdges((eds) => addEdge({
@@ -318,13 +353,12 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
   const validateWorkflow = useCallback((): string[] => {
     const issues: string[] = []
     const startNode = nodes.find(n => n.type === 'start')
-    const endNode = nodes.find(n => n.type === 'end')
+    const endNodes = nodes.filter(n => n.type === 'end')
     if (!startNode) issues.push('Missing Start node')
-    if (!endNode) issues.push('Missing End node')
+    if (endNodes.length === 0) issues.push('Missing End node')
 
     for (const node of nodes) {
       if (node.type === 'start') continue
-      // Every non-start node must have at least one incoming edge
       const hasIncoming = edges.some(e => e.target === node.id)
       if (!hasIncoming) {
         const label = (node.data?.label as string) || node.type
@@ -334,11 +368,36 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
 
     for (const node of nodes) {
       if (node.type === 'start' || node.type === 'end' || node.type === 'condition' || node.type === 'transform') continue
-      // Every non-start/end/logic node must have at least one outgoing edge
       const hasOutgoing = edges.some(e => e.source === node.id)
       if (!hasOutgoing) {
         const label = (node.data?.label as string) || node.type
         issues.push(`"${label}" has no outgoing connection`)
+      }
+    }
+
+    // Cycle detection (Kahn's algorithm)
+    if (nodes.length > 0 && edges.length > 0) {
+      const inDeg = new Map<string, number>()
+      for (const n of nodes) inDeg.set(n.id, 0)
+      for (const e of edges) inDeg.set(e.target, (inDeg.get(e.target) ?? 0) + 1)
+      const queue = [...inDeg.entries()].filter(([, d]) => d === 0).map(([id]) => id)
+      let visited = 0
+      const adj = new Map<string, string[]>()
+      for (const e of edges) {
+        if (!adj.has(e.source)) adj.set(e.source, [])
+        adj.get(e.source)!.push(e.target)
+      }
+      while (queue.length > 0) {
+        const id = queue.shift()!
+        visited++
+        for (const next of adj.get(id) ?? []) {
+          const d = (inDeg.get(next) ?? 1) - 1
+          inDeg.set(next, d)
+          if (d === 0) queue.push(next)
+        }
+      }
+      if (visited < nodes.length) {
+        issues.push('Workflow contains a cycle — connections must not form loops')
       }
     }
 

@@ -15,6 +15,7 @@ import { X, Plus, Trash2 } from "lucide-react"
 import { useCallback } from "react"
 import { VariableSelector } from "./config/variable-selector"
 import { TemplateTextEditor } from "./config/template-text-editor"
+import { ModelSelector } from "./config/model-selector"
 
 export function NodePanel() {
   const selectedNode = useAtomValue(selectedNodeAtom)
@@ -99,8 +100,25 @@ export function NodePanel() {
           {nodeType === 'ai-3d' && <Ai3dConfig config={config} onChange={updateNodeConfig} nodeId={nodeId} />}
           {nodeType === 'ai-transcribe' && <AiTranscribeConfig config={config} onChange={updateNodeConfig} nodeId={nodeId} />}
           {nodeType === 'billing' && <BillingConfig config={config} onChange={updateNodeConfig} nodeId={nodeId} />}
+          {nodeType === 'http-request' && <HttpRequestConfig config={config} onChange={updateNodeConfig} nodeId={nodeId} />}
+          {nodeType === 'random' && <RandomConfig config={config} onChange={updateNodeConfig} nodeId={nodeId} />}
+          {nodeType === 'math' && <MathConfig config={config} onChange={updateNodeConfig} nodeId={nodeId} />}
+          {nodeType === 'array' && <ArrayConfig config={config} onChange={updateNodeConfig} nodeId={nodeId} />}
           {nodeType === 'condition' && <ConditionConfig config={config} onChange={updateNodeConfig} nodeId={nodeId} />}
           {nodeType === 'transform' && <TransformConfig config={config} onChange={updateNodeConfig} nodeId={nodeId} />}
+
+          {/* Per-node error handling — for action nodes only */}
+          {nodeType !== 'start' && nodeType !== 'end' && nodeType !== 'condition' && (
+            <ConfigField label="On Error">
+              <Select value={(config.onError as string) ?? 'fail'} onValueChange={(v) => updateNodeConfig('onError', v)}>
+                <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="fail">Fail workflow</SelectItem>
+                  <SelectItem value="continue">Continue (skip node)</SelectItem>
+                </SelectContent>
+              </Select>
+            </ConfigField>
+          )}
 
           {/* Output variables */}
           {def && def.outputs.length > 0 && (
@@ -313,11 +331,13 @@ function DocumentQueryConfig({ config, onChange, nodeId }: ConfigProps) {
       </ConfigField>
       <ConfigField label="User ID (optional)">
         <VariableSelector
-          value={(config.userId as ValueSelector) ?? null}
+          value={config.userId as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('userId', sel)}
           currentNodeId={nodeId}
           filterType="text"
           placeholder="Filter by user..."
+          allowLiteral
+          literalPlaceholder="Type user ID..."
         />
       </ConfigField>
       <ConfigField label="Mode">
@@ -365,29 +385,35 @@ function DocumentWriteConfig({ config, onChange, nodeId }: ConfigProps) {
       </ConfigField>
       <ConfigField label="Document ID (update/delete)">
         <VariableSelector
-          value={(config.docId as ValueSelector) ?? null}
+          value={config.docId as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('docId', sel)}
           currentNodeId={nodeId}
           filterType="text"
           placeholder="Select document ID..."
+          allowLiteral
+          literalPlaceholder="Type document ID..."
         />
       </ConfigField>
       <ConfigField label="Doc Key (upsert)">
         <VariableSelector
-          value={(config.docKey as ValueSelector) ?? null}
+          value={config.docKey as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('docKey', sel)}
           currentNodeId={nodeId}
           filterType="text"
           placeholder="Select doc key..."
+          allowLiteral
+          literalPlaceholder="Type doc key..."
         />
       </ConfigField>
       <ConfigField label="User ID">
         <VariableSelector
-          value={(config.userId as ValueSelector) ?? null}
+          value={config.userId as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('userId', sel)}
           currentNodeId={nodeId}
           filterType="text"
           placeholder="Select user ID..."
+          allowLiteral
+          literalPlaceholder="Type user ID..."
         />
       </ConfigField>
       <ConfigField label="Data">
@@ -445,11 +471,13 @@ function BlobReadConfig({ config, onChange, nodeId }: ConfigProps) {
       </ConfigField>
       <ConfigField label="Blob ID (get mode)">
         <VariableSelector
-          value={(config.blobId as ValueSelector) ?? null}
+          value={config.blobId as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('blobId', sel)}
           currentNodeId={nodeId}
           filterType="text"
           placeholder="Select blob ID..."
+          allowLiteral
+          literalPlaceholder="Type blob ID..."
         />
       </ConfigField>
       <ConfigField label="Prefix (list mode)">
@@ -472,7 +500,7 @@ function AiChatConfig({ config, onChange, nodeId }: ConfigProps) {
   return (
     <div className="space-y-3">
       <ConfigField label="Model">
-        <Input value={(config.model as string) ?? ''} onChange={(e) => onChange('model', e.target.value)} className="h-8 text-sm" placeholder="Model name" />
+        <ModelSelector value={(config.model as string) ?? ''} onChange={(v) => onChange('model', v)} modelType="text" />
       </ConfigField>
       <ConfigField label="System Prompt">
         <TemplateTextEditor
@@ -510,7 +538,7 @@ function AiImageConfig({ config, onChange, nodeId }: ConfigProps) {
   return (
     <div className="space-y-3">
       <ConfigField label="Model">
-        <Input value={(config.model as string) ?? ''} onChange={(e) => onChange('model', e.target.value)} className="h-8 text-sm" placeholder="Model name" />
+        <ModelSelector value={(config.model as string) ?? ''} onChange={(v) => onChange('model', v)} modelType="image" />
       </ConfigField>
       <ConfigField label="Prompt">
         <TemplateTextEditor
@@ -547,7 +575,7 @@ function Ai3dConfig({ config, onChange, nodeId }: ConfigProps) {
   return (
     <div className="space-y-3">
       <ConfigField label="Model">
-        <Input value={(config.model as string) ?? ''} onChange={(e) => onChange('model', e.target.value)} className="h-8 text-sm" placeholder="Model name" />
+        <ModelSelector value={(config.model as string) ?? ''} onChange={(v) => onChange('model', v)} modelType="3d" />
       </ConfigField>
       <ConfigField label="Prompt">
         <TemplateTextEditor
@@ -574,7 +602,7 @@ function AiTranscribeConfig({ config, onChange, nodeId }: ConfigProps) {
   return (
     <div className="space-y-3">
       <ConfigField label="Model">
-        <Input value={(config.model as string) ?? ''} onChange={(e) => onChange('model', e.target.value)} className="h-8 text-sm" placeholder="Model name" />
+        <ModelSelector value={(config.model as string) ?? ''} onChange={(v) => onChange('model', v)} modelType="transcribe" />
       </ConfigField>
       <ConfigField label="Audio Source">
         <VariableSelector
@@ -615,16 +643,313 @@ function BillingConfig({ config, onChange, nodeId }: ConfigProps) {
       </div>
       <ConfigField label="Amount (USD)">
         <VariableSelector
-          value={(config.amountUsd as ValueSelector) ?? null}
+          value={config.amountUsd as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('amountUsd', sel)}
           currentNodeId={nodeId}
           filterType="number"
           placeholder="Select amount variable..."
+          allowLiteral
+          literalPlaceholder="e.g. 0.50"
         />
       </ConfigField>
       <ConfigField label="Description">
         <Input value={(config.description as string) ?? ''} onChange={(e) => onChange('description', e.target.value)} className="h-8 text-sm" placeholder="Transaction description" />
       </ConfigField>
+    </div>
+  )
+}
+
+function HttpRequestConfig({ config, onChange, nodeId }: ConfigProps) {
+  return (
+    <div className="space-y-3">
+      <ConfigField label="URL">
+        <TemplateTextEditor
+          value={(config.url as string) ?? ''}
+          onChange={(v) => onChange('url', v)}
+          currentNodeId={nodeId}
+          placeholder="https://api.example.com/{{#start.endpoint#}}"
+          minHeight="36px"
+        />
+      </ConfigField>
+      <ConfigField label="Method">
+        <Select value={(config.method as string) ?? 'GET'} onValueChange={(v) => onChange('method', v)}>
+          <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="GET">GET</SelectItem>
+            <SelectItem value="POST">POST</SelectItem>
+            <SelectItem value="PUT">PUT</SelectItem>
+            <SelectItem value="PATCH">PATCH</SelectItem>
+            <SelectItem value="DELETE">DELETE</SelectItem>
+          </SelectContent>
+        </Select>
+      </ConfigField>
+      <ConfigField label="Body">
+        <VariableSelector
+          value={config.body as ValueSelector | string | null ?? null}
+          onChange={(sel) => onChange('body', sel)}
+          currentNodeId={nodeId}
+          filterType="json"
+          placeholder="Select body variable..."
+          allowLiteral
+          literalPlaceholder='{"key": "value"}'
+        />
+      </ConfigField>
+      <ConfigField label="Timeout (ms)">
+        <Input type="number" value={(config.timeoutMs as number) ?? 10000} onChange={(e) => onChange('timeoutMs', Number(e.target.value))} className="h-8 text-sm" />
+      </ConfigField>
+    </div>
+  )
+}
+
+function RandomConfig({ config, onChange, nodeId }: ConfigProps) {
+  const mode = (config.mode as string) ?? 'integer'
+
+  return (
+    <div className="space-y-3">
+      <ConfigField label="Mode">
+        <Select value={mode} onValueChange={(v) => onChange('mode', v)}>
+          <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="integer">Integer (dice roll)</SelectItem>
+            <SelectItem value="number">Float</SelectItem>
+            <SelectItem value="pick">Pick from array</SelectItem>
+            <SelectItem value="shuffle">Shuffle array</SelectItem>
+            <SelectItem value="uuid">UUID</SelectItem>
+          </SelectContent>
+        </Select>
+      </ConfigField>
+      {(mode === 'integer' || mode === 'number') && (
+        <>
+          <ConfigField label="Min">
+            <VariableSelector
+              value={config.min as ValueSelector | string | null ?? null}
+              onChange={(sel) => onChange('min', sel)}
+              currentNodeId={nodeId}
+              filterType="number"
+              placeholder="Select min..."
+              allowLiteral
+              literalPlaceholder="0"
+            />
+          </ConfigField>
+          <ConfigField label="Max">
+            <VariableSelector
+              value={config.max as ValueSelector | string | null ?? null}
+              onChange={(sel) => onChange('max', sel)}
+              currentNodeId={nodeId}
+              filterType="number"
+              placeholder="Select max..."
+              allowLiteral
+              literalPlaceholder="100"
+            />
+          </ConfigField>
+        </>
+      )}
+      {(mode === 'pick' || mode === 'shuffle') && (
+        <ConfigField label="Items (array)">
+          <VariableSelector
+            value={(config.items as ValueSelector) ?? null}
+            onChange={(sel) => onChange('items', sel)}
+            currentNodeId={nodeId}
+            filterType="json"
+            placeholder="Select array variable..."
+          />
+        </ConfigField>
+      )}
+      {mode === 'pick' && (
+        <ConfigField label="Count">
+          <VariableSelector
+            value={config.count as ValueSelector | string | null ?? null}
+            onChange={(sel) => onChange('count', sel)}
+            currentNodeId={nodeId}
+            filterType="number"
+            placeholder="Select count..."
+            allowLiteral
+            literalPlaceholder="1"
+          />
+        </ConfigField>
+      )}
+    </div>
+  )
+}
+
+function MathConfig({ config, onChange, nodeId }: ConfigProps) {
+  const operation = (config.operation as string) ?? 'add'
+
+  return (
+    <div className="space-y-3">
+      <ConfigField label="Operation">
+        <Select value={operation} onValueChange={(v) => onChange('operation', v)}>
+          <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="add">Add (a + b)</SelectItem>
+            <SelectItem value="subtract">Subtract (a - b)</SelectItem>
+            <SelectItem value="multiply">Multiply (a * b)</SelectItem>
+            <SelectItem value="divide">Divide (a / b)</SelectItem>
+            <SelectItem value="modulo">Modulo (a % b)</SelectItem>
+            <SelectItem value="min">Min (a, b)</SelectItem>
+            <SelectItem value="max">Max (a, b)</SelectItem>
+            <SelectItem value="clamp">Clamp (a, min, max)</SelectItem>
+            <SelectItem value="round">Round (a)</SelectItem>
+            <SelectItem value="floor">Floor (a)</SelectItem>
+            <SelectItem value="ceil">Ceil (a)</SelectItem>
+            <SelectItem value="abs">Abs (a)</SelectItem>
+            <SelectItem value="power">Power (a ^ b)</SelectItem>
+          </SelectContent>
+        </Select>
+      </ConfigField>
+      <ConfigField label="A">
+        <VariableSelector
+          value={config.a as ValueSelector | string | null ?? null}
+          onChange={(sel) => onChange('a', sel)}
+          currentNodeId={nodeId}
+          filterType="number"
+          placeholder="Select A..."
+          allowLiteral
+          literalPlaceholder="0"
+        />
+      </ConfigField>
+      {!['round', 'floor', 'ceil', 'abs'].includes(operation) && operation !== 'clamp' && (
+        <ConfigField label="B">
+          <VariableSelector
+            value={config.b as ValueSelector | string | null ?? null}
+            onChange={(sel) => onChange('b', sel)}
+            currentNodeId={nodeId}
+            filterType="number"
+            placeholder="Select B..."
+            allowLiteral
+            literalPlaceholder="0"
+          />
+        </ConfigField>
+      )}
+      {operation === 'clamp' && (
+        <>
+          <ConfigField label="Min">
+            <VariableSelector
+              value={config.min as ValueSelector | string | null ?? null}
+              onChange={(sel) => onChange('min', sel)}
+              currentNodeId={nodeId}
+              filterType="number"
+              placeholder="Select min..."
+              allowLiteral
+              literalPlaceholder="0"
+            />
+          </ConfigField>
+          <ConfigField label="Max">
+            <VariableSelector
+              value={config.max as ValueSelector | string | null ?? null}
+              onChange={(sel) => onChange('max', sel)}
+              currentNodeId={nodeId}
+              filterType="number"
+              placeholder="Select max..."
+              allowLiteral
+              literalPlaceholder="100"
+            />
+          </ConfigField>
+        </>
+      )}
+    </div>
+  )
+}
+
+function ArrayConfig({ config, onChange, nodeId }: ConfigProps) {
+  const operation = (config.operation as string) ?? 'length'
+
+  return (
+    <div className="space-y-3">
+      <ConfigField label="Operation">
+        <Select value={operation} onValueChange={(v) => onChange('operation', v)}>
+          <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="length">Length</SelectItem>
+            <SelectItem value="first">First</SelectItem>
+            <SelectItem value="last">Last</SelectItem>
+            <SelectItem value="at">At index</SelectItem>
+            <SelectItem value="slice">Slice</SelectItem>
+            <SelectItem value="reverse">Reverse</SelectItem>
+            <SelectItem value="sort">Sort</SelectItem>
+            <SelectItem value="filter_equals">Filter (equals)</SelectItem>
+            <SelectItem value="pluck">Pluck field</SelectItem>
+            <SelectItem value="sum">Sum</SelectItem>
+            <SelectItem value="unique">Unique</SelectItem>
+          </SelectContent>
+        </Select>
+      </ConfigField>
+      <ConfigField label="Items (array)">
+        <VariableSelector
+          value={(config.items as ValueSelector) ?? null}
+          onChange={(sel) => onChange('items', sel)}
+          currentNodeId={nodeId}
+          filterType="json"
+          placeholder="Select array variable..."
+        />
+      </ConfigField>
+      {operation === 'at' && (
+        <ConfigField label="Index">
+          <VariableSelector
+            value={config.index as ValueSelector | string | null ?? null}
+            onChange={(sel) => onChange('index', sel)}
+            currentNodeId={nodeId}
+            filterType="number"
+            placeholder="Select index..."
+            allowLiteral
+            literalPlaceholder="0"
+          />
+        </ConfigField>
+      )}
+      {operation === 'slice' && (
+        <>
+          <ConfigField label="Start">
+            <VariableSelector
+              value={config.start as ValueSelector | string | null ?? null}
+              onChange={(sel) => onChange('start', sel)}
+              currentNodeId={nodeId}
+              filterType="number"
+              placeholder="Select start..."
+              allowLiteral
+              literalPlaceholder="0"
+            />
+          </ConfigField>
+          <ConfigField label="End">
+            <VariableSelector
+              value={config.end as ValueSelector | string | null ?? null}
+              onChange={(sel) => onChange('end', sel)}
+              currentNodeId={nodeId}
+              filterType="number"
+              placeholder="Select end..."
+              allowLiteral
+              literalPlaceholder="10"
+            />
+          </ConfigField>
+        </>
+      )}
+      {(operation === 'sort' || operation === 'filter_equals' || operation === 'pluck' || operation === 'sum' || operation === 'unique') && (
+        <ConfigField label="Field">
+          <Input value={(config.field as string) ?? ''} onChange={(e) => onChange('field', e.target.value)} className="h-8 text-sm" placeholder="e.g. score, name" />
+        </ConfigField>
+      )}
+      {operation === 'sort' && (
+        <ConfigField label="Direction">
+          <Select value={(config.direction as string) ?? 'asc'} onValueChange={(v) => onChange('direction', v)}>
+            <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="asc">Ascending</SelectItem>
+              <SelectItem value="desc">Descending</SelectItem>
+            </SelectContent>
+          </Select>
+        </ConfigField>
+      )}
+      {operation === 'filter_equals' && (
+        <ConfigField label="Match Value">
+          <VariableSelector
+            value={config.matchValue as ValueSelector | string | null ?? null}
+            onChange={(sel) => onChange('matchValue', sel)}
+            currentNodeId={nodeId}
+            placeholder="Select or type value..."
+            allowLiteral
+            literalPlaceholder="value to match"
+          />
+        </ConfigField>
+      )}
     </div>
   )
 }

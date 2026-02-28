@@ -4,6 +4,7 @@ import { getOwnerContext } from "@/lib/utils/owner"
 import { mbDb, workflow_definitions } from "@playkit/microbackend-db"
 import { eq, and, isNull } from "drizzle-orm"
 import { captureApiError } from "@playkit/common/sentry"
+import { validateWorkflowDefinition } from "@/lib/microbackend/validation/workflow-schema"
 
 async function getOwnedWorkflow(workflowId: string, ownerId: string) {
   const results = await mbDb
@@ -60,6 +61,17 @@ export async function PUT(
 
     const body = await request.json()
     const { name, description, definitionJson, httpMethod, authMode, rateLimitRpm } = body
+
+    // Validate workflow definition if provided
+    if (definitionJson !== undefined) {
+      const validation = validateWorkflowDefinition(definitionJson)
+      if (!validation.valid) {
+        return NextResponse.json(
+          { error: "Invalid workflow definition", code: "VALIDATION_FAILED", details: validation.errors },
+          { status: 400 }
+        )
+      }
+    }
 
     const updateData: Record<string, unknown> = {
       updated_at: new Date().toISOString(),

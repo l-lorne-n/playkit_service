@@ -419,7 +419,11 @@
       "saved": "Saved",
       "saveFailed": "Failed to save",
       "testPassed": "Test passed ({duration}ms, {steps} steps)",
-      "testFailed": "Test failed: {error}"
+      "testFailed": "Test failed: {error}",
+      "exportWorkflow": "Export",
+      "importWorkflow": "Import Workflow",
+      "exported": "Workflow exported",
+      "imported": "Workflow imported"
     },
     "billing": {
       "title": "Billing Settings",

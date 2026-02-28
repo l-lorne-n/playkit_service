@@ -5,24 +5,80 @@ import type {
   VariablePool,
   ExecutionContext,
   ExecutionResult,
+  StepTrace,
 } from "../types"
 import { resolveConfigValue, resolveTemplate } from "./variable-resolver"
 import { executeDocumentQuery, executeDocumentWrite } from "../steps/document-step"
 import { executeBlobUpload, executeBlobRead } from "../steps/blob-step"
 import { executeAiChat, executeAiImage, executeAi3d, executeAiTranscribe } from "../steps/ai-step"
 import { executeBilling } from "../steps/billing-step"
+import { executeHttpRequest } from "../steps/http-step"
+import { executeRandom } from "../steps/random-step"
+import { executeMath } from "../steps/math-step"
+import { executeArray } from "../steps/array-step"
 import * as Sentry from "@sentry/nextjs"
+
+/** Default execution timeout: 30 seconds */
+const DEFAULT_MAX_DURATION_MS = 30_000
+/** Default cost cap: $1.00 */
+const DEFAULT_MAX_COST_USD = 1.0
+
+class ExecutionTimeoutError extends Error {
+  constructor(ms: number) {
+    super(`Workflow execution timed out after ${ms}ms`)
+    this.name = 'ExecutionTimeoutError'
+  }
+}
+
+class CostCapExceededError extends Error {
+  constructor(accumulated: number, max: number) {
+    super(`Workflow cost cap exceeded: $${accumulated.toFixed(4)} > $${max.toFixed(2)}`)
+    this.name = 'CostCapExceededError'
+  }
+}
 
 /**
  * Executes a workflow definition against an initialized variable pool.
  * Uses a JSON interpreter approach — no code generation.
+ * Enforces execution timeout and cost cap.
  */
 export async function executeWorkflow(
   definition: WorkflowDefinition,
   ctx: ExecutionContext
 ): Promise<ExecutionResult> {
+  const maxDurationMs = ctx.maxDurationMs ?? DEFAULT_MAX_DURATION_MS
+
+  // Race the actual execution against a timeout
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    setTimeout(() => reject(new ExecutionTimeoutError(maxDurationMs)), maxDurationMs)
+  })
+
+  try {
+    return await Promise.race([
+      executeWorkflowInner(definition, ctx),
+      timeoutPromise,
+    ])
+  } catch (error) {
+    if (error instanceof ExecutionTimeoutError || error instanceof CostCapExceededError) {
+      return {
+        success: false,
+        error: error.message,
+        stepsExecuted: 0,
+        durationMs: maxDurationMs,
+      }
+    }
+    throw error
+  }
+}
+
+async function executeWorkflowInner(
+  definition: WorkflowDefinition,
+  ctx: ExecutionContext
+): Promise<ExecutionResult> {
   const startTime = Date.now()
   let stepsExecuted = 0
+  const maxCostUsd = ctx.maxCostUsd ?? DEFAULT_MAX_COST_USD
+  ctx.accumulatedCostUsd = ctx.accumulatedCostUsd ?? 0
 
   try {
     const { nodes, edges } = definition
@@ -90,13 +146,62 @@ export async function executeWorkflow(
 
           // Handle condition node branching
           if (node.type === 'condition') {
+            const condStart = Date.now()
             const taken = evaluateCondition(node, ctx.pool)
             ctx.pool[node.id] = { _branch: taken ? 'true' : 'false' }
+            if (ctx.trace) {
+              ctx.trace.push({
+                nodeId, nodeType: node.type, durationMs: Date.now() - condStart,
+                input: { conditions: node.data.config.conditions },
+                output: { branch: taken ? 'true' : 'false' },
+              })
+            }
             return { nodeId, skipped: false }
           }
 
-          // Execute action node
-          const result = await executeNode(node, ctx)
+          // Execute action node with tracing and per-node error handling
+          const nodeStart = Date.now()
+          const onError = (node.data.config.onError as 'fail' | 'continue') ?? 'fail'
+          let result: Record<string, unknown>
+          try {
+            result = await executeNode(node, ctx)
+          } catch (nodeError) {
+            const errorMessage = nodeError instanceof Error ? nodeError.message : String(nodeError)
+            if (ctx.trace) {
+              ctx.trace.push({
+                nodeId, nodeType: node.type, durationMs: Date.now() - nodeStart,
+                input: node.data.config, output: {},
+                error: errorMessage,
+              })
+            }
+            // Re-throw cost/timeout errors regardless of onError setting
+            if (nodeError instanceof CostCapExceededError || nodeError instanceof ExecutionTimeoutError) {
+              throw nodeError
+            }
+            if (onError === 'continue') {
+              // Store error in pool so downstream condition nodes can branch on it
+              ctx.pool[node.id] = { _error: true, errorMessage }
+              return { nodeId, skipped: false }
+            }
+            throw nodeError
+          }
+
+          // Track cost from AI and billing nodes
+          const costUsd = typeof result.costUsd === 'number' ? result.costUsd : 0
+          if (costUsd > 0) {
+            ctx.accumulatedCostUsd = (ctx.accumulatedCostUsd ?? 0) + costUsd
+            if (ctx.accumulatedCostUsd > maxCostUsd) {
+              throw new CostCapExceededError(ctx.accumulatedCostUsd, maxCostUsd)
+            }
+          }
+
+          if (ctx.trace) {
+            ctx.trace.push({
+              nodeId, nodeType: node.type, durationMs: Date.now() - nodeStart,
+              input: node.data.config, output: result,
+            })
+          }
+
           ctx.pool[node.id] = result
           return { nodeId, skipped: false }
         })
@@ -145,6 +250,9 @@ export async function executeWorkflow(
       durationMs: Date.now() - startTime,
     }
   } catch (error) {
+    if (error instanceof CostCapExceededError || error instanceof ExecutionTimeoutError) {
+      throw error // Re-throw to be caught by the outer handler
+    }
     Sentry.captureException(error)
     return {
       success: false,
@@ -266,6 +374,45 @@ async function executeNode(
         callerUserId,
       })
     }
+
+    case 'http-request':
+      return executeHttpRequest({
+        url: String(resolveTemplate(pool, (config.url as string) ?? '')),
+        method: (config.method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE') ?? 'GET',
+        headers: config.headers as Record<string, string> | undefined,
+        body: resolve('body'),
+        timeoutMs: config.timeoutMs as number | undefined,
+      })
+
+    case 'random':
+      return executeRandom({
+        mode: (config.mode as 'integer' | 'number' | 'pick' | 'shuffle' | 'uuid') ?? 'integer',
+        min: resolve('min') as number | undefined,
+        max: resolve('max') as number | undefined,
+        items: resolve('items') as unknown[] | undefined,
+        count: resolve('count') as number | undefined,
+      })
+
+    case 'math':
+      return executeMath({
+        operation: (config.operation as any) ?? 'add',
+        a: Number(resolve('a') ?? 0),
+        b: Number(resolve('b') ?? 0),
+        min: resolve('min') as number | undefined,
+        max: resolve('max') as number | undefined,
+      })
+
+    case 'array':
+      return executeArray({
+        operation: (config.operation as any) ?? 'length',
+        items: resolve('items') as unknown[] ?? [],
+        index: resolve('index') as number | undefined,
+        start: resolve('start') as number | undefined,
+        end: resolve('end') as number | undefined,
+        direction: config.direction as 'asc' | 'desc' | undefined,
+        field: config.field as string | undefined,
+        matchValue: resolve('matchValue'),
+      })
 
     case 'transform': {
       const outputs = config.outputs as Array<{

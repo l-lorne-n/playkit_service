@@ -52,6 +52,10 @@ export type NodeType =
   | 'ai-3d'
   | 'ai-transcribe'
   | 'billing'
+  | 'http-request'
+  | 'random'
+  | 'math'
+  | 'array'
   | 'condition'
   | 'transform'
   | 'end'
@@ -82,12 +86,29 @@ export interface WorkflowDefinition {
 // Execution Context
 // ============================================================
 
+export interface StepTrace {
+  nodeId: string
+  nodeType: NodeType
+  durationMs: number
+  input: Record<string, unknown>
+  output: Record<string, unknown>
+  error?: string
+}
+
 export interface ExecutionContext {
   gameId: string
   ownerId: string
   workflowId: string
   executionId: string
   pool: VariablePool
+  /** Maximum execution duration in ms (default: 30000) */
+  maxDurationMs?: number
+  /** Maximum accumulated AI/billing cost in USD (default: 1.00) */
+  maxCostUsd?: number
+  /** Running total of costs incurred by AI and billing nodes */
+  accumulatedCostUsd?: number
+  /** When present, per-node traces are collected (test mode only) */
+  trace?: StepTrace[]
 }
 
 export interface ExecutionResult {

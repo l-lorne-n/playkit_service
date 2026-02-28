@@ -27,9 +27,9 @@ function WorkflowNodeComponent({ data, type, selected }: NodeProps & { type: str
         selected ? "border-primary ring-2 ring-primary/20" : "border-border"
       )}
     >
-      {/* Input handle (not for start node) */}
+      {/* Input handle — left side (not for start node) */}
       {nodeType !== 'start' && (
-        <Handle type="target" position={Position.Top} className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background" />
+        <Handle type="target" position={Position.Left} className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background" />
       )}
 
       {/* Node header */}
@@ -45,32 +45,31 @@ function WorkflowNodeComponent({ data, type, selected }: NodeProps & { type: str
         </span>
       </div>
 
-      {/* Output handle(s) */}
+      {/* Output handle — right side */}
       {nodeType !== 'end' && !isCondition && (
-        <Handle type="source" position={Position.Bottom} className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background" />
+        <Handle type="source" position={Position.Right} className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background" />
       )}
 
-      {/* Condition node: True/False handles */}
+      {/* Condition node: True (top-right) / False (bottom-right) handles */}
       {isCondition && (
         <>
-          <div className="flex justify-between mt-1 text-[10px] text-muted-foreground px-1">
-            <span className="text-green-500">True</span>
-            <span className="text-red-500">False</span>
-          </div>
           <Handle
             type="source"
-            position={Position.Bottom}
+            position={Position.Right}
             id="true"
             className="!w-3 !h-3 !bg-green-500 !border-2 !border-background"
-            style={{ left: '30%' }}
+            style={{ top: '30%' }}
           />
           <Handle
             type="source"
-            position={Position.Bottom}
+            position={Position.Right}
             id="false"
             className="!w-3 !h-3 !bg-red-500 !border-2 !border-background"
-            style={{ left: '70%' }}
+            style={{ top: '70%' }}
           />
+          {/* Labels beside handles */}
+          <div className="absolute right-[-30px] top-[30%] -translate-y-1/2 text-[9px] text-green-500 font-medium">T</div>
+          <div className="absolute right-[-30px] top-[70%] -translate-y-1/2 text-[9px] text-red-500 font-medium">F</div>
         </>
       )}
     </div>

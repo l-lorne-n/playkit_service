@@ -4,7 +4,7 @@ import { getOwnerContext } from "@/lib/utils/owner"
 import { mbDb, workflow_definitions, workflow_executions } from "@playkit/microbackend-db"
 import { eq, and, isNull } from "drizzle-orm"
 import { executeWorkflow } from "@/lib/microbackend/engine/workflow-executor"
-import type { WorkflowDefinition, VariablePool } from "@/lib/microbackend/types"
+import type { WorkflowDefinition, VariablePool, StepTrace } from "@/lib/microbackend/types"
 import { captureApiError } from "@playkit/common/sentry"
 
 export async function POST(
@@ -60,12 +60,14 @@ export async function POST(
 
     const definition = workflow.definition_json as unknown as WorkflowDefinition
 
+    const trace: StepTrace[] = []
     const result = await executeWorkflow(definition, {
       gameId: workflow.game_id,
       ownerId,
       workflowId: workflow.id,
       executionId: execRecord.id,
       pool,
+      trace,
     })
 
     // Update execution record
@@ -87,6 +89,7 @@ export async function POST(
       stepsExecuted: result.stepsExecuted,
       durationMs: result.durationMs,
       executionId: execRecord.id,
+      trace,
     })
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {

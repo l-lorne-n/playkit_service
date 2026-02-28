@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Provider, useAtom } from "jotai"
 import { nodesAtom, edgesAtom, isDirtyAtom, workflowIdAtom } from "@/lib/microbackend/editor/atoms"
 import { WorkflowEditor } from "./workflow-editor"
@@ -12,7 +12,7 @@ import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { Plus, ExternalLink, MoreVertical, Trash2, Upload, Pencil } from "lucide-react"
+import { Plus, ExternalLink, MoreVertical, Trash2, Upload, Pencil, Download, FileUp } from "lucide-react"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -138,6 +138,68 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
     setEditingWorkflow(full)
   }
 
+  // ---- Export / Import ----
+  const importInputRef = useRef<HTMLInputElement>(null)
+
+  const handleExport = async (wf: Workflow) => {
+    const res = await fetch(`/mb-api/workflows/${wf.id}`)
+    if (!res.ok) { toast.error('Failed to fetch workflow'); return }
+    const full = await res.json()
+    const definition = full.definition_json ?? { nodes: [], edges: [] }
+    const exportData = { name: wf.name, slug: wf.slug, http_method: wf.http_method, auth_mode: wf.auth_mode, definition }
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${wf.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.workflow.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success(t('exported'))
+  }
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const text = await file.text()
+    try {
+      const json = JSON.parse(text)
+      const definition = json.definition ?? json
+      if (!definition.nodes || !definition.edges) {
+        toast.error('Invalid workflow file: missing nodes or edges')
+        return
+      }
+      const name = json.name ?? file.name.replace(/\.workflow\.json$|\.json$/, '')
+      const slug = generateSlug()
+      // Create new workflow
+      const createRes = await fetch(`/mb-api/workflows`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gameId, name: `${name} (imported)`, slug }),
+      })
+      if (!createRes.ok) {
+        const err = await createRes.json()
+        toast.error(err.error ?? 'Failed to create workflow')
+        return
+      }
+      const created = await createRes.json()
+      // Save the definition
+      const saveRes = await fetch(`/mb-api/workflows/${created.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ definitionJson: definition }),
+      })
+      if (saveRes.ok) {
+        toast.success(t('imported'))
+        fetchWorkflows()
+      } else {
+        toast.error('Failed to save imported workflow definition')
+      }
+    } catch {
+      toast.error('Failed to parse workflow file')
+    }
+    e.target.value = ''
+  }
+
   // If editing, show the workflow editor
   if (editingWorkflow) {
     const definition = editingWorkflow.definition_json as unknown as { nodes: Node[]; edges: Edge[] }
@@ -166,6 +228,10 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
           <DialogTrigger asChild>
             <Button size="sm"><Plus className="h-4 w-4 mr-1" /> {t('newWorkflow')}</Button>
           </DialogTrigger>
+          <Button size="sm" variant="outline" onClick={() => importInputRef.current?.click()}>
+            <FileUp className="h-4 w-4 mr-1" /> {t('importWorkflow')}
+          </Button>
+          <input ref={importInputRef} type="file" accept=".json,.workflow.json" className="hidden" onChange={handleImportFile} />
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{t('createWorkflow')}</DialogTitle>
@@ -231,6 +297,9 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
                   <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                     <DropdownMenuItem onClick={() => openEditor(wf)}>
                       <Pencil className="h-3.5 w-3.5 mr-2" /> {t('edit')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleExport(wf)}>
+                      <Download className="h-3.5 w-3.5 mr-2" /> {t('exportWorkflow')}
                     </DropdownMenuItem>
                     {wf.status !== 'published' ? (
                       <DropdownMenuItem onClick={() => handlePublish(wf, 'publish')}>
