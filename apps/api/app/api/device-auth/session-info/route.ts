@@ -37,7 +37,15 @@ export async function GET(request: NextRequest) {
     const isGlobalDeveloperScope = session.scope === SCOPES.DEVELOPER_FULL && !session.game_id
 
     // 检查用户登录状态
-    const { userId } = await auth()
+    // auth() throws if clerkMiddleware didn't process this request (rare edge case).
+    // Since this endpoint handles unauthenticated users, fall back to userId=null.
+    let userId: string | null = null
+    try {
+      const authResult = await auth()
+      userId = authResult.userId
+    } catch {
+      console.warn('[device-auth/session-info] Clerk auth() unavailable, treating as unauthenticated')
+    }
 
     if (!userId) {
       // User needs to login first
