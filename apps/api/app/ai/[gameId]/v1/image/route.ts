@@ -61,8 +61,8 @@ async function recordImageUsageAndCharge(
       completionTokens: 0,
       totalTokens: imageCount,
       totalCostUsd,
-      inputCostSnapshot: snapshots.inputCostSnapshot,
-      outputCostSnapshot: snapshots.outputCostSnapshot,
+      inputCostSnapshot: snapshots.inputCostUsdPerMtokSnapshot,
+      outputCostSnapshot: snapshots.outputCostUsdPerMtokSnapshot,
       usdCostPerCallSnapshot: snapshots.usdCostPerCallSnapshot,
       discountRateSnapshot: snapshots.discountRateSnapshot,
       // Multi-provider tracking
