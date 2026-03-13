@@ -60,6 +60,7 @@ export const games = pgTable("games", {
 	config_sync_source_id: text(),
 	is_config_synced: boolean().default(false),
 	parent_channel: text(),
+	block_player_ai_access: boolean().default(false),
 }, (table) => [
 	index("idx_games_channel_type").using("btree", table.channel_type.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
 	index("idx_games_config_sync_source").using("btree", table.config_sync_source_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),

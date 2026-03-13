@@ -350,7 +350,11 @@
       "updateSuccess": "設定已更新",
       "updateFailed": "更新失敗",
       "saving": "儲存中...",
-      "saveSettings": "儲存設定"
+      "saveSettings": "儲存設定",
+      "accessControl": "存取控制",
+      "accessControlDesc": "控制不同Token類型對AI端點的存取權限",
+      "blockPlayerAiAccess": "阻止玩家Token存取AI端點",
+      "blockPlayerAiAccessHelp": "啟用後，玩家Token將無法存取標準AI端點（/ai），但不影響微後端的存取。適用於僅透過開發者Token進行AI請求的遊戲。"
     },
     "workflows": {
       "title": "工作流程",

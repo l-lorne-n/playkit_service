@@ -31,7 +31,9 @@ export async function PATCH(
       input_moderation_strategy,
       enable_output_moderation,
       output_moderation_strategy,
-      billing_to
+      billing_to,
+      // Player AI access restriction
+      block_player_ai_access
     } = body
 
     // Verify the owner has access to the game
@@ -184,6 +186,23 @@ export async function PATCH(
         UPDATE games
         SET billing_to = ${billing_to}, updated_at = CURRENT_TIMESTAMP
         WHERE id = ${gameId} AND owner_id = ${ownerId}
+      `)
+      hasUpdates = true
+    }
+
+    // Handle block_player_ai_access update
+    if (block_player_ai_access !== undefined) {
+      if (typeof block_player_ai_access !== 'boolean') {
+        return NextResponse.json(
+          { error: "Invalid block_player_ai_access. Must be a boolean" },
+          { status: 400 }
+        )
+      }
+
+      await db.execute(sql`
+        UPDATE games
+        SET block_player_ai_access = ${block_player_ai_access}, updated_at = NOW()
+        WHERE id = ${gameId}
       `)
       hasUpdates = true
     }

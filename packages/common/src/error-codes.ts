@@ -17,6 +17,7 @@ export const ERROR_CODES = {
   GAME_ACCESS_DENIED: "GAME_ACCESS_DENIED",
   GAME_SUSPENDED: "GAME_SUSPENDED", // New error code for suspended games
   GAME_HOSTED: "GAME_HOSTED", // New error code for hosted games
+  PLAYER_AI_ACCESS_BLOCKED: "PLAYER_AI_ACCESS_BLOCKED",
   // Endpoint errors
   ENDPOINT_NOT_FOUND: "ENDPOINT_NOT_FOUND",
   ENDPOINT_SUSPENDED: "ENDPOINT_SUSPENDED",
@@ -294,6 +295,7 @@ export function getErrorMessage(code: ErrorCode): string {
     [ERROR_CODES.GAME_NOT_FOUND]: "Game not found.游戏不存在。",
     [ERROR_CODES.GAME_ACCESS_DENIED]: "Access to game denied.无权访问该游戏。",
     [ERROR_CODES.GAME_SUSPENDED]: "Game suspended.游戏已暂停。",
+    [ERROR_CODES.PLAYER_AI_ACCESS_BLOCKED]: "Player tokens are not allowed to access AI endpoints for this game. Use a developer token instead.该游戏不允许玩家Token访问AI端点，请使用开发者Token。",
     [ERROR_CODES.GAME_HOSTED]: "Game is platform hosted.游戏已被平台托管。",
     [ERROR_CODES.ENDPOINT_NOT_FOUND]: "Model endpoint not found.模型端点不存在。",
     [ERROR_CODES.ENDPOINT_SUSPENDED]: "Model endpoint suspended.模型端点已暂停。",

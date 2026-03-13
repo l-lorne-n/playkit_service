@@ -146,6 +146,15 @@ export async function authenticateRequest(
     }
   }
 
+  // 7.5 Block player tokens from AI endpoints if game has this restriction
+  if (game.block_player_ai_access && token.token_type === "player") {
+    console.error("[AUTH] Player token blocked from AI access for game:", gameId)
+    return {
+      success: false,
+      response: AIErrors.playerAiAccessBlocked(),
+    }
+  }
+
   // 8. Update token last used timestamp (fire and forget)
   updateTokenLastUsed(token.id).catch((err) => {
     console.error("[AUTH] Failed to update token last used:", err)

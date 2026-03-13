@@ -51,6 +51,7 @@ const ERROR_STATUS_MAP: Partial<Record<ErrorCode, number>> = {
   [ERROR_CODES.PROVIDER_PAYMENT_REQUIRED]: 402,
 
   // 403 Forbidden
+  [ERROR_CODES.PLAYER_AI_ACCESS_BLOCKED]: 403,
   [ERROR_CODES.GAME_SUSPENDED]: 403,
   [ERROR_CODES.GAME_ACCESS_DENIED]: 403,
   [ERROR_CODES.ACCESS_DENIED]: 403,
@@ -153,6 +154,9 @@ export const AIErrors = {
 
   gameSuspended: () =>
     createAIErrorResponse(ERROR_CODES.GAME_SUSPENDED, { traceId: "GAME_SUSPENDED" }),
+
+  playerAiAccessBlocked: () =>
+    createAIErrorResponse(ERROR_CODES.PLAYER_AI_ACCESS_BLOCKED),
 
   // Model
   modelNotFound: (model: string, traceId?: string) =>

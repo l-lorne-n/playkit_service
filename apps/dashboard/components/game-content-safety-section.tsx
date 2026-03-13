@@ -25,6 +25,7 @@ interface Game {
   input_moderation_strategy?: 'flag' | 'error'
   enable_output_moderation?: boolean
   output_moderation_strategy?: 'flag' | 'error'
+  block_player_ai_access?: boolean
 }
 
 interface GameContentSafetySectionProps {
@@ -38,6 +39,7 @@ export function GameContentSafetySection({ game }: GameContentSafetySectionProps
   const [inputModerationStrategy, setInputModerationStrategy] = useState<'flag' | 'error'>(game.input_moderation_strategy ?? 'error')
   const [enableOutputModeration, setEnableOutputModeration] = useState(game.enable_output_moderation ?? false)
   const [outputModerationStrategy, setOutputModerationStrategy] = useState<'flag' | 'error'>(game.output_moderation_strategy ?? 'error')
+  const [blockPlayerAiAccess, setBlockPlayerAiAccess] = useState(game.block_player_ai_access ?? false)
   const [updating, setUpdating] = useState(false)
 
   const isGameModifiable = !game.is_suspended && !game.is_hosted
@@ -46,7 +48,8 @@ export function GameContentSafetySection({ game }: GameContentSafetySectionProps
     enableInputModeration !== (game.enable_input_moderation ?? false) ||
     inputModerationStrategy !== (game.input_moderation_strategy ?? 'error') ||
     enableOutputModeration !== (game.enable_output_moderation ?? false) ||
-    outputModerationStrategy !== (game.output_moderation_strategy ?? 'error')
+    outputModerationStrategy !== (game.output_moderation_strategy ?? 'error') ||
+    blockPlayerAiAccess !== (game.block_player_ai_access ?? false)
 
   const handleSave = async () => {
     setUpdating(true)
@@ -61,6 +64,7 @@ export function GameContentSafetySection({ game }: GameContentSafetySectionProps
           input_moderation_strategy: inputModerationStrategy,
           enable_output_moderation: enableOutputModeration,
           output_moderation_strategy: outputModerationStrategy,
+          block_player_ai_access: blockPlayerAiAccess,
         }),
       })
 
@@ -195,6 +199,44 @@ export function GameContentSafetySection({ game }: GameContentSafetySectionProps
             </div>
 
             {/* Save Button */}
+            {hasChanges && (
+              <div className="pt-4 border-t">
+                <Button
+                  onClick={handleSave}
+                  disabled={!isGameModifiable || updating}
+                  size="sm"
+                >
+                  {updating ? t("saving") : t("saveSettings")}
+                </Button>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Player AI Access Restriction */}
+      <Card>
+        <CardHeader className="pb-3 lg:pb-4">
+          <CardTitle className="text-base lg:text-lg">{t("accessControl")}</CardTitle>
+          <CardDescription className="text-sm lg:text-base">{t("accessControlDesc")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-6">
+            <div className="flex items-center space-x-3">
+              <Switch
+                id="block-player-ai"
+                checked={blockPlayerAiAccess}
+                onCheckedChange={setBlockPlayerAiAccess}
+                disabled={!isGameModifiable || updating}
+              />
+              <div className="space-y-0.5">
+                <Label htmlFor="block-player-ai">{t("blockPlayerAiAccess")}</Label>
+                <p className="text-xs text-gray-500">
+                  {t("blockPlayerAiAccessHelp")}
+                </p>
+              </div>
+            </div>
+
             {hasChanges && (
               <div className="pt-4 border-t">
                 <Button

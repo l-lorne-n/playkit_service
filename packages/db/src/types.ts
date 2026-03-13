@@ -67,6 +67,8 @@ export interface Game {
   input_moderation_strategy?: 'flag' | 'error'
   enable_output_moderation?: boolean
   output_moderation_strategy?: 'flag' | 'error'
+  // 阻止玩家Token访问标准AI端点（不影响微后端）
+  block_player_ai_access?: boolean
   // 图标相关
   icon?: string | null
   icon_url?: string | null

@@ -548,7 +548,11 @@
       "updateSuccess": "设置已更新",
       "updateFailed": "更新失败",
       "saving": "保存中...",
-      "saveSettings": "保存设置"
+      "saveSettings": "保存设置",
+      "accessControl": "访问控制",
+      "accessControlDesc": "控制不同Token类型对AI端点的访问权限",
+      "blockPlayerAiAccess": "阻止玩家Token访问AI端点",
+      "blockPlayerAiAccessHelp": "启用后，玩家Token将无法访问标准AI端点（/ai），但不影响微后端的访问。适用于仅通过开发者Token进行AI请求的游戏。"
     },
     "workflows": {
       "title": "工作流",

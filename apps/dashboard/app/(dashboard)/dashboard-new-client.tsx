@@ -50,6 +50,7 @@ interface Game {
   discount_rate?: number
   billing_to?: 'player' | 'developer'
   billing_mode?: 'on_demand' | 'iap' | 'free'
+  block_player_ai_access?: boolean
   created_at: string
   updated_at: string
   title_id?: string | null

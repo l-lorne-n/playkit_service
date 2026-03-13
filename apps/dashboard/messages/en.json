@@ -393,7 +393,11 @@
       "updateSuccess": "Settings updated",
       "updateFailed": "Update failed",
       "saving": "Saving...",
-      "saveSettings": "Save Settings"
+      "saveSettings": "Save Settings",
+      "accessControl": "Access Control",
+      "accessControlDesc": "Control AI endpoint access by token type",
+      "blockPlayerAiAccess": "Block Player Token AI Access",
+      "blockPlayerAiAccessHelp": "When enabled, player tokens cannot access standard AI endpoints (/ai), but microbackend access is unaffected. Use this for games that only make AI requests via developer tokens."
     },
     "workflows": {
       "title": "Workflows",
