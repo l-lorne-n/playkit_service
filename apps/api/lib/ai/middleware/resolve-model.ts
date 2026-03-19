@@ -53,7 +53,8 @@ export async function resolveModel(
   gameId: string | null,
   userId: string,
   expectedType?: ModelType,
-  excludeIds: string[] = []
+  excludeIds: string[] = [],
+  titleId?: string | null,
 ): Promise<ModelResolutionResult> {
   const originalModel = model
 
@@ -150,7 +151,7 @@ export async function resolveModel(
   // Use group.model_name since that's the canonical name in the database
   // Skip unlock check for direct API (no gameId)
   if (group && gameId) {
-    const unlockCheck = await checkModelUnlockByName(gameId, group.model_name)
+    const unlockCheck = await checkModelUnlockByName(gameId, group.model_name, titleId ? { titleId } : undefined)
     if (!unlockCheck.allowed) {
       console.error(`[MODEL] Model locked: ${group.model_name} requires unlock for game ${gameId}`)
       const traceId = await logImmediately({

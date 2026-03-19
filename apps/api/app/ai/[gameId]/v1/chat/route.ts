@@ -325,7 +325,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Check if the model requires unlock and if it's unlocked for this game's title
     // Only check for models in a group, use group.model_name since that's the canonical name
     if (group) {
-      const unlockCheck = await checkModelUnlockByName(gameId, group.model_name)
+      const unlockCheck = await checkModelUnlockByName(gameId, group.model_name, game?.title_id ? { titleId: game.title_id } : undefined)
       if (!unlockCheck.allowed) {
         console.error("[AI Chat] Error:", ERROR_CODES.MODEL_LOCKED, `Model '${group.model_name}' requires unlock for this title`)
         const errorLogId = await logImmediately({

@@ -98,6 +98,7 @@ export const ERROR_CODES = {
   FAILED_TO_GET_TOKENS: "FAILED_TO_GET_TOKENS",
   TOKEN_ALREADY_EXISTS: "TOKEN_ALREADY_EXISTS",
   TOKEN_LIMIT_REACHED: "TOKEN_LIMIT_REACHED",
+  TOKEN_SPENDING_LIMIT_REACHED: "TOKEN_SPENDING_LIMIT_REACHED",
 
   // Support ticket errors
   TICKET_NOT_FOUND: "TICKET_NOT_FOUND",
@@ -365,6 +366,7 @@ export function getErrorMessage(code: ErrorCode): string {
     [ERROR_CODES.FAILED_TO_GET_TOKENS]: "Failed to get tokens.获取令牌失败。",
     [ERROR_CODES.TOKEN_ALREADY_EXISTS]: "Token already exists for this game.该游戏的令牌已存在。",
     [ERROR_CODES.TOKEN_LIMIT_REACHED]: "Maximum token limit reached (5 tokens per game).已达到令牌上限（每个游戏最多5个令牌）。",
+    [ERROR_CODES.TOKEN_SPENDING_LIMIT_REACHED]: "Token spending limit reached. Your wallet still has balance, but this session's spending cap is exhausted.令牌消费限额已达。钱包仍有余额，但本次会话的消费上限已用尽。",
 
     // Support ticket errors
     [ERROR_CODES.TICKET_NOT_FOUND]: "Ticket not found.工单不存在。",

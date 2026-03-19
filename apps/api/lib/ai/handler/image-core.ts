@@ -134,7 +134,7 @@ export async function handleImageRequest(
   }
 
   // ========== Resolve model ==========
-  const modelResult = await resolveModel(model, ctx.game?.id || null, ctx.token.user_uuid, "image")
+  const modelResult = await resolveModel(model, ctx.game?.id || null, ctx.token.user_uuid, "image", [], ctx.game?.title_id)
   if (!modelResult.success) {
     return modelResult.response
   }

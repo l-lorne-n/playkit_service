@@ -12,6 +12,9 @@ import { toNumericString, NUMERIC_PRECISION } from "../schema/custom-types"
 /** Developer Token 默认可用余额 (USD) */
 const DEFAULT_DEVELOPER_TOKEN_BALANCE_USD = '10.00000000'
 
+/** Player Token 默认可用余额 (USD) */
+const DEFAULT_PLAYER_TOKEN_BALANCE_USD = '5.00000000'
+
 /** Maximum allowed balance for tokens (NUMERIC 16,8 allows up to 99,999,999.99999999) */
 const MAX_TOKEN_BALANCE_USD = 99_999_999
 
@@ -254,7 +257,8 @@ export async function createPlayerToken(
   userUuid: string,
   channel: string = 'game_headless',
   scope: TokenScope = SCOPES.PLAYER_PLAY,
-  clientId?: string
+  clientId?: string,
+  initialBalanceUsd?: number
 ): Promise<Token> {
   console.log("[DATABASE] Creating player token for game:", gameId, "user:", userUuid)
 
@@ -264,6 +268,11 @@ export async function createPlayerToken(
   // 设置7天有效期（与全局 token 保持一致）
   const expiresAt = new Date()
   expiresAt.setDate(expiresAt.getDate() + TOKEN_CONFIG.ACCESS_TOKEN_EXPIRES_DAYS)
+
+  // Validate and format initial balance if provided, otherwise use default
+  const balanceUsd = initialBalanceUsd !== undefined
+    ? validateAndFormatBalance(initialBalanceUsd)
+    : DEFAULT_PLAYER_TOKEN_BALANCE_USD
 
   // Player tokens always belong to the player (userUuid), not the organization
   const tokenResult = await db
@@ -279,10 +288,11 @@ export async function createPlayerToken(
       scope: scope,
       expires_at: expiresAt.toISOString(),
       client_id: clientId || null,
+      available_balance_usd: balanceUsd,
     })
     .returning()
 
-  console.log("[DATABASE] Created player token:", tokenResult[0])
+  console.log(`[DATABASE] Created player token ${tokenId} with balance $${balanceUsd}`)
   return tokenResult[0] as Token
 }
 
@@ -296,7 +306,8 @@ export async function createGlobalPlayerToken(
   userUuid: string,
   channel: string = 'external',
   name?: string,
-  scope: TokenScope = SCOPES.PLAYER_PLAY
+  scope: TokenScope = SCOPES.PLAYER_PLAY,
+  initialBalanceUsd?: number
 ): Promise<Token> {
   console.log("[DATABASE] Creating global player token for user:", userUuid, "channel:", channel, "scope:", scope)
 
@@ -355,6 +366,11 @@ export async function createGlobalPlayerToken(
   // 生成以player-开头的Token ID
   const tokenId = `player-${generateUUID()}`
 
+  // Validate and format initial balance if provided, otherwise use default
+  const balanceUsd = initialBalanceUsd !== undefined
+    ? validateAndFormatBalance(initialBalanceUsd)
+    : DEFAULT_PLAYER_TOKEN_BALANCE_USD
+
   // Player tokens always belong to the player, not the organization
   const tokenResult = await db
     .insert(tokens)
@@ -369,10 +385,11 @@ export async function createGlobalPlayerToken(
       name: name || `Global Player Token (${channel})`,
       scope: scope,
       expires_at: expiresAt.toISOString(),
+      available_balance_usd: balanceUsd,
     })
     .returning()
 
-  console.log("[DATABASE] Created new global player token with 7-day expiry:", tokenResult[0])
+  console.log(`[DATABASE] Created new global player token ${tokenId} with balance $${balanceUsd}`)
   return tokenResult[0] as Token
 }
 

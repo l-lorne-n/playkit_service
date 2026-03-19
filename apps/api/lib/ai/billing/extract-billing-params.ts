@@ -38,7 +38,7 @@ export interface BillingTarget {
 }
 
 /**
- * Token spending limit (only for developer tokens).
+ * Token spending limit (for any token with available_balance_usd set).
  */
 export interface TokenLimit {
   tokenId: string
@@ -82,10 +82,11 @@ export function extractBilling(game: Game | null, token: Token): BillingTarget {
 
 /**
  * Extract token spending limit if applicable.
- * Returns undefined for non-developer tokens.
+ * Returns TokenLimit for any token that has available_balance_usd set (non-NULL).
+ * NULL balance means unlimited — no spending cap enforced.
  */
 export function extractTokenLimit(token: Token): TokenLimit | undefined {
-  if (token.token_type === "developer") {
+  if (token.available_balance_usd !== null && token.available_balance_usd !== undefined) {
     return { tokenId: token.id }
   }
   return undefined

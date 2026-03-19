@@ -146,7 +146,9 @@ export async function POST(request: NextRequest) {
           session.game_id!,
           userId,
           'device_auth',
-          session.scope
+          session.scope,
+          undefined,  // clientId
+          initial_balance_usd  // Custom initial balance if provided
         )
       }
     }

@@ -55,17 +55,22 @@ export async function POST(request: NextRequest) {
       .set({ is_active: false })
       .where(eq(tokens.id, rt.access_token_id))
 
-    // --- Create new access token with preserved scope ---
+    // --- Create new access token with preserved scope and remaining balance ---
     let newAccessToken
     const tokenType = getTokenTypeForScope(oldScope)
 
+    // Inherit remaining spending limit from old token (forward compatible: NULL = use default)
+    const remainingBalance = oldToken?.available_balance_usd
+      ? parseFloat(oldToken.available_balance_usd)
+      : undefined
+
     if (rt.game_id) {
       // Game-bound token
-      console.log(`[AUTH] Creating new game-bound access token for game: ${rt.game_id}, scope: ${oldScope}`)
+      console.log(`[AUTH] Creating new game-bound access token for game: ${rt.game_id}, scope: ${oldScope}, remainingBalance: ${remainingBalance}`)
       if (tokenType === 'developer') {
-        newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScope)
+        newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScope, undefined, remainingBalance)
       } else {
-        newAccessToken = await createPlayerToken(rt.game_id, rt.user_uuid, rt.channel, oldScope)
+        newAccessToken = await createPlayerToken(rt.game_id, rt.user_uuid, rt.channel, oldScope, undefined, remainingBalance)
       }
     } else {
       // Global token (player only, no global developer tokens)
@@ -73,8 +78,8 @@ export async function POST(request: NextRequest) {
       // 全局 token 刷新是遗留功能，应逐步迁移到游戏绑定的 token
       // 当所有客户端都迁移到游戏绑定模式后，此分支可以返回错误
       logDeprecatedChannelUsage(rt.channel, `token refresh for user ${rt.user_uuid}`)
-      console.log(`[AUTH] Creating new global access token with channel: ${rt.channel}`)
-      newAccessToken = await createGlobalPlayerToken(rt.user_uuid, rt.channel)
+      console.log(`[AUTH] Creating new global access token with channel: ${rt.channel}, remainingBalance: ${remainingBalance}`)
+      newAccessToken = await createGlobalPlayerToken(rt.user_uuid, rt.channel, undefined, undefined, remainingBalance)
     }
     console.log(`[AUTH] New access token created: ${newAccessToken.id}`)
 

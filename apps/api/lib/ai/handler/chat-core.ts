@@ -199,7 +199,7 @@ export async function handleChatRequest(
 
   // ========== 5. Resolve model + Validate wallet (parallel) ==========
   const [modelResult, walletResult] = await Promise.all([
-    resolveModel(model, ctx.game?.id || null, ctx.token.user_uuid, "chat"),
+    resolveModel(model, ctx.game?.id || null, ctx.token.user_uuid, "chat", [], ctx.game?.title_id),
     validateWallet(ctx.game, ctx.token),
   ])
 

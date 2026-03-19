@@ -49,6 +49,7 @@ const ERROR_STATUS_MAP: Partial<Record<ErrorCode, number>> = {
   [ERROR_CODES.PLAYER_INSUFFICIENT_CREDIT]: 402,
   [ERROR_CODES.INSUFFICIENT_CREDITS]: 402,
   [ERROR_CODES.PROVIDER_PAYMENT_REQUIRED]: 402,
+  [ERROR_CODES.TOKEN_SPENDING_LIMIT_REACHED]: 402,
 
   // 403 Forbidden
   [ERROR_CODES.PLAYER_AI_ACCESS_BLOCKED]: 403,
@@ -236,6 +237,16 @@ export const AIErrors = {
       true
     )
   },
+
+  tokenSpendingLimitReached: (walletHasBalance: boolean, traceId?: string) =>
+    createAIErrorResponse(ERROR_CODES.TOKEN_SPENDING_LIMIT_REACHED, {
+      status: 402,
+      traceId,
+      details: {
+        walletHasBalance,
+        suggestedRechargeAmounts: [1.0, 5.0, 10.0],
+      },
+    }),
 
   walletSuspended: (mode: "player" | "developer", traceId?: string) => {
     const code = mode === "developer"

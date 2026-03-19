@@ -179,36 +179,46 @@ export function createAIHandler(
           throw error
         }
 
-        // 3. Validate wallet (if required)
-        if (config.requireWallet !== false) {
-          const walletResult = await validateWallet(authResult.game, authResult.token)
-          if (!walletResult.success) {
+        // 3 & 4. Validate wallet and resolve model in parallel
+        const shouldValidateWallet = config.requireWallet !== false
+        const shouldResolveModel = !config.skipModelResolution && ctx.requestBody?.model
+
+        if (shouldValidateWallet || shouldResolveModel) {
+          const [walletResult, modelResult] = await Promise.all([
+            shouldValidateWallet
+              ? validateWallet(authResult.game, authResult.token)
+              : null,
+            shouldResolveModel
+              ? resolveModel(
+                  ctx.requestBody.model,
+                  gameId,
+                  authResult.token.user_uuid,
+                  config.modelType,
+                  [],
+                  authResult.game.title_id,
+                )
+              : null,
+          ])
+
+          if (walletResult && !walletResult.success) {
             return walletResult.response
           }
-
-          ctx.wallet = walletResult.wallet
-          ctx.walletUserId = walletResult.walletUserId
-          ctx.effectiveBillingTo = walletResult.effectiveBillingTo
-          ctx.isDeveloperContext = walletResult.isDeveloperContext
-        }
-
-        // 4. Resolve model (if not skipped)
-        if (!config.skipModelResolution && ctx.requestBody?.model) {
-          const modelResult = await resolveModel(
-            ctx.requestBody.model,
-            gameId,
-            authResult.token.user_uuid,
-            config.modelType
-          )
-
-          if (!modelResult.success) {
+          if (modelResult && !modelResult.success) {
             return modelResult.response
           }
 
-          ctx.template = modelResult.template
-          ctx.alternatives = modelResult.alternatives
-          ctx.selectionReason = modelResult.selectionReason
-          ctx.originalModel = modelResult.originalModel
+          if (walletResult?.success) {
+            ctx.wallet = walletResult.wallet
+            ctx.walletUserId = walletResult.walletUserId
+            ctx.effectiveBillingTo = walletResult.effectiveBillingTo
+            ctx.isDeveloperContext = walletResult.isDeveloperContext
+          }
+          if (modelResult?.success) {
+            ctx.template = modelResult.template
+            ctx.alternatives = modelResult.alternatives
+            ctx.selectionReason = modelResult.selectionReason
+            ctx.originalModel = modelResult.originalModel
+          }
         }
 
         // 5. Call the handler
@@ -252,36 +262,44 @@ export function createAIHandler(
           throw error
         }
 
-        // 3. Validate wallet (if required) — game=null for Direct API
-        if (config.requireWallet !== false) {
-          const walletResult = await validateWallet(null, authResult.token)
-          if (!walletResult.success) {
+        // 3 & 4. Validate wallet and resolve model in parallel — game=null for Direct API
+        const shouldValidateWallet = config.requireWallet !== false
+        const shouldResolveModel = !config.skipModelResolution && ctx.requestBody?.model
+
+        if (shouldValidateWallet || shouldResolveModel) {
+          const [walletResult, modelResult] = await Promise.all([
+            shouldValidateWallet
+              ? validateWallet(null, authResult.token)
+              : null,
+            shouldResolveModel
+              ? resolveModel(
+                  ctx.requestBody.model,
+                  null,
+                  authResult.token.user_uuid,
+                  config.modelType,
+                )
+              : null,
+          ])
+
+          if (walletResult && !walletResult.success) {
             return walletResult.response
           }
-
-          ctx.wallet = walletResult.wallet
-          ctx.walletUserId = walletResult.walletUserId
-          ctx.effectiveBillingTo = walletResult.effectiveBillingTo
-          ctx.isDeveloperContext = walletResult.isDeveloperContext
-        }
-
-        // 4. Resolve model (if not skipped) — gameId=null skips unlock check
-        if (!config.skipModelResolution && ctx.requestBody?.model) {
-          const modelResult = await resolveModel(
-            ctx.requestBody.model,
-            null,
-            authResult.token.user_uuid,
-            config.modelType
-          )
-
-          if (!modelResult.success) {
+          if (modelResult && !modelResult.success) {
             return modelResult.response
           }
 
-          ctx.template = modelResult.template
-          ctx.alternatives = modelResult.alternatives
-          ctx.selectionReason = modelResult.selectionReason
-          ctx.originalModel = modelResult.originalModel
+          if (walletResult?.success) {
+            ctx.wallet = walletResult.wallet
+            ctx.walletUserId = walletResult.walletUserId
+            ctx.effectiveBillingTo = walletResult.effectiveBillingTo
+            ctx.isDeveloperContext = walletResult.isDeveloperContext
+          }
+          if (modelResult?.success) {
+            ctx.template = modelResult.template
+            ctx.alternatives = modelResult.alternatives
+            ctx.selectionReason = modelResult.selectionReason
+            ctx.originalModel = modelResult.originalModel
+          }
         }
 
         // 5. Call the handler

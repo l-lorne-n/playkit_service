@@ -154,6 +154,36 @@ export async function validateWallet(
     }
   }
 
+  // 5. Check token spending limit (for tokens with available_balance_usd set)
+  if (token.available_balance_usd !== null && token.available_balance_usd !== undefined) {
+    const tokenBalance = parseFloat(token.available_balance_usd)
+    if (tokenBalance <= 0) {
+      const walletHasBalance = currentBalance > minimumAllowedBalance
+      console.warn(
+        `[WALLET] Token spending limit exhausted for token ${token.id}: $${tokenBalance.toFixed(6)} (wallet has balance: ${walletHasBalance})`
+      )
+      const traceId = await logImmediately({
+        userId: token.user_uuid,
+        gameId: game?.id ?? "direct-api",
+        action: "ai_error",
+        details: {
+          error: {
+            code: "TOKEN_SPENDING_LIMIT_REACHED",
+            tokenId: token.id,
+            tokenBalance,
+            walletHasBalance,
+            walletBalance: currentBalance,
+          },
+        },
+      })
+
+      return {
+        success: false,
+        response: AIErrors.tokenSpendingLimitReached(walletHasBalance, traceId || undefined),
+      }
+    }
+  }
+
   console.log(
     `[WALLET] Balance OK: $${currentBalance.toFixed(6)} for ${walletUserId} (overdraft limit: -$${allowedOverdraft})`
   )

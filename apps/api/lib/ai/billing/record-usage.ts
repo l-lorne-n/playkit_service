@@ -76,8 +76,10 @@ export interface UsageRecordResult {
     chargedUserId: string
     walletType: "unified" | "channel"
   }
-  /** Token spending limit charge result (developer tokens only) */
+  /** Token spending limit charge result */
   tokenBalanceCharged?: boolean
+  /** Whether the token spending limit was exhausted (wallet may still have balance) */
+  tokenLimitExhausted?: boolean
   error?: string
 }
 
@@ -174,19 +176,20 @@ export async function recordUsageAndCharge(
     if (totalCostUsd > 0) {
       console.log(`[BILLING] Charging via billing_to: ${billing.billingTo}, isDeveloperContext: ${billing.isDeveloperContext}`)
 
-      // 4.1 Developer Token: check token spending limit first
+      // 4.1 Check token spending limit first (applies to any token with available_balance_usd)
       if (tokenLimit) {
         const hasEnough = await hasTokenBalance(tokenLimit.tokenId, totalCostUsd)
         if (!hasEnough) {
-          console.warn(`[BILLING] Developer token ${tokenLimit.tokenId} has insufficient balance for $${totalCostUsd.toFixed(6)}`)
+          console.warn(`[BILLING] Token ${tokenLimit.tokenId} has insufficient balance for $${totalCostUsd.toFixed(6)}`)
           return {
             success: false,
             usageRecord,
             billingResult,
-            error: `Developer token balance insufficient. Required: $${totalCostUsd.toFixed(6)}. Please recharge your token balance via Steam sandbox or contact admin.`,
+            error: `TOKEN_SPENDING_LIMIT_REACHED`,
+            tokenLimitExhausted: true,
           }
         }
-        console.log(`[BILLING] Developer token ${tokenLimit.tokenId} has sufficient balance`)
+        console.log(`[BILLING] Token ${tokenLimit.tokenId} has sufficient balance`)
       }
 
       // 4.2 Charge organization/player wallet
@@ -220,7 +223,7 @@ export async function recordUsageAndCharge(
           `[BILLING] Charged $${totalCostUsd.toFixed(6)} from ${result.chargedUserId}, new balance: $${result.newBalance.toFixed(6)}`
         )
 
-        // 4.3 Developer Token: dual deduction — also charge token spending limit
+        // 4.3 Dual deduction — also charge token spending limit (for tokens with available_balance_usd)
         if (tokenLimit) {
           try {
             await chargeTokenBalance(tokenLimit.tokenId, totalCostUsd)

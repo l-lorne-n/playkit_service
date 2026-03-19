@@ -261,8 +261,9 @@ export async function isModelUnlockedForGame(
  * Returns detailed info for error messages
  */
 export async function checkModelUnlockByName(
-  gameId: string,
-  modelName: string
+  gameIdOrTitleId: string,
+  modelName: string,
+  options?: { titleId?: string }
 ): Promise<{
   allowed: boolean
   requiresUnlock: boolean
@@ -270,32 +271,59 @@ export async function checkModelUnlockByName(
   unlockPriceUsd: number | null
   modelGroupId: string | null
 }> {
-  const result = await db
-    .select({
-      model_group_id: model_provider_groups.id,
-      requires_unlock: model_provider_groups.requires_unlock,
-      unlock_price_usd: model_provider_groups.unlock_price_usd,
-      title_id: games.title_id,
-      is_unlocked: sql<boolean>`${title_model_unlocks.id} IS NOT NULL`,
-    })
-    .from(model_provider_groups)
-    .innerJoin(games, eq(games.id, gameId))
-    .leftJoin(
-      title_model_unlocks,
-      and(
-        eq(title_model_unlocks.model_group_id, model_provider_groups.id),
-        eq(title_model_unlocks.title_id, games.title_id)
-      )
-    )
-    .where(
-      and(
-        eq(model_provider_groups.model_name, modelName),
-        eq(model_provider_groups.is_active, true),
-        isNull(model_provider_groups.deleted_at),
-        isNull(games.deleted_at)
-      )
-    )
-    .limit(1)
+  // If titleId is provided directly, skip the games JOIN (saves ~1 DB round trip)
+  const titleId = options?.titleId
+  const result = titleId
+    ? await db
+        .select({
+          model_group_id: model_provider_groups.id,
+          requires_unlock: model_provider_groups.requires_unlock,
+          unlock_price_usd: model_provider_groups.unlock_price_usd,
+          title_id: sql<string>`${titleId}`,
+          is_unlocked: sql<boolean>`${title_model_unlocks.id} IS NOT NULL`,
+        })
+        .from(model_provider_groups)
+        .leftJoin(
+          title_model_unlocks,
+          and(
+            eq(title_model_unlocks.model_group_id, model_provider_groups.id),
+            eq(title_model_unlocks.title_id, titleId)
+          )
+        )
+        .where(
+          and(
+            eq(model_provider_groups.model_name, modelName),
+            eq(model_provider_groups.is_active, true),
+            isNull(model_provider_groups.deleted_at)
+          )
+        )
+        .limit(1)
+    : await db
+        .select({
+          model_group_id: model_provider_groups.id,
+          requires_unlock: model_provider_groups.requires_unlock,
+          unlock_price_usd: model_provider_groups.unlock_price_usd,
+          title_id: games.title_id,
+          is_unlocked: sql<boolean>`${title_model_unlocks.id} IS NOT NULL`,
+        })
+        .from(model_provider_groups)
+        .innerJoin(games, eq(games.id, gameIdOrTitleId))
+        .leftJoin(
+          title_model_unlocks,
+          and(
+            eq(title_model_unlocks.model_group_id, model_provider_groups.id),
+            eq(title_model_unlocks.title_id, games.title_id)
+          )
+        )
+        .where(
+          and(
+            eq(model_provider_groups.model_name, modelName),
+            eq(model_provider_groups.is_active, true),
+            isNull(model_provider_groups.deleted_at),
+            isNull(games.deleted_at)
+          )
+        )
+        .limit(1)
 
   if (result.length === 0) {
     // Model doesn't exist in groups - might be a direct template, allow access
