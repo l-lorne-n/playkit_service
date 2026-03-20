@@ -154,12 +154,12 @@ export function OnboardingContent() {
 
   return (
     <>
-      <div className="text-center mb-8">
-        <h1 className="text-4xl font-bold text-gray-900 mb-4">{t("title")}</h1>
-        <p className="text-lg text-gray-600">{t("description")}</p>
+      <div className="text-center mb-4 md:mb-8">
+        <h1 className="text-2xl md:text-4xl font-bold text-gray-900 mb-2 md:mb-4">{t("title")}</h1>
+        <p className="text-sm md:text-lg text-gray-600">{t("description")}</p>
       </div>
 
-      <div className="bg-white rounded-lg shadow-md p-8">
+      <div className="bg-white rounded-lg shadow-md p-4 md:p-8">
         {/* Progress indicator */}
         <div className="flex items-center justify-center space-x-2 py-4">
           {steps.map((_, i) => (
@@ -184,7 +184,7 @@ export function OnboardingContent() {
           <RadioGroup
             value={formData[currentStep.key]}
             onValueChange={handleOptionSelect}
-            className="space-y-3"
+            className="space-y-2 md:space-y-3"
           >
             {currentStep.options.map((option) => {
               const Icon = option.icon
@@ -198,8 +198,8 @@ export function OnboardingContent() {
                   )}
                   onClick={() => handleOptionSelect(option.value)}
                 >
-                  <CardContent className="flex items-center space-x-3 p-4">
-                    <RadioGroupItem value={option.value} id={option.value} />
+                  <CardContent className="flex items-center space-x-3 p-3 md:p-4">
+                    <RadioGroupItem value={option.value} id={option.value} className="shrink-0" />
                     {Icon && <Icon className="w-5 h-5 text-gray-600" />}
                     <Label htmlFor={option.value} className="cursor-pointer flex-1">
                       {t(`options.${option.labelKey}`)}

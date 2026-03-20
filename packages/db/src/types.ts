@@ -230,6 +230,8 @@ export interface Token {
   created_at: string
   last_used_at: string | null
   expires_at: string | null
+  available_balance_usd: string | null  // 消费限额 (NULL = 无限)
+  client_id?: string | null  // 来源客户端标识
 }
 
 export interface AdminAction {

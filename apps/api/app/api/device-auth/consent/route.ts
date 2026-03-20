@@ -38,7 +38,13 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { session_id, approved, initial_balance_usd } = body
+    const { session_id, approved } = body
+
+    // Validate initial_balance_usd: must be a positive number within safe range, or undefined
+    const raw_balance = body.initial_balance_usd
+    const initial_balance_usd = (typeof raw_balance === 'number' && raw_balance > 0 && raw_balance <= 1000 && Number.isFinite(raw_balance))
+      ? raw_balance
+      : undefined
 
     // 验证必填参数
     if (!session_id) {
