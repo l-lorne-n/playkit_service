@@ -11,29 +11,20 @@ const nextConfig = {
   async rewrites() {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:15603'
     const dashboardUrl = process.env.NEXT_PUBLIC_DASHBOARD_URL || 'http://localhost:15601'
+    const authenticatorUrl = process.env.NEXT_PUBLIC_AUTHENTICATOR_URL || 'https://authenticator.playkit.ai'
 
     return [
+      // Forward auth paths directly to authenticator (avoid double proxy through api)
+      { source: '/api/device-auth/:path*', destination: `${authenticatorUrl}/api/device-auth/:path*` },
+      { source: '/api/auth/device/:path*', destination: `${authenticatorUrl}/api/auth/device/:path*` },
+      { source: '/api/auth/refresh', destination: `${authenticatorUrl}/api/auth/refresh` },
+      { source: '/api/oauth/:path*', destination: `${authenticatorUrl}/api/oauth/:path*` },
       // Forward /ai/* to API service (AI functionality)
-      {
-        source: '/ai/:path*',
-        destination: `${apiUrl}/ai/:path*`,
-        // Production: https://api.yourdomain.com/ai/:path*
-        // Development: http://localhost:15603/ai/:path*
-      },
+      { source: '/ai/:path*', destination: `${apiUrl}/ai/:path*` },
       // Forward /api/games/* to Dashboard service (game management, used by SDK editors)
-      {
-        source: '/api/games/:path*',
-        destination: `${dashboardUrl}/api/games/:path*`,
-        // Production: https://dashboard.yourdomain.com/api/games/:path*
-        // Development: http://localhost:15601/api/games/:path*
-      },
+      { source: '/api/games/:path*', destination: `${dashboardUrl}/api/games/:path*` },
       // Forward other /api/* to API service (auth, external, steam, sdk, etc.)
-      {
-        source: '/api/:path*',
-        destination: `${apiUrl}/api/:path*`,
-        // Production: https://api.yourdomain.com/api/:path*
-        // Development: http://localhost:15603/api/:path*
-      },
+      { source: '/api/:path*', destination: `${apiUrl}/api/:path*` },
     ]
   },
 }

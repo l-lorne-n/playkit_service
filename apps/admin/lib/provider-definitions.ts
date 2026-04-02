@@ -98,6 +98,22 @@ export const PREDEFINED_PROVIDERS = {
     ],
     supportedModelTypes: ["3d"] as const,
   },
+  "302ai": {
+    name: "302.AI",
+    native: false,
+    baseUrl: "https://api.302.ai/v1",
+    textModels: [],
+    imageModels: [],
+    supportedModelTypes: ["text", "image"] as const,
+  },
+  jiekou: {
+    name: "Jiekou.AI",
+    native: false,
+    baseUrl: "https://api.jiekou.ai/openai",
+    textModels: [],
+    imageModels: [],
+    supportedModelTypes: ["text"] as const,
+  },
   replicate: {
     name: "Replicate",
     native: true,

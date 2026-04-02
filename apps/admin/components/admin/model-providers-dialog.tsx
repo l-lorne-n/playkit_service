@@ -493,6 +493,13 @@ export function ModelProvidersDialog({
             size_validation_multiplier: template.size_validation_multiplier,
             size_validation_enum: template.size_validation_enum,
             size_aspect_ratio_map: template.size_aspect_ratio_map,
+            is_multimodal_text_model: template.is_multimodal_text_model,
+            // Model spec fields
+            context_window: template.context_window,
+            max_output_tokens: template.max_output_tokens,
+            supports_reasoning: template.supports_reasoning,
+            supports_tool_call: template.supports_tool_call,
+            supports_structured_output: template.supports_structured_output,
           })
           setEditDialogOpen(true)
         } else {

@@ -44,6 +44,8 @@ export type ProviderType =
   | "v36"
   | "gateway"
   | "replicate"
+  | "302ai"
+  | "jiekou"
 
 /**
  * Result specifically for chat/text models

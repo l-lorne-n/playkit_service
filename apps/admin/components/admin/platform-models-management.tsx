@@ -65,6 +65,7 @@ import { toast } from "sonner"
 import { ModelProvidersDialog } from "./model-providers-dialog"
 import { ModelEditDialog } from "./model-edit-dialog"
 import { ModelIcon } from "@/components/shared/model-icon"
+import { UnifiedCreateModelDialog } from "./unified-create-model-dialog"
 
 // Type definitions
 interface ProviderInfo {
@@ -213,6 +214,7 @@ export function PlatformModelsManagement() {
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [selectedModel, setSelectedModel] = useState<ModelWithProviders | null>(null)
   const [createMode, setCreateMode] = useState(false)
+  const [unifiedCreateOpen, setUnifiedCreateOpen] = useState(false)
 
   // Deactivate dialog state
   const [deactivateDialogOpen, setDeactivateDialogOpen] = useState(false)
@@ -273,11 +275,9 @@ export function PlatformModelsManagement() {
     setEditDialogOpen(true)
   }
 
-  // Handle create model
+  // Handle create model - use unified dialog
   const handleCreate = () => {
-    setSelectedModel(null)
-    setCreateMode(true)
-    setEditDialogOpen(true)
+    setUnifiedCreateOpen(true)
   }
 
   // Toggle visibility (is_visible controls marketplace/list display)
@@ -632,6 +632,13 @@ export function PlatformModelsManagement() {
         onOpenChange={setEditDialogOpen}
         model={selectedModel}
         mode={createMode ? "create" : "edit"}
+        onSuccess={fetchModels}
+      />
+
+      {/* Unified Create Model Dialog */}
+      <UnifiedCreateModelDialog
+        open={unifiedCreateOpen}
+        onOpenChange={setUnifiedCreateOpen}
         onSuccess={fetchModels}
       />
 

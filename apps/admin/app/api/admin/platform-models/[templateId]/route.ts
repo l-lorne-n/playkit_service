@@ -77,6 +77,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       supportsImageInput: body.supportsImageInput,
       maxInputImages: body.maxInputImages,
       isMultimodalTextModel: body.isMultimodalTextModel,
+      contextWindow: body.contextWindow,
+      maxOutputTokens: body.maxOutputTokens,
+      supportsReasoning: body.supportsReasoning,
+      supportsToolCall: body.supportsToolCall,
+      supportsStructuredOutput: body.supportsStructuredOutput,
     };
     
     // The database function should handle the placeholder logic.

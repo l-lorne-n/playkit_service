@@ -1386,6 +1386,12 @@ export const platform_model_templates = pgTable("platform_model_templates", {
 	// Multimodal text model flag (for models like GPT-4o that use text API but output images)
 	// When true, image generation uses generateText() instead of generateImage()
 	is_multimodal_text_model: boolean().default(false),
+	// Model specification fields (synced from models.dev)
+	context_window: integer(),
+	max_output_tokens: integer(),
+	supports_reasoning: boolean().default(false),
+	supports_tool_call: boolean().default(false),
+	supports_structured_output: boolean().default(false),
 }, (table) => [
 	index("idx_platform_model_templates_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
 	index("idx_platform_model_templates_deleted_at").using("btree", table.deleted_at.asc().nullsLast().op("timestamptz_ops")).where(sql`(deleted_at IS NULL)`),

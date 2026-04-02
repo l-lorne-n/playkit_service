@@ -67,6 +67,12 @@ export async function POST(request: NextRequest) {
       supportsImageInput, // 是否支持图像输入 (img2img)
       maxInputImages,     // 最大输入图像数量
       isMultimodalTextModel, // 是否为多模态文本模型（使用 text API 但输出图像）
+      // Model spec fields (from models.dev)
+      contextWindow,
+      maxOutputTokens,
+      supportsReasoning,
+      supportsToolCall,
+      supportsStructuredOutput,
     } = await request.json()
 
     // Validate required fields (baseUrl is optional for native providers)
@@ -173,6 +179,11 @@ export async function POST(request: NextRequest) {
       supportsImageInput,
       maxInputImages,
       isMultimodalTextModel,
+      contextWindow,
+      maxOutputTokens,
+      supportsReasoning,
+      supportsToolCall,
+      supportsStructuredOutput,
     })
 
     return NextResponse.json(template, { status: 201 })

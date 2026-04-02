@@ -10,6 +10,9 @@ const isPublicRoute = createRouteMatcher([
   "/device(.*)",
   // OAuth API endpoints handle their own auth
   "/api/oauth/(.*)",
+  // Legacy compatibility routes for existing SDKs
+  "/api/device-auth/(.*)",
+  "/api/auth/(.*)",
 ])
 
 // Internal API routes that require Clerk session

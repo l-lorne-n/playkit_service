@@ -324,6 +324,15 @@ export async function getGroupTemplates(groupId: string): Promise<PlatformModelT
         updated_at: platform_model_templates.updated_at,
         group_id: platform_model_templates.group_id,
         weight: platform_model_templates.weight,
+        supports_image_input: platform_model_templates.supports_image_input,
+        max_input_images: platform_model_templates.max_input_images,
+        is_multimodal_text_model: platform_model_templates.is_multimodal_text_model,
+        size_aspect_ratio_map: platform_model_templates.size_aspect_ratio_map,
+        context_window: platform_model_templates.context_window,
+        max_output_tokens: platform_model_templates.max_output_tokens,
+        supports_reasoning: platform_model_templates.supports_reasoning,
+        supports_tool_call: platform_model_templates.supports_tool_call,
+        supports_structured_output: platform_model_templates.supports_structured_output,
       })
       .from(platform_model_templates)
       .where(

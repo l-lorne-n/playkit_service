@@ -130,6 +130,15 @@ export async function getPlatformModelTemplates(): Promise<Partial<PlatformModel
       is_active: platform_model_templates.is_active,
       created_at: platform_model_templates.created_at,
       updated_at: platform_model_templates.updated_at,
+      supports_image_input: platform_model_templates.supports_image_input,
+      max_input_images: platform_model_templates.max_input_images,
+      is_multimodal_text_model: platform_model_templates.is_multimodal_text_model,
+      size_aspect_ratio_map: platform_model_templates.size_aspect_ratio_map,
+      context_window: platform_model_templates.context_window,
+      max_output_tokens: platform_model_templates.max_output_tokens,
+      supports_reasoning: platform_model_templates.supports_reasoning,
+      supports_tool_call: platform_model_templates.supports_tool_call,
+      supports_structured_output: platform_model_templates.supports_structured_output,
     })
     .from(platform_model_templates)
     .where(isNull(platform_model_templates.deleted_at))
@@ -239,6 +248,12 @@ export async function createPlatformModelTemplate(data: {
   supportsImageInput?: boolean // 是否支持图像输入 (img2img)
   maxInputImages?: number | null // 最大输入图像数量
   isMultimodalTextModel?: boolean // 是否为多模态文本模型（使用 text API 但输出图像）
+  // Model specification fields (from models.dev)
+  contextWindow?: number | null
+  maxOutputTokens?: number | null
+  supportsReasoning?: boolean
+  supportsToolCall?: boolean
+  supportsStructuredOutput?: boolean
 }): Promise<PlatformModelTemplate> {
   try {
     // 验证：必须提供apiKey或keyReference中的一个
@@ -304,6 +319,11 @@ export async function createPlatformModelTemplate(data: {
         supports_image_input: data.supportsImageInput ?? false,
         max_input_images: data.maxInputImages ?? null,
         is_multimodal_text_model: data.isMultimodalTextModel ?? false,
+        context_window: data.contextWindow ?? null,
+        max_output_tokens: data.maxOutputTokens ?? null,
+        supports_reasoning: data.supportsReasoning ?? false,
+        supports_tool_call: data.supportsToolCall ?? false,
+        supports_structured_output: data.supportsStructuredOutput ?? false,
       })
       .returning()
 
@@ -365,6 +385,12 @@ export async function updatePlatformModelTemplate(
     supportsImageInput?: boolean // 是否支持图像输入 (img2img)
     maxInputImages?: number | null // 最大输入图像数量
     isMultimodalTextModel?: boolean // 是否为多模态文本模型（使用 text API 但输出图像）
+    // Model specification fields (from models.dev)
+    contextWindow?: number | null
+    maxOutputTokens?: number | null
+    supportsReasoning?: boolean
+    supportsToolCall?: boolean
+    supportsStructuredOutput?: boolean
   },
 ): Promise<PlatformModelTemplate> {
   try {
@@ -430,6 +456,11 @@ export async function updatePlatformModelTemplate(
       supports_image_input: data.supportsImageInput ?? false,
       max_input_images: data.maxInputImages ?? null,
       is_multimodal_text_model: data.isMultimodalTextModel ?? false,
+      ...(data.contextWindow !== undefined && { context_window: data.contextWindow }),
+      ...(data.maxOutputTokens !== undefined && { max_output_tokens: data.maxOutputTokens }),
+      ...(data.supportsReasoning !== undefined && { supports_reasoning: data.supportsReasoning }),
+      ...(data.supportsToolCall !== undefined && { supports_tool_call: data.supportsToolCall }),
+      ...(data.supportsStructuredOutput !== undefined && { supports_structured_output: data.supportsStructuredOutput }),
       updated_at: drizzleSql`CURRENT_TIMESTAMP`,
     }
 

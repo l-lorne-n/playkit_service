@@ -17,7 +17,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@playkit/ui"
-import { Loader2, Plus, Check, ChevronsUpDown, ImageIcon } from "lucide-react"
+import { Loader2, Plus, Check, ChevronsUpDown, ImageIcon, RefreshCw } from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@playkit/ui"
 import { Switch } from "@playkit/ui"
 import { toast } from "sonner"
 import { PREDEFINED_PROVIDERS } from "@/lib/provider-definitions"
@@ -49,6 +59,12 @@ export interface ProviderData {
   size_aspect_ratio_map?: Record<string, string> | null
   // Multimodal text model (uses text API but outputs images)
   is_multimodal_text_model?: boolean
+  // Model spec fields
+  context_window?: number | null
+  max_output_tokens?: number | null
+  supports_reasoning?: boolean
+  supports_tool_call?: boolean
+  supports_structured_output?: boolean
 }
 
 interface ProviderCreateDialogProps {
@@ -89,6 +105,12 @@ interface FormData {
   sizeAspectRatioMap: Record<string, string>
   // Multimodal text model (uses text API but outputs images, e.g., GPT-4o)
   isMultimodalTextModel: boolean
+  // Model spec fields (synced from models.dev)
+  contextWindow: number | undefined
+  maxOutputTokens: number | undefined
+  supportsReasoning: boolean
+  supportsToolCall: boolean
+  supportsStructuredOutput: boolean
 }
 
 const defaultFormData: FormData = {
@@ -117,6 +139,12 @@ const defaultFormData: FormData = {
   sizeAspectRatioMap: {},
   // Multimodal text model default
   isMultimodalTextModel: false,
+  // Model spec defaults
+  contextWindow: undefined,
+  maxOutputTokens: undefined,
+  supportsReasoning: false,
+  supportsToolCall: false,
+  supportsStructuredOutput: false,
 }
 
 // Format key description with expiry status
@@ -158,6 +186,71 @@ export function ProviderCreateDialog({
 
   const isEditMode = mode === "edit"
 
+  // models.dev sync state
+  const [syncConfirmOpen, setSyncConfirmOpen] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const [syncPreview, setSyncPreview] = useState<{
+    inputCostPerMtok: number
+    outputCostPerMtok: number
+    contextWindow: number | null
+    maxOutputTokens: number | null
+    supportsReasoning: boolean
+    supportsToolCall: boolean
+    supportsStructuredOutput: boolean
+  } | null>(null)
+
+  const handleSyncFromModelsDev = async () => {
+    const modelId = formData.correspondingModelName || modelName
+    if (!modelId) {
+      toast.error("No model name to look up")
+      return
+    }
+    setSyncing(true)
+    try {
+      const params = new URLSearchParams({ model: modelId })
+      if (formData.provider) params.set("provider", formData.provider)
+      const res = await fetch(`/api/admin/models-dev/lookup?${params}`)
+      if (!res.ok) throw new Error("Lookup failed")
+      const data = await res.json()
+      if (!data.found || !data.model) {
+        toast.error(`"${modelId}" not found on models.dev`)
+        return
+      }
+      // Show preview for confirmation
+      setSyncPreview({
+        inputCostPerMtok: data.model.inputCostPerMtok,
+        outputCostPerMtok: data.model.outputCostPerMtok,
+        contextWindow: data.model.contextWindow,
+        maxOutputTokens: data.model.maxOutputTokens,
+        supportsReasoning: data.model.supportsReasoning,
+        supportsToolCall: data.model.supportsToolCall,
+        supportsStructuredOutput: data.model.supportsStructuredOutput,
+      })
+      setSyncConfirmOpen(true)
+    } catch {
+      toast.error("Failed to fetch from models.dev")
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  const applySyncData = () => {
+    if (!syncPreview) return
+    setFormData((prev) => ({
+      ...prev,
+      inputCostUsdPerMtok: syncPreview.inputCostPerMtok,
+      outputCostUsdPerMtok: syncPreview.outputCostPerMtok,
+      contextWindow: syncPreview.contextWindow ?? undefined,
+      maxOutputTokens: syncPreview.maxOutputTokens ?? undefined,
+      supportsReasoning: syncPreview.supportsReasoning,
+      supportsToolCall: syncPreview.supportsToolCall,
+      supportsStructuredOutput: syncPreview.supportsStructuredOutput,
+    }))
+    setSyncConfirmOpen(false)
+    setSyncPreview(null)
+    toast.success("Specs synced from models.dev — click Save to apply")
+  }
+
   // Reset form when dialog opens
   useEffect(() => {
     if (open) {
@@ -189,6 +282,12 @@ export function ProviderCreateDialog({
           sizeAspectRatioMap: providerData.size_aspect_ratio_map ?? {},
           // Multimodal text model
           isMultimodalTextModel: providerData.is_multimodal_text_model ?? false,
+          // Model spec fields
+          contextWindow: providerData.context_window ?? undefined,
+          maxOutputTokens: providerData.max_output_tokens ?? undefined,
+          supportsReasoning: providerData.supports_reasoning ?? false,
+          supportsToolCall: providerData.supports_tool_call ?? false,
+          supportsStructuredOutput: providerData.supports_structured_output ?? false,
         })
       } else {
         setFormData({
@@ -325,6 +424,12 @@ export function ProviderCreateDialog({
             sizeAspectRatioMap: modelType === "image" && formData.sizeValidationMode === "aspectRatio" ? formData.sizeAspectRatioMap : undefined,
             // Multimodal text model (for image models that use text API)
             isMultimodalTextModel: modelType === "image" ? formData.isMultimodalTextModel : undefined,
+            // Model spec fields
+            contextWindow: formData.contextWindow || null,
+            maxOutputTokens: formData.maxOutputTokens || null,
+            supportsReasoning: formData.supportsReasoning,
+            supportsToolCall: formData.supportsToolCall,
+            supportsStructuredOutput: formData.supportsStructuredOutput,
           }),
         })
 
@@ -418,6 +523,18 @@ export function ProviderCreateDialog({
               ? "Update provider configuration for this model"
               : "Add a new provider configuration for this model"}
           </DialogDescription>
+          {isEditMode && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-2 w-fit"
+              onClick={handleSyncFromModelsDev}
+              disabled={syncing}
+            >
+              {syncing ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <RefreshCw className="mr-2 h-3 w-3" />}
+              Sync from models.dev
+            </Button>
+          )}
         </DialogHeader>
 
         <div className="space-y-4">
@@ -720,6 +837,38 @@ export function ProviderCreateDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {/* Sync confirmation dialog */}
+      <AlertDialog open={syncConfirmOpen} onOpenChange={setSyncConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sync from models.dev</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3">
+                <p>The following values will be applied to the form:</p>
+                {syncPreview && (
+                  <div className="rounded-md border p-3 text-sm font-mono space-y-1">
+                    <div>Input: <span className="font-semibold">${syncPreview.inputCostPerMtok}</span>/1M tokens</div>
+                    <div>Output: <span className="font-semibold">${syncPreview.outputCostPerMtok}</span>/1M tokens</div>
+                    {syncPreview.contextWindow && <div>Context Window: <span className="font-semibold">{(syncPreview.contextWindow / 1000).toFixed(0)}k</span></div>}
+                    {syncPreview.maxOutputTokens && <div>Max Output: <span className="font-semibold">{(syncPreview.maxOutputTokens / 1000).toFixed(0)}k</span></div>}
+                    <div className="flex gap-3 pt-1">
+                      {syncPreview.supportsReasoning && <span className="text-xs bg-muted px-1.5 py-0.5 rounded">reasoning</span>}
+                      {syncPreview.supportsToolCall && <span className="text-xs bg-muted px-1.5 py-0.5 rounded">tool_call</span>}
+                      {syncPreview.supportsStructuredOutput && <span className="text-xs bg-muted px-1.5 py-0.5 rounded">structured_output</span>}
+                    </div>
+                  </div>
+                )}
+                <p className="text-muted-foreground">You still need to click Save after syncing.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={applySyncData}>Apply</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   )
 }

@@ -33,7 +33,9 @@ export function createChatModel(
     case "gitee":
     case "deepseek":
     case "compatible":
-    case "v36": {
+    case "v36":
+    case "302ai":
+    case "jiekou": {
       const compatible = createOpenAICompatible({
         name: template.provider,
         apiKey: decryptedApiKey,
@@ -98,7 +100,8 @@ export function createImageModel(
       return openai.image(template.corresponding_model_name)
     }
 
-    case "compatible": {
+    case "compatible":
+    case "302ai": {
       const openai = createOpenAI({
         apiKey: decryptedApiKey,
         baseURL: template.base_url || undefined,

@@ -376,6 +376,13 @@ export interface PlatformModelTemplate {
 
   // Multimodal text model (uses text API but outputs images, e.g., GPT-4o)
   is_multimodal_text_model?: boolean
+
+  // Model specification fields (synced from models.dev)
+  context_window?: number | null
+  max_output_tokens?: number | null
+  supports_reasoning?: boolean
+  supports_tool_call?: boolean
+  supports_structured_output?: boolean
 }
 
 // Provider selection result

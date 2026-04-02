@@ -9,30 +9,44 @@ const nextConfig = {
     },
   },
   async rewrites() {
+    const authenticatorUrl = process.env.NEXT_PUBLIC_AUTHENTICATOR_URL || "https://authenticator.playkit.ai"
     const microbackendUrl = process.env.NEXT_PUBLIC_MICROBACKEND_URL || "http://localhost:15604"
-    return [
-      // api.playkit.ai/mb/{gameId}/{path} → microbackend /api/microbackend/{gameId}/{path}
-      {
-        source: "/mb/:path*",
-        destination: `${microbackendUrl}/api/microbackend/:path*`,
-      },
-      // URL flattening: clean paths → /api/* routes
-      // Allows api.playkit.ai/auth/refresh instead of api.playkit.ai/api/auth/refresh
-      { source: "/auth/:path*", destination: "/api/auth/:path*" },
-      { source: "/config", destination: "/api/config" },
-      { source: "/cron/:path*", destination: "/api/cron/:path*" },
-      { source: "/device-auth/:path*", destination: "/api/device-auth/:path*" },
-      { source: "/external/:path*", destination: "/api/external/:path*" },
-      { source: "/external-auth/:path*", destination: "/api/external-auth/:path*" },
-      { source: "/geolocation", destination: "/api/geolocation" },
-      { source: "/health", destination: "/api/health" },
-      { source: "/openapi", destination: "/api/openapi" },
-      { source: "/reachability", destination: "/api/reachability" },
-      { source: "/recharge/:path*", destination: "/api/recharge/:path*" },
-      { source: "/sdk/:path*", destination: "/api/sdk/:path*" },
-      { source: "/service/:path*", destination: "/api/service/:path*" },
-      { source: "/steam/:path*", destination: "/api/steam/:path*" },
-    ]
+
+    return {
+      // beforeFiles: checked before filesystem routes, used to forward auth to authenticator
+      beforeFiles: [
+        // Forward device-auth to authenticator
+        { source: "/api/device-auth/:path*", destination: `${authenticatorUrl}/api/device-auth/:path*` },
+        // Forward device auth (Unreal runtime paths) to authenticator
+        { source: "/api/auth/device/:path*", destination: `${authenticatorUrl}/api/auth/device/:path*` },
+        // Forward token refresh to authenticator
+        { source: "/api/auth/refresh", destination: `${authenticatorUrl}/api/auth/refresh` },
+        // Forward OAuth to authenticator
+        { source: "/api/oauth/:path*", destination: `${authenticatorUrl}/api/oauth/:path*` },
+        // URL flattening variants (without /api prefix) for the above
+        { source: "/device-auth/:path*", destination: `${authenticatorUrl}/api/device-auth/:path*` },
+        { source: "/oauth/:path*", destination: `${authenticatorUrl}/api/oauth/:path*` },
+      ],
+      // afterFiles: existing URL flattening for local routes
+      afterFiles: [
+        // Microbackend proxy
+        { source: "/mb/:path*", destination: `${microbackendUrl}/api/microbackend/:path*` },
+        // URL flattening: clean paths → /api/* routes (non-auth paths stay local)
+        { source: "/auth/:path*", destination: "/api/auth/:path*" },
+        { source: "/config", destination: "/api/config" },
+        { source: "/cron/:path*", destination: "/api/cron/:path*" },
+        { source: "/external/:path*", destination: "/api/external/:path*" },
+        { source: "/external-auth/:path*", destination: "/api/external-auth/:path*" },
+        { source: "/geolocation", destination: "/api/geolocation" },
+        { source: "/health", destination: "/api/health" },
+        { source: "/openapi", destination: "/api/openapi" },
+        { source: "/reachability", destination: "/api/reachability" },
+        { source: "/recharge/:path*", destination: "/api/recharge/:path*" },
+        { source: "/sdk/:path*", destination: "/api/sdk/:path*" },
+        { source: "/service/:path*", destination: "/api/service/:path*" },
+        { source: "/steam/:path*", destination: "/api/steam/:path*" },
+      ],
+    }
   },
 }
 
