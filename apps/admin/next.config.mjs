@@ -7,7 +7,6 @@ const nextConfig = {
   },
   transpilePackages: [
     "@playkit/ui",
-    "@playkit/db",
     "@playkit/auth",
     "@playkit/common"
   ],

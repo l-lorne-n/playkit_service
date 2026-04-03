@@ -3,7 +3,7 @@
  * 使用 Resend 发送验证码邮件
  */
 
-import { resend, EMAIL_CONFIG } from './resend-client'
+import { getResend, EMAIL_CONFIG } from './resend-client'
 import {
   generateVerificationCodeEmailHTML,
   generateVerificationCodeEmailText,
@@ -55,7 +55,7 @@ export async function sendVerificationCodeEmail(
   console.log(`[EMAIL] Sending verification code to: ${to}`)
 
   try {
-    const response = await resend.emails.send({
+    const response = await getResend().emails.send({
       from: EMAIL_CONFIG.from,
       to: [to],
       subject: `您的验证码 - ${EMAIL_CONFIG.appName}`,

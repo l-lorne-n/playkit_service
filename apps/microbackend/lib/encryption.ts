@@ -3,13 +3,15 @@ const INSECURE_DEFAULTS = [
   "your-32-character-encryption-key!!",
 ]
 
-const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || ""
-
-if (!ENCRYPTION_KEY || INSECURE_DEFAULTS.includes(ENCRYPTION_KEY)) {
-  throw new Error(
-    "ENCRYPTION_KEY is missing or set to an insecure default. " +
-    "Generate a secure key with: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
-  )
+function getEncryptionKey(): string {
+  const key = process.env.ENCRYPTION_KEY || ""
+  if (!key || INSECURE_DEFAULTS.includes(key)) {
+    throw new Error(
+      "ENCRYPTION_KEY is missing or set to an insecure default. " +
+      "Generate a secure key with: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
+    )
+  }
+  return key
 }
 
 /**
@@ -85,7 +87,7 @@ export async function encryptApiKey(apiKey: string): Promise<string> {
     const salt = crypto.getRandomValues(new Uint8Array(16))
     const iv = crypto.getRandomValues(new Uint8Array(12))
 
-    const key = await deriveKey(ENCRYPTION_KEY, salt.buffer as ArrayBuffer)
+    const key = await deriveKey(getEncryptionKey(), salt.buffer as ArrayBuffer)
 
     const apiKeyBuffer = stringToArrayBuffer(apiKey)
     const encryptedBuffer = await crypto.subtle.encrypt(
@@ -120,7 +122,7 @@ export async function decryptApiKey(encryptedApiKey: string): Promise<string> {
     const iv = combined.slice(16, 28)
     const encrypted = combined.slice(28)
 
-    const key = await deriveKey(ENCRYPTION_KEY, salt.buffer as ArrayBuffer)
+    const key = await deriveKey(getEncryptionKey(), salt.buffer as ArrayBuffer)
 
     const decryptedBuffer = await crypto.subtle.decrypt(
       {

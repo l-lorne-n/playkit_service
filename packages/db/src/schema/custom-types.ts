@@ -15,12 +15,16 @@
  * toNumericString(99.999, 2)     // Returns "100.00"
  * toNumericString(null, 2)       // Returns "0.00"
  */
-export function toNumericString(value: number | null | undefined, decimalPlaces: number): string {
-  // Handle null, undefined, or non-numeric values
-  if (value === null || value === undefined || typeof value !== 'number' || isNaN(value)) {
+export function toNumericString(value: number | string | null | undefined, decimalPlaces: number): string {
+  if (value === null || value === undefined) {
     return (0).toFixed(decimalPlaces)
   }
-  return value.toFixed(decimalPlaces)
+  // Drizzle returns numeric columns as strings — handle both types
+  const num = typeof value === 'string' ? parseFloat(value) : value
+  if (typeof num !== 'number' || isNaN(num)) {
+    return (0).toFixed(decimalPlaces)
+  }
+  return num.toFixed(decimalPlaces)
 }
 
 /**
