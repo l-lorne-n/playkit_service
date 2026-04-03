@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@clerk/localizations": "^3.20.8",
-    "@clerk/nextjs": "^6.35.1",
+    "@clerk/nextjs": "^6.39.1",
     "@playkit/auth": "workspace:*",
     "@playkit/common": "workspace:*",
     "@playkit/db": "workspace:*",
@@ -20,6 +20,7 @@
     "@stripe/react-stripe-js": "^5.4.1",
     "@stripe/stripe-js": "^8.6.0",
     "clsx": "^2.1.1",
+    "drizzle-orm": "^0.44.2",
     "lucide-react": "^0.454.0",
     "next": "^16.0.10",
     "next-intl": "^4.5.6",

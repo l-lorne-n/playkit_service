@@ -3,13 +3,15 @@ const INSECURE_DEFAULTS = [
   "your-32-character-encryption-key!!",
 ]
 
-const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || ""
-
-if (!ENCRYPTION_KEY || INSECURE_DEFAULTS.includes(ENCRYPTION_KEY)) {
-  throw new Error(
-    "ENCRYPTION_KEY is missing or set to an insecure default. " +
-    "Generate a secure key with: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
-  )
+function getEncryptionKey(): string {
+  const key = process.env.ENCRYPTION_KEY || ""
+  if (!key || INSECURE_DEFAULTS.includes(key)) {
+    throw new Error(
+      "ENCRYPTION_KEY is missing or set to an insecure default. " +
+      "Generate a secure key with: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
+    )
+  }
+  return key
 }
 
 /**
@@ -89,7 +91,7 @@ export async function encryptApiKey(apiKey: string): Promise<string> {
     const iv = crypto.getRandomValues(new Uint8Array(12)) // GCM推荐12字节IV
 
     // 派生密钥
-    const key = await deriveKey(ENCRYPTION_KEY, salt.buffer as ArrayBuffer)
+    const key = await deriveKey(getEncryptionKey(), salt.buffer as ArrayBuffer)
 
     // 加密数据
     const apiKeyBuffer = stringToArrayBuffer(apiKey)
@@ -129,7 +131,7 @@ export async function decryptApiKey(encryptedApiKey: string): Promise<string> {
     const encrypted = combined.slice(28)
 
     // 派生密钥
-    const key = await deriveKey(ENCRYPTION_KEY, salt.buffer as ArrayBuffer)
+    const key = await deriveKey(getEncryptionKey(), salt.buffer as ArrayBuffer)
 
     // 解密数据
     const decryptedBuffer = await crypto.subtle.decrypt(
