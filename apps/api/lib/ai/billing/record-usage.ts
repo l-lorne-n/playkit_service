@@ -152,7 +152,7 @@ export async function recordUsageAndCharge(
     const usageRecord = await recordModelUsage({
       templateId: pricing.templateId,
       userId: billing.playerId,
-      gameId: billing.gameId || "direct-api",
+      gameId: billing.gameId || "00000000-0000-0000-0000-000000000000",
       modelName,
       provider: pricing.provider,
       promptTokens,
@@ -167,6 +167,7 @@ export async function recordUsageAndCharge(
       requestedModelName: originalModel || modelName,
       actualTemplateId: pricing.templateId,
       selectionReason: selectionReason || "direct",
+      requestId: requestId || undefined,
     })
 
     // 4. Charge wallet based on billing target
@@ -199,7 +200,7 @@ export async function recordUsageAndCharge(
         billing.ownerId,
         totalCostUsd,
         {
-          gameId: billing.gameId || "direct-api",
+          gameId: billing.gameId || "00000000-0000-0000-0000-000000000000",
           modelUsageId: usageRecord.id,
           modelName,
           provider: pricing.provider,

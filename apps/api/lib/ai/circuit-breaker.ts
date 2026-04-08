@@ -25,6 +25,7 @@
  */
 
 import { getRedis } from "@/lib/redis"
+import { emitCircuitEvent } from "@playkit/observe"
 
 // ============================================================================
 // Types
@@ -245,6 +246,7 @@ export async function recordModelFailure(modelName: string): Promise<CircuitStat
       await redis.set(getOpenedAtKey(modelName), Date.now().toString())
       await redis.set(getHalfOpenAttemptsKey(modelName), "0")
       console.log(`[CIRCUIT-BREAKER] ${modelName}: HALF-OPEN -> OPEN (test request failed)`)
+      emitCircuitEvent({ type: "circuit_state_change", model: modelName, from: "HALF-OPEN", to: "OPEN", reason: "test request failed", timestamp: Date.now() }).catch(console.error)
       return "open"
     }
 
@@ -265,6 +267,7 @@ export async function recordModelFailure(modelName: string): Promise<CircuitStat
       await redis.set(getStateKey(modelName), "open")
       await redis.set(getOpenedAtKey(modelName), Date.now().toString())
       console.log(`[CIRCUIT-BREAKER] ${modelName}: CLOSED -> OPEN (${newFailures} failures)`)
+      emitCircuitEvent({ type: "circuit_state_change", model: modelName, from: "CLOSED", to: "OPEN", reason: `${newFailures} consecutive failures`, timestamp: Date.now() }).catch(console.error)
       return "open"
     }
 
@@ -294,6 +297,7 @@ export async function recordModelSuccess(modelName: string): Promise<void> {
       pipeline.del(getHalfOpenAttemptsKey(modelName))
       await pipeline.exec()
       console.log(`[CIRCUIT-BREAKER] ${modelName}: HALF-OPEN -> CLOSED (recovered)`)
+      emitCircuitEvent({ type: "circuit_state_change", model: modelName, from: "HALF-OPEN", to: "CLOSED", reason: "recovered", timestamp: Date.now() }).catch(console.error)
       return
     }
 

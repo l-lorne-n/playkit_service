@@ -13,9 +13,71 @@
 
 import { NextResponse } from "next/server"
 import { getWallet, getAllowedOverdraft, type UnifiedWallet } from "@playkit/db"
+import { getRedis } from "@playkit/db/redis"
 import { logImmediately } from "@/lib/log-utils"
 import { AIErrors } from "@/lib/ai/response/error-response"
 import type { Token, Game } from "@playkit/db"
+
+// ============================================================================
+// Wallet Cache: L1 Memory (15s) → L2 Redis (60s) → L3 DB
+// Short TTL because balance changes after every AI call (async billing).
+// The overdraft limit (-$1 to -$10) provides safety margin for stale reads.
+// ============================================================================
+
+const L1_WALLET_TTL_MS = 15_000   // Memory: 15 seconds
+const L2_WALLET_TTL_S = 60        // Redis: 60 seconds
+const WALLET_CACHE_MAX = 500
+
+interface WalletCacheEntry { data: UnifiedWallet | null; expiresAt: number }
+const walletMemCache = new Map<string, WalletCacheEntry>()
+
+async function getCachedWallet(userId: string): Promise<UnifiedWallet | null> {
+  // L1: Memory
+  const cached = walletMemCache.get(userId)
+  if (cached && Date.now() < cached.expiresAt) {
+    console.log(`[WALLET-CACHE] L1 hit: ${userId.substring(0, 16)}...`)
+    return cached.data
+  }
+
+  // L2: Redis
+  try {
+    const redisStart = Date.now()
+    const redis = getRedis()
+    const redisData = await redis.get(`auth:wallet:${userId}`)
+    if (redisData) {
+      console.log(`[WALLET-CACHE] L2 Redis hit (${Date.now() - redisStart}ms)`)
+      const wallet = JSON.parse(redisData) as UnifiedWallet | null
+      if (walletMemCache.size >= WALLET_CACHE_MAX) {
+        const first = walletMemCache.keys().next().value
+        if (first) walletMemCache.delete(first)
+      }
+      walletMemCache.set(userId, { data: wallet, expiresAt: Date.now() + L1_WALLET_TTL_MS })
+      return wallet
+    }
+    console.log(`[WALLET-CACHE] L2 Redis miss (${Date.now() - redisStart}ms)`)
+  } catch (err) {
+    console.error("[WALLET-CACHE] L2 Redis read failed:", err)
+  }
+
+  // L3: DB
+  const dbStart = Date.now()
+  console.log(`[WALLET-CACHE] Querying DB...`)
+  const wallet = await getWallet(userId)
+  console.log(`[WALLET-CACHE] DB query completed (${Date.now() - dbStart}ms): found=${!!wallet}`)
+
+  // Backfill L1 + L2
+  if (walletMemCache.size >= WALLET_CACHE_MAX) {
+    const first = walletMemCache.keys().next().value
+    if (first) walletMemCache.delete(first)
+  }
+  walletMemCache.set(userId, { data: wallet, expiresAt: Date.now() + L1_WALLET_TTL_MS })
+  try {
+    const redis = getRedis()
+    redis.set(`auth:wallet:${userId}`, JSON.stringify(wallet), "EX", L2_WALLET_TTL_S).catch(() => {})
+  } catch {}
+
+  return wallet
+}
 
 export interface WalletValidationSuccess {
   success: true
@@ -67,7 +129,7 @@ export async function validateWallet(
   )
 
   // 2. Check wallet exists
-  const wallet = await getWallet(walletUserId)
+  const wallet = await getCachedWallet(walletUserId)
   if (!wallet) {
     console.error(`[WALLET] Wallet not found for ${walletUserId}`)
     const traceId = await logImmediately({

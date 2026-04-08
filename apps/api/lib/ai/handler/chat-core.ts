@@ -197,11 +197,15 @@ export async function handleChatRequest(
     }
   }
 
-  // ========== 5. Resolve model + Validate wallet (parallel) ==========
-  const [modelResult, walletResult] = await Promise.all([
+  // ========== 5. Resolve model + Validate wallet + Circuit state (parallel) ==========
+  const parallelStart = Date.now()
+  console.log("[CHAT-CORE] Starting parallel: modelResolve + walletValidate + circuitState...")
+  const [modelResult, walletResult, circuitState] = await Promise.all([
     resolveModel(model, ctx.game?.id || null, ctx.token.user_uuid, "chat", [], ctx.game?.title_id),
     validateWallet(ctx.game, ctx.token),
+    getModelCircuitState(model),
   ])
+  console.log(`[CHAT-CORE] Parallel completed (${Date.now() - parallelStart}ms): model=${modelResult.success}, wallet=${walletResult.success}, circuit=${circuitState}`)
 
   if (!modelResult.success) {
     return modelResult.response
@@ -341,13 +345,13 @@ export async function handleChatRequest(
       return await executeStreamingChat({
         ctx, request, requestId, failoverContext, modelResult,
         validMessages, model, thinking, tools, tool_choice, useTools, useStructuredOutput,
-        structuredOutputParams, raw,
+        structuredOutputParams, raw, circuitState,
       })
     } else {
       return await executeNonStreamingChat({
         ctx, request, requestId, failoverContext, modelResult,
         validMessages, model, thinking, tools, tool_choice, useTools, useStructuredOutput,
-        structuredOutputParams, raw, inputModeration, transformationsApplied,
+        structuredOutputParams, raw, inputModeration, transformationsApplied, circuitState,
       })
     }
   } catch (error) {
@@ -407,19 +411,20 @@ interface StreamingChatParams {
   useStructuredOutput: boolean
   structuredOutputParams: any
   raw: boolean
+  circuitState: string
 }
 
 async function executeStreamingChat(params: StreamingChatParams): Promise<Response> {
   const {
     ctx, request, requestId, failoverContext, modelResult,
     validMessages, model, thinking, tools, tool_choice, useTools, useStructuredOutput,
-    structuredOutputParams, raw,
+    structuredOutputParams, raw, circuitState,
   } = params
 
   let selectedTemplate = modelResult.template
   let selectionReason = modelResult.selectionReason
 
-  const circuitState = await getModelCircuitState(model)
+  // circuitState already fetched in parallel (passed from handleChatRequest)
   if (circuitState === "open") {
     console.log(`[AI-STREAM] Circuit OPEN for ${model}, trying global last resort`)
     const fallbackTemplate = await getFallbackTemplate(model, "chat")
@@ -479,6 +484,11 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
       const aiParams: any = {
         model: configuredModel,
         messages: validMessages,
+        experimental_telemetry: {
+          isEnabled: true,
+          functionId: `chat/${model}`,
+          metadata: { gameId: ctx.gameId, userId: ctx.token.user_uuid },
+        },
       }
 
       const providerOptions = buildThinkingProviderOptions(thinking, template.provider)
@@ -498,6 +508,10 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
 
       const timeout = createTimeoutController(ctx.startTime, `streamText attempt #${attemptIndex + 1}`)
 
+      // Capture active OTEL span before streamText — it won't be active in onFinish
+      const { trace: traceApi } = await import("@opentelemetry/api")
+      const capturedSpan = traceApi.getActiveSpan()
+
       const streamParams = {
         ...aiParams,
         ...(useStructuredOutput ? structuredOutputParams : {}),
@@ -509,6 +523,7 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
           hasTools: useTools && !useStructuredOutput,
           isStreaming: true,
           failoverContext,
+          capturedSpan: capturedSpan || undefined,
         }, timeout.cleanup),
         onError: createErrorHandler(ctx, request, { model, messages: validMessages, failoverContext }, timeout.cleanup),
       }
@@ -579,6 +594,11 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
       model: configuredModel,
       messages: validMessages,
       abortSignal,
+      experimental_telemetry: {
+        isEnabled: true,
+        functionId: `chat/${model}`,
+        metadata: { gameId: ctx.gameId, userId: ctx.token.user_uuid },
+      },
     }
 
     const providerOptions = buildThinkingProviderOptions(thinking, template.provider)

@@ -15,6 +15,8 @@ type LogData = {
   // SDK info
   sdkType?: string
   sdkVersion?: string
+  // Request correlation
+  requestId?: string
 }
 
 /**

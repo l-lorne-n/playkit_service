@@ -10,9 +10,11 @@
  */
 
 import { jsonSchema, Output } from "ai"
+import { trace } from "@opentelemetry/api"
 import { recordUsageAndChargeAsync } from "@/lib/ai/billing/record-usage"
 import { extractPricing, extractBilling, extractTokenLimit } from "@/lib/ai/billing/extract-billing-params"
-import { type NextRequest } from "next/server"
+import { calculateBillingUsd } from "@/lib/billing-utils"
+import { type NextRequest, after } from "next/server"
 import { logAfterResponse } from "@/lib/log-utils"
 import { mapBudgetToReasoningEffort } from "@/lib/ai/types"
 import { recordProviderSuccessAsync, recordProviderFailureAsync } from "@playkit/db"
@@ -168,6 +170,7 @@ export function createFinishHandler(ctx: AIHandlerContext, request: NextRequest,
   hasTools: boolean
   isStreaming: boolean
   failoverContext?: FailoverTrackingContext
+  capturedSpan?: import("@opentelemetry/api").Span
 }, onCleanup?: () => void) {
   return async (result: any) => {
     if (onCleanup) onCleanup()
@@ -195,6 +198,33 @@ export function createFinishHandler(ctx: AIHandlerContext, request: NextRequest,
       })
     }
 
+    // Inject PlayKit attributes into OTEL span
+    const activeSpan = options.capturedSpan ?? trace.getActiveSpan()
+    if (activeSpan && ctx.template) {
+      const pricing = extractPricing(ctx.template)
+      const billing = extractBilling(ctx.game, ctx.token)
+      const cost = calculateBillingUsd({
+        inputCostUsdPerMtok: pricing.inputCostUsdPerMtok,
+        outputCostUsdPerMtok: pricing.outputCostUsdPerMtok,
+        usdCostPerCall: pricing.usdCostPerCall,
+        billingMode: pricing.billingMode,
+        billingEnabled: pricing.billingEnabled,
+        discountRate: billing.discountRate,
+        promptTokens: usage?.inputTokens || 0,
+        completionTokens: usage?.outputTokens || 0,
+        callCount: 1,
+      })
+      activeSpan.setAttribute("playkit.request_id", options.failoverContext?.requestId || "")
+      activeSpan.setAttribute("playkit.game_id", ctx.gameId || "")
+      activeSpan.setAttribute("playkit.user_id", ctx.token.user_uuid)
+      activeSpan.setAttribute("playkit.cost.total_usd", cost.totalCostUsd)
+      activeSpan.setAttribute("playkit.cost.tokens_usd", cost.tokenCostUsd)
+      activeSpan.setAttribute("playkit.cost.calls_usd", cost.callCostUsd)
+      activeSpan.setAttribute("playkit.provider", ctx.template.provider)
+      activeSpan.setAttribute("playkit.failover.attempts", options.failoverContext?.failedAttempts?.length || 0)
+      activeSpan.setAttribute("playkit.failover.reason", ctx.selectionReason || "direct")
+    }
+
     // Record usage and charge (async, non-blocking)
     recordUsageAndChargeAsync({
       pricing: extractPricing(ctx.template!),
@@ -208,7 +238,7 @@ export function createFinishHandler(ctx: AIHandlerContext, request: NextRequest,
       modelName: options.model,
       modelType: "chat",
       finishReason,
-      requestId: response?.id,
+      requestId: options.failoverContext?.requestId || response?.id,
       originalModel: ctx.originalModel,
       selectionReason: ctx.selectionReason,
       // Failover metadata
@@ -230,6 +260,7 @@ export function createFinishHandler(ctx: AIHandlerContext, request: NextRequest,
       userId: ctx.token.user_uuid,
       gameId: ctx.gameId,
       action: logAction,
+      requestId: options.failoverContext?.requestId,
       details: {
         error: null,
         token: {
@@ -267,6 +298,19 @@ export function createFinishHandler(ctx: AIHandlerContext, request: NextRequest,
       billedTo: ctx.billingInfo.billedTo,
       billingMode: ctx.billingInfo.billingMode,
     }, request)
+
+    // Flush OTEL span processors to ensure data is sent before serverless instance dies
+    after(async () => {
+      try {
+        const { trace: traceApi } = await import("@opentelemetry/api")
+        const provider = traceApi.getTracerProvider()
+        if ("forceFlush" in provider) {
+          await (provider as any).forceFlush()
+        }
+      } catch (err) {
+        console.error("[OTEL] forceFlush failed:", err)
+      }
+    })
   }
 }
 

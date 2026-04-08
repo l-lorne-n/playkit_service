@@ -241,7 +241,7 @@ export function formatOpenAIResponse(
     finishReason?: string
   },
   modelName: string,
-  options?: { isStructuredOutput?: boolean },
+  options?: { isStructuredOutput?: boolean; cost?: { input_usd: number; output_usd: number; total_usd: number } },
 ): object {
   const id = result.response?.id || `chatcmpl-${Date.now()}`
   const created = Math.floor((result.response?.timestamp?.getTime() || Date.now()) / 1000)
@@ -280,6 +280,7 @@ export function formatOpenAIResponse(
       completion_tokens: result.usage?.outputTokens || 0,
       total_tokens: result.usage?.totalTokens || 0,
     },
+    ...(options?.cost ? { cost: options.cost } : {}),
   }
 }
 

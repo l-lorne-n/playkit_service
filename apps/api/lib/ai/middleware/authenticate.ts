@@ -18,6 +18,129 @@ import { ERROR_CODES } from "@playkit/common/errors"
 import { AIErrors } from "@/lib/ai/response/error-response"
 import type { Token, Game } from "@playkit/db/types"
 
+// ============================================================================
+// Auth Cache: L1 Memory (120s) → L2 Redis (5min) → L3 DB
+// Same layered pattern as routing-table.ts.
+// On warm instance within TTL: 0ms. On L1 miss: ~5ms Redis. On L2 miss: ~200ms DB.
+// ============================================================================
+
+import { getRedis } from "@playkit/db/redis"
+
+const L1_AUTH_TTL_MS = 120_000    // Memory: 2 minutes
+const L2_AUTH_TTL_S = 300         // Redis: 5 minutes
+const AUTH_CACHE_MAX_ENTRIES = 500
+
+interface CacheEntry<T> { data: T | null; expiresAt: number }
+
+const tokenCache = new Map<string, CacheEntry<Token>>()
+const gameCache = new Map<string, CacheEntry<Game>>()
+
+function evictIfFull<T>(cache: Map<string, CacheEntry<T>>): void {
+  if (cache.size >= AUTH_CACHE_MAX_ENTRIES) {
+    const entries = Array.from(cache.keys())
+    const toEvict = Math.floor(entries.length * 0.25)
+    for (let i = 0; i < toEvict; i++) {
+      cache.delete(entries[i])
+    }
+  }
+}
+
+async function getCachedToken(tokenId: string): Promise<Token | null> {
+  // L1: Memory
+  const cached = tokenCache.get(tokenId)
+  if (cached && Date.now() < cached.expiresAt) {
+    console.log(`[AUTH-CACHE] Token L1 hit: ${tokenId.substring(0, 12)}...`)
+    return cached.data
+  }
+
+  // L2: Redis
+  try {
+    const redisStart = Date.now()
+    const redis = getRedis()
+    const redisData = await redis.get(`auth:token:${tokenId}`)
+    if (redisData) {
+      console.log(`[AUTH-CACHE] Token L2 Redis hit (${Date.now() - redisStart}ms): ${tokenId.substring(0, 12)}...`)
+      const token = JSON.parse(redisData) as Token | null
+      evictIfFull(tokenCache)
+      tokenCache.set(tokenId, { data: token, expiresAt: Date.now() + L1_AUTH_TTL_MS })
+      return token
+    }
+    console.log(`[AUTH-CACHE] Token L2 Redis miss (${Date.now() - redisStart}ms)`)
+  } catch (err) {
+    console.error("[AUTH-CACHE] Token L2 Redis read failed:", err)
+  }
+
+  // L3: DB
+  const dbStart = Date.now()
+  console.log(`[AUTH-CACHE] Token querying DB...`)
+  const token = await getTokenById(tokenId)
+  console.log(`[AUTH-CACHE] Token DB query completed (${Date.now() - dbStart}ms): found=${!!token}`)
+
+  // Backfill L1 + L2
+  evictIfFull(tokenCache)
+  tokenCache.set(tokenId, { data: token, expiresAt: Date.now() + L1_AUTH_TTL_MS })
+  try {
+    const redis = getRedis()
+    redis.set(`auth:token:${tokenId}`, JSON.stringify(token), "EX", L2_AUTH_TTL_S).catch(() => {})
+  } catch {}
+
+  return token
+}
+
+async function getCachedGame(gameId: string): Promise<Game | null> {
+  // L1: Memory
+  const cached = gameCache.get(gameId)
+  if (cached && Date.now() < cached.expiresAt) {
+    console.log(`[AUTH-CACHE] Game L1 hit: ${gameId.substring(0, 12)}...`)
+    return cached.data
+  }
+
+  // L2: Redis
+  try {
+    const redisStart = Date.now()
+    const redis = getRedis()
+    const redisData = await redis.get(`auth:game:${gameId}`)
+    if (redisData) {
+      console.log(`[AUTH-CACHE] Game L2 Redis hit (${Date.now() - redisStart}ms): ${gameId.substring(0, 12)}...`)
+      const game = JSON.parse(redisData) as Game | null
+      evictIfFull(gameCache)
+      gameCache.set(gameId, { data: game, expiresAt: Date.now() + L1_AUTH_TTL_MS })
+      return game
+    }
+    console.log(`[AUTH-CACHE] Game L2 Redis miss (${Date.now() - redisStart}ms)`)
+  } catch (err) {
+    console.error("[AUTH-CACHE] Game L2 Redis read failed:", err)
+  }
+
+  // L3: DB
+  const dbStart = Date.now()
+  console.log(`[AUTH-CACHE] Game querying DB...`)
+  const game = await getGame(gameId)
+  console.log(`[AUTH-CACHE] Game DB query completed (${Date.now() - dbStart}ms): found=${!!game}`)
+
+  // Backfill L1 + L2
+  evictIfFull(gameCache)
+  gameCache.set(gameId, { data: game, expiresAt: Date.now() + L1_AUTH_TTL_MS })
+  try {
+    const redis = getRedis()
+    redis.set(`auth:game:${gameId}`, JSON.stringify(game), "EX", L2_AUTH_TTL_S).catch(() => {})
+  } catch {}
+
+  return game
+}
+
+/** Invalidate a token from L1 + L2 cache */
+export function invalidateTokenCache(tokenId: string): void {
+  tokenCache.delete(tokenId)
+  try { getRedis().del(`auth:token:${tokenId}`).catch(() => {}) } catch {}
+}
+
+/** Invalidate a game from L1 + L2 cache */
+export function invalidateGameCache(gameId: string): void {
+  gameCache.delete(gameId)
+  try { getRedis().del(`auth:game:${gameId}`).catch(() => {}) } catch {}
+}
+
 export interface AuthSuccessResult {
   success: true
   token: Token
@@ -79,11 +202,14 @@ export async function authenticateRequest(
 
   const tokenId = authHeader.substring(7)
 
-  // 3. Fetch token and game in parallel (optimization: reduces latency by ~10ms)
+  // 3. Fetch token and game in parallel (with L1 memory cache, 30s TTL)
+  const authStart = Date.now()
+  console.log("[AUTH] Fetching token + game (parallel, cached)...")
   const [token, game] = await Promise.all([
-    getTokenById(tokenId),
-    getGame(gameId),
+    getCachedToken(tokenId),
+    getCachedGame(gameId),
   ])
+  console.log(`[AUTH] Token + game fetch completed (${Date.now() - authStart}ms): token=${!!token}, game=${!!game}`)
 
   // 4. Validate token
   if (!token) {
@@ -226,8 +352,8 @@ export async function authenticateWithoutGame(
     }
   }
 
-  // 2. Validate token exists
-  const token = await getTokenById(tokenId)
+  // 2. Validate token exists (with L1 memory cache)
+  const token = await getCachedToken(tokenId)
   if (!token) {
     console.error("[AUTH-DIRECT] Invalid token")
     return {

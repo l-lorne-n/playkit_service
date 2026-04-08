@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     `)
 
     console.log("[CRON] Current pending_payments statistics:")
-    stats.forEach((stat: any) => {
+    stats.rows.forEach((stat: any) => {
       console.log(`  - ${stat.status}: ${stat.count} records, total: ${stat.total_amount || 0}`)
     })
 
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
       success: true,
       expired: expiredResult.length,
       deleted: deleteResult.length,
-      statistics: stats,
+      statistics: stats.rows,
       timestamp: new Date().toISOString()
     })
 

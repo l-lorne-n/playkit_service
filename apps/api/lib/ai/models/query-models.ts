@@ -11,6 +11,7 @@ import { db } from "@playkit/db"
 import { platform_model_templates, model_provider_groups } from "@playkit/db/schema"
 import { eq, and, desc, asc, isNull, or, sql } from "drizzle-orm"
 import { getDefaultModelMappings } from "@playkit/db"
+import { getMultipleCircuitStatus, type CircuitState } from "@/lib/ai/circuit-breaker"
 
 // ============================================================
 // Types
@@ -33,6 +34,7 @@ export interface ModelInfo {
   series: string | null
   icon: string | null
   speed: number | null
+  status: "operational" | "degraded" | "down" | "unknown"
   pricing: {
     usd_per_call: number
     input_cost_usd_per_mtok: number
@@ -145,7 +147,27 @@ export async function queryAvailableModels(
   }
   const deduplicatedTemplates = Array.from(modelMap.values())
 
-  // 5. Helper: extract pricing
+  // 5. Fetch circuit breaker status for all models
+  const modelNames = Array.from(modelMap.keys())
+  let circuitStatuses: Record<string, { state: CircuitState }> = {}
+  try {
+    circuitStatuses = await getMultipleCircuitStatus(modelNames)
+  } catch {
+    // Redis unavailable — default to unknown
+  }
+
+  const mapCircuitToStatus = (modelName: string): ModelInfo["status"] => {
+    const circuit = circuitStatuses[modelName]
+    if (!circuit) return "unknown"
+    switch (circuit.state) {
+      case "open": return "down"
+      case "half-open": return "degraded"
+      case "closed": return "operational"
+      default: return "unknown"
+    }
+  }
+
+  // 6. Helper: extract pricing
   const extractPricing = (t: any) => ({
     usd_per_call: Number(t.usd_cost_per_call) || 0,
     input_cost_usd_per_mtok: Number(t.input_cost_usd_per_mtok) || 0,
@@ -154,7 +176,7 @@ export async function queryAvailableModels(
     billing_enabled: t.billing_enabled,
   })
 
-  // 6. Format real models
+  // 7. Format real models
   const realModels: ModelInfo[] = deduplicatedTemplates.map((t: any) => ({
     id: t.model_name,
     name: t.model_name,
@@ -163,6 +185,7 @@ export async function queryAvailableModels(
     series: t.series,
     icon: t.icon,
     speed: t.speed,
+    status: mapCircuitToStatus(t.model_name),
     pricing: extractPricing(t),
     is_default: false,
     is_recommended: t.is_recommended || false,
@@ -191,6 +214,7 @@ export async function queryAvailableModels(
       series: mapping.template.series || null,
       icon: mapping.template.icon || null,
       speed: mapping.template.speed || null,
+      status: mapCircuitToStatus(mapping.templateName),
       pricing: extractPricing(mapping.template),
       is_default: true,
       maps_to: mapping.templateName,

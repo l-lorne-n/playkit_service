@@ -270,6 +270,11 @@ export async function handleImageRequest(
       const textResult = await generateText({
         model: textModel,
         messages: [{ role: 'user' as const, content: contentParts }],
+        experimental_telemetry: {
+          isEnabled: true,
+          functionId: `image/${model}`,
+          metadata: { gameId: ctx.gameId, userId: ctx.token.user_uuid },
+        },
       })
 
       const imageFiles = (textResult.files || []).filter(
