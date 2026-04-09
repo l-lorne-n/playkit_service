@@ -201,7 +201,7 @@ export async function syncBalanceToRedis(userId: string, balanceUsd: number): Pr
   try {
     const redis = getRedis()
     const micro = usdToMicro(balanceUsd)
-    await redis.set(`wallet:balance:${userId}`, micro.toString())
+    await redis.set(`wallet:balance:${userId}`, micro.toString(), "EX", 86400)
     console.log(`[BALANCE-GATE] Synced balance to Redis: ${userId.substring(0, 16)}... = $${balanceUsd.toFixed(6)}`)
   } catch (err) {
     console.error("[BALANCE-GATE] Sync balance to Redis failed:", err)
@@ -226,7 +226,7 @@ export async function setAiBlocked(userId: string, blocked: boolean): Promise<vo
     // Redis: fast layer
     const redis = getRedis()
     if (blocked) {
-      await redis.set(`wallet:blocked:${userId}`, "1")
+      await redis.set(`wallet:blocked:${userId}`, "1", "EX", 86400)
     } else {
       await redis.del(`wallet:blocked:${userId}`)
     }

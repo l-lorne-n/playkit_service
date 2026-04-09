@@ -48,11 +48,11 @@ export interface ExchangeRateData {
 export async function saveExchangeRates(data: ExchangeRateData): Promise<void> {
   const redis = getRedis()
 
-  // Store the full exchange rate data
-  await redis.set(EXCHANGE_RATE_KEY, JSON.stringify(data))
+  // Store the full exchange rate data (2h TTL as self-healing backstop)
+  await redis.set(EXCHANGE_RATE_KEY, JSON.stringify(data), "EX", 7200)
 
   // Store the timestamp separately for quick access
-  await redis.set(EXCHANGE_RATE_TIMESTAMP_KEY, new Date().toISOString())
+  await redis.set(EXCHANGE_RATE_TIMESTAMP_KEY, new Date().toISOString(), "EX", 7200)
 }
 
 /**
