@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { requireRole } from "@/lib/utils/roles"
 import { getOwnerContext } from "@/lib/utils/owner"
 import { mbDb, workflow_definitions } from "@playkit/microbackend-db"
-import { eq, and, isNull } from "drizzle-orm"
+import { eq, and, isNull } from "@playkit/db/orm"
 import { invalidateWorkflowCache } from "@/lib/microbackend/engine/workflow-loader"
 import { captureApiError } from "@playkit/common/sentry"
 

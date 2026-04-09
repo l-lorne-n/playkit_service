@@ -68,7 +68,6 @@
     "clsx": "^2.1.1",
     "cmdk": "latest",
     "date-fns": "^4.1.0",
-    "drizzle-orm": "^0.45.1",
     "embla-carousel-react": "latest",
     "framer-motion": "^12.23.12",
     "import-in-the-middle": "^2.0.0",

@@ -10,6 +10,7 @@ await build({
   banner: {
     js: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);",
   },
+  external: ["pg", "@vercel/functions"],
   alias: {
     // @playkit/db imports @sentry/nextjs directly — redirect to @sentry/node
     "@sentry/nextjs": "@sentry/node",

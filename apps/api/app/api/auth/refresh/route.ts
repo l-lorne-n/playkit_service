@@ -6,7 +6,7 @@ import { createGlobalPlayerToken, createPlayerToken, getTokenById, createDevelop
 import { getAccessTokenExpiresSec, getRefreshTokenExpiresSec } from "@playkit/db/operations/token-config"
 import { db } from "@playkit/db"
 import { tokens } from "@playkit/db/schema"
-import { eq } from "drizzle-orm"
+import { eq } from "@playkit/db/orm"
 import { getTokenTypeForScope, SCOPES, type TokenScope } from "@/lib/auth/scope"
 import { logDeprecatedChannelUsage } from "@playkit/db/operations/token-channels"
 import { captureApiError } from "@playkit/common/sentry"

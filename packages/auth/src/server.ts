@@ -1,6 +1,5 @@
 import { Roles } from "./types"
 import { auth } from '@clerk/nextjs/server'
-import { type NextRequest } from "next/server"
 import { verifyToken } from "@clerk/backend"
 import { getTokenById } from "@playkit/db"
 
@@ -194,7 +193,7 @@ export const compareRoles = (currentRole: Roles, targetRole: Roles): {
 /**
  * 验证Bearer Token (支持JWT和Player Token)
  */
-export async function verifyBearerToken(request: NextRequest): Promise<AuthResult> {
+export async function verifyBearerToken(request: Request): Promise<AuthResult> {
   try {
     const authHeader = request.headers.get("authorization")
 
@@ -257,7 +256,7 @@ export async function verifyBearerToken(request: NextRequest): Promise<AuthResul
 /**
  * 验证Player Token (仅限Player Token)
  */
-export async function verifyPlayerToken(request: NextRequest): Promise<AuthResult> {
+export async function verifyPlayerToken(request: Request): Promise<AuthResult> {
   try {
     const authHeader = request.headers.get("authorization")
 

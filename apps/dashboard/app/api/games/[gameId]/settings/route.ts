@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { db, games } from "@playkit/db"
-import { sql, eq, and } from "drizzle-orm"
+import { sql, eq, and } from "@playkit/db/orm"
 import { updateGameSteamConfig, isGameOwner } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"

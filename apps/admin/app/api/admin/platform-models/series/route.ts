@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { db } from "@playkit/db"
-import { sql, isNotNull, ne } from "drizzle-orm"
+import { sql, isNotNull, ne } from "@playkit/db/orm"
 import { platform_model_templates } from "@playkit/db/schema"
 import { requireRole } from "@playkit/auth/server"
 import { ERROR_CODES } from "@playkit/common/errors"

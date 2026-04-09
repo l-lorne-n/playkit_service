@@ -888,7 +888,8 @@ function parseWallet(row: Record<string, unknown>): UnifiedWallet {
     last_daily_refresh: row.last_daily_refresh ? String(row.last_daily_refresh) : null,
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
-    max_overdraft_usd: row.max_overdraft_usd ? parseFloat(String(row.max_overdraft_usd)) : 10.0  // Default $10 overdraft
+    max_overdraft_usd: row.max_overdraft_usd ? parseFloat(String(row.max_overdraft_usd)) : 10.0,  // Default $10 overdraft
+    is_ai_blocked: Boolean(row.is_ai_blocked)
   }
 }
 

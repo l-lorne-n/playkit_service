@@ -5,7 +5,7 @@ import { getGameById as getGame } from "@playkit/db/operations/games"
 import { createLog } from "@playkit/db/operations/logs"
 import { db } from "@playkit/db"
 import { tokens } from "@playkit/db/schema"
-import { sql, eq, and } from "drizzle-orm"
+import { sql, eq, and } from "@playkit/db/orm"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 

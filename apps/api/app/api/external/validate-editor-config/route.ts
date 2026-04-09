@@ -286,7 +286,7 @@ export async function OPTIONS(request: NextRequest) {
 async function updateTokenLastUsed(tokenId: string): Promise<void> {
   const { db } = await import("@playkit/db")
   const { tokens } = await import("@playkit/db/schema")
-  const { eq, sql } = await import("drizzle-orm")
+  const { eq, sql } = await import("@playkit/db/orm")
 
   await db
     .update(tokens)

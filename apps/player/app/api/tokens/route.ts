@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { currentUser } from "@clerk/nextjs/server"
 import { db } from "@playkit/db"
 import { tokens, games } from "@playkit/db/schema"
-import { sql, eq, and, isNull, gt } from "drizzle-orm"
+import { sql, eq, and, isNull, gt } from "@playkit/db/orm"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 

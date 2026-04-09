@@ -9,7 +9,7 @@
 
 import { db } from "@playkit/db"
 import { platform_model_templates, model_provider_groups } from "@playkit/db/schema"
-import { eq, and, desc, asc, isNull, or, sql } from "drizzle-orm"
+import { eq, and, desc, asc, isNull, or, sql } from "@playkit/db/orm"
 import { getDefaultModelMappings } from "@playkit/db"
 import { getMultipleCircuitStatus, type CircuitState } from "@/lib/ai/circuit-breaker"
 

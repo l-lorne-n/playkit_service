@@ -34,7 +34,7 @@ import { getTokenTypeForScope, SCOPES, type TokenScope } from "@/lib/auth/scope"
 import { logDeprecatedChannelUsage } from "@playkit/db/operations/token-channels"
 import { db } from "@playkit/db"
 import { tokens } from "@playkit/db/schema"
-import { eq } from "drizzle-orm"
+import { eq } from "@playkit/db/orm"
 
 export async function OPTIONS(request: NextRequest) {
   return handleCorsOptions(request, true)

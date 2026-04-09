@@ -1,13 +1,14 @@
-import { neon } from "@neondatabase/serverless"
-import { drizzle } from "drizzle-orm/neon-http"
+import { Pool } from "pg"
+import { drizzle } from "drizzle-orm/node-postgres"
+import { attachDatabasePool } from "@vercel/functions"
 import * as schema from "./schema/schema"
 
-// Neon HTTP driver — each query is a single HTTPS request with zero connection overhead.
-// No transactions needed in microbackend, so HTTP mode is optimal.
-// neon() is lazy — it doesn't connect until a query is executed.
-const sql = neon(process.env.MICROBACKEND_DATABASE_URL!)
+// TCP connection pool — Vercel Fluid keeps the function warm so connections are reused.
+// attachDatabasePool ensures idle connections are cleaned up before function suspension.
+const pool = new Pool({ connectionString: process.env.MICROBACKEND_DATABASE_URL })
+attachDatabasePool(pool)
 
-export const mbDb = drizzle({ client: sql, schema })
+export const mbDb = drizzle({ client: pool, schema })
 
 // Re-export schema for convenience
 export { schema }

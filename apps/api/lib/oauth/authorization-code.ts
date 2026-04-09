@@ -5,7 +5,7 @@
 
 import { db } from '@playkit/db';
 import { external_auth_authorizations } from '@playkit/db/schema';
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and, sql } from '@playkit/db/orm';
 import { verifyCodeChallenge } from './pkce';
 
 export interface AuthorizationCode {

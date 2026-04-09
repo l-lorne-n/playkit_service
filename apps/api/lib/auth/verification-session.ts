@@ -1,7 +1,7 @@
 // 基于数据库的验证会话管理
 import { db } from "@playkit/db"
 import { verification_sessions } from "@playkit/db/schema"
-import { eq, and, gt, sql, count } from "drizzle-orm"
+import { eq, and, gt, sql, count } from "@playkit/db/orm"
 
 export interface VerificationSession {
   id: string

@@ -1,6 +1,6 @@
 import { db } from "@playkit/db"
 import { registered_clients } from "@playkit/db/schema"
-import { eq } from 'drizzle-orm'
+import { eq } from '@playkit/db/orm'
 import bcrypt from 'bcryptjs'
 
 export interface RegisteredClient {

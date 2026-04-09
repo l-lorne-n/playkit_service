@@ -7,7 +7,7 @@
 import { generateUUID } from "@playkit/db"
 import { db } from "@playkit/db"
 import { device_auth_sessions } from "@playkit/db/schema"
-import { eq, and, sql } from "drizzle-orm"
+import { eq, and, sql } from "@playkit/db/orm"
 import { DeviceAuthSession, TokenScope } from "@playkit/db"
 import { SCOPES } from "@/lib/auth/scope"
 

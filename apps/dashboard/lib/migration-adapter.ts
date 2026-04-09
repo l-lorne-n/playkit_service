@@ -6,7 +6,7 @@
  */
 
 import { db } from '@playkit/db'
-import { sql } from 'drizzle-orm'
+import { sql } from '@playkit/db/orm'
 
 // Query result types
 interface ColumnRow extends Record<string, unknown> {

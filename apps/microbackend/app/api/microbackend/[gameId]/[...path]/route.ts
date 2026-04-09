@@ -5,7 +5,7 @@ import { loadWorkflow } from "@/lib/microbackend/engine/workflow-loader"
 import { executeWorkflow } from "@/lib/microbackend/engine/workflow-executor"
 import { checkRateLimit } from "@/lib/microbackend/rate-limiter"
 import { mbDb, workflow_executions } from "@playkit/microbackend-db"
-import { eq } from "drizzle-orm"
+import { eq } from "@playkit/db/orm"
 import type { InputField, VariablePool } from "@/lib/microbackend/types"
 import * as Sentry from "@sentry/nextjs"
 

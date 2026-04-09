@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { requireRole } from "@/lib/utils/roles"
 import { getOwnerContext } from "@/lib/utils/owner"
 import { mbDb, developer_blob_metadata, workflow_executions, workflow_definitions, microbackend_usage } from "@playkit/microbackend-db"
-import { eq, and, isNull, gte, desc, sql, count as countFn } from "drizzle-orm"
+import { eq, and, isNull, gte, desc, sql, count as countFn } from "@playkit/db/orm"
 import { countAllDocuments } from "@/lib/microbackend/storage/document-store"
 import { captureApiError } from "@playkit/common/sentry"
 

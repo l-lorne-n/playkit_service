@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { requireRole } from "@/lib/utils/roles"
 import { getOwnerContext } from "@/lib/utils/owner"
 import { mbDb, workflow_definitions } from "@playkit/microbackend-db"
-import { eq, and, isNull, desc } from "drizzle-orm"
+import { eq, and, isNull, desc } from "@playkit/db/orm"
 import { captureApiError } from "@playkit/common/sentry"
 
 export async function GET(request: NextRequest) {

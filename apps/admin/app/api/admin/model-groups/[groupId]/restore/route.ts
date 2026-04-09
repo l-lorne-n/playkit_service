@@ -3,7 +3,7 @@ import { requireRole } from "@playkit/auth/server"
 import { ERROR_CODES } from "@playkit/common/errors"
 import { restoreProviderGroup } from "@playkit/db"
 import { db } from "@playkit/db"
-import { eq } from "drizzle-orm"
+import { eq } from "@playkit/db/orm"
 import { model_provider_groups } from "@playkit/db/schema"
 
 type RouteContext = {

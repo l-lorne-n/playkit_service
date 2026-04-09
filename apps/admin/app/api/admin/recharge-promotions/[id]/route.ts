@@ -3,7 +3,7 @@ import { requireRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
 import { db } from "@playkit/db"
 import { recharge_promotions } from "@playkit/db/schema"
-import { eq, and, ne, sql } from "drizzle-orm"
+import { eq, and, ne, sql } from "@playkit/db/orm"
 
 // PUT - 更新充值活动
 export async function PUT(

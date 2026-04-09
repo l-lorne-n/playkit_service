@@ -3,7 +3,7 @@ import { requireRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
 import { db } from "@playkit/db"
 import { developer_gift_types, developer_gift_claims } from "@playkit/db/schema"
-import { eq, and, ne, sql } from "drizzle-orm"
+import { eq, and, ne, sql } from "@playkit/db/orm"
 
 // PUT - 更新礼物类型
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

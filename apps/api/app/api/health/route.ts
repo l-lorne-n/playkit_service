@@ -3,7 +3,7 @@ import { getGame } from "@/lib/database"
 import { getActiveNotificationsForGame } from "@playkit/db/operations/notifications"
 import { db } from "@playkit/db"
 import { platform_model_templates } from "@playkit/db/schema"
-import { eq, sql } from "drizzle-orm"
+import { eq, sql } from "@playkit/db/orm"
 import { captureApiError } from "@playkit/common/sentry"
 
 // GET /api/health?gameId=xxx - 获取游戏健康状态和相关通知

@@ -13,7 +13,6 @@
     "@playkit/common": "workspace:*",
     "@playkit/db": "workspace:*",
     "@sentry/node": "^10.0.0",
-    "drizzle-orm": "^0.45.1",
     "hono": "^4.7.0",
     "stripe": "^17.5.0",
     "svix": "^1.70.0"

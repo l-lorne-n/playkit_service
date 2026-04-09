@@ -1,7 +1,7 @@
 import { generateText } from "ai"
 import { createChatModel, createImageModel, createTranscriptionModel } from "../../ai/providers"
 import { db, platform_model_templates } from "@playkit/db"
-import { eq, and } from "drizzle-orm"
+import { eq, and } from "@playkit/db/orm"
 import { decryptApiKey } from "../../encryption"
 import { calculateBillingUsd } from "../../billing-utils"
 import * as Sentry from "@sentry/nextjs"

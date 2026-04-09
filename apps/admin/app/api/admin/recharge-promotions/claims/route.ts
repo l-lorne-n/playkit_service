@@ -3,7 +3,7 @@ import { requireRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
 import { db } from "@playkit/db"
 import { recharge_promotion_claims, recharge_promotions } from "@playkit/db/schema"
-import { desc, sql } from "drizzle-orm"
+import { desc, sql } from "@playkit/db/orm"
 
 // GET - 获取所有充值活动使用记录
 export async function GET() {

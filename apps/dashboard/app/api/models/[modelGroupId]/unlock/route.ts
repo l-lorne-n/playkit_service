@@ -16,7 +16,7 @@ import Stripe from "stripe"
 import { getStripeInstance } from "@/lib/stripe"
 import { db } from "@playkit/db"
 import { model_provider_groups, titles, title_model_unlocks } from "@playkit/db/schema"
-import { eq, and, isNull } from "drizzle-orm"
+import { eq, and, isNull } from "@playkit/db/orm"
 import {
   createPendingModelUnlock,
   DEVELOPER_CREDIT_RATE,

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { requireRole } from "@playkit/auth/server"
 import { getTicketStats } from "@playkit/db"
 import { db } from "@playkit/db"
-import { sql } from "drizzle-orm"
+import { sql } from "@playkit/db/orm"
 import { tickets } from "@playkit/db/schema"
 import { captureApiError } from "@playkit/common/sentry"
 

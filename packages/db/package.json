@@ -9,7 +9,10 @@
     "./schema": "./src/schema/schema.ts",
     "./types": "./src/types.ts",
     "./utils": "./src/operations/utils.ts",
-    "./operations/*": "./src/operations/*.ts"
+    "./operations/*": "./src/operations/*.ts",
+    "./balance-gate": "./src/balance-gate.ts",
+    "./redis": "./src/redis.ts",
+    "./orm": "./src/orm.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -26,17 +29,18 @@
     "@sentry/nextjs": "^10.0.0",
     "drizzle-orm": "^0.45.1",
     "ioredis": "^5.8.2",
-    "@neondatabase/serverless": "^1.0.0"
+    "@vercel/functions": "^2.0.0",
+    "pg": "^8.13.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
     "dotenv": "^16.4.7",
     "drizzle-kit": "^0.31.0",
     "next": "^16.1.6",
     "typescript": "^5.1.0"
   },
   "peerDependencies": {
-    "drizzle-orm": "^0.45.1",
     "next": "*"
   }
 }

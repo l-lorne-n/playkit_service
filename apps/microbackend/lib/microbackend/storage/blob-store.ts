@@ -1,5 +1,5 @@
 import { put, list, del, head } from "@vercel/blob"
-import { eq, and, sql, isNull, count as drizzleCount, sum } from "drizzle-orm"
+import { eq, and, sql, isNull, count as drizzleCount, sum } from "@playkit/db/orm"
 import { mbDb, developer_blob_metadata } from "@playkit/microbackend-db"
 import * as Sentry from "@sentry/nextjs"
 

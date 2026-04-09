@@ -22,7 +22,6 @@ import { logImmediately } from "@/lib/log-utils"
 import { captureApiError } from "@playkit/common/sentry"
 import { getSDKInfo } from "@/lib/sdk-utils"
 import type { PlatformModelTemplate, Token, Game } from "@playkit/db"
-import type { UnifiedWallet } from "@playkit/db"
 
 /**
  * Configuration for the AI handler
@@ -70,7 +69,6 @@ export interface AIHandlerContext {
   }
 
   // Wallet data (if requireWallet is true)
-  wallet?: UnifiedWallet
   walletUserId?: string
   effectiveBillingTo?: "player" | "developer"
   isDeveloperContext?: boolean
@@ -208,7 +206,6 @@ export function createAIHandler(
           }
 
           if (walletResult?.success) {
-            ctx.wallet = walletResult.wallet
             ctx.walletUserId = walletResult.walletUserId
             ctx.effectiveBillingTo = walletResult.effectiveBillingTo
             ctx.isDeveloperContext = walletResult.isDeveloperContext
@@ -289,7 +286,6 @@ export function createAIHandler(
           }
 
           if (walletResult?.success) {
-            ctx.wallet = walletResult.wallet
             ctx.walletUserId = walletResult.walletUserId
             ctx.effectiveBillingTo = walletResult.effectiveBillingTo
             ctx.isDeveloperContext = walletResult.isDeveloperContext

@@ -13,7 +13,7 @@ import { auth } from "@clerk/nextjs/server"
 import * as Sentry from "@sentry/nextjs"
 import { db } from "@playkit/db"
 import { titles } from "@playkit/db/schema"
-import { eq, and, isNull } from "drizzle-orm"
+import { eq, and, isNull } from "@playkit/db/orm"
 import {
   getModelsWithUnlockStatus,
   getTitleUnlocks,

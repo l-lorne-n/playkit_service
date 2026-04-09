@@ -3,7 +3,7 @@ import { getGameById } from "@playkit/db"
 import { getActiveNotificationsForGame } from "@playkit/db/operations/notifications"
 import { db } from "@playkit/db"
 import { platform_model_templates } from "@playkit/db/schema"
-import { eq } from "drizzle-orm"
+import { eq } from "@playkit/db/orm"
 
 /**
  * GET /api/notifications?gameId=xxx

@@ -3,7 +3,7 @@ import { requireRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
 import { db } from "@playkit/db"
 import { developer_gift_claims, developer_gift_types } from "@playkit/db/schema"
-import { desc, sql } from "drizzle-orm"
+import { desc, sql } from "@playkit/db/orm"
 
 // GET - 获取所有礼物领取记录
 export async function GET(request: NextRequest) {

@@ -19,12 +19,14 @@
     "db:drop": "drizzle-kit drop"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.2",
+    "@vercel/functions": "^2.0.0",
+    "pg": "^8.13.0",
     "@playkit/common": "workspace:*",
     "drizzle-orm": "^0.45.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
     "dotenv": "^16.4.7",
     "drizzle-kit": "^0.31.0",
     "typescript": "^5.1.0"

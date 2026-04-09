@@ -14,8 +14,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@playkit/db"
 import { games } from "@playkit/db/schema"
-import { eq, and, isNotNull, ne } from "drizzle-orm"
-import { sql } from "drizzle-orm"
+import { eq, and, isNotNull, ne } from "@playkit/db/orm"
+import { sql } from "@playkit/db/orm"
 import { getGameById, getGameSteamConfig } from "@playkit/db/operations/games"
 import {
   getSteamTransaction,

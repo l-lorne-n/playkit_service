@@ -3,7 +3,7 @@ import { requireRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
 import { db } from "@playkit/db"
 import { recharge_promotions } from "@playkit/db/schema"
-import { eq, sql } from "drizzle-orm"
+import { eq, sql } from "@playkit/db/orm"
 
 // PATCH - 切换充值活动启用状态
 export async function PATCH(

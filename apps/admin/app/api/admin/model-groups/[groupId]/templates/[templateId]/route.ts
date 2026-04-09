@@ -8,7 +8,7 @@ import {
   updateTemplateWeight,
 } from "@playkit/db"
 import { db } from "@playkit/db"
-import { sql, eq, and, isNull } from "drizzle-orm"
+import { sql, eq, and, isNull } from "@playkit/db/orm"
 import { platform_model_templates } from "@playkit/db/schema"
 
 type RouteContext = {

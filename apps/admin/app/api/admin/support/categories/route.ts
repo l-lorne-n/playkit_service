@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requireRole } from "@playkit/auth/server"
 import { db } from "@playkit/db"
-import { sql, eq } from "drizzle-orm"
+import { sql, eq } from "@playkit/db/orm"
 import { ticket_categories } from "@playkit/db/schema"
 import { captureApiError } from "@playkit/common/sentry"
 

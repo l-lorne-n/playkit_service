@@ -12,7 +12,7 @@ import { handleCorsOptions, createCorsResponse } from "@/lib/cors"
 import { revokeRefreshToken } from "@playkit/db/operations/refresh-tokens"
 import { db } from "@playkit/db"
 import { tokens } from "@playkit/db/schema"
-import { eq } from "drizzle-orm"
+import { eq } from "@playkit/db/orm"
 
 export async function OPTIONS(request: NextRequest) {
   return handleCorsOptions(request, true)

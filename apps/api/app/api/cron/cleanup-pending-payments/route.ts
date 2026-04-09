@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { db } from "@playkit/db"
-import { sql } from "drizzle-orm"
+import { sql } from "@playkit/db/orm"
 import { pending_payments } from "@playkit/db/schema"
-import { eq, and, lt, inArray, or } from "drizzle-orm"
+import { eq, and, lt, inArray, or } from "@playkit/db/orm"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 

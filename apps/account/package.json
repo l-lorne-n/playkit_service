@@ -17,7 +17,6 @@
     "@playkit/ui": "workspace:*",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
-    "drizzle-orm": "^0.45.1",
     "lucide-react": "^0.454.0",
     "next": "^16.0.10",
     "react": "^19.0.0",
