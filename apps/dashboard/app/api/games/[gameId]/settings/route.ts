@@ -222,7 +222,7 @@ export async function PATCH(
 
     return NextResponse.json({
       success: true,
-      game: updatedGame[0]
+      game: updatedGame.rows[0]
     })
   } catch (error) {
     console.error("Error updating game settings:", error)

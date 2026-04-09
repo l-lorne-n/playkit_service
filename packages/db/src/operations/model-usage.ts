@@ -1,4 +1,4 @@
-import { eq, desc, sql, countDistinct } from "drizzle-orm"
+import { eq, desc, sql, countDistinct, gte, and } from "drizzle-orm"
 import { db } from "../drizzle"
 import { model_usage } from "../schema/schema"
 import { toNumericString, NUMERIC_PRECISION } from "../schema/custom-types"
@@ -24,6 +24,7 @@ export interface ModelUsageRecord {
   requested_model_name: string | null // Original model name requested by client
   actual_template_id: string | null // Actual template used (for multi-provider)
   selection_reason: string | null // Why this template was selected
+  request_id: string | null // Correlation ID for cross-system tracing
 }
 
 /**
@@ -47,6 +48,7 @@ export async function recordModelUsage(data: {
   requestedModelName?: string
   actualTemplateId?: string
   selectionReason?: "direct" | "weighted" | "failover" | "global_last_resort" | "circuit_bypassed"
+  requestId?: string
 }): Promise<ModelUsageRecord> {
   const usageResult = await db
     .insert(model_usage)
@@ -67,6 +69,7 @@ export async function recordModelUsage(data: {
       requested_model_name: data.requestedModelName ?? null,
       actual_template_id: data.actualTemplateId ?? null,
       selection_reason: data.selectionReason ?? null,
+      request_id: data.requestId ?? null,
     })
     .returning()
 
@@ -108,4 +111,57 @@ export async function getTemplateUsageStats(templateId: string) {
     .where(eq(model_usage.template_id, templateId))
 
   return result[0]
+}
+
+/**
+ * 获取游戏的使用统计（按时间段）
+ * 用于 /ai/{gameId}/v2/usage API
+ */
+export async function getGameUsageStats(gameId: string, days: number) {
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
+
+  const [totals, byModel] = await Promise.all([
+    db
+      .select({
+        totalRequests: sql<number>`COUNT(*)::int`,
+        totalCostUsd: sql<number>`COALESCE(SUM(${model_usage.total_cost_usd}::numeric), 0)::float`,
+        avgCostPerRequest: sql<number>`COALESCE(AVG(${model_usage.total_cost_usd}::numeric), 0)::float`,
+        totalInputTokens: sql<number>`COALESCE(SUM(${model_usage.prompt_tokens}), 0)::int`,
+        totalOutputTokens: sql<number>`COALESCE(SUM(${model_usage.completion_tokens}), 0)::int`,
+      })
+      .from(model_usage)
+      .where(and(eq(model_usage.game_id, gameId), gte(model_usage.created_at, since))),
+
+    db
+      .select({
+        modelName: model_usage.model_name,
+        requests: sql<number>`COUNT(*)::int`,
+        costUsd: sql<number>`COALESCE(SUM(${model_usage.total_cost_usd}::numeric), 0)::float`,
+        avgCost: sql<number>`COALESCE(AVG(${model_usage.total_cost_usd}::numeric), 0)::float`,
+      })
+      .from(model_usage)
+      .where(and(eq(model_usage.game_id, gameId), gte(model_usage.created_at, since)))
+      .groupBy(model_usage.model_name)
+      .orderBy(desc(sql`COUNT(*)`)),
+  ])
+
+  const total = totals[0]
+  const byModelMap: Record<string, { requests: number; costUsd: number; avgCost: number }> = {}
+  for (const row of byModel) {
+    byModelMap[row.modelName] = {
+      requests: row.requests,
+      costUsd: row.costUsd,
+      avgCost: row.avgCost,
+    }
+  }
+
+  return {
+    period: `${days}d`,
+    totalCostUsd: total?.totalCostUsd ?? 0,
+    totalRequests: total?.totalRequests ?? 0,
+    avgCostPerRequest: total?.avgCostPerRequest ?? 0,
+    totalInputTokens: total?.totalInputTokens ?? 0,
+    totalOutputTokens: total?.totalOutputTokens ?? 0,
+    byModel: byModelMap,
+  }
 }

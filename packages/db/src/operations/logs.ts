@@ -11,6 +11,8 @@ export interface Log {
   ip_address: string | null
   user_agent: string | null
   created_at: string
+  billing_mode: string | null
+  billed_to: string | null
 }
 
 /**
@@ -54,10 +56,11 @@ export async function createLog(data: {
   billingMode?: "developer" | "player"
   sdkType?: string
   sdkVersion?: string
+  requestId?: string
 }): Promise<Log> {
-  const { userId, action, details, gameId, ipAddress, userAgent, billedTo, billingMode, sdkType, sdkVersion } = data
+  const { userId, action, details, gameId, ipAddress, userAgent, billedTo, billingMode, sdkType, sdkVersion, requestId } = data
 
-  const logId = generateUUID()
+  const logId = requestId || generateUUID()
   const timestamp = new Date()
 
   const event = redactBase64({
@@ -96,6 +99,8 @@ export async function createLog(data: {
     ip_address: ipAddress || null,
     user_agent: userAgent || null,
     created_at: timestamp.toISOString(),
+    billing_mode: billingMode || null,
+    billed_to: billedTo || null,
   }
 }
 
@@ -225,6 +230,8 @@ function parseAxiomResults(result: { matches?: any[] }): Log[] {
       ip_address: d.ip_address || null,
       user_agent: d.user_agent || null,
       created_at: d._time || match._time || new Date().toISOString(),
+      billing_mode: d.billing_mode || null,
+      billed_to: d.billed_to || null,
     }
   })
 }

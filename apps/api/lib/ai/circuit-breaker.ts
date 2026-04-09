@@ -52,6 +52,7 @@ export interface CircuitStatus {
 // ============================================================================
 
 const CIRCUIT_PREFIX = "circuit:model"
+const CIRCUIT_KEY_TTL = 86400 // 24 hours — prevents stale keys from accumulating
 const CONFIG_KEY = "circuit:config"
 
 function getStateKey(modelName: string): string {
@@ -172,8 +173,8 @@ export async function getModelCircuitState(modelName: string): Promise<CircuitSt
 
       if (elapsed >= config.resetTimeoutMs) {
         // Transition to HALF-OPEN
-        await redis.set(getStateKey(modelName), "half-open")
-        await redis.set(getHalfOpenAttemptsKey(modelName), "0")
+        await redis.set(getStateKey(modelName), "half-open", "EX", CIRCUIT_KEY_TTL)
+        await redis.set(getHalfOpenAttemptsKey(modelName), "0", "EX", CIRCUIT_KEY_TTL)
         console.log(`[CIRCUIT-BREAKER] ${modelName}: OPEN -> HALF-OPEN (timeout expired)`)
         return "half-open"
       }
@@ -242,9 +243,9 @@ export async function recordModelFailure(modelName: string): Promise<CircuitStat
 
     if (currentState === "half-open") {
       // Failure in HALF-OPEN -> back to OPEN
-      await redis.set(getStateKey(modelName), "open")
-      await redis.set(getOpenedAtKey(modelName), Date.now().toString())
-      await redis.set(getHalfOpenAttemptsKey(modelName), "0")
+      await redis.set(getStateKey(modelName), "open", "EX", CIRCUIT_KEY_TTL)
+      await redis.set(getOpenedAtKey(modelName), Date.now().toString(), "EX", CIRCUIT_KEY_TTL)
+      await redis.set(getHalfOpenAttemptsKey(modelName), "0", "EX", CIRCUIT_KEY_TTL)
       console.log(`[CIRCUIT-BREAKER] ${modelName}: HALF-OPEN -> OPEN (test request failed)`)
       emitCircuitEvent({ type: "circuit_state_change", model: modelName, from: "HALF-OPEN", to: "OPEN", reason: "test request failed", timestamp: Date.now() }).catch(console.error)
       return "open"
@@ -290,7 +291,7 @@ export async function recordModelSuccess(modelName: string): Promise<void> {
     if (currentState === "half-open") {
       // Success in HALF-OPEN -> CLOSED (recovered!)
       const pipeline = redis.pipeline()
-      pipeline.set(getStateKey(modelName), "closed")
+      pipeline.set(getStateKey(modelName), "closed", "EX", CIRCUIT_KEY_TTL)
       pipeline.del(getFailuresKey(modelName))
       pipeline.del(getLastFailureKey(modelName))
       pipeline.del(getOpenedAtKey(modelName))
@@ -316,7 +317,7 @@ export async function resetModelCircuit(modelName: string): Promise<void> {
   try {
     const redis = getRedis()
     const pipeline = redis.pipeline()
-    pipeline.set(getStateKey(modelName), "closed")
+    pipeline.set(getStateKey(modelName), "closed", "EX", CIRCUIT_KEY_TTL)
     pipeline.del(getFailuresKey(modelName))
     pipeline.del(getLastFailureKey(modelName))
     pipeline.del(getOpenedAtKey(modelName))

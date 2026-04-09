@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
       WHERE created_at >= NOW() - INTERVAL '30 days'
     `)
 
-    const recentActivity = recentActivityResult[0]
+    const recentActivity = recentActivityResult.rows[0]
     const todayCreated = Number(recentActivity.today_created) || 0
     const todayResolved = Number(recentActivity.today_resolved) || 0
     const avgResponseTime = Number(recentActivity.avg_response_time_hours) || 0

@@ -74,7 +74,7 @@ export async function GET(
         ${sql.raw(timeCondition)}
     `)
 
-    const totalStats = totalStatsResult[0]
+    const totalStats = totalStatsResult.rows[0]
 
     // 获取按游戏分组的使用统计（从model_usage表）
     const gameStatsResult = await db.execute<{
@@ -107,7 +107,7 @@ export async function GET(
     `)
 
     // 获取开发者信息
-    const developerIds = gameStatsResult.map(game => game.developer_id).filter(Boolean)
+    const developerIds = gameStatsResult.rows.map(game => game.developer_id).filter(Boolean)
     const developerMap = new Map()
     
     // 使用Clerk获取开发者邮箱
@@ -146,7 +146,7 @@ export async function GET(
     `)
 
     // 格式化数据
-    const gameStats = gameStatsResult.map(game => ({
+    const gameStats = gameStatsResult.rows.map(game => ({
       gameId: game.game_id,
       gameName: game.game_name,
       developerEmail: developerMap.get(game.developer_id) || 'Unknown',
@@ -158,7 +158,7 @@ export async function GET(
       latestUsage: game.latest_usage,
     }))
 
-    const recentUsage = recentUsageResult.map(usage => ({
+    const recentUsage = recentUsageResult.rows.map(usage => ({
       timestamp: usage.created_at,
       usdCost: Number(usage.total_cost_usd),
       inputTokens: Number(usage.prompt_tokens),

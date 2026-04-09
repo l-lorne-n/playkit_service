@@ -241,6 +241,33 @@ export async function recordUsageAndCharge(
       }
     }
 
+    // 5. Balance Gate: post-adjust Redis + check for blocking
+    try {
+      const { postAdjustBalance, syncBalanceToRedis, setAiBlocked } = await import("@playkit/db/balance-gate")
+      const walletUserId = billing.billingTo === "developer"
+        ? billing.ownerId
+        : billing.playerId
+
+      // 5.1 Post-adjust: refund overpayment or charge additional in Redis
+      if (billing.preDeductedAmount !== undefined && billing.preDeductedAmount > 0) {
+        await postAdjustBalance(walletUserId, billing.preDeductedAmount, totalCostUsd)
+      }
+
+      // 5.2 Sync actual DB balance to Redis (corrects any drift)
+      if (chargeResult?.newBalance !== undefined) {
+        await syncBalanceToRedis(walletUserId, chargeResult.newBalance)
+
+        // 5.3 Check if user should be blocked
+        const overdraftLimit = billing.overdraftLimit ?? 10
+        if (chargeResult.newBalance <= -overdraftLimit) {
+          await setAiBlocked(walletUserId, true)
+          console.log(`[BILLING] User ${walletUserId} balance critically low ($${chargeResult.newBalance.toFixed(6)}), AI blocked`)
+        }
+      }
+    } catch (gateError) {
+      console.error("[BILLING] Balance gate post-adjust failed (non-fatal):", gateError)
+    }
+
     console.log("[BILLING] Usage recorded and charged successfully")
 
     return {

@@ -18,6 +18,14 @@ async function invalidateRerouteCache(sourceModelName: string): Promise<void> {
   } catch (error) {
     console.error("[MODEL-REROUTE] Cache invalidation error:", error)
   }
+
+  // Also invalidate the in-memory routing table (L1 + L2)
+  try {
+    const { invalidateRoutingTable } = await import("../routing-table")
+    await invalidateRoutingTable()
+  } catch (error) {
+    console.error("[MODEL-REROUTE] Routing table invalidation error:", error)
+  }
 }
 
 // 创建重路由规则

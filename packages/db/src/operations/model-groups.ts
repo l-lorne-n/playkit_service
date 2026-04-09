@@ -16,6 +16,15 @@ import { resolveModelWithLoopDetection } from "./model-reroutes"
 import { decryptApiKey } from "../encryption"
 import { resolveKeyReference } from "./key-vault"
 import { getRedis } from "../redis"
+import {
+  getRoutingTable,
+  resolveReroute as rtResolveReroute,
+  getRouteForModel as rtGetRouteForModel,
+  getSingleTemplate as rtGetSingleTemplate,
+  getDecryptedKey as rtGetDecryptedKey,
+  selectProvider as rtSelectProvider,
+  updateHealthInMemory,
+} from "../routing-table"
 
 // ============================================================================
 // Redis Keys for Health Tracking
@@ -46,6 +55,9 @@ export async function recordProviderFailure(templateId: string): Promise<number>
     const failures = await redis.incr(key)
     await redis.expire(key, HEALTH_TTL) // Auto-reset after 1 hour
 
+    // Sync to in-memory health map
+    updateHealthInMemory(templateId, failures)
+
     // Record last failure timestamp
     await redis.set(
       getProviderHealthKey(templateId, "last_failure"),
@@ -67,6 +79,9 @@ export async function recordProviderFailure(templateId: string): Promise<number>
 export async function recordProviderSuccess(templateId: string, latencyMs: number): Promise<void> {
   try {
     const redis = getRedis()
+
+    // Sync to in-memory health map
+    updateHealthInMemory(templateId, 0)
 
     // Clear failure count
     await redis.del(getProviderHealthKey(templateId, "failures"))
@@ -369,6 +384,10 @@ export async function invalidateGroupCache(groupId: string, modelName: string): 
   } catch (error) {
     console.error("[MODEL-GROUPS] Failed to invalidate cache:", error)
   }
+
+  // Also invalidate the in-memory routing table (L1 + L2)
+  const { invalidateRoutingTable } = await import("../routing-table")
+  await invalidateRoutingTable()
 }
 
 // ============================================================================
@@ -511,64 +530,143 @@ export async function resolveModelWithProviderSelection(
   excludeIds: string[] = []
 ): Promise<ProviderSelectionResult | null> {
   console.log(`[MODEL-RESOLVE] Input: model="${modelName}", excludeIds=[${excludeIds.join(',')}]`)
+  const resolveStart = Date.now()
+
+  // Try in-memory routing table (0ms on warm instance)
+  const tableStart = Date.now()
+  console.log("[MODEL-RESOLVE] Fetching routing table...")
+  const table = await getRoutingTable()
+  console.log(`[MODEL-RESOLVE] Routing table fetch completed (${Date.now() - tableStart}ms), available=${!!table}`)
+
+  if (!table) {
+    console.warn("[MODEL-RESOLVE] Routing table unavailable, falling back to legacy DB queries")
+    return await resolveModelWithProviderSelectionLegacy(modelName, excludeIds)
+  }
+
+  // === All operations below are pure in-memory, 0 network calls ===
+
+  // 1. Reroute: memory Map lookup
+  const finalModelName = rtResolveReroute(table, modelName)
+  console.log(`[MODEL-RESOLVE] Reroute: "${modelName}" -> "${finalModelName}" (in-memory)`)
+
+  // 2+3. Group + Templates: memory Map lookup
+  const route = rtGetRouteForModel(table, finalModelName)
+
+  if (!route) {
+    // Single template fallback (also in-memory)
+    const single = rtGetSingleTemplate(table, finalModelName)
+    if (!single) {
+      console.log(`[MODEL-RESOLVE] Result: FAILED - not found in routing table`)
+      return null
+    }
+    const apiKey = rtGetDecryptedKey(table, single.key_reference ?? "")
+    console.log(`[MODEL-RESOLVE] Result: SUCCESS - direct/legacy mode (in-memory, ${Date.now() - resolveStart}ms total)`)
+    return {
+      template: { ...single, api_key: apiKey ?? single.api_key },
+      group: null,
+      alternatives: [],
+      selectionReason: "direct",
+      attemptIndex: 0,
+    }
+  }
+
+  // 4. Weighted selection + health filtering (in-memory)
+  const selected = rtSelectProvider(route.templates, excludeIds)
+  if (!selected) {
+    console.warn(`[MODEL-GROUPS] All providers excluded for: ${finalModelName}`)
+    console.log(`[MODEL-RESOLVE] Result: FAILED - all providers excluded`)
+    return null
+  }
+
+  // 5. API key: pre-decrypted in memory
+  const apiKey = rtGetDecryptedKey(table, selected.key_reference ?? "")
+  const template = { ...selected, api_key: apiKey ?? selected.api_key }
+
+  const selectionReason = excludeIds.length > 0 ? "failover" : "weighted"
+  const alternativeTemplates = route.templates.filter(t => t.id !== selected.id)
+
+  console.log(`[MODEL-RESOLVE] Selected: provider=${template.provider}, reason=${selectionReason} (in-memory, ${Date.now() - resolveStart}ms total, 0 network calls)`)
+  return {
+    template,
+    group: route.group,
+    alternatives: alternativeTemplates,
+    selectionReason,
+    attemptIndex: excludeIds.length,
+  }
+}
+
+/**
+ * Legacy model resolution via serial DB/Redis queries.
+ * Kept as fallback when in-memory routing table is unavailable.
+ */
+async function resolveModelWithProviderSelectionLegacy(
+  modelName: string,
+  excludeIds: string[] = []
+): Promise<ProviderSelectionResult | null> {
+  console.log(`[MODEL-RESOLVE-LEGACY] Starting legacy resolution for "${modelName}"`)
 
   try {
-    // 1. Handle reroutes first
+    const rerouteStart = Date.now()
+    console.log("[MODEL-RESOLVE-LEGACY] Querying reroute...")
     const rerouteResult = await resolveModelWithLoopDetection(modelName)
+    console.log(`[MODEL-RESOLVE-LEGACY] Reroute query completed (${Date.now() - rerouteStart}ms)`)
     if (rerouteResult.hasLoop) {
       console.error(`[MODEL-GROUPS] Model reroute loop detected: ${rerouteResult.loopPath}`)
       return null
     }
 
     const finalModelName = rerouteResult.finalModel
-    console.log(`[MODEL-RESOLVE] Reroute result: finalModel="${finalModelName}", wasRerouted=${modelName !== finalModelName}`)
+    console.log(`[MODEL-RESOLVE-LEGACY] Reroute result: finalModel="${finalModelName}", wasRerouted=${modelName !== finalModelName}`)
 
-    // 2. First, check for provider group by model_name
+    const groupStart = Date.now()
+    console.log("[MODEL-RESOLVE-LEGACY] Querying provider group...")
     let group = await getProviderGroup(finalModelName)
-    console.log(`[MODEL-RESOLVE] Group lookup by model_name: found=${!!group}, groupId=${group?.id || 'null'}, groupModelName=${group?.model_name || 'null'}`)
+    console.log(`[MODEL-RESOLVE-LEGACY] Group query completed (${Date.now() - groupStart}ms): found=${!!group}`)
 
-    // 3. If no group found by model_name, check if any template with this model_name has a group_id
     if (!group) {
+      const tplGroupStart = Date.now()
+      console.log("[MODEL-RESOLVE-LEGACY] Querying template with group...")
       const templateWithGroup = await findTemplateWithGroup(finalModelName)
+      console.log(`[MODEL-RESOLVE-LEGACY] Template-with-group query completed (${Date.now() - tplGroupStart}ms): found=${!!templateWithGroup}`)
       if (templateWithGroup) {
-        console.log(`[MODEL-RESOLVE] Found template with group_id: templateId=${templateWithGroup.id}, groupId=${templateWithGroup.group_id}`)
-        // Look up the group by ID
+        const groupByIdStart = Date.now()
+        console.log("[MODEL-RESOLVE-LEGACY] Querying group by ID...")
         group = await getProviderGroupById(templateWithGroup.group_id!)
-        console.log(`[MODEL-RESOLVE] Group lookup by ID: found=${!!group}, groupId=${group?.id || 'null'}, groupModelName=${group?.model_name || 'null'}`)
+        console.log(`[MODEL-RESOLVE-LEGACY] Group-by-ID query completed (${Date.now() - groupByIdStart}ms): found=${!!group}`)
       }
     }
 
     if (group) {
-      // Multi-provider mode
+      const templatesStart = Date.now()
+      console.log("[MODEL-RESOLVE-LEGACY] Querying group templates...")
       const templates = await getGroupTemplates(group.id)
-      console.log(`[MODEL-RESOLVE] Templates in group: count=${templates.length}, templateIds=[${templates.map(t => t.id).join(',')}]`)
+      console.log(`[MODEL-RESOLVE-LEGACY] Templates query completed (${Date.now() - templatesStart}ms): count=${templates.length}`)
 
       if (templates.length === 0) {
         console.warn(`[MODEL-GROUPS] No active templates for group: ${finalModelName}`)
-        console.log(`[MODEL-RESOLVE] Result: FAILED - no active templates in group`)
         return null
       }
 
-      // Select provider by weight
+      const selectStart = Date.now()
+      console.log("[MODEL-RESOLVE-LEGACY] Selecting provider by weight...")
       const selectedTemplate = await selectProviderByWeight(templates, excludeIds)
+      console.log(`[MODEL-RESOLVE-LEGACY] Provider selection completed (${Date.now() - selectStart}ms)`)
 
       if (!selectedTemplate) {
         console.warn(`[MODEL-GROUPS] All providers excluded for: ${finalModelName}`)
-        console.log(`[MODEL-RESOLVE] Result: FAILED - all providers excluded`)
         return null
       }
 
       const selectionReason = excludeIds.length > 0 ? "failover" : "weighted"
-      console.log(`[MODEL-RESOLVE] Selected template: id=${selectedTemplate.id}, provider=${selectedTemplate.provider}, reason=${selectionReason}`)
 
-      // Resolve API key for selected template only
+      const keyStart = Date.now()
+      console.log("[MODEL-RESOLVE-LEGACY] Resolving API key...")
       const template = await resolveTemplateApiKey(selectedTemplate)
+      console.log(`[MODEL-RESOLVE-LEGACY] API key resolved (${Date.now() - keyStart}ms)`)
 
-      // Return alternatives WITHOUT resolving their API keys (lazy resolution)
-      // Keys will be resolved on-demand during failover in failover-wrapper.ts / v2 chat route
       const alternativeTemplates = templates.filter((t) => t.id !== selectedTemplate.id)
 
-      console.log(`[MODEL-RESOLVE] Result: SUCCESS - group mode, alternatives=${alternativeTemplates.length} (keys deferred)`)
+      console.log(`[MODEL-RESOLVE-LEGACY] Result: SUCCESS - group mode, alternatives=${alternativeTemplates.length}`)
       return {
         template,
         group,
@@ -578,17 +676,16 @@ export async function resolveModelWithProviderSelection(
       }
     }
 
-    // 4. Fallback to single-template mode (legacy)
-    console.log(`[MODEL-RESOLVE] No group found, falling back to single template lookup`)
+    const singleStart = Date.now()
+    console.log("[MODEL-RESOLVE-LEGACY] Querying single template...")
     const singleTemplate = await getSingleTemplate(finalModelName)
-    console.log(`[MODEL-RESOLVE] Single template result: found=${!!singleTemplate}, id=${singleTemplate?.id || 'null'}`)
+    console.log(`[MODEL-RESOLVE-LEGACY] Single template query completed (${Date.now() - singleStart}ms): found=${!!singleTemplate}`)
 
     if (!singleTemplate) {
-      console.log(`[MODEL-RESOLVE] Result: FAILED - no group and no single template found`)
       return null
     }
 
-    console.log(`[MODEL-RESOLVE] Result: SUCCESS - direct/legacy mode`)
+    console.log(`[MODEL-RESOLVE-LEGACY] Result: SUCCESS - direct/legacy mode`)
     return {
       template: singleTemplate,
       group: null,
@@ -598,7 +695,6 @@ export async function resolveModelWithProviderSelection(
     }
   } catch (error) {
     console.error("[MODEL-GROUPS] Failed to resolve model with provider selection:", error)
-    console.log(`[MODEL-RESOLVE] Result: EXCEPTION - ${error}`)
     return null
   }
 }

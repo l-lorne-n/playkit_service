@@ -228,7 +228,11 @@ export function createFinishHandler(ctx: AIHandlerContext, request: NextRequest,
     // Record usage and charge (async, non-blocking)
     recordUsageAndChargeAsync({
       pricing: extractPricing(ctx.template!),
-      billing: extractBilling(ctx.game, ctx.token),
+      billing: {
+        ...extractBilling(ctx.game, ctx.token),
+        preDeductedAmount: (ctx as any)._preDeductedAmount,
+        overdraftLimit: (ctx as any)._overdraftLimit,
+      },
       tokenLimit: extractTokenLimit(ctx.token),
       usage: {
         inputTokens: usage?.inputTokens || 0,

@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     // 获取用户邮箱信息（如果可能的话）
     // 这需要通过Clerk API获取，但为了简化，我们先返回不包含邮箱的数据
-    const claimsWithDetails = claims.map((claim: any) => ({
+    const claimsWithDetails = claims.rows.map((claim: any) => ({
       ...claim,
       user_email: null // 可以后续通过Clerk API获取
     }))
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       claims: claimsWithDetails,
-      total: claims.length
+      total: claims.rows.length
     }, { status: 200 })
 
   } catch (error) {

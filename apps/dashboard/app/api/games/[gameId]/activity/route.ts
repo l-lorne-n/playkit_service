@@ -125,7 +125,7 @@ export async function GET(
       LEFT JOIN usage_data ud ON ts.time_bucket = ud.time_bucket
       LEFT JOIN error_data ed ON ts.time_bucket = ed.time_bucket
       ORDER BY ts.time_bucket ASC
-    `) as ActivityDataRow[]
+    `)
 
     // Query requests by model - use model_usage table directly
     type RequestsByModelRow = {
@@ -167,7 +167,7 @@ export async function GET(
       LEFT JOIN model_counts mc ON ts.time_bucket = mc.time_bucket
       GROUP BY ts.time_bucket
       ORDER BY ts.time_bucket ASC
-    `) as RequestsByModelRow[]
+    `)
 
     // Get all models used in this game first
     type ModelNameRow = {
@@ -178,24 +178,24 @@ export async function GET(
       FROM model_usage
       WHERE game_id = ${gameId}
         AND created_at >= NOW() - (${intervalMinutes} * INTERVAL '1 minute')
-    `) as ModelNameRow[]
-    
+    `)
+
     // Combine the data
-    const formattedData = baseActivityData.map((baseRow, index) => {
-      const requestsRow = requestsByModelData[index]
+    const formattedData = baseActivityData.rows.map((baseRow, index) => {
+      const requestsRow = requestsByModelData.rows[index]
       let requestsByModel = requestsRow ? (requestsRow.requests_by_model || {}) : {}
       
       // If this time bucket has spend data but no model data, manually populate it
       if (Number(baseRow.spend) > 0 && Object.keys(requestsByModel).length === 0) {
         // Calculate requests based on spend and distribute to actual models
         const requestCount = Math.round(Number(baseRow.spend) / 0.1)
-        if (allGameModels.length > 0) {
+        if (allGameModels.rows.length > 0) {
           // Use the first model found (or distribute among all models)
-          requestsByModel = { [allGameModels[0].model_name]: requestCount }
+          requestsByModel = { [allGameModels.rows[0].model_name]: requestCount }
         }
       } else if (Object.keys(requestsByModel).length === 0) {
         // Even for zero spend periods, add zero counts for all models so the line continues
-        allGameModels.forEach(model => {
+        allGameModels.rows.forEach((model: ModelNameRow) => {
           requestsByModel[model.model_name] = 0
         })
       }
@@ -225,8 +225,8 @@ export async function GET(
         FROM model_usage
         WHERE game_id = ${gameId}
           AND created_at >= NOW() - (${intervalMinutes} * INTERVAL '1 minute')
-      `) as ModelNameRow[]
-      fallbackModels.forEach((row: ModelNameRow) => {
+      `)
+      fallbackModels.rows.forEach((row: ModelNameRow) => {
         if (row.model_name) {
           allModelNames.add(row.model_name)
         }
@@ -260,15 +260,15 @@ export async function GET(
         ut.total_spend,
         COALESCE(et.total_errors, 0) as total_errors
       FROM usage_totals ut, error_totals et
-    `) as TotalsRow[]
+    `)
 
     const response = {
       data: formattedData,
       models: Array.from(allModelNames),
       totals: {
-        requests: Number(totals[0].total_requests),
-        spend: Number(totals[0].total_spend),
-        errors: Number(totals[0].total_errors)
+        requests: Number(totals.rows[0].total_requests),
+        spend: Number(totals.rows[0].total_spend),
+        errors: Number(totals.rows[0].total_errors)
       },
       range: timeRange
     }

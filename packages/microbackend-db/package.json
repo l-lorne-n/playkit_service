@@ -19,9 +19,9 @@
     "db:drop": "drizzle-kit drop"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.0.2",
     "@playkit/common": "workspace:*",
-    "drizzle-orm": "^0.45.1",
-    "postgres": "^3.4.7"
+    "drizzle-orm": "^0.45.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

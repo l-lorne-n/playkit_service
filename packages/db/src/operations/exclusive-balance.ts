@@ -25,6 +25,12 @@ import { unified_wallet, unified_wallet_exclusive_balances } from "../schema/sch
 import { eq, and, desc, sql as drizzleSql } from "drizzle-orm"
 import * as Sentry from "@sentry/nextjs"
 
+/**
+ * Drizzle transaction or db context — accepts both `db` and the `tx` callback parameter
+ * from `db.transaction()`. Both share `select`, `update`, `insert` via PgDatabase base.
+ */
+type TxOrDb = Pick<typeof db, 'select' | 'update' | 'insert'>
+
 // ============================================
 // 类型定义
 // ============================================
@@ -56,10 +62,12 @@ export interface ChargeFromExclusiveResult {
  */
 export async function getExclusiveBalance(
   walletId: string,
-  gameId: string
+  gameId: string,
+  txCtx?: TxOrDb
 ): Promise<number> {
   try {
-    const [result] = await db
+    const qb = txCtx ?? db
+    const [result] = await qb
       .select({ balance_usd: unified_wallet_exclusive_balances.balance_usd })
       .from(unified_wallet_exclusive_balances)
       .where(
@@ -156,9 +164,10 @@ export async function getTotalExclusiveBalance(walletId: string): Promise<number
  * 获取通用余额
  * 通用余额 = 钱包总余额 - 所有专属余额之和
  */
-export async function getGeneralBalance(walletId: string): Promise<number> {
+export async function getGeneralBalance(walletId: string, txCtx?: TxOrDb): Promise<number> {
   try {
-    const [result] = await db
+    const qb = txCtx ?? db
+    const [result] = await qb
       .select({
         total_balance: unified_wallet.balance_usd,
         exclusive_total: drizzleSql<string>`COALESCE(SUM(${unified_wallet_exclusive_balances.balance_usd}), 0)`
@@ -285,10 +294,12 @@ export async function addExclusiveBalance(
 export async function chargeExclusiveBalance(
   walletId: string,
   gameId: string,
-  amountUsd: number
+  amountUsd: number,
+  txCtx?: TxOrDb
 ): Promise<ChargeFromExclusiveResult> {
   try {
-    const currentExclusive = await getExclusiveBalance(walletId, gameId)
+    const qb = txCtx ?? db
+    const currentExclusive = await getExclusiveBalance(walletId, gameId, qb)
 
     if (currentExclusive <= 0) {
       // 没有专属余额，全部从通用余额扣除
@@ -305,7 +316,7 @@ export async function chargeExclusiveBalance(
     const newExclusive = currentExclusive - chargeFromExclusive
 
     // 更新专属余额
-    await db
+    await qb
       .update(unified_wallet_exclusive_balances)
       .set({
         balance_usd: newExclusive.toString(),

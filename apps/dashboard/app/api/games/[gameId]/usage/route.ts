@@ -73,28 +73,28 @@ export async function GET(
 
     // Get total count for pagination with the same filter
     type CountResult = { count: number }
-    let totalResult: CountResult[]
+    let totalQueryResult
     if (userType === "player") {
-      totalResult = await db.execute<CountResult>(sql`
+      totalQueryResult = await db.execute<CountResult>(sql`
         SELECT COUNT(*) as count
         FROM model_usage
         WHERE game_id = ${gameId} AND billed_to LIKE 'user_%'
-      `) as CountResult[]
+      `)
     } else if (userType === "developer") {
-      totalResult = await db.execute<CountResult>(sql`
+      totalQueryResult = await db.execute<CountResult>(sql`
         SELECT COUNT(*) as count
         FROM model_usage
         WHERE game_id = ${gameId} AND (billed_to IS NULL OR billed_to NOT LIKE 'user_%')
-      `) as CountResult[]
+      `)
     } else {
-      totalResult = await db.execute<CountResult>(sql`
+      totalQueryResult = await db.execute<CountResult>(sql`
         SELECT COUNT(*) as count
         FROM model_usage
         WHERE game_id = ${gameId}
-      `) as CountResult[]
+      `)
     }
 
-    const total = Number(totalResult[0].count)
+    const total = Number(totalQueryResult.rows[0].count)
 
     return NextResponse.json({
       records: records,

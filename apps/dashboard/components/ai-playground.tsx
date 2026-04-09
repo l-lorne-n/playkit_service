@@ -106,6 +106,8 @@ interface AIPlaygroundProps {
   games: Game[]
   initialModel?: { modelName: string; modelType: string } | null
   onModelUsed?: () => void
+  capabilityType?: "text" | "image" | "voice" | "3d"
+  initialTab?: string
 }
 
 interface Message {
@@ -154,7 +156,7 @@ interface ThreeDTask {
   }
 }
 
-export function AIPlayground({ selectedGameId, games, initialModel, onModelUsed }: AIPlaygroundProps) {
+export function AIPlayground({ selectedGameId, games, initialModel, onModelUsed, capabilityType, initialTab }: AIPlaygroundProps) {
   const t = useTranslations("dashboard.ai")
   const locale = useLocale()
   const searchParams = useSearchParams()
@@ -170,7 +172,7 @@ export function AIPlayground({ selectedGameId, games, initialModel, onModelUsed 
     : (process.env.NEXT_PUBLIC_API_URL || 'https://api.playkit.ai')
 
   // Tab state for switching between chat, image and 3d
-  const [activeTab, setActiveTab] = useState<string>("chat")
+  const [activeTab, setActiveTab] = useState<string>(initialTab || "chat")
 
   // Chat state
   const [messages, setMessages] = useState<Message[]>([])
@@ -1007,20 +1009,22 @@ export function AIPlayground({ selectedGameId, games, initialModel, onModelUsed 
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1">
-        <TabsList className="grid w-full grid-cols-3 lg:w-[600px]">
-          <TabsTrigger value="chat" className="gap-2">
-            <MessageSquare className="h-4 w-4" />
-            {t("chatTab")}
-          </TabsTrigger>
-          <TabsTrigger value="image" className="gap-2">
-            <ImageIcon className="h-4 w-4" />
-            {t("imageTab")}
-          </TabsTrigger>
-          <TabsTrigger value="3d" className="gap-2">
-            <Cuboid className="h-4 w-4" />
-            {t("threeDTab")}
-          </TabsTrigger>
-        </TabsList>
+        {!capabilityType && (
+          <TabsList className="grid w-full grid-cols-3 lg:w-[600px]">
+            <TabsTrigger value="chat" className="gap-2">
+              <MessageSquare className="h-4 w-4" />
+              {t("chatTab")}
+            </TabsTrigger>
+            <TabsTrigger value="image" className="gap-2">
+              <ImageIcon className="h-4 w-4" />
+              {t("imageTab")}
+            </TabsTrigger>
+            <TabsTrigger value="3d" className="gap-2">
+              <Cuboid className="h-4 w-4" />
+              {t("threeDTab")}
+            </TabsTrigger>
+          </TabsList>
+        )}
 
         {/* Chat Tab */}
         <TabsContent value="chat" className="mt-4 space-y-4">

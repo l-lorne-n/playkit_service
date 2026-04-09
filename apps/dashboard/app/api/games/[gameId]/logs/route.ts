@@ -48,11 +48,31 @@ export async function GET(
     // - 玩家计费模式：开发者只能看到自己（使用开发者token）的调用日志
     const logs = await getLogsByBilledTo(gameId, ownerId, limit)
 
-    // 5. 返回日志列表
+    // 5. Sanitize logs — strip prompt content for player-billed requests
+    const sanitizedLogs = logs.map((log: any) => {
+      if (log.billing_mode === "player" && log.details?.request) {
+        return {
+          ...log,
+          details: {
+            ...log.details,
+            request: {
+              ...log.details.request,
+              messages: undefined,
+              other_params: undefined,
+              prompt: undefined,
+              message_count: log.details.request.message_count,
+            },
+          },
+        }
+      }
+      return log
+    })
+
+    // 6. 返回日志列表
     return NextResponse.json({
-      logs,
+      logs: sanitizedLogs,
       meta: {
-        total: logs.length,
+        total: sanitizedLogs.length,
         limit,
         gameId,
         billedTo: ownerId,

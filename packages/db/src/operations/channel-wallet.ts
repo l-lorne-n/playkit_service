@@ -26,6 +26,7 @@ export interface ChannelWallet {
   total_recharged_usd: number
   total_consumed_usd: number
   is_active: boolean
+  max_overdraft_usd: number
   created_at: string
   updated_at: string
 }
@@ -272,25 +273,47 @@ export async function chargeChannelWallet(
     }
 
     const balanceBefore = wallet.balance_usd
+    const maxOverdraft = wallet.max_overdraft_usd
     const balanceAfter = balanceBefore - amountUsd
 
-    // 检查余额是否足够
-    if (balanceAfter < 0) {
+    // 检查余额是否足够（考虑透支额度，默认0 = 不允许透支）
+    if (balanceAfter < -maxOverdraft) {
       return {
         success: false,
         newBalance: balanceBefore,
-        error: `Insufficient channel balance. Required: $${amountUsd.toFixed(6)}, Available: $${balanceBefore.toFixed(6)}`
+        error: `Insufficient channel balance. Required: $${amountUsd.toFixed(6)}, Available: $${balanceBefore.toFixed(6)}, Overdraft limit: $${maxOverdraft.toFixed(2)}`
       }
     }
 
     const transactionId = crypto.randomUUID()
 
     const result = await db.transaction(async (tx) => {
+      // 在事务内重新读取并验证余额，防止并发扣费后余额不足
+      const [freshWallet] = await tx
+        .select({ balance_usd: channel_player_wallets.balance_usd })
+        .from(channel_player_wallets)
+        .where(
+          and(
+            eq(channel_player_wallets.game_id, gameId),
+            eq(channel_player_wallets.user_id, userId)
+          )
+        )
+        .limit(1)
+
+      const freshBalance = Number(freshWallet.balance_usd)
+      const freshBalanceAfter = freshBalance - amountUsd
+
+      if (freshBalanceAfter < -maxOverdraft) {
+        throw new Error(
+          `Insufficient channel balance. Required: $${amountUsd.toFixed(6)}, Available: $${freshBalance.toFixed(6)}, Overdraft limit: $${maxOverdraft.toFixed(2)}`
+        )
+      }
+
       // 更新钱包余额
       const updatedWallet = await tx
         .update(channel_player_wallets)
         .set({
-          balance_usd: balanceAfter.toString(),
+          balance_usd: freshBalanceAfter.toString(),
           total_consumed_usd: drizzleSql`${channel_player_wallets.total_consumed_usd} + ${amountUsd}`,
           updated_at: drizzleSql`CURRENT_TIMESTAMP`,
         })
@@ -312,8 +335,8 @@ export async function chargeChannelWallet(
           user_id: userId,
           transaction_type: 'consumption',
           amount_usd: (-amountUsd).toString(),
-          balance_before_usd: balanceBefore.toString(),
-          balance_after_usd: balanceAfter.toString(),
+          balance_before_usd: freshBalance.toString(),
+          balance_after_usd: freshBalanceAfter.toString(),
           model_usage_id: modelUsageId || null,
           model_name: modelName,
           provider: provider,
@@ -323,14 +346,14 @@ export async function chargeChannelWallet(
           description: description || `API call: ${modelName}`,
         })
 
-      return updatedWallet[0]
+      return { updatedWallet: updatedWallet[0], freshBalance, freshBalanceAfter }
     })
 
-    console.log(`[CHANNEL-WALLET] Charged $${amountUsd.toFixed(6)} from game ${gameId}, user ${userId}. New balance: $${balanceAfter.toFixed(6)}`)
+    console.log(`[CHANNEL-WALLET] Charged $${amountUsd.toFixed(6)} from game ${gameId}, user ${userId}. New balance: $${result.freshBalanceAfter.toFixed(6)}`)
 
     return {
       success: true,
-      newBalance: Number(result.balance_usd),
+      newBalance: Number(result.updatedWallet.balance_usd),
       transactionId
     }
   } catch (error) {
@@ -584,6 +607,7 @@ function parseChannelWallet(row: Record<string, unknown>): ChannelWallet {
     total_recharged_usd: Number(row.total_recharged_usd),
     total_consumed_usd: Number(row.total_consumed_usd),
     is_active: Boolean(row.is_active),
+    max_overdraft_usd: Number(row.max_overdraft_usd ?? 0),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at)
   }

@@ -217,7 +217,58 @@ export async function handleChatRequest(
   ctx.originalModel = modelResult.originalModel
   ctx.template = modelResult.template
 
-  // ========== 5.5 Multimodal input validation ==========
+  // ========== 5.5 Redis Lua Balance Gate (pre-deduct) ==========
+  const { preDeductBalance, estimateRequestCost, syncBalanceToRedis } = await import("@playkit/db/balance-gate")
+  const { getWallet } = await import("@playkit/db/operations/unified-wallet")
+
+  const estimatedCost = estimateRequestCost(messages, modelResult.template)
+  const gateStart = Date.now()
+  console.log(`[CHAT-CORE] Balance gate: estimated cost $${estimatedCost.toFixed(6)}`)
+
+  let gateResult = await preDeductBalance(
+    walletResult.walletUserId,
+    estimatedCost,
+    walletResult.overdraftLimit
+  )
+
+  // Fallback: Redis has no balance data → sync from DB once, then retry
+  if (gateResult === "fallback") {
+    console.log("[CHAT-CORE] Balance gate fallback: syncing from DB...")
+    const wallet = await getWallet(walletResult.walletUserId)
+    if (!wallet) {
+      return AIErrors.walletNotFound(walletResult.effectiveBillingTo)
+    }
+    if (!wallet.is_active) {
+      return AIErrors.walletSuspended(walletResult.effectiveBillingTo)
+    }
+    if (wallet.is_ai_blocked) {
+      return AIErrors.insufficientBalance(walletResult.effectiveBillingTo)
+    }
+    await syncBalanceToRedis(walletResult.walletUserId, Number(wallet.balance_usd))
+    gateResult = await preDeductBalance(
+      walletResult.walletUserId,
+      estimatedCost,
+      walletResult.overdraftLimit
+    )
+  }
+
+  if (gateResult === "blocked") {
+    console.log(`[CHAT-CORE] Balance gate: user blocked (${Date.now() - gateStart}ms)`)
+    return AIErrors.insufficientBalance(walletResult.effectiveBillingTo)
+  }
+  if (gateResult === "insufficient") {
+    console.log(`[CHAT-CORE] Balance gate: insufficient balance (${Date.now() - gateStart}ms)`)
+    return AIErrors.insufficientBalance(walletResult.effectiveBillingTo)
+  }
+
+  console.log(`[CHAT-CORE] Balance gate passed (${Date.now() - gateStart}ms): $${estimatedCost.toFixed(6)} pre-deducted`)
+
+  // Store estimatedCost for post-adjust in onFinish callback
+  ;(ctx as any)._preDeductedAmount = estimatedCost
+  ;(ctx as any)._walletUserId = walletResult.walletUserId
+  ;(ctx as any)._overdraftLimit = walletResult.overdraftLimit
+
+  // ========== 5.6 Multimodal input validation ==========
   const group = modelResult.group
   const supportsImageInput = group?.supports_image_input ?? false
   const maxInputImages = group?.max_input_images

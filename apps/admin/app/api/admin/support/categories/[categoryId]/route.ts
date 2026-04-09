@@ -102,14 +102,14 @@ export async function DELETE(
       GROUP BY c.id, c.name
     `)
 
-    if (categoryCheck.length === 0) {
+    if (categoryCheck.rows.length === 0) {
       return NextResponse.json(
         { error: "分类不存在" },
         { status: 404 }
       )
     }
 
-    const ticketCount = Number(categoryCheck[0].ticket_count)
+    const ticketCount = Number(categoryCheck.rows[0].ticket_count)
 
     if (ticketCount > 0) {
       // 如果有关联工单，不能删除，只能禁用

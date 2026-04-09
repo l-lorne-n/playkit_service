@@ -16,13 +16,13 @@
  * - 开发者配置的赠金：充入专属余额，仅能用于该特定游戏
  */
 
-import { eq, and, sql, desc } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { db } from "../drizzle"
 import { game_currency_configs } from "../schema/schema"
 import * as Sentry from "@sentry/nextjs"
 import { addExclusiveBalance } from "./exclusive-balance"
-import { rechargeChannelWallet, ensureChannelWallet } from "./channel-wallet"
-import { ensureWallet, getWallet } from "./unified-wallet"
+import { rechargeChannelWallet } from "./channel-wallet"
+import { ensureWallet } from "./unified-wallet"
 
 // ============================================
 // 类型定义
@@ -83,7 +83,7 @@ export async function getGameBonusConfig(gameId: string): Promise<GameBonusConfi
       LIMIT 1
     `)
 
-    if (!result || result.length === 0) {
+    if (!result || result.rows.length === 0) {
       // 默认配置：均禁用
       return {
         welcomeBonusEnabled: false,
@@ -93,7 +93,7 @@ export async function getGameBonusConfig(gameId: string): Promise<GameBonusConfi
       }
     }
 
-    const config = result[0]
+    const config = result.rows[0]
     return {
       welcomeBonusEnabled: Boolean(config.welcome_bonus_enabled),
       welcomeBonusUsd: Number(config.welcome_bonus_usd) || 0,
@@ -208,8 +208,7 @@ export async function getPlayerGameBonus(
       LIMIT 1
     `)
 
-    const rows = result as any[]
-    return rows.length > 0 ? parsePlayerGameBonus(rows[0]) : null
+    return result.rows.length > 0 ? parsePlayerGameBonus(result.rows[0]) : null
   } catch (error) {
     Sentry.captureException(error, {
       tags: { module: 'game-bonus', action: 'getPlayerGameBonus' },
@@ -242,8 +241,7 @@ export async function getAllPlayerGameBonuses(
       ORDER BY updated_at DESC
     `)
 
-    const rows = result as any[]
-    return rows.map(parsePlayerGameBonus)
+    return result.rows.map(parsePlayerGameBonus)
   } catch (error) {
     Sentry.captureException(error, {
       tags: { module: 'game-bonus', action: 'getAllPlayerGameBonuses' },
@@ -288,8 +286,7 @@ async function ensurePlayerGameBonus(
     RETURNING *
   `)
 
-  const rows = result as any[]
-  return parsePlayerGameBonus(rows[0])
+  return parsePlayerGameBonus(result.rows[0])
 }
 
 // ============================================
@@ -316,58 +313,46 @@ export async function checkAndGrantWelcomeBonus(
       return null // 未启用或金额为0
     }
 
-    // 2. 检查是否已领取
-    const bonusRecord = await getPlayerGameBonus(userId, gameId)
-    if (bonusRecord?.welcome_bonus_granted_at) {
+    const walletType = isStandalone ? 'unified' : 'channel'
+    const amountUsd = config.welcomeBonusUsd
+
+    // 2. 原子性标记"已发放" — 先标记再充值，防止并发双重发放
+    //    INSERT ON CONFLICT + WHERE 条件确保只有一个请求能成功标记
+    const claimResult = await db.execute(sql`
+      INSERT INTO player_game_bonuses (id, user_id, game_id, wallet_type, welcome_bonus_granted_at, welcome_bonus_usd, updated_at)
+      VALUES (${crypto.randomUUID()}, ${userId}, ${gameId}, ${walletType}, NOW(), ${amountUsd}, NOW())
+      ON CONFLICT (user_id, game_id)
+      DO UPDATE SET
+        welcome_bonus_granted_at = NOW(),
+        welcome_bonus_usd = ${amountUsd},
+        updated_at = NOW()
+      WHERE player_game_bonuses.welcome_bonus_granted_at IS NULL
+      RETURNING id
+    `)
+
+    const claimedRows = claimResult.rows
+    if (!claimedRows || claimedRows.length === 0) {
+      // ON CONFLICT + WHERE 未匹配 → 已经发放过
       return {
         type: 'welcome',
         granted: false,
         amountUsd: 0,
-        walletType: isStandalone ? 'unified' : 'channel',
+        walletType,
         isExclusive: isStandalone,
         reason: 'already_granted'
       }
     }
 
-    // 3. 发放赠金
-    const walletType = isStandalone ? 'unified' : 'channel'
-    const amountUsd = config.welcomeBonusUsd
-
+    // 3. 标记成功，发放赠金
     if (isStandalone) {
-      // Standalone: 充入 unified_wallet + exclusive_balance
       const wallet = await ensureWallet(userId)
       await addExclusiveBalance(wallet.id, gameId, amountUsd, { bonusType: 'welcome' })
     } else {
-      // 非Standalone: 充入 channel_wallet
       await rechargeChannelWallet(gameId, userId, amountUsd, {
         description: 'Welcome bonus',
         metadata: { bonus_type: 'welcome' }
       })
     }
-
-    // 4. 记录发放状态
-    await ensurePlayerGameBonus(userId, gameId, walletType)
-
-    // TODO: Replace with Drizzle query once player_game_bonuses is added to schema
-    // await db
-    //   .update(player_game_bonuses)
-    //   .set({
-    //     welcome_bonus_granted_at: sql`NOW()`,
-    //     welcome_bonus_usd: amountUsd.toString(),
-    //     updated_at: sql`NOW()`
-    //   })
-    //   .where(and(
-    //     eq(player_game_bonuses.user_id, userId),
-    //     eq(player_game_bonuses.game_id, gameId)
-    //   ))
-
-    await db.execute(sql`
-      UPDATE player_game_bonuses
-      SET welcome_bonus_granted_at = NOW(),
-          welcome_bonus_usd = ${amountUsd},
-          updated_at = NOW()
-      WHERE user_id = ${userId} AND game_id = ${gameId}
-    `)
 
     console.log(
       `[GAME-BONUS] Granted welcome bonus $${amountUsd.toFixed(4)} ` +
@@ -411,63 +396,48 @@ export async function checkAndGrantDailyBonus(
       return null // 未启用或金额为0
     }
 
-    // 2. 检查今日是否已领取
+    const walletType = isStandalone ? 'unified' : 'channel'
+    const amountUsd = config.dailyBonusUsd
     const today = new Date().toISOString().split('T')[0]
-    const bonusRecord = await getPlayerGameBonus(userId, gameId)
 
-    if (bonusRecord?.last_daily_bonus_at) {
-      const lastBonusDate = bonusRecord.last_daily_bonus_at.split('T')[0]
-      if (lastBonusDate === today) {
-        return {
-          type: 'daily',
-          granted: false,
-          amountUsd: 0,
-          walletType: isStandalone ? 'unified' : 'channel',
-          isExclusive: isStandalone,
-          reason: 'already_granted_today'
-        }
+    // 2. 原子性标记"今日已发放" — 先标记再充值，防止并发双重发放
+    //    INSERT ON CONFLICT + WHERE 条件确保同一天只有一个请求能成功
+    const claimResult = await db.execute(sql`
+      INSERT INTO player_game_bonuses (id, user_id, game_id, wallet_type, last_daily_bonus_at, daily_bonus_usd, updated_at)
+      VALUES (${crypto.randomUUID()}, ${userId}, ${gameId}, ${walletType}, ${today}::date, ${amountUsd}, NOW())
+      ON CONFLICT (user_id, game_id)
+      DO UPDATE SET
+        last_daily_bonus_at = ${today}::date,
+        daily_bonus_usd = ${amountUsd},
+        updated_at = NOW()
+      WHERE player_game_bonuses.last_daily_bonus_at IS NULL
+         OR player_game_bonuses.last_daily_bonus_at::date < ${today}::date
+      RETURNING id
+    `)
+
+    const claimedRows = claimResult.rows
+    if (!claimedRows || claimedRows.length === 0) {
+      // ON CONFLICT + WHERE 未匹配 → 今日已发放过
+      return {
+        type: 'daily',
+        granted: false,
+        amountUsd: 0,
+        walletType,
+        isExclusive: isStandalone,
+        reason: 'already_granted_today'
       }
     }
 
-    // 3. 发放赠金
-    const walletType = isStandalone ? 'unified' : 'channel'
-    const amountUsd = config.dailyBonusUsd
-
+    // 3. 标记成功，发放赠金
     if (isStandalone) {
-      // Standalone: 充入 unified_wallet + exclusive_balance
       const wallet = await ensureWallet(userId)
       await addExclusiveBalance(wallet.id, gameId, amountUsd, { bonusType: 'daily' })
     } else {
-      // 非Standalone: 充入 channel_wallet
       await rechargeChannelWallet(gameId, userId, amountUsd, {
         description: 'Daily bonus',
         metadata: { bonus_type: 'daily', date: today }
       })
     }
-
-    // 4. 记录发放状态
-    await ensurePlayerGameBonus(userId, gameId, walletType)
-
-    // TODO: Replace with Drizzle query once player_game_bonuses is added to schema
-    // await db
-    //   .update(player_game_bonuses)
-    //   .set({
-    //     last_daily_bonus_at: sql`${today}::date`,
-    //     daily_bonus_usd: amountUsd.toString(),
-    //     updated_at: sql`NOW()`
-    //   })
-    //   .where(and(
-    //     eq(player_game_bonuses.user_id, userId),
-    //     eq(player_game_bonuses.game_id, gameId)
-    //   ))
-
-    await db.execute(sql`
-      UPDATE player_game_bonuses
-      SET last_daily_bonus_at = ${today}::date,
-          daily_bonus_usd = ${amountUsd},
-          updated_at = NOW()
-      WHERE user_id = ${userId} AND game_id = ${gameId}
-    `)
 
     console.log(
       `[GAME-BONUS] Granted daily bonus $${amountUsd.toFixed(4)} ` +

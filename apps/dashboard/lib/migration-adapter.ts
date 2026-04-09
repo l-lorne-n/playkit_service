@@ -48,7 +48,7 @@ export async function detectUsdFieldsAvailable(): Promise<boolean> {
         AND column_name IN ('usd_cost_per_call', 'input_cost_usd_per_mtok')
     `)
 
-    if (columns.length === 0) {
+    if (columns.rows.length === 0) {
       migrationStatusCache.set(cacheKey, false)
       return false
     }
@@ -63,7 +63,7 @@ export async function detectUsdFieldsAvailable(): Promise<boolean> {
       ) as has_usd_data
     `)
 
-    const isAvailable = hasData[0]?.has_usd_data === true
+    const isAvailable = hasData.rows[0]?.has_usd_data === true
     migrationStatusCache.set(cacheKey, isAvailable)
 
     console.log(`[MIGRATION_ADAPTER] USD fields available: ${isAvailable}`)
@@ -95,7 +95,7 @@ export async function detectUnifiedWalletAvailable(): Promise<boolean> {
       ) as exists
     `)
 
-    if (!tableExists[0]?.exists) {
+    if (!tableExists.rows[0]?.exists) {
       migrationStatusCache.set(cacheKey, false)
       return false
     }
@@ -107,7 +107,7 @@ export async function detectUnifiedWalletAvailable(): Promise<boolean> {
       ) as has_wallets
     `)
 
-    const isAvailable = hasData[0]?.has_wallets === true
+    const isAvailable = hasData.rows[0]?.has_wallets === true
     migrationStatusCache.set(cacheKey, isAvailable)
 
     console.log(`[MIGRATION_ADAPTER] Unified wallet available: ${isAvailable}`)

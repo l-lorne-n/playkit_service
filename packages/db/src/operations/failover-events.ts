@@ -283,7 +283,7 @@ export async function getFailoverStats(input: FailoverStatsInput = {}): Promise<
       )
     `)
 
-    if (result.length === 0) {
+    if (result.rows.length === 0) {
       return {
         totalEvents: 0,
         successCount: 0,
@@ -298,7 +298,7 @@ export async function getFailoverStats(input: FailoverStatsInput = {}): Promise<
       }
     }
 
-    const row = (result as any)[0]
+    const row = result.rows[0]
     return {
       totalEvents: parseInt(row.total_events) || 0,
       successCount: parseInt(row.success_count) || 0,

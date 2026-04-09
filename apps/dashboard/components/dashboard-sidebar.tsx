@@ -25,8 +25,10 @@ import {
   Settings as SettingsIcon,
   Table as TableIcon,
   Sparkles,
-  Store,
-  FlaskConical,
+  MessageSquare,
+  ImageIcon,
+  Mic,
+  Cuboid,
   CreditCard,
   ShieldCheck,
   ScrollText,
@@ -93,8 +95,10 @@ const viewToSidebarLevel: Record<string, SidebarLevel> = {
   "settings-info": "settings",
   settings: "settings",
   auth: "settings",
-  models: "ai",
-  playground: "ai",
+  "ai-text": "ai",
+  "ai-image": "ai",
+  "ai-voice": "ai",
+  "ai-3d": "ai",
   workflows: "microbackend",
   "storage-browser": "microbackend",
   "mb-usage": "microbackend",
@@ -172,8 +176,10 @@ export function DashboardSidebar({
   ]
 
   const aiSubNav: NavItem[] = [
-    { id: "models", title: t("models"), icon: Store },
-    { id: "playground", title: t("playground") || "Playground", icon: FlaskConical },
+    { id: "ai-text", title: t("textSynthesis"), icon: MessageSquare },
+    { id: "ai-image", title: t("imageSynthesis"), icon: ImageIcon },
+    { id: "ai-voice", title: t("voice"), icon: Mic },
+    { id: "ai-3d", title: t("threeDSynthesis"), icon: Cuboid },
   ]
 
   const microbackendSubNav: NavItem[] = [
@@ -192,7 +198,7 @@ export function DashboardSidebar({
       const subItems: Record<SidebarLevel, string> = {
         payment: "billing",
         settings: "settings",
-        ai: "models",
+        ai: "ai-text",
         microbackend: "workflows",
         top: "overview",
       }

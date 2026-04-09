@@ -516,12 +516,14 @@ export const unified_wallet = pgTable("unified_wallet", {
 	last_daily_refresh: date(),
 	owner_id: varchar({ length: 255 }).notNull(),
 	max_overdraft_usd: numeric({ precision: 16, scale: 8 }).default('10.00000000'),
+	is_ai_blocked: boolean().default(false).notNull(),
 }, (table) => [
 	index("idx_unified_wallet_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
 	uniqueIndex("idx_unified_wallet_owner_id").using("btree", table.owner_id.asc().nullsLast().op("text_ops")),
 	index("idx_unified_wallet_owner_id_active").using("btree", table.owner_id.asc().nullsLast().op("text_ops"), table.is_active.asc().nullsLast().op("bool_ops")),
 	index("idx_unified_wallet_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
 	unique("unified_wallet_user_id_key").on(table.user_id),
+	index("idx_unified_wallet_ai_blocked").using("btree", table.owner_id.asc().nullsLast().op("text_ops")).where(sql`is_ai_blocked = true`),
 	// Removed all check constraints due to existing data inconsistencies
 	// These constraints conflict with business requirements (overdraft) and historical data
 	// check("check_unified_wallet_balance_non_negative", sql`balance_usd >= (0)::numeric`),
@@ -618,6 +620,7 @@ export const model_usage = pgTable("model_usage", {
 	requested_model_name: varchar({ length: 255 }),
 	actual_template_id: uuid(),
 	selection_reason: varchar({ length: 50 }),
+	request_id: varchar({ length: 255 }),
 }, (table) => [
 	index("idx_model_usage_billed_to").using("btree", table.billed_to.asc().nullsLast().op("text_ops")),
 	index("idx_model_usage_billed_to_created").using("btree", table.billed_to.asc().nullsLast().op("text_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
@@ -1140,6 +1143,7 @@ export const channel_player_wallets = pgTable("channel_player_wallets", {
 	total_recharged_usd: numeric({ precision: 16, scale:  8 }).default('0.00000000').notNull(),
 	total_consumed_usd: numeric({ precision: 16, scale:  8 }).default('0.00000000').notNull(),
 	is_active: boolean().default(true).notNull(),
+	max_overdraft_usd: numeric({ precision: 16, scale: 8 }).default('0.00000000').notNull(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [

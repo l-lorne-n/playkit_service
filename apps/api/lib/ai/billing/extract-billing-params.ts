@@ -35,6 +35,10 @@ export interface BillingTarget {
   channelType: string | null
   discountRate: number
   isDeveloperContext: boolean
+  /** Amount pre-deducted via Redis Lua balance gate (for post-adjust) */
+  preDeductedAmount?: number
+  /** Overdraft limit used in pre-deduct (for block threshold check) */
+  overdraftLimit?: number
 }
 
 /**

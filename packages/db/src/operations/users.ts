@@ -206,7 +206,7 @@ export async function getUserStats(): Promise<{
     FROM users
   `)
 
-  const stats = result[0]
+  const stats = result.rows[0]
   return {
     total: Number(stats?.total) || 0,
     fromMigration: Number(stats?.from_migration) || 0,

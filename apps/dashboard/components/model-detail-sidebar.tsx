@@ -21,6 +21,16 @@ interface UnlockInfo {
   walletCreditUsd: number | null
 }
 
+interface ModelMetrics {
+  status: string
+  latencyP50: number | null
+  latencyP95: number | null
+  ttftP50: number | null
+  ttftP95: number | null
+  tokensPerSecP50: number | null
+  errorRate: number | null
+}
+
 interface ModelDetailSidebarProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -30,6 +40,7 @@ interface ModelDetailSidebarProps {
   unlockInfo?: UnlockInfo | null
   onUnlockPurchase?: (modelName: string) => void
   purchasingModel?: string | null
+  metrics?: ModelMetrics
 }
 
 export function ModelDetailSidebar({
@@ -40,7 +51,8 @@ export function ModelDetailSidebar({
   selectedGameId,
   unlockInfo,
   onUnlockPurchase,
-  purchasingModel
+  purchasingModel,
+  metrics,
 }: ModelDetailSidebarProps) {
   const t = useTranslations("dashboard.ai")
   const locale = useLocale()
@@ -137,6 +149,7 @@ export function ModelDetailSidebar({
                   </Badge>
                 )}
                 <ModelSpeedIndicator speed={template.speed} />
+                <ModelStatusBadge status={metrics?.status} />
               </div>
             </div>
           </div>
@@ -148,6 +161,45 @@ export function ModelDetailSidebar({
             <div>
               <h3 className="text-sm font-semibold text-gray-900 mb-2">{t("modelDescription")}</h3>
               <p className="text-sm text-gray-600 whitespace-pre-wrap">{localizedDescription}</p>
+            </div>
+          )}
+
+          {/* Performance Metrics (from PlayStatus) */}
+          {metrics && (
+            <div>
+              <h3 className="text-sm font-semibold text-gray-900 mb-3">Performance</h3>
+              <div className="grid grid-cols-2 gap-3">
+                {metrics.ttftP50 != null && (
+                  <div className="bg-gray-50 rounded-lg p-3">
+                    <div className="text-lg font-semibold">{metrics.ttftP50}ms</div>
+                    <div className="text-xs text-gray-500">TTFT (p50)</div>
+                  </div>
+                )}
+                {metrics.ttftP95 != null && (
+                  <div className="bg-gray-50 rounded-lg p-3">
+                    <div className="text-lg font-semibold">{metrics.ttftP95}ms</div>
+                    <div className="text-xs text-gray-500">TTFT (p95)</div>
+                  </div>
+                )}
+                {metrics.tokensPerSecP50 != null && (
+                  <div className="bg-gray-50 rounded-lg p-3">
+                    <div className="text-lg font-semibold">{metrics.tokensPerSecP50.toFixed(1)}</div>
+                    <div className="text-xs text-gray-500">tok/s</div>
+                  </div>
+                )}
+                {metrics.latencyP95 != null && (
+                  <div className="bg-gray-50 rounded-lg p-3">
+                    <div className="text-lg font-semibold">{metrics.latencyP95}ms</div>
+                    <div className="text-xs text-gray-500">Latency (p95)</div>
+                  </div>
+                )}
+                {metrics.errorRate != null && (
+                  <div className="bg-gray-50 rounded-lg p-3">
+                    <div className="text-lg font-semibold">{((1 - metrics.errorRate) * 100).toFixed(1)}%</div>
+                    <div className="text-xs text-gray-500">Success Rate</div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -283,5 +335,38 @@ export function ModelDetailSidebar({
         </div>
       </SheetContent>
     </Sheet>
+  )
+}
+
+function ModelStatusBadge({ status }: { status?: string }) {
+  if (!status || status === "operational") {
+    return (
+      <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
+        <span className="h-1.5 w-1.5 rounded-full bg-green-500 mr-1" />
+        Operational
+      </Badge>
+    )
+  }
+  if (status === "degraded") {
+    return (
+      <Badge variant="outline" className="text-xs bg-yellow-50 text-yellow-700 border-yellow-200">
+        <span className="h-1.5 w-1.5 rounded-full bg-yellow-500 mr-1" />
+        Degraded
+      </Badge>
+    )
+  }
+  if (status === "down") {
+    return (
+      <Badge variant="outline" className="text-xs bg-red-50 text-red-700 border-red-200">
+        <span className="h-1.5 w-1.5 rounded-full bg-red-500 mr-1" />
+        Down
+      </Badge>
+    )
+  }
+  return (
+    <Badge variant="outline" className="text-xs">
+      <span className="h-1.5 w-1.5 rounded-full bg-gray-400 mr-1" />
+      Unknown
+    </Badge>
   )
 }

@@ -20,7 +20,7 @@ import { SDKSection } from "@/components/sdk-section"
 import { WalletSection } from "@/components/wallet-section"
 import { WelcomeBanner } from "@/components/welcome-banner"
 import { DeveloperGiftsBanner } from "@/components/developer-gifts-banner"
-import { AIModelsSection } from "@/components/ai-models-section"
+import { AICapabilitySection } from "@/components/ai-capability-section"
 import { WorkflowListSection } from "@/components/workflow-list-section"
 import { StorageBrowserSection } from "@/components/storage-browser-section"
 import { MicrobackendUsageSection } from "@/components/microbackend-usage-section"
@@ -34,7 +34,7 @@ import {
   MessageCircle, X, Plus, PanelLeft,
   Activity, TableIcon, ScrollText, CreditCard,
   ShieldCheck, Settings as SettingsIcon, Info, Lock,
-  Sparkles, Store, FlaskConical, Workflow,
+  Sparkles, MessageSquare, ImageIcon as ImageIconLucide, Mic, Cuboid, Workflow,
   type LucideIcon,
 } from "lucide-react"
 
@@ -78,6 +78,8 @@ interface DashboardNewClientProps {
 const urlToViewMap: Record<string, string> = {
   'keys': 'tokens',
   'account': 'wallet',
+  'models': 'ai-text',
+  'playground': 'ai-text',
 }
 
 // Reverse mapping: internal view names -> URL params
@@ -92,7 +94,7 @@ const viewToUrlMap: Record<string, string> = {
 // Views that require a title/game to be selected
 const TITLE_SCOPED_VIEWS = new Set([
   'overview', 'data', 'logs',
-  'models', 'playground',
+  'ai-text', 'ai-image', 'ai-voice', 'ai-3d',
   'billing', 'in-game-currency', 'iap-products', 'bonus',
   'contentSafety',
   'settings', 'auth',
@@ -109,8 +111,10 @@ const FEATURE_ICONS: Record<string, LucideIcon> = {
   overview: Activity,
   data: TableIcon,
   logs: ScrollText,
-  models: Store,
-  playground: FlaskConical,
+  'ai-text': MessageSquare,
+  'ai-image': ImageIconLucide,
+  'ai-voice': Mic,
+  'ai-3d': Cuboid,
   billing: CreditCard,
   'in-game-currency': CreditCard,
   'iap-products': CreditCard,
@@ -284,8 +288,10 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
       'in-game-currency': tSidebar("inGameCurrency"),
       'iap-products': tSidebar("iapProducts"),
       bonus: tSidebar("bonus"),
-      models: tSidebar("models"),
-      playground: tSidebar("playground"),
+      'ai-text': tSidebar("textSynthesis"),
+      'ai-image': tSidebar("imageSynthesis"),
+      'ai-voice': tSidebar("voice"),
+      'ai-3d': tSidebar("threeDSynthesis"),
       contentSafety: tSidebar("contentSafety"),
       settings: tSidebar("settings"),
       auth: tSidebar("login"),
@@ -366,10 +372,14 @@ export function DashboardNewClient({ titles, showWelcome, initialTitleId, initia
         return <GameSettingsSection game={selectedGame} />
       case 'auth':
         return <GameAuthSection game={selectedGame} />
-      case 'models':
-        return <AIModelsSection selectedGameId={selectedGame.id} games={selectedTitle?.games || []} initialTab="models" />
-      case 'playground':
-        return <AIModelsSection selectedGameId={selectedGame.id} games={selectedTitle?.games || []} initialTab="playground" />
+      case 'ai-text':
+        return <AICapabilitySection capabilityType="text" selectedGameId={selectedGame.id} games={selectedTitle?.games || []} />
+      case 'ai-image':
+        return <AICapabilitySection capabilityType="image" selectedGameId={selectedGame.id} games={selectedTitle?.games || []} />
+      case 'ai-voice':
+        return <AICapabilitySection capabilityType="voice" selectedGameId={selectedGame.id} games={selectedTitle?.games || []} />
+      case 'ai-3d':
+        return <AICapabilitySection capabilityType="3d" selectedGameId={selectedGame.id} games={selectedTitle?.games || []} />
       case 'workflows':
         return <WorkflowListSection gameId={selectedGame.id} />
       case 'storage-browser':

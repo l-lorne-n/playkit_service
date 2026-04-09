@@ -92,6 +92,12 @@ export async function createProviderKey(data: {
       description: data.description
     })
 
+    // Invalidate routing table (new key available for templates)
+    try {
+      const { invalidateRoutingTable } = await import("../routing-table")
+      await invalidateRoutingTable()
+    } catch {}
+
     return providerKey
   } catch (error) {
     console.error("Failed to create provider key:", error)
@@ -199,6 +205,12 @@ export async function updateProviderKey(
       }
     })
 
+    // Invalidate routing table (key changed)
+    try {
+      const { invalidateRoutingTable } = await import("../routing-table")
+      await invalidateRoutingTable()
+    } catch {}
+
     return updatedKey
   } catch (error) {
     console.error("Failed to update provider key:", error)
@@ -274,6 +286,12 @@ export async function deleteProviderKey(keyId: string, adminUserId: string): Pro
       provider: keyData.provider,
       key_name: keyData.key_name
     })
+
+    // Invalidate routing table (key removed)
+    try {
+      const { invalidateRoutingTable } = await import("../routing-table")
+      await invalidateRoutingTable()
+    } catch {}
 
     return { success: true }
 

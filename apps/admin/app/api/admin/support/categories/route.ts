@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
         SELECT COUNT(*) as count FROM ticket_categories WHERE is_active = true
       `)
 
-      const count = Number(existingCategories[0].count)
+      const count = Number(existingCategories.rows[0].count)
       
       if (count > 0) {
         return NextResponse.json({

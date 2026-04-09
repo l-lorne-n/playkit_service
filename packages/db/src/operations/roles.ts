@@ -48,7 +48,7 @@ export async function getAllRoleUsers(): Promise<Record<string, string[]>> {
   `)
 
   const roleMap: Record<string, string[]> = {}
-  result.forEach((row: any) => {
+  result.rows.forEach((row: any) => {
     roleMap[row.role] = row.user_ids
   })
 
@@ -66,7 +66,7 @@ export async function getRoleStats(): Promise<Array<{role: string, count: number
     GROUP BY role
     ORDER BY count DESC
   `)
-  return result as Array<{role: string, count: number, last_sync: string}>
+  return result.rows as Array<{role: string, count: number, last_sync: string}>
 }
 
 export async function getAllUsersWithRoles(): Promise<Array<{user_id: string, role: string | null}>> {

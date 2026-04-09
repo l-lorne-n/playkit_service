@@ -24,7 +24,6 @@
     "framer-motion": "^11.15.0",
     "ioredis": "^5.8.2",
     "lucide-react": "^0.454.0",
-    "postgres": "^3.4.7",
     "next": "^16.0.10",
     "next-intl": "^4.7.0",
     "react": "^19.0.0",

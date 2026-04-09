@@ -27,7 +27,7 @@ export async function GET() {
 
     return NextResponse.json({
       success: true,
-      claims: claims
+      claims: claims.rows
     }, { status: 200 })
 
   } catch (error) {

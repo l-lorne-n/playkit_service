@@ -58,6 +58,7 @@ export interface UnifiedWallet {
   created_at: string
   updated_at: string
   max_overdraft_usd: number  // Maximum allowed negative balance (default: $10)
+  is_ai_blocked: boolean     // Whether AI access is blocked due to insufficient balance
 }
 
 // PlayKit 每日赠送常量（通用余额，不具有 exclusive 属性）
@@ -147,6 +148,14 @@ export interface ChargeResult {
   exclusiveCharged?: number
   /** 从通用余额扣除的金额（仅 useExclusiveFirst=true 时有值） */
   generalCharged?: number
+}
+
+/** 余额不足错误 — 用于事务内抛出以触发自动回滚 */
+class InsufficientBalanceError extends Error {
+  constructor(message: string, public readonly currentBalance: number) {
+    super(message)
+    this.name = 'InsufficientBalanceError'
+  }
 }
 
 // ============================================
@@ -404,37 +413,8 @@ export async function chargeWallet(
     // 计算允许的超支额度
     const allowedOverdraft = getAllowedOverdraft(ownerId, wallet, isDeveloperContext)
 
-    // 计算专属余额和通用余额扣款分配
-    let exclusiveCharged = 0
-    let generalCharged = amountUsd
-
-    if (useExclusiveFirst && gameId) {
-      // 动态导入避免循环依赖
-      const { chargeExclusiveBalance, getGeneralBalance } = await import('./exclusive-balance')
-
-      // 先检查通用余额（需要确保即使专属余额不够，通用余额也能覆盖剩余部分）
-      const generalBalance = await getGeneralBalance(wallet.id)
-      const exclusiveResult = await chargeExclusiveBalance(wallet.id, gameId, amountUsd)
-
-      exclusiveCharged = exclusiveResult.chargedFromExclusive
-      generalCharged = exclusiveResult.remainingToCharge
-
-      // 检查通用余额是否足够覆盖剩余部分（考虑超支额度）
-      const effectiveAvailable = generalBalance + allowedOverdraft
-      if (generalCharged > effectiveAvailable) {
-        // 回滚专属余额扣款（通过添加回去）
-        if (exclusiveCharged > 0) {
-          const { addExclusiveBalance } = await import('./exclusive-balance')
-          await addExclusiveBalance(wallet.id, gameId, exclusiveCharged)
-        }
-        return {
-          success: false,
-          newBalance: balanceBefore,
-          error: `Insufficient balance. Required: $${amountUsd.toFixed(6)}, Available: $${(generalBalance + exclusiveResult.chargedFromExclusive).toFixed(6)} (exclusive: $${exclusiveResult.chargedFromExclusive.toFixed(6)}, general: $${generalBalance.toFixed(6)}, overdraft limit: $${allowedOverdraft.toFixed(2)})`
-        }
-      }
-    } else {
-      // 不使用专属余额，检查总余额是否足够（考虑超支额度）
+    // 不使用专属余额时，先做快速检查（避免开事务的开销）
+    if (!(useExclusiveFirst && gameId)) {
       if (!isChargeWithinOverdraftLimit(balanceBefore, amountUsd, allowedOverdraft)) {
         return {
           success: false,
@@ -444,10 +424,35 @@ export async function chargeWallet(
       }
     }
 
-    const balanceAfter = balanceBefore - amountUsd
-
-    // 开始事务
+    // 所有余额修改（包括专属余额扣除）在同一事务内完成
     const result = await db.transaction(async (tx) => {
+      let exclusiveCharged = 0
+      let generalCharged = amountUsd
+
+      if (useExclusiveFirst && gameId) {
+        // 动态导入避免循环依赖
+        const { chargeExclusiveBalance, getGeneralBalance } = await import('./exclusive-balance')
+
+        // 在事务内查询和扣除专属余额
+        const generalBalance = await getGeneralBalance(wallet.id, tx)
+        const exclusiveResult = await chargeExclusiveBalance(wallet.id, gameId, amountUsd, tx)
+
+        exclusiveCharged = exclusiveResult.chargedFromExclusive
+        generalCharged = exclusiveResult.remainingToCharge
+
+        // 检查通用余额是否足够覆盖剩余部分（考虑超支额度）
+        const effectiveAvailable = generalBalance + allowedOverdraft
+        if (generalCharged > effectiveAvailable) {
+          // 事务内抛异常 → 自动回滚专属余额扣除，无需手动 rollback
+          throw new InsufficientBalanceError(
+            `Insufficient balance. Required: $${amountUsd.toFixed(6)}, Available: $${(generalBalance + exclusiveResult.chargedFromExclusive).toFixed(6)} (exclusive: $${exclusiveResult.chargedFromExclusive.toFixed(6)}, general: $${generalBalance.toFixed(6)}, overdraft limit: $${allowedOverdraft.toFixed(2)})`,
+            balanceBefore
+          )
+        }
+      }
+
+      const balanceAfter = balanceBefore - amountUsd
+
       // 更新钱包余额
       const [updated] = await tx
         .update(unified_wallet)
@@ -459,9 +464,7 @@ export async function chargeWallet(
         .where(eq(unified_wallet.owner_id, ownerId))
         .returning()
 
-      // 记录交易（包含专属/通用扣款详情）
-      // Note: exclusive_game_id, exclusive_charged_usd, general_charged_usd fields don't exist in schema
-      // We store this info in metadata instead
+      // 记录交易
       const transactionId = crypto.randomUUID()
       const txMetadata = useExclusiveFirst ? {
         exclusive_game_id: gameId,
@@ -480,8 +483,8 @@ export async function chargeWallet(
           amount_usd: (-amountUsd).toString(),
           balance_before_usd: balanceBefore.toString(),
           balance_after_usd: balanceAfter.toString(),
-          game_id: gameId || null,  // null if empty/undefined to avoid FK violation
-          model_usage_id: modelUsageId || null,  // Only set if referring to actual model_usage record
+          game_id: gameId || null,
+          model_usage_id: modelUsageId || null,
           model_name: modelName,
           provider: provider,
           prompt_tokens: promptTokens,
@@ -491,27 +494,35 @@ export async function chargeWallet(
           metadata: txMetadata
         })
 
-      return { updated, transactionId }
+      return { updated, transactionId, exclusiveCharged, generalCharged, balanceAfter }
     })
 
     if (useExclusiveFirst) {
       console.log(
         `[WALLET] Charged $${amountUsd.toFixed(6)} from owner ${ownerId} ` +
-        `(exclusive: $${exclusiveCharged.toFixed(6)}, general: $${generalCharged.toFixed(6)}). ` +
-        `New balance: $${balanceAfter.toFixed(6)}`
+        `(exclusive: $${result.exclusiveCharged.toFixed(6)}, general: $${result.generalCharged.toFixed(6)}). ` +
+        `New balance: $${result.balanceAfter.toFixed(6)}`
       )
     } else {
-      console.log(`[WALLET] Charged $${amountUsd.toFixed(6)} from owner ${ownerId}. New balance: $${balanceAfter.toFixed(6)}`)
+      console.log(`[WALLET] Charged $${amountUsd.toFixed(6)} from owner ${ownerId}. New balance: $${result.balanceAfter.toFixed(6)}`)
     }
 
     return {
       success: true,
       newBalance: parseFloat(result.updated.balance_usd),
       transactionId: result.transactionId,
-      exclusiveCharged: useExclusiveFirst ? exclusiveCharged : undefined,
-      generalCharged: useExclusiveFirst ? generalCharged : undefined
+      exclusiveCharged: useExclusiveFirst ? result.exclusiveCharged : undefined,
+      generalCharged: useExclusiveFirst ? result.generalCharged : undefined
     }
   } catch (error) {
+    // InsufficientBalanceError 是预期的业务错误，不上报 Sentry
+    if (error instanceof InsufficientBalanceError) {
+      return {
+        success: false,
+        newBalance: error.currentBalance,
+        error: error.message
+      }
+    }
     Sentry.captureException(error, {
       tags: { module: 'unified-wallet', action: 'chargeWallet' },
       extra: { ownerId, amountUsd, gameId, modelName, useExclusiveFirst }

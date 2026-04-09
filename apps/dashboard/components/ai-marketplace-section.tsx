@@ -28,7 +28,6 @@ import {
 import { RequestModelDialog } from "@/components/request-model-dialog"
 import { useTranslations, useLocale } from "next-intl"
 import { SectionHeader } from "@playkit/ui"
-import { DefaultModelsCards } from "@/components/default-models-cards"
 import { getLocalizedText } from "@/lib/i18n-utils"
 import { cn } from "@playkit/ui"
 import type { PlatformModelTemplate, DefaultModelMapping } from "@playkit/db"
@@ -38,6 +37,7 @@ interface AIMarketplaceSectionProps {
   selectedGameId: string | null
   games: { id: string; name: string; is_suspended: boolean; is_hosted: boolean; title_id?: string | null }[]
   onTestModel?: (modelName: string, modelType: string) => void
+  modelTypeFilter?: string
 }
 
 // Model unlock status from API
@@ -50,7 +50,7 @@ interface ModelUnlockStatus {
   walletCreditUsd: number | null
 }
 
-export function AIMarketplaceSection({ selectedGameId, games, onTestModel }: AIMarketplaceSectionProps) {
+export function AIMarketplaceSection({ selectedGameId, games, onTestModel, modelTypeFilter }: AIMarketplaceSectionProps) {
   const t = useTranslations("dashboard.ai")
   const tDefaultModels = useTranslations("dashboard.defaultModels")
   const locale = useLocale()
@@ -58,7 +58,7 @@ export function AIMarketplaceSection({ selectedGameId, games, onTestModel }: AIM
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedSeries, setSelectedSeries] = useState<string>("all")
-  const [selectedModelType, setSelectedModelType] = useState<string>("all")
+  const [selectedModelType, setSelectedModelType] = useState<string>(modelTypeFilter || "all")
   const [copiedModel, setCopiedModel] = useState<string | null>(null)
   const [selectedTemplate, setSelectedTemplate] = useState<PlatformModelTemplate | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -67,9 +67,39 @@ export function AIMarketplaceSection({ selectedGameId, games, onTestModel }: AIM
   const [devToken, setDevToken] = useState<string | null>(null)
   const [unlockStatuses, setUnlockStatuses] = useState<Map<string, ModelUnlockStatus>>(new Map())
   const [purchasingModel, setPurchasingModel] = useState<string | null>(null)
+  const [modelMetrics, setModelMetrics] = useState<Record<string, {
+    status: string
+    latencyP50: number | null
+    latencyP95: number | null
+    ttftP50: number | null
+    ttftP95: number | null
+    tokensPerSecP50: number | null
+    errorRate: number | null
+  }>>({})
 
-  // 检查是否显示独立的默认模型卡片
-  const showDefaultModelsSection = process.env.NEXT_PUBLIC_SHOW_DEFAULT_MODEL_ON_MARKETPLACE === 'true'
+  // Fetch model health metrics from PlayStatus
+  useEffect(() => {
+    const statusUrl = process.env.NEXT_PUBLIC_PLAYSTATUS_URL
+    if (!statusUrl) return
+
+    const fetchMetrics = async () => {
+      try {
+        const res = await fetch(`${statusUrl}/api/public/models/status`)
+        if (res.ok) {
+          setModelMetrics(await res.json())
+        }
+      } catch {
+        // PlayStatus unavailable — silently ignore
+      }
+    }
+
+    fetchMetrics()
+    const interval = setInterval(fetchMetrics, 30000) // Refresh every 30s
+    return () => clearInterval(interval)
+  }, [])
+
+  // 默认模型通过 badge 在列表中标记
+  const showDefaultModelsSection = false
 
   // Get titleId from the selected game
   const selectedGame = games.find(g => g.id === selectedGameId)
@@ -220,6 +250,7 @@ export function AIMarketplaceSection({ selectedGameId, games, onTestModel }: AIM
             billing_mode: m.pricing?.billing_mode,
             is_recommended: m.is_recommended,
             is_active: true,
+            model_status: m.status,
           }))
         setTemplates(mappedTemplates)
       }
@@ -367,8 +398,7 @@ export function AIMarketplaceSection({ selectedGameId, games, onTestModel }: AIM
         </Button>
       </div>
 
-      {/* 默认模型 */}
-      <DefaultModelsCards />
+      {/* 默认模型已通过 badge 在列表中标记，不再单独展示 */}
 
       {/* 搜索和筛选 */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -383,16 +413,18 @@ export function AIMarketplaceSection({ selectedGameId, games, onTestModel }: AIM
         </div>
 
         <div className="flex gap-2">
-          <Select value={selectedModelType} onValueChange={setSelectedModelType}>
-            <SelectTrigger className="w-[140px]">
-              <SelectValue placeholder={t("modelType")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("allTypes")}</SelectItem>
-              <SelectItem value="text">{t("textModel")}</SelectItem>
-              <SelectItem value="image">{t("imageModel")}</SelectItem>
-            </SelectContent>
-          </Select>
+          {!modelTypeFilter && (
+            <Select value={selectedModelType} onValueChange={setSelectedModelType}>
+              <SelectTrigger className="w-[140px]">
+                <SelectValue placeholder={t("modelType")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("allTypes")}</SelectItem>
+                <SelectItem value="text">{t("textModel")}</SelectItem>
+                <SelectItem value="image">{t("imageModel")}</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
 
           {seriesList.length > 0 && (
             <Select value={selectedSeries} onValueChange={setSelectedSeries}>
@@ -624,6 +656,7 @@ export function AIMarketplaceSection({ selectedGameId, games, onTestModel }: AIM
         unlockInfo={selectedTemplate ? getUnlockInfo(selectedTemplate.model_name) : undefined}
         onUnlockPurchase={handleUnlockPurchase}
         purchasingModel={purchasingModel}
+        metrics={selectedTemplate ? modelMetrics[selectedTemplate.model_name] : undefined}
       />
 
       {/* Request Model Dialog */}
