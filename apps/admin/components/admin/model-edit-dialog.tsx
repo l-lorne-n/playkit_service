@@ -32,7 +32,6 @@ interface ModelData {
   enable_failover: boolean
   max_failover_attempts: number
   failover_delay_ms: number
-  is_active: boolean
   icon: string | null
   // Image input capability
   supports_image_input?: boolean
@@ -59,7 +58,6 @@ interface ModelEditFormData {
   enableFailover: boolean
   maxFailoverAttempts: number
   failoverDelayMs: number
-  isActive: boolean
   icon: string | null
   // Image input capability
   supportsImageInput: boolean
@@ -108,7 +106,6 @@ const defaultFormData: ModelEditFormData = {
   enableFailover: true,
   maxFailoverAttempts: 3,
   failoverDelayMs: 500,
-  isActive: true,
   icon: null,
   // Image input capability defaults
   supportsImageInput: false,
@@ -155,7 +152,6 @@ export function ModelEditDialog({
         enableFailover: model.enable_failover,
         maxFailoverAttempts: model.max_failover_attempts,
         failoverDelayMs: model.failover_delay_ms,
-        isActive: model.is_active,
         icon: model.icon || null,
         // Image input capability
         supportsImageInput: model.supports_image_input ?? false,
@@ -199,7 +195,6 @@ export function ModelEditDialog({
             enableFailover: formData.enableFailover,
             maxFailoverAttempts: formData.maxFailoverAttempts,
             failoverDelayMs: formData.failoverDelayMs,
-            isActive: formData.isActive,
             icon: formData.icon,
             // Image input capability
             supportsImageInput: formData.supportsImageInput,
@@ -399,24 +394,6 @@ export function ModelEditDialog({
             </div>
           )}
 
-          {/* Active Status (Edit mode only) */}
-          {isEditMode && (
-            <div className="flex items-center justify-between p-3 border rounded-lg">
-              <div className="space-y-0.5">
-                <Label htmlFor="isActive">Active Status</Label>
-                <p className="text-xs text-muted-foreground">
-                  Inactive models will not be used for routing
-                </p>
-              </div>
-              <Switch
-                id="isActive"
-                checked={formData.isActive}
-                onCheckedChange={(checked) =>
-                  setFormData({ ...formData, isActive: checked })
-                }
-              />
-            </div>
-          )}
 
           {/* Model Unlock/Pricing Configuration */}
           <div className="space-y-3 p-4 border rounded-lg border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/20">

@@ -484,7 +484,6 @@ export async function getModelSpecificFallback(
         and(
           eq(model_provider_groups.model_name, modelName),
           isNull(model_provider_groups.deleted_at),
-          eq(model_provider_groups.is_active, true),
           eq(platform_model_templates.is_active, true),
           isNull(platform_model_templates.deleted_at)
         )

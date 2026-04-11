@@ -1,5 +1,47 @@
 // 数据库工具函数和常量
 
+/**
+ * Retry wrapper for idempotent DB operations that may fail due to transient
+ * Neon connection errors (CONNECTION_CLOSED, ECONNRESET, etc.).
+ * Retries up to `maxRetries` times with exponential backoff.
+ */
+export async function withDbRetry<T>(
+  fn: () => Promise<T>,
+  maxRetries = 2,
+  baseDelayMs = 100,
+): Promise<T> {
+  let lastError: unknown
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn()
+    } catch (error) {
+      lastError = error
+      if (attempt < maxRetries && isTransientDbError(error)) {
+        const delay = baseDelayMs * Math.pow(2, attempt)
+        await new Promise(resolve => setTimeout(resolve, delay))
+        continue
+      }
+      throw error
+    }
+  }
+  throw lastError
+}
+
+function isTransientDbError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  const transientPatterns = [
+    'CONNECTION_CLOSED',
+    'CONNECT_TIMEOUT',
+    'connection terminated',
+    'ECONNRESET',
+    'ECONNREFUSED',
+    'ETIMEDOUT',
+    'fetch failed',
+    'socket hang up',
+  ]
+  return transientPatterns.some(p => message.includes(p))
+}
+
 // 注册时默认获得的积分
 export const DEFAULT_CREDITS = 5.0
 // 每日刷新获得的积分

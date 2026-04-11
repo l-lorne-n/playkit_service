@@ -90,7 +90,6 @@ interface ModelWithProviders {
   enable_failover: boolean
   max_failover_attempts: number
   failover_delay_ms: number
-  is_active: boolean
   is_visible: boolean
   deleted_at: string | null
   created_at: string

@@ -19,13 +19,11 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url)
     const modelType = searchParams.get("modelType") as "text" | "image" | "transcription" | "3d" | null
-    const isActiveParam = searchParams.get("isActive")
     const includeDeletedParam = searchParams.get("includeDeleted")
     const search = searchParams.get("search")
 
     const models = await getModelsWithProvidersForAdmin({
       modelType: modelType || undefined,
-      isActive: isActiveParam === "true" ? true : isActiveParam === "false" ? false : undefined,
       includeDeleted: includeDeletedParam === "true",
       search: search || undefined,
     })

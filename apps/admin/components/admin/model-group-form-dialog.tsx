@@ -27,7 +27,6 @@ export interface ModelGroupFormData {
   enableFailover: boolean
   maxFailoverAttempts: number
   failoverDelayMs: number
-  isActive?: boolean
 }
 
 const MODEL_TYPE_ICONS = {
@@ -191,24 +190,6 @@ export function ModelGroupFormDialog({
             />
           </div>
 
-          {/* Active Status (Edit mode only) */}
-          {isEditMode && (
-            <div className="flex items-center justify-between p-3 border rounded-lg">
-              <div className="space-y-0.5">
-                <Label htmlFor="isActive">Active Status</Label>
-                <p className="text-xs text-muted-foreground">
-                  Inactive groups will not be used for routing
-                </p>
-              </div>
-              <Switch
-                id="isActive"
-                checked={formData.isActive ?? true}
-                onCheckedChange={(checked) =>
-                  setFormData({ ...formData, isActive: checked })
-                }
-              />
-            </div>
-          )}
         </div>
 
         <DialogFooter>

@@ -77,21 +77,13 @@ export async function GET(request: NextRequest) {
     // 非standalone渠道（如Steam）不发放每日赠金，因为这些渠道使用channel_wallet
     if (!isDeveloperToken && isStandalone) {
       try {
-        // 获取刷新前余额
-        const walletBefore = await getWallet(userId)
-        const balanceBefore = walletBefore?.balance_usd ?? 0
-
         const refreshResult = await refreshDailyCredits(userId)
-
-        // 获取刷新后余额
-        const walletAfter = await getWallet(userId)
-        const balanceAfter = walletAfter?.balance_usd ?? 0
 
         dailyRefreshResult = {
           refreshed: refreshResult.refreshed,
           message: refreshResult.message,
-          balanceBefore,
-          balanceAfter,
+          balanceBefore: refreshResult.balanceBefore,
+          balanceAfter: refreshResult.balanceAfter,
           amountAdded: refreshResult.refreshed ? DAILY_GIFT_USD : 0
         }
 

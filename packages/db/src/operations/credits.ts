@@ -133,7 +133,12 @@ export async function addUserCredits(
  *
  * 规则：每日赠送 0.5 USD，仅当余额 < 0.5 USD 时
  */
-export async function refreshDailyCredits(userId: string): Promise<{ refreshed: boolean; message: string }> {
+export async function refreshDailyCredits(userId: string): Promise<{
+  refreshed: boolean;
+  message: string;
+  balanceBefore: number;
+  balanceAfter: number;
+}> {
   console.log("[DATABASE] refreshDailyCredits called for user:", userId)
   return walletRefreshDailyCredits(userId)
 }
