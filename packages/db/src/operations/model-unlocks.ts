@@ -71,7 +71,6 @@ export interface ModelWithUnlockStatus {
   model_type: string
   description: string | null
   icon: string | null
-  is_active: boolean
   requires_unlock: boolean
   unlock_price_usd: number | null
   // Unlock status for a specific title
@@ -152,7 +151,6 @@ export async function getModelsWithUnlockStatus(
     model_type: row.model_type || "text",
     description: row.description,
     icon: row.icon,
-    is_active: row.is_active ?? true,
     requires_unlock: row.requires_unlock ?? false,
     unlock_price_usd: row.unlock_price_usd ? Number(row.unlock_price_usd) : null,
     is_unlocked: row.is_unlocked,
@@ -813,7 +811,6 @@ export async function getPaidModelsWithStats(): Promise<
     unlock_price_usd: Number(row.unlock_price_usd),
     total_unlocks: row.total_unlocks,
     total_revenue_usd: Number(row.total_revenue_usd),
-    is_active: row.is_active ?? true,
   }))
 }
 
