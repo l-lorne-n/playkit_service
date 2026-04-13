@@ -8,6 +8,7 @@ import { db } from "@playkit/db"
 import { device_auth_sessions } from "@playkit/db/schema"
 import { eq, and, sql } from "@playkit/db/orm"
 import { DeviceAuthSession, TokenScope } from "@playkit/db"
+import { withDbRetry } from "@playkit/db/utils"
 import { SCOPES } from "@/lib/auth/scope"
 
 const SESSION_PREFIX = 'das'
@@ -57,22 +58,27 @@ export async function createDeviceAuthSession(params: {
   const sessionId = `${SESSION_PREFIX}-${generateUUID()}`
   const gameIdValue = gameId || null
 
-  const result = await db
-    .insert(device_auth_sessions)
-    .values({
-      id: sessionId,
-      game_id: gameIdValue,
-      code_challenge: codeChallenge,
-      code_challenge_method: codeChallengeMethod,
-      scope,
-      status: 'pending',
-      poll_interval_seconds: DEFAULT_POLL_INTERVAL,
-      expires_at: sql`NOW() + INTERVAL '10 minutes'`,
-      client_ip: clientIp || null,
-      client_user_agent: clientUserAgent || null,
-      client_id: clientId || null,
-    })
-    .returning()
+  // Wrap in withDbRetry so transient pg connection errors (CONNECTION_CLOSED,
+  // ECONNRESET, etc.) surface as retried failures rather than hanging until the
+  // serverless gateway returns 502 with no logs.
+  const result = await withDbRetry(() =>
+    db
+      .insert(device_auth_sessions)
+      .values({
+        id: sessionId,
+        game_id: gameIdValue,
+        code_challenge: codeChallenge,
+        code_challenge_method: codeChallengeMethod,
+        scope,
+        status: 'pending',
+        poll_interval_seconds: DEFAULT_POLL_INTERVAL,
+        expires_at: sql`NOW() + INTERVAL '10 minutes'`,
+        client_ip: clientIp || null,
+        client_user_agent: clientUserAgent || null,
+        client_id: clientId || null,
+      })
+      .returning()
+  )
 
   return result[0] as DeviceAuthSession
 }

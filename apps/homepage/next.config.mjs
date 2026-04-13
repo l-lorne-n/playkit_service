@@ -11,21 +11,42 @@ const nextConfig = {
   async rewrites() {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:15603'
     const dashboardUrl = process.env.NEXT_PUBLIC_DASHBOARD_URL || 'http://localhost:15601'
-    const authenticatorUrl = process.env.NEXT_PUBLIC_AUTHENTICATOR_URL || 'https://authenticator.playkit.ai'
+    const authenticatorUrl = process.env.NEXT_PUBLIC_AUTHENTICATOR_URL
 
-    return [
-      // Forward auth paths directly to authenticator (avoid double proxy through api)
-      { source: '/api/device-auth/:path*', destination: `${authenticatorUrl}/api/device-auth/:path*` },
-      { source: '/api/auth/device/:path*', destination: `${authenticatorUrl}/api/auth/device/:path*` },
-      { source: '/api/auth/refresh', destination: `${authenticatorUrl}/api/auth/refresh` },
-      { source: '/api/oauth/:path*', destination: `${authenticatorUrl}/api/oauth/:path*` },
+    // IMPORTANT: previously device-auth / auth/device / auth/refresh / oauth paths were
+    // rewritten directly to `${NEXT_PUBLIC_AUTHENTICATOR_URL}` with a hard-coded
+    // `https://authenticator.playkit.ai` fallback. When that host had no Vercel alias,
+    // requests 502'd with DNS_HOSTNAME_NOT_FOUND before any lambda ran.
+    //
+    // Fix: device-auth/auth/auth-refresh are served locally by the api app, so forward
+    // them through apiUrl (guaranteed to exist locally). Only /api/oauth/* must go to
+    // the authenticator — register it only when the env var is explicitly set so we
+    // never silently fall back to a ghost domain.
+
+    const rules = [
+      // Forward local-auth paths through the API service (handled by apps/api route handlers).
+      { source: '/api/device-auth/:path*', destination: `${apiUrl}/api/device-auth/:path*` },
+      { source: '/api/auth/device/:path*', destination: `${apiUrl}/api/auth/device/:path*` },
+      { source: '/api/auth/refresh', destination: `${apiUrl}/api/auth/refresh` },
       // Forward /ai/* to API service (AI functionality)
       { source: '/ai/:path*', destination: `${apiUrl}/ai/:path*` },
       // Forward /api/games/* to Dashboard service (game management, used by SDK editors)
       { source: '/api/games/:path*', destination: `${dashboardUrl}/api/games/:path*` },
-      // Forward other /api/* to API service (auth, external, steam, sdk, etc.)
-      { source: '/api/:path*', destination: `${apiUrl}/api/:path*` },
     ]
+
+    if (authenticatorUrl) {
+      rules.push({ source: '/api/oauth/:path*', destination: `${authenticatorUrl}/api/oauth/:path*` })
+    } else {
+      console.warn(
+        '[homepage next.config] NEXT_PUBLIC_AUTHENTICATOR_URL is not set — /api/oauth/* will NOT be proxied. ' +
+        'Set this env var to the authenticator (account app) origin.'
+      )
+    }
+
+    // Catch-all for remaining /api/*: forward to API service.
+    rules.push({ source: '/api/:path*', destination: `${apiUrl}/api/:path*` })
+
+    return rules
   },
 }
 
