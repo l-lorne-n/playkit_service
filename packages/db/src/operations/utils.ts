@@ -38,6 +38,13 @@ function isTransientDbError(error: unknown): boolean {
     'ETIMEDOUT',
     'fetch failed',
     'socket hang up',
+    // pg.Pool connectionTimeoutMillis timeout
+    'timeout exceeded when trying to connect',
+    // pg idle client killed
+    'Connection terminated unexpectedly',
+    // Neon pooler limit
+    'too many connections',
+    'remaining connection slots are reserved',
   ]
   return transientPatterns.some(p => message.includes(p))
 }
