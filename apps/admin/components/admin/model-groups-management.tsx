@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from "react"
 import { Button } from "@playkit/ui"
 import { Input } from "@playkit/ui"
 import { Badge } from "@playkit/ui"
-import { Switch } from "@playkit/ui"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@playkit/ui"
 import {
   Table,
@@ -67,7 +66,6 @@ interface ModelProviderGroupWithStats {
   enable_failover: boolean
   max_failover_attempts: number
   failover_delay_ms: number
-  is_active: boolean
   created_at: string
   updated_at: string
   deleted_at: string | null
@@ -168,7 +166,7 @@ export function ModelGroupsManagement() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState<string>("all")
-  const [statusFilter, setStatusFilter] = useState<string>("all")
+
 
   // Form dialog state
   const [formDialogOpen, setFormDialogOpen] = useState(false)
@@ -191,7 +189,6 @@ export function ModelGroupsManagement() {
     try {
       const params = new URLSearchParams()
       if (typeFilter !== "all") params.set("modelType", typeFilter)
-      if (statusFilter !== "all") params.set("isActive", statusFilter)
 
       const res = await fetch(`/api/admin/model-groups?${params}`)
       if (res.ok) {
@@ -206,7 +203,7 @@ export function ModelGroupsManagement() {
     } finally {
       setLoading(false)
     }
-  }, [typeFilter, statusFilter])
+  }, [typeFilter])
 
   useEffect(() => {
     fetchGroups()
@@ -236,7 +233,6 @@ export function ModelGroupsManagement() {
           enableFailover: formData.enableFailover,
           maxFailoverAttempts: formData.maxFailoverAttempts,
           failoverDelayMs: formData.failoverDelayMs,
-          isActive: formData.isActive,
         }),
       })
 
@@ -269,7 +265,6 @@ export function ModelGroupsManagement() {
       enableFailover: group.enable_failover,
       maxFailoverAttempts: group.max_failover_attempts,
       failoverDelayMs: group.failover_delay_ms,
-      isActive: group.is_active,
     })
     setFormDialogOpen(true)
   }
@@ -304,25 +299,6 @@ export function ModelGroupsManagement() {
       }
     } catch (error) {
       console.error("Failed to refresh templates:", error)
-    }
-  }
-
-  // Toggle active status
-  const handleToggleActive = async (group: ModelProviderGroupWithStats) => {
-    try {
-      const res = await fetch(`/api/admin/model-groups/${group.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive: !group.is_active }),
-      })
-
-      if (!res.ok) throw new Error("Failed to update status")
-
-      toast.success(`Group ${group.is_active ? "deactivated" : "activated"}`)
-      fetchGroups()
-    } catch (error) {
-      console.error("Failed to toggle status:", error)
-      toast.error("Failed to update status")
     }
   }
 
@@ -394,16 +370,6 @@ export function ModelGroupsManagement() {
             <SelectItem value="3d">3D</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[150px]">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="true">Active</SelectItem>
-            <SelectItem value="false">Inactive</SelectItem>
-          </SelectContent>
-        </Select>
         <Button variant="outline" size="icon" onClick={() => fetchGroups()}>
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
         </Button>
@@ -419,7 +385,6 @@ export function ModelGroupsManagement() {
               <TableHead>Providers</TableHead>
               <TableHead>Health</TableHead>
               <TableHead>Failover</TableHead>
-              <TableHead>Status</TableHead>
               <TableHead className="w-[80px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -488,12 +453,6 @@ export function ModelGroupsManagement() {
                       ) : (
                         <span className="text-xs text-muted-foreground">Disabled</span>
                       )}
-                    </TableCell>
-                    <TableCell>
-                      <Switch
-                        checked={group.is_active}
-                        onCheckedChange={() => handleToggleActive(group)}
-                      />
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>

@@ -64,7 +64,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
  * - enableFailover: boolean
  * - maxFailoverAttempts: number (1-10)
  * - failoverDelayMs: number (0-5000)
- * - isActive: boolean
  * - icon: string | null
  */
 export async function PUT(request: NextRequest, context: RouteContext) {
@@ -90,7 +89,6 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       enableFailover,
       maxFailoverAttempts,
       failoverDelayMs,
-      isActive,
       isVisible,
       icon,
       // Image input capability
@@ -181,7 +179,6 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       enableFailover,
       maxFailoverAttempts,
       failoverDelayMs,
-      isActive,
       isVisible,
       icon: icon !== undefined ? icon : undefined,
       // Image input capability

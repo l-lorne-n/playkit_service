@@ -71,7 +71,6 @@ export interface ModelWithUnlockStatus {
   model_type: string
   description: string | null
   icon: string | null
-  is_active: boolean
   requires_unlock: boolean
   unlock_price_usd: number | null
   // Unlock status for a specific title
@@ -110,7 +109,6 @@ export async function getModelsWithUnlockStatus(
   }
 ): Promise<ModelWithUnlockStatus[]> {
   const conditions = [
-    eq(model_provider_groups.is_active, true),
     isNull(model_provider_groups.deleted_at),
   ]
 
@@ -129,7 +127,6 @@ export async function getModelsWithUnlockStatus(
       model_type: model_provider_groups.model_type,
       description: model_provider_groups.description,
       icon: model_provider_groups.icon,
-      is_active: model_provider_groups.is_active,
       requires_unlock: model_provider_groups.requires_unlock,
       unlock_price_usd: model_provider_groups.unlock_price_usd,
       // From LEFT JOIN - will be null if not unlocked
@@ -154,7 +151,6 @@ export async function getModelsWithUnlockStatus(
     model_type: row.model_type || "text",
     description: row.description,
     icon: row.icon,
-    is_active: row.is_active ?? true,
     requires_unlock: row.requires_unlock ?? false,
     unlock_price_usd: row.unlock_price_usd ? Number(row.unlock_price_usd) : null,
     is_unlocked: row.is_unlocked,
@@ -293,7 +289,6 @@ export async function checkModelUnlockByName(
         .where(
           and(
             eq(model_provider_groups.model_name, modelName),
-            eq(model_provider_groups.is_active, true),
             isNull(model_provider_groups.deleted_at)
           )
         )
@@ -318,7 +313,6 @@ export async function checkModelUnlockByName(
         .where(
           and(
             eq(model_provider_groups.model_name, modelName),
-            eq(model_provider_groups.is_active, true),
             isNull(model_provider_groups.deleted_at),
             isNull(games.deleted_at)
           )
@@ -785,7 +779,6 @@ export async function getPaidModelsWithStats(): Promise<
     unlock_price_usd: number
     total_unlocks: number
     total_revenue_usd: number
-    is_active: boolean
   }>
 > {
   const result = await db
@@ -794,7 +787,6 @@ export async function getPaidModelsWithStats(): Promise<
       model_name: model_provider_groups.model_name,
       model_type: model_provider_groups.model_type,
       unlock_price_usd: model_provider_groups.unlock_price_usd,
-      is_active: model_provider_groups.is_active,
       total_unlocks: sql<number>`COUNT(${title_model_unlocks.id})::int`,
       total_revenue_usd: sql<number>`COALESCE(SUM(${title_model_unlocks.platform_revenue_usd}), 0)::numeric`,
     })
@@ -819,7 +811,6 @@ export async function getPaidModelsWithStats(): Promise<
     unlock_price_usd: Number(row.unlock_price_usd),
     total_unlocks: row.total_unlocks,
     total_revenue_usd: Number(row.total_revenue_usd),
-    is_active: row.is_active ?? true,
   }))
 }
 

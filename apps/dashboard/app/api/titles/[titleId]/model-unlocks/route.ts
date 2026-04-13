@@ -102,7 +102,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         modelType: m.model_type,
         description: m.description,
         icon: m.icon,
-        isActive: m.is_active,
         requiresUnlock: m.requires_unlock,
         unlockPriceUsd: m.unlock_price_usd,
         isUnlocked: m.is_unlocked,

@@ -1323,7 +1323,6 @@ export const model_provider_groups = pgTable("model_provider_groups", {
 	enable_failover: boolean().default(true),
 	max_failover_attempts: integer().default(3),
 	failover_delay_ms: integer().default(500),
-	is_active: boolean().default(true),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
 	deleted_at: timestamp({ withTimezone: true, mode: 'string' }),
@@ -1347,8 +1346,8 @@ export const model_provider_groups = pgTable("model_provider_groups", {
 	requires_unlock: boolean().default(false),
 	unlock_price_usd: numeric({ precision: 10, scale: 2 }),
 }, (table) => [
-	index("idx_model_provider_groups_active").using("btree", table.model_name.asc().nullsLast().op("text_ops")).where(sql`((is_active = true) AND (deleted_at IS NULL))`),
-	index("idx_model_provider_groups_model_type").using("btree", table.model_type.asc().nullsLast().op("text_ops")).where(sql`((is_active = true) AND (deleted_at IS NULL))`),
+	index("idx_model_provider_groups_active").using("btree", table.model_name.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
+	index("idx_model_provider_groups_model_type").using("btree", table.model_type.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
 	// Note: circular reference - platform_model_templates is defined below, relation is in relations.ts
 	unique("model_provider_groups_model_name_key").on(table.model_name),
 ]);

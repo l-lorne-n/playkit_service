@@ -23,7 +23,6 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url)
     const modelType = searchParams.get("modelType") as "text" | "image" | "transcription" | "3d" | null
-    const isActiveParam = searchParams.get("isActive")
     const availableTemplates = searchParams.get("availableTemplates") === "true"
 
     // If requesting available templates for assignment
@@ -35,7 +34,6 @@ export async function GET(request: NextRequest) {
     // Otherwise return groups with stats
     const groups = await getProviderGroupsWithStats({
       modelType: modelType || undefined,
-      isActive: isActiveParam === "true" ? true : isActiveParam === "false" ? false : undefined,
     })
 
     return NextResponse.json(groups)
