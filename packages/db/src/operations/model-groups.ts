@@ -280,7 +280,6 @@ export async function getProviderGroup(modelName: string): Promise<ModelProvider
       .where(
         and(
           eq(model_provider_groups.model_name, modelName),
-          eq(model_provider_groups.is_active, true),
           isNull(model_provider_groups.deleted_at)
         )
       )
@@ -894,7 +893,6 @@ export async function updateProviderGroup(
     enableFailover?: boolean
     maxFailoverAttempts?: number
     failoverDelayMs?: number
-    isActive?: boolean
     isVisible?: boolean
     icon?: string | null
     // Image input capability
@@ -935,7 +933,6 @@ export async function updateProviderGroup(
   if (data.enableFailover !== undefined) updateData.enable_failover = data.enableFailover
   if (data.maxFailoverAttempts !== undefined) updateData.max_failover_attempts = data.maxFailoverAttempts
   if (data.failoverDelayMs !== undefined) updateData.failover_delay_ms = data.failoverDelayMs
-  if (data.isActive !== undefined) updateData.is_active = data.isActive
   if (data.isVisible !== undefined) updateData.is_visible = data.isVisible
   if (data.icon !== undefined) updateData.icon = data.icon
   // Image input capability
@@ -1151,16 +1148,12 @@ export interface GroupTemplateInfo {
  */
 export async function getProviderGroupsWithStats(options?: {
   modelType?: "text" | "image" | "transcription" | "3d"
-  isActive?: boolean
 }): Promise<ModelProviderGroupWithStats[]> {
   // Build WHERE conditions
   const conditions = [isNull(model_provider_groups.deleted_at)]
 
   if (options?.modelType) {
     conditions.push(eq(model_provider_groups.model_type, options.modelType))
-  }
-  if (options?.isActive !== undefined) {
-    conditions.push(eq(model_provider_groups.is_active, options.isActive))
   }
 
   // Query with aggregations
@@ -1173,7 +1166,6 @@ export async function getProviderGroupsWithStats(options?: {
       enable_failover: model_provider_groups.enable_failover,
       max_failover_attempts: model_provider_groups.max_failover_attempts,
       failover_delay_ms: model_provider_groups.failover_delay_ms,
-      is_active: model_provider_groups.is_active,
       is_visible: model_provider_groups.is_visible,
       fallback_template_id: model_provider_groups.fallback_template_id,
       icon: model_provider_groups.icon,
@@ -1329,7 +1321,6 @@ export interface ModelWithProviders {
   enable_failover: boolean
   max_failover_attempts: number
   failover_delay_ms: number
-  is_active: boolean
   is_visible: boolean
   deleted_at: string | null
   created_at: string
@@ -1360,7 +1351,6 @@ export interface ModelWithProviders {
  */
 export async function getModelsWithProvidersForAdmin(options?: {
   modelType?: "text" | "image" | "transcription" | "3d"
-  isActive?: boolean
   includeDeleted?: boolean
   search?: string
 }): Promise<ModelWithProviders[]> {
@@ -1385,7 +1375,6 @@ export async function getModelsWithProvidersForAdmin(options?: {
       enable_failover: model_provider_groups.enable_failover,
       max_failover_attempts: model_provider_groups.max_failover_attempts,
       failover_delay_ms: model_provider_groups.failover_delay_ms,
-      is_active: model_provider_groups.is_active,
       is_visible: model_provider_groups.is_visible,
       deleted_at: model_provider_groups.deleted_at,
       created_at: model_provider_groups.created_at,
@@ -1453,11 +1442,6 @@ export async function getModelsWithProvidersForAdmin(options?: {
     healthy_count: healthCounts.get(model.group_id)?.healthyCount ?? model.provider_count,
     unhealthy_count: healthCounts.get(model.group_id)?.unhealthyCount ?? 0,
   }))
-
-  // Filter by isActive in JavaScript
-  if (options?.isActive !== undefined) {
-    models = models.filter(m => m.is_active === options.isActive)
-  }
 
   // Filter by search
   if (options?.search) {

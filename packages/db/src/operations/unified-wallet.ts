@@ -22,6 +22,7 @@ import { db } from "../drizzle"
 import { unified_wallet, unified_transactions } from "../schema/schema"
 import { eq, and, or, desc, sql as drizzleSql, count } from "drizzle-orm"
 import * as Sentry from "@sentry/nextjs"
+import { withDbRetry } from "./utils"
 
 // ============================================
 // 汇率常量
@@ -208,11 +209,14 @@ export async function ensureWallet(ownerId: string): Promise<UnifiedWallet> {
  */
 export async function getWallet(ownerId: string): Promise<UnifiedWallet | null> {
   try {
-    const [wallet] = await db
-      .select()
-      .from(unified_wallet)
-      .where(eq(unified_wallet.owner_id, ownerId))
-      .limit(1)
+    const result = await withDbRetry(() =>
+      db
+        .select()
+        .from(unified_wallet)
+        .where(eq(unified_wallet.owner_id, ownerId))
+        .limit(1)
+    ) as any[]
+    const wallet = result[0]
 
     if (!wallet) {
       return null
@@ -804,22 +808,26 @@ export async function getWalletStats(ownerId: string): Promise<{
  * 规则：每天最多触发一次，仅当余额低于阈值时才赠送
  * @param ownerId - Organization ID (org_xxx) or user ID (user_xxx)
  */
-export async function refreshDailyCredits(ownerId: string): Promise<{ refreshed: boolean; message: string }> {
+export async function refreshDailyCredits(ownerId: string): Promise<{
+  refreshed: boolean;
+  message: string;
+  balanceBefore: number;
+  balanceAfter: number;
+}> {
   try {
     const wallet = await getWallet(ownerId)
     if (!wallet) {
-      return { refreshed: false, message: 'Wallet not found' }
+      return { refreshed: false, message: 'Wallet not found', balanceBefore: 0, balanceAfter: 0 }
     }
 
     const today = new Date().toISOString().split('T')[0]
     const lastRefresh = wallet.last_daily_refresh?.split('T')[0]
+    const currentBalance = wallet.balance_usd
 
     // 今天已刷新过，跳过
     if (lastRefresh === today) {
-      return { refreshed: false, message: 'Already refreshed today' }
+      return { refreshed: false, message: 'Already refreshed today', balanceBefore: currentBalance, balanceAfter: currentBalance }
     }
-
-    const currentBalance = wallet.balance_usd
 
     // 余额 >= 0.5 USD，不赠送，只更新刷新日期
     if (currentBalance >= DAILY_GIFT_THRESHOLD) {
@@ -828,7 +836,7 @@ export async function refreshDailyCredits(ownerId: string): Promise<{ refreshed:
         .set({ last_daily_refresh: today })
         .where(eq(unified_wallet.owner_id, ownerId))
 
-      return { refreshed: false, message: 'Balance above threshold' }
+      return { refreshed: false, message: 'Balance above threshold', balanceBefore: currentBalance, balanceAfter: currentBalance }
     }
 
     // 余额 < 0.5 USD，赠送 0.5 USD
@@ -847,8 +855,9 @@ export async function refreshDailyCredits(ownerId: string): Promise<{ refreshed:
       .set({ last_daily_refresh: today })
       .where(eq(unified_wallet.owner_id, ownerId))
 
+    const balanceAfter = currentBalance + DAILY_GIFT_USD
     console.log(`[WALLET] Daily bonus $${DAILY_GIFT_USD} granted to owner ${ownerId}`)
-    return { refreshed: true, message: 'Daily bonus granted' }
+    return { refreshed: true, message: 'Daily bonus granted', balanceBefore: currentBalance, balanceAfter }
   } catch (error) {
     Sentry.captureException(error, {
       tags: { module: 'unified-wallet', action: 'refreshDailyCredits' },
@@ -856,7 +865,7 @@ export async function refreshDailyCredits(ownerId: string): Promise<{ refreshed:
     })
     // 不抛出错误，每日刷新失败不应阻止其他操作
     console.error(`[WALLET] Failed to refresh daily credits for owner ${ownerId}:`, error)
-    return { refreshed: false, message: 'Error refreshing credits' }
+    return { refreshed: false, message: 'Error refreshing credits', balanceBefore: 0, balanceAfter: 0 }
   }
 }
 

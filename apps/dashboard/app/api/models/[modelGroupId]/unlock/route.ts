@@ -66,7 +66,6 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       .where(
         and(
           eq(model_provider_groups.id, modelGroupId),
-          eq(model_provider_groups.is_active, true),
           isNull(model_provider_groups.deleted_at)
         )
       )
@@ -266,7 +265,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       .where(
         and(
           eq(model_provider_groups.id, modelGroupId),
-          eq(model_provider_groups.is_active, true),
           isNull(model_provider_groups.deleted_at)
         )
       )

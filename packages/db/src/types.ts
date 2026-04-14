@@ -310,7 +310,6 @@ export interface ModelProviderGroup {
   enable_failover: boolean
   max_failover_attempts: number
   failover_delay_ms: number
-  is_active: boolean
   icon: string | null
   created_at: string
   updated_at: string
