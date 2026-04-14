@@ -274,7 +274,7 @@ async function loadFromDBAndCache(): Promise<RoutingTableData | null> {
       }).from(model_reroutes).where(eq(model_reroutes.is_active, true)),
 
       db.select().from(model_provider_groups).where(
-        and(eq(model_provider_groups.is_active, true), isNull(model_provider_groups.deleted_at))
+        isNull(model_provider_groups.deleted_at)
       ),
 
       db.select().from(platform_model_templates).where(

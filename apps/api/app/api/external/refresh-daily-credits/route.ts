@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { verifyBearerToken, createAuthErrorResponse } from "@/lib/auth/token-middleware"
-import { refreshDailyCredits, getWallet, DAILY_GIFT_USD, DAILY_GIFT_THRESHOLD } from "@/lib/database"
+import { refreshDailyCredits, DAILY_GIFT_USD, DAILY_GIFT_THRESHOLD } from "@/lib/database"
 import { createCorsResponse, handleCorsOptions, addCorsHeaders } from "@/lib/cors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -21,23 +21,15 @@ export async function POST(request: NextRequest) {
 
     const userId = authResult.userId!
 
-    // 获取刷新前的余额
-    const walletBefore = await getWallet(userId)
-    const balanceBefore = walletBefore ? Number(walletBefore.balance_usd) : 0
-
-    // 尝试刷新每日积分
+    // 尝试刷新每日积分（返回值已包含 balanceBefore/balanceAfter）
     const result = await refreshDailyCredits(userId)
-
-    // 获取刷新后的余额
-    const walletAfter = await getWallet(userId)
-    const balanceAfter = walletAfter ? Number(walletAfter.balance_usd) : 0
 
     return createCorsResponse({
       success: true,
       refreshed: result.refreshed,
       message: result.message,
-      balanceBefore,
-      balanceAfter,
+      balanceBefore: result.balanceBefore,
+      balanceAfter: result.balanceAfter,
       amountAdded: result.refreshed ? DAILY_GIFT_USD : 0,
       dailyGiftThreshold: DAILY_GIFT_THRESHOLD,
       dailyGiftAmount: DAILY_GIFT_USD,
