@@ -35,6 +35,15 @@
       "@playkit/auth": [
         "../../packages/auth/src"
       ],
+      "@playkit/auth/types": [
+        "../../packages/auth/src/types"
+      ],
+      "@playkit/auth/client": [
+        "../../packages/auth/src/client"
+      ],
+      "@playkit/auth/server": [
+        "../../packages/auth/src/server"
+      ],
       "@playkit/common": [
         "../../packages/common/src"
       ]

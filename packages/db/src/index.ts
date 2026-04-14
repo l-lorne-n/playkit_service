@@ -444,6 +444,9 @@ export * from "./operations/model-unlocks"
 // Export organization functions
 export * from "./operations/organizations"
 
+// Export registered clients functions (admin management)
+export * from "./operations/registered-clients"
+
 // Export custom types utilities
 export {
   toNumericString,

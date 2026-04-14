@@ -7,7 +7,15 @@
  * - A/B 测试 (Weighted Distribution)
  */
 
-import { after } from "next/server"
+// `after` 通过 dynamic import 使用，避免将 next/server 的 server-only 标记
+// 污染任何间接 import 本模块的 client component
+function after(fn: () => Promise<void> | void): void {
+  import("next/server").then((mod) => mod.after(fn)).catch(() => {
+    Promise.resolve().then(fn).catch((e) => {
+      console.error("[DB] after fallback failed", e)
+    })
+  })
+}
 import { eq, and, or, desc, sql, isNull, isNotNull, count, inArray, ne } from "drizzle-orm"
 import { db } from "../drizzle"
 import { model_provider_groups, platform_model_templates } from "../schema/schema"

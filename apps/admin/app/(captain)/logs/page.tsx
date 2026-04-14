@@ -1,0 +1,85 @@
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import { requireRole } from "@playkit/auth/server"
+import type { Roles } from "@playkit/auth"
+import { listAdminActions, listSystemLogs } from "./_loaders"
+import { LogsPageClient } from "./_components/logs-page-client"
+
+export const metadata: Metadata = { title: "系统日志 · Playkit 管理控制台" }
+
+type SearchParams = {
+  tab?: string
+  q?: string
+  page?: string
+  pageSize?: string
+  gameId?: string
+  userId?: string
+  action?: string
+  adminUserId?: string
+  actionType?: string
+  targetType?: string
+}
+
+const SYSTEM_LOG_ROLES: Roles[] = [
+  "administrator",
+  "super_admin",
+  "creator",
+]
+const ADMIN_ACTION_ROLES: Roles[] = [
+  "maintainer",
+  "administrator",
+  "super_admin",
+  "creator",
+]
+
+export default async function LogsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>
+}) {
+  const { userRole } = await requireRole(ADMIN_ACTION_ROLES)
+  const params = await searchParams
+
+  // maintainer 不允许查看系统请求日志
+  const canViewSystem = SYSTEM_LOG_ROLES.includes(userRole)
+
+  // 明确通过 ?tab=system 访问且无权限时直接 404（避免静默降级，同时防爆 URL）
+  if (params.tab === "system" && !canViewSystem) {
+    notFound()
+  }
+
+  // 默认 tab：有系统日志权限的角色落在 system，否则 admin
+  const requestedTab: "system" | "admin" = params.tab === "admin" ? "admin" : params.tab === "system" ? "system" : canViewSystem ? "system" : "admin"
+  const effectiveTab: "system" | "admin" = requestedTab === "system" && !canViewSystem ? "admin" : requestedTab
+
+  const page = Math.max(1, Number(params.page) || 1)
+  const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 50))
+  const search = params.q ?? ""
+
+  const data =
+    effectiveTab === "system"
+      ? await listSystemLogs({
+          page,
+          pageSize,
+          gameId: params.gameId ?? "",
+          userId: params.userId ?? "",
+          action: params.action ?? "",
+          search,
+        })
+      : await listAdminActions({
+          page,
+          pageSize,
+          adminUserId: params.adminUserId ?? "",
+          actionType: params.actionType ?? "",
+          targetType: params.targetType ?? "",
+          search,
+        })
+
+  return (
+    <LogsPageClient
+      data={data}
+      viewerRole={userRole}
+      canViewSystem={canViewSystem}
+    />
+  )
+}

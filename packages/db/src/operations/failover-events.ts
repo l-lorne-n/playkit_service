@@ -9,8 +9,15 @@
  * - Complete failure events
  */
 
-// import { after } from "next/server" // Commented out to remove Next.js dependency from DB package
-import { after } from "next/server"
+// `after` 通过 dynamic import 使用，避免将 next/server 的 server-only 标记
+// 污染任何间接 import 本模块的 client component
+function after(fn: () => Promise<void> | void): void {
+  import("next/server").then((mod) => mod.after(fn)).catch(() => {
+    Promise.resolve().then(fn).catch((e) => {
+      console.error("[DB] after fallback failed", e)
+    })
+  })
+}
 import { db } from "../drizzle"
 import { failover_events } from "../schema/schema"
 import { eq, and, or, desc, sql, gte, lte } from "drizzle-orm"
