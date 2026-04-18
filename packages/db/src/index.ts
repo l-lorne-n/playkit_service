@@ -448,7 +448,7 @@ export * from "./operations/organizations"
 export * from "./operations/registered-clients"
 
 // Export build-scoped default models + user favorites (Studio AI)
-export * from "./operations/build-default-models"
+export * from "./operations/channel-default-models"
 
 // Export custom types utilities
 export {

@@ -1562,16 +1562,16 @@ export const registered_clients = pgTable("registered_clients", {
 ]);
 
 // ============================================================================
-// Studio per-Build defaults & user favorites (NEW, 2026-04 forward compat)
+// Studio per-Channel defaults & user favorites (NEW, 2026-04 forward compat)
 // ----------------------------------------------------------------------------
 // 新增两个独立的表用于 dashboard 的 AI Studio：
 //
-// 1. build_default_models —— 把"某能力默认用哪个模型"从平台级扩展到 Build 级。
+// 1. channel_default_models —— 把"某能力默认用哪个模型"从平台级扩展到 Channel 级。
 //    与现有 model_reroutes(reroute_type='default_models') 保持完全独立：
 //    平台级默认仍由 default_model_mappings / model_reroutes 保留（不触碰）。
-//    调用方在找不到 Build 级默认时可以回落到平台级，向后兼容。
+//    调用方在找不到 Channel 级默认时可以回落到平台级，向后兼容。
 //
-// 2. user_model_favorites —— 用户星标的模型（全局维度，不依赖 Build）。
+// 2. user_model_favorites —— 用户星标的模型（全局维度，不依赖 Channel）。
 //
 // Forward-compat 约束：
 //   * 这两张表都是*新增*，现有外部调用（API/microbackend/admin）完全不需要改动。
@@ -1579,9 +1579,9 @@ export const registered_clients = pgTable("registered_clients", {
 //   * 任何未来迁移只能扩列、不允许删改既有列。
 // ============================================================================
 
-export const build_default_models = pgTable("build_default_models", {
+export const channel_default_models = pgTable("channel_default_models", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	build_id: uuid().notNull(),
+	channel_id: uuid().notNull(),
 	capability: varchar({ length: 32 }).notNull(),
 	model_group_id: uuid().notNull(),
 	model_name: varchar({ length: 255 }).notNull(),
@@ -1589,20 +1589,20 @@ export const build_default_models = pgTable("build_default_models", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (table) => [
-	uniqueIndex("uq_build_default_models_build_cap").using("btree", table.build_id.asc().nullsLast().op("uuid_ops"), table.capability.asc().nullsLast().op("text_ops")),
-	index("idx_build_default_models_build").using("btree", table.build_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_build_default_models_group").using("btree", table.model_group_id.asc().nullsLast().op("uuid_ops")),
+	uniqueIndex("uq_channel_default_models_channel_cap").using("btree", table.channel_id.asc().nullsLast().op("uuid_ops"), table.capability.asc().nullsLast().op("text_ops")),
+	index("idx_channel_default_models_channel").using("btree", table.channel_id.asc().nullsLast().op("uuid_ops")),
+	index("idx_channel_default_models_group").using("btree", table.model_group_id.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-		columns: [table.build_id],
+		columns: [table.channel_id],
 		foreignColumns: [games.id],
-		name: "build_default_models_build_id_fkey",
+		name: "channel_default_models_channel_id_fkey",
 	}).onDelete("cascade"),
 	foreignKey({
 		columns: [table.model_group_id],
 		foreignColumns: [model_provider_groups.id],
-		name: "build_default_models_model_group_id_fkey",
+		name: "channel_default_models_model_group_id_fkey",
 	}).onDelete("cascade"),
-	check("build_default_models_capability_check", sql`(capability)::text = ANY ((ARRAY['text'::character varying, 'image'::character varying, 'voice'::character varying, '3d'::character varying])::text[])`),
+	check("channel_default_models_capability_check", sql`(capability)::text = ANY ((ARRAY['text'::character varying, 'image'::character varying, 'voice'::character varying, '3d'::character varying])::text[])`),
 ]);
 
 export const user_model_favorites = pgTable("user_model_favorites", {

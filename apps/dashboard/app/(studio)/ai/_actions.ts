@@ -6,8 +6,8 @@ import {
   getGamesByOwner,
   getProviderGroupById,
   removeFavorite,
-  setBuildDefault,
-  unsetBuildDefault,
+  setChannelDefault,
+  unsetChannelDefault,
 } from "@playkit/db"
 import {
   fail,
@@ -64,8 +64,8 @@ export async function setChannelDefaultModelAction(
     const group = await getProviderGroupById(data.modelGroupId)
     if (!group) return fail("NOT_FOUND", "Model group not found.")
 
-    await setBuildDefault({
-      buildId: data.channelId,
+    await setChannelDefault({
+      channelId: data.channelId,
       capability: data.capability,
       modelGroupId: data.modelGroupId,
       modelName: data.modelName,
@@ -106,7 +106,7 @@ export async function unsetChannelDefaultModelAction(
     const owns = await assertChannelOwnership(actor.userId, data.channelId)
     if (!owns) return fail("FORBIDDEN", "You do not own this Channel.")
 
-    await unsetBuildDefault(data.channelId, data.capability)
+    await unsetChannelDefault(data.channelId, data.capability)
 
     await writeAudit(actor, {
       action: "studio_unset_channel_default_model",

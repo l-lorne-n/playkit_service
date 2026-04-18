@@ -1,28 +1,28 @@
 /**
- * Build-scoped default model operations.
+ * Channel-scoped default model operations.
  *
  * Purpose
  * -------
- * The dashboard (Studio) needs *per-Build* default-model selections (e.g. Build
- * X uses `gpt-4o` as its text default, Build Y uses `claude-3-5`).  The existing
- * `default_model_mappings` / `model_reroutes` feature is *platform* level —
- * we leave it untouched for forward compatibility with the SDK + microbackend
- * resolution path.
+ * The dashboard (Studio) needs *per-Channel* default-model selections (e.g.
+ * Channel X uses `gpt-4o` as its text default, Channel Y uses `claude-3-5`).
+ * The existing `default_model_mappings` / `model_reroutes` feature is *platform*
+ * level — we leave it untouched for forward compatibility with the SDK +
+ * microbackend resolution path.
  *
- * This module only reads/writes `build_default_models` and `user_model_favorites`.
+ * This module only reads/writes `channel_default_models` and `user_model_favorites`.
  * All other existing call-sites keep working as before.
  */
 
 import { and, eq, inArray, sql as drizzleSql } from "drizzle-orm"
 import { db } from "../drizzle"
-import { build_default_models, user_model_favorites } from "../schema/schema"
+import { channel_default_models, user_model_favorites } from "../schema/schema"
 
-export type BuildCapability = "text" | "image" | "voice" | "3d"
+export type Capability = "text" | "image" | "voice" | "3d"
 
-export type BuildDefaultRow = {
+export type ChannelDefaultRow = {
   id: string
-  buildId: string
-  capability: BuildCapability
+  channelId: string
+  capability: Capability
   modelGroupId: string
   modelName: string
   setBy: string
@@ -30,11 +30,11 @@ export type BuildDefaultRow = {
   updatedAt: string
 }
 
-function mapDefaultRow(r: typeof build_default_models.$inferSelect): BuildDefaultRow {
+function mapDefaultRow(r: typeof channel_default_models.$inferSelect): ChannelDefaultRow {
   return {
     id: r.id,
-    buildId: r.build_id,
-    capability: r.capability as BuildCapability,
+    channelId: r.channel_id,
+    capability: r.capability as Capability,
     modelGroupId: r.model_group_id,
     modelName: r.model_name,
     setBy: r.set_by,
@@ -43,83 +43,79 @@ function mapDefaultRow(r: typeof build_default_models.$inferSelect): BuildDefaul
   }
 }
 
-/** Returns all default-model bindings for a single Build. */
-export async function getBuildDefaults(buildId: string): Promise<BuildDefaultRow[]> {
+export async function getChannelDefaults(channelId: string): Promise<ChannelDefaultRow[]> {
   const rows = await db
     .select()
-    .from(build_default_models)
-    .where(eq(build_default_models.build_id, buildId))
+    .from(channel_default_models)
+    .where(eq(channel_default_models.channel_id, channelId))
   return rows.map(mapDefaultRow)
 }
 
-/** Bulk variant used by the Studio overview to show "Applied" chips per model row. */
-export async function getBuildDefaultsForBuilds(
-  buildIds: string[],
-): Promise<BuildDefaultRow[]> {
-  if (buildIds.length === 0) return []
+export async function getChannelDefaultsForChannels(
+  channelIds: string[],
+): Promise<ChannelDefaultRow[]> {
+  if (channelIds.length === 0) return []
   const rows = await db
     .select()
-    .from(build_default_models)
-    .where(inArray(build_default_models.build_id, buildIds))
+    .from(channel_default_models)
+    .where(inArray(channel_default_models.channel_id, channelIds))
   return rows.map(mapDefaultRow)
 }
 
-/** Returns the default model for a single (build, capability) pair, or null. */
-export async function getBuildDefault(
-  buildId: string,
-  capability: BuildCapability,
-): Promise<BuildDefaultRow | null> {
+export async function getChannelDefault(
+  channelId: string,
+  capability: Capability,
+): Promise<ChannelDefaultRow | null> {
   const rows = await db
     .select()
-    .from(build_default_models)
+    .from(channel_default_models)
     .where(
       and(
-        eq(build_default_models.build_id, buildId),
-        eq(build_default_models.capability, capability),
+        eq(channel_default_models.channel_id, channelId),
+        eq(channel_default_models.capability, capability),
       ),
     )
     .limit(1)
   return rows.length ? mapDefaultRow(rows[0]) : null
 }
 
-/** Upserts the default model for a (build, capability) pair. */
-export async function setBuildDefault(input: {
-  buildId: string
-  capability: BuildCapability
+export async function setChannelDefault(input: {
+  channelId: string
+  capability: Capability
   modelGroupId: string
   modelName: string
   setBy: string
-}): Promise<BuildDefaultRow> {
+}): Promise<ChannelDefaultRow> {
   const now = drizzleSql`CURRENT_TIMESTAMP`
   const existing = await db
-    .select({ id: build_default_models.id })
-    .from(build_default_models)
+    .select({ id: channel_default_models.id })
+    .from(channel_default_models)
     .where(
       and(
-        eq(build_default_models.build_id, input.buildId),
-        eq(build_default_models.capability, input.capability),
+        eq(channel_default_models.channel_id, input.channelId),
+        eq(channel_default_models.capability, input.capability),
       ),
     )
     .limit(1)
 
   if (existing.length > 0) {
     const [row] = await db
-      .update(build_default_models)
+      .update(channel_default_models)
       .set({
         model_group_id: input.modelGroupId,
         model_name: input.modelName,
         set_by: input.setBy,
         updated_at: now,
       })
-      .where(eq(build_default_models.id, existing[0].id))
+      .where(eq(channel_default_models.id, existing[0].id))
       .returning()
     return mapDefaultRow(row)
   }
 
   const [row] = await db
-    .insert(build_default_models)
+    .insert(channel_default_models)
     .values({
-      build_id: input.buildId,
+      channel_id: input.channelId,
       capability: input.capability,
       model_group_id: input.modelGroupId,
       model_name: input.modelName,
@@ -129,25 +125,24 @@ export async function setBuildDefault(input: {
   return mapDefaultRow(row)
 }
 
-/** Deletes a (build, capability) default; idempotent. */
-export async function unsetBuildDefault(
-  buildId: string,
-  capability: BuildCapability,
+export async function unsetChannelDefault(
+  channelId: string,
+  capability: Capability,
 ): Promise<boolean> {
   const result = await db
-    .delete(build_default_models)
+    .delete(channel_default_models)
     .where(
       and(
-        eq(build_default_models.build_id, buildId),
-        eq(build_default_models.capability, capability),
+        eq(channel_default_models.channel_id, channelId),
+        eq(channel_default_models.capability, capability),
       ),
     )
-    .returning({ id: build_default_models.id })
+    .returning({ id: channel_default_models.id })
   return result.length > 0
 }
 
 // ----------------------------------------------------------------------------
-// User favorites (star models).  Global per-user; independent of Build.
+// User favorites (star models).  Global per-user; independent of Channel.
 // ----------------------------------------------------------------------------
 
 export type FavoriteRow = {
@@ -175,7 +170,6 @@ export async function listFavorites(userId: string): Promise<FavoriteRow[]> {
 }
 
 export async function addFavorite(userId: string, modelName: string): Promise<FavoriteRow> {
-  // Upsert-like: check first to keep return type deterministic.
   const existing = await db
     .select()
     .from(user_model_favorites)

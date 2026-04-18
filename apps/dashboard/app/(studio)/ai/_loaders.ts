@@ -5,7 +5,7 @@ import {
   getDefaultModelMappings,
   getModelsWithProvidersForAdmin,
   getGamesByOwner,
-  getBuildDefaults,
+  getChannelDefaults,
   listFavorites,
   type PlatformModelTemplate,
 } from "@playkit/db"
@@ -121,9 +121,9 @@ export async function loadStudioBootstrap(params: {
 
   let myDefaults: MyDefaultMap = {}
   if (currentChannelId) {
-    const rows = await getBuildDefaults(currentChannelId)
+    const rows = await getChannelDefaults(currentChannelId)
     for (const r of rows) {
-      myDefaults[`${r.buildId}:${r.capability}`] = {
+      myDefaults[`${r.channelId}:${r.capability}`] = {
         modelName: r.modelName,
         modelGroupId: r.modelGroupId,
       }
