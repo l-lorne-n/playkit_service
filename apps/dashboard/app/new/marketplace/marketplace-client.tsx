@@ -12,7 +12,7 @@ import { Input } from "@playkit/ui"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@playkit/ui"
 import { ErrorBoundary } from "@playkit/ui"
 import { LoadingSpinner } from "@playkit/ui"
-import { ModelIcon } from "@/components/shared/model-icon"
+import { ModelIcon } from "@/components/model-icon"
 import { ModelSpeedIndicator } from "@/components/model-speed-indicator"
 import { toast } from "sonner"
 import { motion, AnimatePresence } from "framer-motion"
@@ -36,7 +36,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@playkit/ui"
-import { RecommendedModelsCards } from "@/components/recommended-models-cards"
+import { useTranslations } from "next-intl"
 
 interface Game {
   id: string
@@ -54,7 +54,7 @@ interface PlatformModelTemplate {
   input_cost_usd_per_mtok: number
   output_cost_usd_per_mtok: number
   billing_mode: 'token' | 'call' | 'hybrid'
-  model_type?: 'text' | 'image'
+  model_type?: 'text' | 'image' | 'transcription'
   model_description?: string
   series?: string
   icon?: string | null
@@ -70,6 +70,7 @@ interface MarketplaceClientProps {
 export function MarketplaceClient({ games, initialGameId }: MarketplaceClientProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const t = useTranslations("dashboard.marketplace")
   const [selectedGameId, setSelectedGameId] = useState<string | null>(initialGameId || null)
   const [templates, setTemplates] = useState<PlatformModelTemplate[]>([])
   const [gameEndpoints, setGameEndpoints] = useState<Set<string>>(new Set())
@@ -190,7 +191,7 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
       }
     } catch (error) {
       console.error("Failed to fetch templates:", error)
-      toast.error("获取AI模型失败")
+      toast.error(t("fetchFailed"))
     } finally {
       setLoading(false)
     }
@@ -220,12 +221,12 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
 
   const handleAddToGame = async (template: PlatformModelTemplate) => {
     if (!selectedGameId || !selectedGame) {
-      toast.error("请先选择一个游戏")
+      toast.error(t("selectGameFirst"))
       return
     }
 
     if (selectedGame.is_suspended || selectedGame.is_hosted) {
-      toast.error("无法向已暂停或托管的游戏添加模型")
+      toast.error(t("cannotAddToSuspended"))
       return
     }
 
@@ -241,15 +242,15 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
       })
 
       if (response.ok) {
-        toast.success(`已添加 ${template.model_name} 到 ${selectedGame.name}`)
+        toast.success(t("addSuccess", { model: template.model_name, game: selectedGame.name }))
         fetchGameEndpoints(selectedGameId)
       } else {
         const error = await response.json()
-        toast.error(error.error?.message || "添加失败")
+        toast.error(error.error?.message || t("addFailed"))
       }
     } catch (error) {
       console.error("Failed to add model:", error)
-      toast.error("添加模型失败")
+      toast.error(t("addFailed"))
     } finally {
       setAddingTemplate(null)
     }
@@ -294,24 +295,23 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
           <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
             {/* 页面标题 */}
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">AI 市场</h1>
-              <p className="text-gray-600 mt-1">
+              <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
+              <p className="text-muted-foreground mt-1">
                 {selectedGame
-                  ? `为 ${selectedGame.name} 选择AI模型`
-                  : "浏览平台提供的AI模型"
+                  ? t("subtitleWithGame", { game: selectedGame.name })
+                  : t("subtitleBrowse")
                 }
               </p>
             </div>
 
-            {/* 推荐模型卡片 */}
-            <RecommendedModelsCards />
+            {/* 推荐模型卡片已下线 — 使用 AI Studio (/ai) 取代 */}
 
             {/* 搜索和筛选 */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="搜索模型名称、描述或提供商..."
+                  placeholder={t("searchPlaceholder")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-9"
@@ -321,13 +321,13 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
               <div className="flex gap-2">
                 <Select value={selectedModelType} onValueChange={setSelectedModelType}>
                   <SelectTrigger className="w-[140px]">
-                    <SelectValue placeholder="模型类型" />
+                    <SelectValue placeholder={t("modelType")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">全部类型</SelectItem>
-                    <SelectItem value="text">文本模型</SelectItem>
-                    <SelectItem value="image">图像模型</SelectItem>
-                    <SelectItem value="transcription">语音转文字模型</SelectItem>
+                    <SelectItem value="all">{t("allTypes")}</SelectItem>
+                    <SelectItem value="text">{t("textModel")}</SelectItem>
+                    <SelectItem value="image">{t("imageModel")}</SelectItem>
+                    <SelectItem value="transcription">{t("transcriptionModel")}</SelectItem>
 
                   </SelectContent>
                 </Select>
@@ -335,10 +335,10 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
                 {seriesList.length > 0 && (
                   <Select value={selectedSeries} onValueChange={setSelectedSeries}>
                     <SelectTrigger className="w-[140px]">
-                      <SelectValue placeholder="系列" />
+                      <SelectValue placeholder={t("series")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">全部系列</SelectItem>
+                      <SelectItem value="all">{t("allSeries")}</SelectItem>
                       {seriesList.map((series) => (
                         <SelectItem key={series} value={series!}>
                           {series}
@@ -358,8 +358,8 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
             ) : filteredTemplates.length === 0 ? (
               <Card>
                 <CardContent className="flex flex-col items-center justify-center h-64">
-                  <Bot className="h-12 w-12 text-gray-300 mb-4" />
-                  <p className="text-gray-500">没有找到匹配的AI模型</p>
+                  <Bot className="h-12 w-12 text-muted-foreground/30 mb-4" />
+                  <p className="text-muted-foreground">{t("noModels")}</p>
                 </CardContent>
               </Card>
             ) : (
@@ -392,7 +392,7 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
                                   <div className="flex items-center gap-1 mt-1">
                                     {template.model_type && (
                                       <Badge variant="outline" className="text-xs">
-                                        {template.model_type === 'text' ? '文本' : '图像'}
+                                        {template.model_type === 'text' ? t("badgeText") : template.model_type === 'image' ? t("badgeImage") : t("badgeTranscription")}
                                       </Badge>
                                     )}
                                     {template.series && (
@@ -407,7 +407,7 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
                               {added && (
                                 <Badge variant="default" className="bg-green-600">
                                   <Check className="h-3 w-3 mr-1" />
-                                  已添加
+                                  {t("added")}
                                 </Badge>
                               )}
                             </div>
@@ -415,15 +415,15 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
 
                           <CardContent className="space-y-3">
                             {template.model_description && (
-                              <p className="text-sm text-gray-600 line-clamp-2">
+                              <p className="text-sm text-muted-foreground line-clamp-2">
                                 {template.model_description}
                               </p>
                             )}
 
                             <div className="space-y-2 text-sm">
                               <div className="flex items-center justify-between">
-                                <span className="text-gray-600 flex items-center gap-1">
-                                  计费模式
+                                <span className="text-muted-foreground flex items-center gap-1">
+                                  {t("billingMode")}
                                   <TooltipProvider>
                                     <Tooltip>
                                       <TooltipTrigger>
@@ -431,9 +431,9 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
                                       </TooltipTrigger>
                                       <TooltipContent>
                                         <p className="text-xs">
-                                          {template.billing_mode === 'token' && 'Token 计费'}
-                                          {template.billing_mode === 'call' && '调用次数计费'}
-                                          {template.billing_mode === 'hybrid' && '混合计费'}
+                                          {template.billing_mode === 'token' && t("billingToken")}
+                                          {template.billing_mode === 'call' && t("billingCall")}
+                                          {template.billing_mode === 'hybrid' && t("billingHybrid")}
                                         </p>
                                       </TooltipContent>
                                     </Tooltip>
@@ -447,13 +447,13 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
                               {template.billing_mode !== 'call' && (
                                 <>
                                   <div className="flex items-center justify-between text-xs">
-                                    <span className="text-gray-600">输入</span>
+                                    <span className="text-muted-foreground">{t("input")}</span>
                                     <span className="font-mono">
                                       {formatPrice(template.input_cost_usd_per_mtok)}/M tokens
                                     </span>
                                   </div>
                                   <div className="flex items-center justify-between text-xs">
-                                    <span className="text-gray-600">输出</span>
+                                    <span className="text-muted-foreground">{t("output")}</span>
                                     <span className="font-mono">
                                       {formatPrice(template.output_cost_usd_per_mtok)}/M tokens
                                     </span>
@@ -476,17 +476,17 @@ export function MarketplaceClient({ games, initialGameId }: MarketplaceClientPro
                               {addingTemplate === template.id ? (
                                 <>
                                   <LoadingSpinner className="mr-2 h-4 w-4" />
-                                  添加中...
+                                  {t("adding")}
                                 </>
                               ) : added ? (
                                 <>
                                   <Check className="mr-2 h-4 w-4" />
-                                  已添加到当前游戏
+                                  {t("addedToGame")}
                                 </>
                               ) : (
                                 <>
                                   <Plus className="mr-2 h-4 w-4" />
-                                  添加到 {selectedGame?.name || "游戏"}
+                                  {t("addTo", { game: selectedGame?.name || t("game") })}
                                 </>
                               )}
                             </Button>

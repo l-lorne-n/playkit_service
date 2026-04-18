@@ -19,16 +19,23 @@ import {
   Trash2,
 } from "lucide-react"
 import {
+  Select as UISelect,
+  SelectContent as UISelectContent,
+  SelectItem as UISelectItem,
+  SelectTrigger as UISelectTrigger,
+  SelectValue as UISelectValue,
+} from "@playkit/ui"
+import {
   ConfirmDialog,
   DataTable,
   type DataTableColumn,
   DataTablePagination,
   PageToolbar,
-} from "@/components/primitives"
-import { useTableState } from "@/hooks/use-table-state"
+} from "@playkit/console/components"
+import { useTableState } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import { getLocalizedText } from "@/lib/i18n-utils"
-import type { NotificationRow, NotificationType } from "../_types"
+import type { GameOption, ModelOption, NotificationRow, NotificationType } from "../_types"
 import {
   deleteNotificationAction,
   toggleNotificationAction,
@@ -41,6 +48,8 @@ type Props = {
   total: number
   page: number
   pageSize: number
+  games: GameOption[]
+  models: ModelOption[]
 }
 
 function typeIcon(type: NotificationType) {
@@ -60,8 +69,13 @@ export function NotificationsPageClient({
   total,
   page,
   pageSize,
+  games,
+  models,
 }: Props) {
   const { update } = useTableState({ page, pageSize })
+  const [search, setSearch] = React.useState("")
+  const [typeFilter, setTypeFilter] = React.useState("")
+  const [activeFilter, setActiveFilter] = React.useState("")
   const [dialogOpen, setDialogOpen] = React.useState(false)
   const [editing, setEditing] = React.useState<NotificationRow | null>(null)
   const [toggleTarget, setToggleTarget] = React.useState<NotificationRow | null>(
@@ -70,6 +84,27 @@ export function NotificationsPageClient({
   const [deleteTarget, setDeleteTarget] = React.useState<NotificationRow | null>(
     null,
   )
+
+  const filtered = React.useMemo(() => {
+    let result = rows
+    if (search) {
+      const q = search.toLowerCase()
+      result = result.filter(
+        (r) =>
+          getLocalizedText(r.title, "zh-CN").toLowerCase().includes(q) ||
+          getLocalizedText(r.message, "zh-CN").toLowerCase().includes(q),
+      )
+    }
+    if (typeFilter && typeFilter !== "all") {
+      result = result.filter((r) => r.type === typeFilter)
+    }
+    if (activeFilter === "active") {
+      result = result.filter((r) => r.isActive)
+    } else if (activeFilter === "inactive") {
+      result = result.filter((r) => !r.isActive)
+    }
+    return result
+  }, [rows, search, typeFilter, activeFilter])
 
   const columns: DataTableColumn<NotificationRow>[] = [
     {
@@ -198,10 +233,36 @@ export function NotificationsPageClient({
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
-        <PageToolbar />
+        <PageToolbar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="搜索标题或内容……"
+        >
+          <UISelect value={typeFilter} onValueChange={setTypeFilter}>
+            <UISelectTrigger className="w-[120px]">
+              <UISelectValue placeholder="全部类型" />
+            </UISelectTrigger>
+            <UISelectContent>
+              <UISelectItem value="all">全部类型</UISelectItem>
+              <UISelectItem value="info">信息</UISelectItem>
+              <UISelectItem value="warning">警告</UISelectItem>
+              <UISelectItem value="error">错误</UISelectItem>
+            </UISelectContent>
+          </UISelect>
+          <UISelect value={activeFilter} onValueChange={setActiveFilter}>
+            <UISelectTrigger className="w-[120px]">
+              <UISelectValue placeholder="全部状态" />
+            </UISelectTrigger>
+            <UISelectContent>
+              <UISelectItem value="all">全部状态</UISelectItem>
+              <UISelectItem value="active">已激活</UISelectItem>
+              <UISelectItem value="inactive">未激活</UISelectItem>
+            </UISelectContent>
+          </UISelect>
+        </PageToolbar>
         <DataTable
           columns={columns}
-          rows={rows}
+          rows={filtered}
           rowKey={(r) => r.id}
           emptyTitle="暂无通知"
           emptyDescription="点击右上角创建第一条系统通知。"
@@ -222,6 +283,8 @@ export function NotificationsPageClient({
             if (!o) setEditing(null)
           }}
           editing={editing}
+          games={games}
+          models={models}
         />
       ) : null}
 

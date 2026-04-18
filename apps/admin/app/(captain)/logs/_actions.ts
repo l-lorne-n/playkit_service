@@ -1,9 +1,9 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { fail, ok, type ActionResult } from "@/lib/server/action-result"
-import { isActor, requireActorRole } from "@/lib/server/require"
-import { writeAudit } from "@/lib/server/with-audit"
+import { fail, ok, type ActionResult } from "@playkit/console/server"
+import { isActor, requireActorRole } from "@playkit/console/server"
+import { writeAudit } from "@playkit/console/server"
 
 /**
  * 日志页面目前仅提供刷新入口作为 Server Action。

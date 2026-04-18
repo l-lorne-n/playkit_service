@@ -30,9 +30,9 @@ import {
   DataTable,
   type DataTableColumn,
   PageToolbar,
-} from "@/components/primitives"
-import { useAction } from "@/hooks/use-action"
-import { useTableState } from "@/hooks/use-table-state"
+} from "@playkit/console/components"
+import { useAction } from "@playkit/console/hooks"
+import { useTableState } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import type { RegisteredClientRow } from "../_types"
 import {
@@ -254,7 +254,7 @@ export function RegisteredClientsPageClient({ rows, total, search }: Props) {
                 {deleteTarget.clientId}）。
               </p>
               <p className="text-destructive">
-                使用此 Client ID 的应用将立即失去访问权限。
+                此操作不可撤销。使用此 Client ID 的应用将立即失去访问权限。
               </p>
             </div>
           }

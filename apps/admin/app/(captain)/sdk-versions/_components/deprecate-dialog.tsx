@@ -8,7 +8,7 @@ import {
   FormMessage,
   Textarea,
 } from "@playkit/ui"
-import { FormDialog } from "@/components/primitives"
+import { FormDialog } from "@playkit/console/components"
 import { DeprecateSchema, type DeprecateInput } from "../_schemas"
 import { deprecateSDKVersionAction } from "../_actions"
 import type { SDKVersionRow } from "../_types"

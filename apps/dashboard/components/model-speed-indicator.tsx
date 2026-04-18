@@ -2,6 +2,7 @@
 
 import { Zap } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useTranslations } from "next-intl"
 import {
   Tooltip,
   TooltipContent,
@@ -15,48 +16,35 @@ interface ModelSpeedIndicatorProps {
   showTooltip?: boolean
 }
 
-/**
- * 显示模型速度指示器
- * - 速度为 1 时显示乌龟图标
- * - 速度为 2-5 时显示对应数量的闪电图标
- * - 未设置速度时不显示
- */
+const SPEED_KEYS = {
+  1: "slow",
+  2: "slowerThanAvg",
+  3: "medium",
+  4: "fasterThanAvg",
+  5: "fast",
+} as const
+
 export function ModelSpeedIndicator({
   speed,
   className,
   showTooltip = true,
 }: ModelSpeedIndicatorProps) {
-  // 如果没有设置速度，不显示任何内容
+  const t = useTranslations("dashboard.speedIndicator")
+
   if (!speed || speed < 1 || speed > 5) {
     return null
   }
 
-  const getSpeedLabel = (speed: number) => {
-    switch (speed) {
-      case 1:
-        return "慢速"
-      case 2:
-        return "较慢"
-      case 3:
-        return "中等"
-      case 4:
-        return "较快"
-      case 5:
-        return "快速"
-      default:
-        return ""
-    }
-  }
+  const speedKey = SPEED_KEYS[speed as keyof typeof SPEED_KEYS]
+  const speedLabel = speedKey ? t(speedKey) : ""
 
   const content = (
     <div className={cn("flex items-center gap-0.5", className)}>
       {speed === 1 ? (
-        // 速度为1时显示乌龟
-        <span className="text-sm" role="img" aria-label="慢速">
+        <span className="text-sm" role="img" aria-label={t("slow")}>
           🐢
         </span>
       ) : (
-        // 速度为2-5时显示对应数量的闪电
         Array.from({ length: speed - 1 }).map((_, i) => (
           <Zap
             key={i}
@@ -78,7 +66,7 @@ export function ModelSpeedIndicator({
           {content}
         </TooltipTrigger>
         <TooltipContent>
-          <p className="text-xs">速度: {getSpeedLabel(speed)}</p>
+          <p className="text-xs">{t("speedLabel", { label: speedLabel })}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

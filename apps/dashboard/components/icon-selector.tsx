@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 import { Button } from "@playkit/ui/button"
 import { Input } from "@playkit/ui/input"
 import { Label } from "@playkit/ui/label"
@@ -73,8 +74,9 @@ const ALL_ICONS = [
 export function IconSelector({ value, onChange, className }: IconSelectorProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
+  const t = useTranslations("dashboard.iconSelector")
 
-  const filteredIcons = ALL_ICONS.filter(icon => 
+  const filteredIcons = ALL_ICONS.filter(icon =>
     icon.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     icon.label.toLowerCase().includes(searchTerm.toLowerCase())
   )
@@ -91,7 +93,7 @@ export function IconSelector({ value, onChange, className }: IconSelectorProps) 
 
   return (
     <div className={className}>
-      <Label htmlFor="icon">模型图标</Label>
+      <Label htmlFor="icon">{t("label")}</Label>
       <div className="flex items-center gap-2 mt-1">
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
@@ -102,31 +104,31 @@ export function IconSelector({ value, onChange, className }: IconSelectorProps) 
             >
               {value ? (
                 <div className="flex items-center gap-2">
-                  <ModelIcon 
+                  <ModelIcon
                     icon={value}
                     className="h-4 w-4"
                   />
                   <span className="text-sm">{value}</span>
                 </div>
               ) : (
-                <span className="text-gray-500">选择图标</span>
+                <span className="text-muted-foreground">{t("selectIcon")}</span>
               )}
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
             <DialogHeader>
-              <DialogTitle>选择模型图标</DialogTitle>
+              <DialogTitle>{t("dialogTitle")}</DialogTitle>
               <DialogDescription>
-                选择一个图标来代表这个AI模型
+                {t("dialogDescription")}
               </DialogDescription>
             </DialogHeader>
-            
+
             <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
               {/* 搜索框 */}
               <div className="relative">
-                <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="搜索图标..."
+                  placeholder={t("searchPlaceholder")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
@@ -135,10 +137,10 @@ export function IconSelector({ value, onChange, className }: IconSelectorProps) 
 
               {/* 清除选择 */}
               {value && (
-                <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                   <div className="flex items-center gap-2">
                     <ModelIcon icon={value} className="h-5 w-5" />
-                    <span className="text-sm font-medium">当前选择: {value}</span>
+                    <span className="text-sm font-medium">{t("currentSelection", { name: value })}</span>
                   </div>
                   <Button
                     type="button"
@@ -147,7 +149,7 @@ export function IconSelector({ value, onChange, className }: IconSelectorProps) 
                     onClick={handleClear}
                   >
                     <X className="h-4 w-4" />
-                    清除
+                    {t("clear")}
                   </Button>
                 </div>
               )}
@@ -155,18 +157,18 @@ export function IconSelector({ value, onChange, className }: IconSelectorProps) 
               {/* 热门图标 */}
               {!searchTerm && (
                 <div>
-                  <h4 className="text-sm font-medium mb-3 text-gray-700">热门选择</h4>
+                  <h4 className="text-sm font-medium mb-3 text-foreground">{t("popularSection")}</h4>
                   <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                     {POPULAR_ICONS.map((icon) => (
                       <button
                         key={icon.name}
                         type="button"
                         onClick={() => handleSelect(icon.name)}
-                        className="flex flex-col items-center gap-1 p-3 rounded-lg border hover:bg-gray-50 hover:border-blue-300 transition-colors"
+                        className="flex flex-col items-center gap-1 p-3 rounded-lg border hover:bg-accent hover:border-blue-300 transition-colors"
                         title={icon.label}
                       >
                         <ModelIcon icon={icon.name} className="h-6 w-6" />
-                        <span className="text-xs text-gray-600 truncate w-full text-center">
+                        <span className="text-xs text-muted-foreground truncate w-full text-center">
                           {icon.name}
                         </span>
                       </button>
@@ -177,8 +179,8 @@ export function IconSelector({ value, onChange, className }: IconSelectorProps) 
 
               {/* 所有图标 */}
               <div className="flex-1 overflow-hidden flex flex-col">
-                <h4 className="text-sm font-medium mb-3 text-gray-700">
-                  {searchTerm ? `搜索结果 (${filteredIcons.length})` : '所有图标'}
+                <h4 className="text-sm font-medium mb-3 text-foreground">
+                  {searchTerm ? t("searchResults", { count: filteredIcons.length }) : t("allSection")}
                 </h4>
                 <div className="flex-1 min-h-0 overflow-y-auto">
                   <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 p-1">
@@ -187,22 +189,22 @@ export function IconSelector({ value, onChange, className }: IconSelectorProps) 
                         key={icon.name}
                         type="button"
                         onClick={() => handleSelect(icon.name)}
-                        className="flex flex-col items-center gap-1 p-3 rounded-lg border hover:bg-gray-50 hover:border-blue-300 transition-colors"
+                        className="flex flex-col items-center gap-1 p-3 rounded-lg border hover:bg-accent hover:border-blue-300 transition-colors"
                         title={icon.label}
                       >
                         <ModelIcon icon={icon.name} className="h-6 w-6" />
-                        <span className="text-xs text-gray-600 truncate w-full text-center">
+                        <span className="text-xs text-muted-foreground truncate w-full text-center">
                           {icon.name}
                         </span>
                       </button>
                     ))}
                   </div>
-                  
+
                   {filteredIcons.length === 0 && searchTerm && (
-                    <div className="text-center py-8 text-gray-500">
-                      <SearchIcon className="h-8 w-8 mx-auto mb-2 text-gray-300" />
-                      <p>未找到匹配的图标</p>
-                      <p className="text-sm">尝试其他关键词</p>
+                    <div className="text-center py-8 text-muted-foreground">
+                      <SearchIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground/50" />
+                      <p>{t("noResults")}</p>
+                      <p className="text-sm">{t("noResultsHint")}</p>
                     </div>
                   )}
                 </div>
@@ -221,8 +223,8 @@ export function IconSelector({ value, onChange, className }: IconSelectorProps) 
           </div>
         )}
       </div>
-      <p className="text-xs text-gray-500 mt-1">
-        选择一个图标来在界面中标识这个模型
+      <p className="text-xs text-muted-foreground mt-1">
+        {t("helperText")}
       </p>
     </div>
   )

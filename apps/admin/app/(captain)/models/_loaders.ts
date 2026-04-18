@@ -1,10 +1,12 @@
 import "server-only"
 import {
+  getAllProviderKeys,
   getModelsWithProvidersForAdmin,
   getPlatformModelTemplates,
 } from "@playkit/db"
 import { PREDEFINED_PROVIDERS } from "@/lib/provider-definitions"
 import type {
+  KeyMeta,
   ModelGroupRow,
   ModelsPageData,
   ProviderInfoRow,
@@ -13,9 +15,10 @@ import type {
 } from "./_types"
 
 export async function loadModelsPage(): Promise<ModelsPageData> {
-  const [groupsRaw, templatesRaw] = await Promise.all([
+  const [groupsRaw, templatesRaw, keysRaw] = await Promise.all([
     getModelsWithProvidersForAdmin({ includeDeleted: false }),
     getPlatformModelTemplates(),
+    getAllProviderKeys(),
   ])
 
   const groups: ModelGroupRow[] = groupsRaw.map((g) => ({
@@ -24,7 +27,7 @@ export async function loadModelsPage(): Promise<ModelsPageData> {
     modelType: g.model_type,
     description: g.description,
     icon: g.icon,
-    isActive: g.is_active,
+    isActive: g.is_visible,
     isVisible: g.is_visible,
     enableFailover: g.enable_failover,
     maxFailoverAttempts: g.max_failover_attempts,
@@ -62,6 +65,9 @@ export async function loadModelsPage(): Promise<ModelsPageData> {
     weight: Number((t as { weight?: number }).weight ?? 100),
     icon: t.icon ?? null,
     series: t.series ?? null,
+    keyType: (t.key_reference ? "reference" : "direct") as "direct" | "reference",
+    keyReference: t.key_reference ?? null,
+    modelDescription: t.model_description ?? null,
     usdCostPerCall: Number(t.usd_cost_per_call ?? 0),
     inputCostUsdPerMtok: Number(t.input_cost_usd_per_mtok ?? 0),
     outputCostUsdPerMtok: Number(t.output_cost_usd_per_mtok ?? 0),
@@ -79,5 +85,14 @@ export async function loadModelsPage(): Promise<ModelsPageData> {
     }),
   )
 
-  return { groups, templates, providers }
+  const keys: KeyMeta[] = keysRaw
+    .filter((k) => k.is_active !== false)
+    .map((k) => ({
+      id: k.id,
+      provider: k.provider,
+      keyName: k.key_name,
+      isActive: k.is_active ?? true,
+    }))
+
+  return { groups, templates, providers, keys }
 }

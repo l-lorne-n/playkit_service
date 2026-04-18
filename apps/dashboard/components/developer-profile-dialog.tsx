@@ -62,7 +62,8 @@ const experienceOptions = [
 const referralOptions = [
   { value: "xiaohongshu", labelKey: "xiaohongshu" },
   { value: "friend", labelKey: "friend" },
-  { value: "class", labelKey: "class" }
+  { value: "class", labelKey: "class" },
+  { value: "other", labelKey: "otherReferral" }
 ]
 
 type StepKey = "occupation" | "ai_purpose" | "engine_preference" | "experience_level" | "referral_source"
@@ -193,10 +194,10 @@ export function DeveloperProfileDialog({
               className={cn(
                 "w-2 h-2 rounded-full transition-colors",
                 i === step
-                  ? "bg-blue-600"
+                  ? "bg-primary"
                   : i < step
-                    ? "bg-blue-300"
-                    : "bg-gray-200 dark:bg-gray-700"
+                    ? "bg-primary/50"
+                    : "bg-muted"
               )}
             />
           ))}

@@ -16,6 +16,7 @@ import {
   FormField,
   FormItem,
   FormLabel,
+  FormDescription,
   FormMessage,
   I18nInput,
   InlineSpinner,
@@ -34,7 +35,7 @@ import {
   stringifyI18nValue,
   type I18nValue,
 } from "@/lib/i18n-utils"
-import { useAction } from "@/hooks/use-action"
+import { useAction } from "@playkit/console/hooks"
 import type {
   CreateDeveloperGiftTypeInput,
   UpdateDeveloperGiftTypeInput,
@@ -126,6 +127,19 @@ export function DeveloperGiftFormDialog({
   })
 
   const isPending = createAction.isPending || updateAction.isPending
+
+  const watchedGiftType = form.watch("giftType")
+  const amountMeta = React.useMemo(() => {
+    switch (watchedGiftType) {
+      case "features":
+        return { label: "功能数量", step: "1", placeholder: "1" }
+      case "credits":
+        return { label: "积分数量", step: "1", placeholder: "100" }
+      case "balance":
+      default:
+        return { label: "金额 (¥)", step: "0.01", placeholder: "20.00" }
+    }
+  }, [watchedGiftType])
 
   const submit = form.handleSubmit(async (values) => {
     const displayName = stringifyI18nValue(values.displayNameI18n)
@@ -278,13 +292,13 @@ export function DeveloperGiftFormDialog({
                     name="amount"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>金额/数量</FormLabel>
+                        <FormLabel>{amountMeta.label}</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
-                            step="0.01"
+                            step={amountMeta.step}
                             min="0"
-                            placeholder="20.00"
+                            placeholder={amountMeta.placeholder}
                             {...field}
                           />
                         </FormControl>
@@ -385,6 +399,9 @@ export function DeveloperGiftFormDialog({
                           <FormControl>
                             <Input placeholder="user_xxx" {...field} />
                           </FormControl>
+                          <FormDescription>
+                            输入 Clerk 用户 ID。留空则所有符合条件的角色均可领取。
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}

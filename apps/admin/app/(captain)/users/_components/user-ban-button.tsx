@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Ban, UserCheck } from "lucide-react"
 import { Button } from "@playkit/ui"
-import { ConfirmDialog } from "@/components/primitives"
+import { ConfirmDialog } from "@playkit/console/components"
 import { setUserBan } from "../_actions"
 import type { UserDetail } from "../_types"
 

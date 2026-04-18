@@ -24,7 +24,7 @@ import {
   Separator,
 } from "@playkit/ui"
 import { Mail, Plus, Trash2, User } from "lucide-react"
-import { useAction } from "@/hooks/use-action"
+import { useAction } from "@playkit/console/hooks"
 import { formatDbDate } from "@/lib/date-utils"
 import {
   addCategoryMaintainerAction,
@@ -144,6 +144,9 @@ export function CategoryMaintainerDialog({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                       />
+                      <p className="text-xs text-muted-foreground">
+                        输入完整邮箱地址，系统将自动匹配用户。
+                      </p>
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="maintainer-name">姓名（可选）</Label>

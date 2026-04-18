@@ -20,8 +20,8 @@ import {
   type DataTableColumn,
   DataTablePagination,
   PageToolbar,
-} from "@/components/primitives"
-import { useTableState } from "@/hooks/use-table-state"
+} from "@playkit/console/components"
+import { useDebouncedSearch, useTableState } from "@playkit/console/hooks"
 import {
   getRoleIcon,
   getRoleColor,
@@ -49,17 +49,7 @@ export function UsersPageClient({
   const router = useRouter()
   const { update } = useTableState({ page, pageSize, search })
 
-  const [searchValue, setSearchValue] = React.useState(search)
-  React.useEffect(() => setSearchValue(search), [search])
-
-  React.useEffect(() => {
-    if (searchValue === search) return
-    const t = setTimeout(() => {
-      update({ search: searchValue, page: 1 })
-    }, 300)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchValue])
+  const [searchValue, setSearchValue] = useDebouncedSearch(search, update)
 
   const columns: DataTableColumn<UserListRow>[] = [
     {

@@ -14,15 +14,6 @@
     text-wrap: balance;
   }
   
-  /* 确保管理员页面背景能够随内容扩展 */
-  .admin-page-bg {
-    min-height: 100vh;
-    background-color: rgb(249 250 251 / 0.5);
-    /* 使用这个技巧确保背景随内容扩展 */
-    background-attachment: local;
-  }
-  
-  /* 更好的方案：设置一个全屏的背景容器 */
   .full-height-bg {
     min-height: 100vh;
     background-color: rgb(249 250 251 / 0.5);
@@ -145,7 +136,7 @@
 }
 
 /* UI Enhancement: Scrollbar styling (borrowed from Lobe-Chat) */
-* {
+body {
   scrollbar-color: hsl(var(--muted)) transparent;
   scrollbar-width: thin;
 }

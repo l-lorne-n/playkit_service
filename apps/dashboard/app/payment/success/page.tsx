@@ -1,16 +1,28 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle, ArrowRight } from "lucide-react"
 import { Button } from "@playkit/ui"
+import { useTranslations } from "next-intl"
 
 export default function PaymentSuccessPage() {
   const router = useRouter()
-  const [countdown, setCountdown] = useState(5)
+  const t = useTranslations("common.payment")
+  const [countdown, setCountdown] = useState(10)
+  const isVisibleRef = useRef(true)
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      isVisibleRef.current = document.visibilityState === "visible"
+    }
+    document.addEventListener("visibilitychange", handleVisibility)
+    return () => document.removeEventListener("visibilitychange", handleVisibility)
+  }, [])
 
   useEffect(() => {
     const timer = setInterval(() => {
+      if (!isVisibleRef.current) return
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer)
@@ -36,17 +48,17 @@ export default function PaymentSuccessPage() {
             <CheckCircle className="h-12 w-12 text-green-500" />
           </div>
         </div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-3">
-          支付成功！
+        <h1 className="text-2xl font-bold text-foreground mb-3">
+          {t("successTitle")}
         </h1>
-        <p className="text-gray-600 mb-6">
-          您的账户已成功充值，余额已实时更新。
+        <p className="text-muted-foreground mb-6">
+          {t("successDescription")}
         </p>
-        <p className="text-sm text-gray-400 mb-4">
-          将在 {countdown} 秒后返回仪表盘...
+        <p className="text-sm text-muted-foreground/60 mb-4">
+          {t("redirectCountdown", { seconds: countdown })}
         </p>
         <Button onClick={handleAction} className="w-full">
-          返回仪表盘
+          {t("backToDashboard")}
           <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>

@@ -13,10 +13,10 @@ import {
   type AdjustOrgWalletInput,
   type UpdateOverdraftInput,
 } from "./_schemas"
-import { fail, ok, type ActionResult } from "@/lib/server/action-result"
-import { requireActorRole, isActor } from "@/lib/server/require"
-import { validate } from "@/lib/server/validate"
-import { writeAudit } from "@/lib/server/with-audit"
+import { fail, ok, type ActionResult } from "@playkit/console/server"
+import { requireActorRole, isActor } from "@playkit/console/server"
+import { validate } from "@playkit/console/server"
+import { writeAudit } from "@playkit/console/server"
 
 const MANAGERS = ["administrator", "super_admin", "creator"] as const
 

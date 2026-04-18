@@ -13,16 +13,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@playkit/ui"
-import { Edit, Eye, Percent, Plus, Trash2 } from "lucide-react"
+import { Copy, Edit, Eye, Plus, Power, Trash2 } from "lucide-react"
 import {
   ConfirmDialog,
   DataTable,
   type DataTableColumn,
   PageToolbar,
-} from "@/components/primitives"
+} from "@playkit/console/components"
+import { toast } from "sonner"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import { getLocalizedText } from "@/lib/i18n-utils"
-import { useAction } from "@/hooks/use-action"
+import { useAction } from "@playkit/console/hooks"
 import {
   deleteRechargePromotionAction,
   toggleRechargePromotionAction,
@@ -53,6 +54,10 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
     React.useState<RechargePromotionRow | null>(null)
   const [deleteTarget, setDeleteTarget] =
     React.useState<RechargePromotionRow | null>(null)
+  const [toggleTarget, setToggleTarget] = React.useState<{
+    row: RechargePromotionRow
+    newActive: boolean
+  } | null>(null)
   const [claimsOpen, setClaimsOpen] = React.useState(false)
 
   const toggleAction = useAction(toggleRechargePromotionAction, {
@@ -68,6 +73,76 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
         p.displayName.toLowerCase().includes(q),
     )
   }, [promotions, search])
+
+  const copyUserId = (id: string) => {
+    void navigator.clipboard.writeText(id)
+    toast.success("已复制用户 ID")
+  }
+
+  const claimColumns: DataTableColumn<PromotionClaimRow>[] = [
+    {
+      key: "userId",
+      header: "用户",
+      cell: (r) => (
+        <div className="flex items-center gap-1">
+          <code className="text-xs" title={r.userId}>
+            {r.userId.slice(0, 12)}…
+          </code>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 w-6 p-0"
+            onClick={(e) => {
+              e.stopPropagation()
+              copyUserId(r.userId)
+            }}
+          >
+            <Copy className="h-3 w-3" />
+          </Button>
+        </div>
+      ),
+    },
+    {
+      key: "promotion",
+      header: "活动",
+      cell: (r) =>
+        getLocalizedText(r.promotionDisplayName, "zh-CN") ||
+        r.promotionDisplayName ||
+        "—",
+    },
+    {
+      key: "originalAmount",
+      header: "原始金额",
+      width: "100px",
+      cell: (r) => `¥${r.originalAmount.toFixed(2)}`,
+    },
+    {
+      key: "discountAmount",
+      header: "优惠",
+      width: "100px",
+      cell: (r) => (
+        <span className="text-green-600">-¥{r.discountAmount.toFixed(2)}</span>
+      ),
+    },
+    {
+      key: "finalAmount",
+      header: "实付",
+      width: "100px",
+      cell: (r) => (
+        <span className="font-medium">¥{r.finalAmount.toFixed(2)}</span>
+      ),
+    },
+    {
+      key: "claimedAt",
+      header: "时间",
+      width: "160px",
+      cell: (r) => (
+        <span className="text-xs text-muted-foreground">
+          {formatDbTimestamp(r.claimedAt, "zh-CN")}
+        </span>
+      ),
+    },
+  ]
 
   const columns: DataTableColumn<RechargePromotionRow>[] = [
     {
@@ -162,13 +237,10 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
             title={row.isActive ? "停用" : "启用"}
             onClick={(e) => {
               e.stopPropagation()
-              void toggleAction.run({
-                id: row.id,
-                isActive: !row.isActive,
-              })
+              setToggleTarget({ row, newActive: !row.isActive })
             }}
           >
-            <Percent className="h-4 w-4" />
+            <Power className={`h-4 w-4 ${row.isActive ? "text-green-600" : "text-muted-foreground"}`} />
           </Button>
           <Button
             variant="ghost"
@@ -249,6 +321,30 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
         />
       ) : null}
 
+      {toggleTarget ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setToggleTarget(null)}
+          title={toggleTarget.newActive ? "启用充值活动" : "停用充值活动"}
+          description={
+            <p>
+              确定要{toggleTarget.newActive ? "启用" : "停用"}{" "}
+              <strong>{getLocalizedText(toggleTarget.row.displayName, "zh-CN") || toggleTarget.row.name}</strong>{" "}
+              吗？
+            </p>
+          }
+          variant={toggleTarget.newActive ? "default" : "destructive"}
+          confirmLabel={toggleTarget.newActive ? "确认启用" : "确认停用"}
+          successToast="活动状态已更新"
+          action={() =>
+            toggleRechargePromotionAction({
+              id: toggleTarget.row.id,
+              isActive: toggleTarget.newActive,
+            })
+          }
+        />
+      ) : null}
+
       {deleteTarget ? (
         <ConfirmDialog
           open
@@ -257,6 +353,7 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
           description={
             <p>
               确定要删除 <strong>{deleteTarget.displayName}</strong> 吗？此操作不可撤销。
+              如果该活动已有使用记录，删除后关联数据将丢失。
             </p>
           }
           variant="destructive"
@@ -275,59 +372,12 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <div className="rounded-md border">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/30 text-left">
-                    <th className="px-3 py-2">用户</th>
-                    <th className="px-3 py-2">活动</th>
-                    <th className="px-3 py-2">原始金额</th>
-                    <th className="px-3 py-2">优惠</th>
-                    <th className="px-3 py-2">实付</th>
-                    <th className="px-3 py-2">时间</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {claims.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={6}
-                        className="px-3 py-8 text-center text-muted-foreground"
-                      >
-                        暂无使用记录
-                      </td>
-                    </tr>
-                  ) : (
-                    claims.map((c) => (
-                      <tr key={c.id} className="border-b last:border-0">
-                        <td className="px-3 py-2">
-                          <code className="text-xs">
-                            {c.userId.slice(0, 12)}…
-                          </code>
-                        </td>
-                        <td className="px-3 py-2">
-                          {getLocalizedText(c.promotionDisplayName, "zh-CN") ||
-                            c.promotionDisplayName ||
-                            "—"}
-                        </td>
-                        <td className="px-3 py-2">
-                          ¥{c.originalAmount.toFixed(2)}
-                        </td>
-                        <td className="px-3 py-2 text-green-600">
-                          -¥{c.discountAmount.toFixed(2)}
-                        </td>
-                        <td className="px-3 py-2 font-medium">
-                          ¥{c.finalAmount.toFixed(2)}
-                        </td>
-                        <td className="px-3 py-2 text-xs text-muted-foreground">
-                          {formatDbTimestamp(c.claimedAt, "zh-CN")}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              columns={claimColumns}
+              rows={claims}
+              rowKey={(r) => r.id}
+              emptyTitle="暂无使用记录"
+            />
           </DialogBody>
         </DialogContent>
       </Dialog>

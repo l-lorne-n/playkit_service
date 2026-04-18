@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Power } from "lucide-react"
 import { Button } from "@playkit/ui"
-import { ConfirmDialog } from "@/components/primitives"
+import { ConfirmDialog } from "@playkit/console/components"
 import { setUserWalletStatus } from "../_actions"
 
 type Props = {

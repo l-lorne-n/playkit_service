@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { ApiReferenceReact } from '@scalar/api-reference-react'
 import '@scalar/api-reference-react/style.css'
 
-type Language = 'en' | 'cn'
+type Language = 'en' | 'zh'
 
 export default function ApiReferencePage() {
   const searchParams = useSearchParams()
@@ -15,7 +15,7 @@ export default function ApiReferencePage() {
   useEffect(() => {
     setMounted(true)
     const langParam = searchParams.get('language') as Language
-    if (langParam === 'cn' || langParam === 'en') {
+    if (langParam === 'zh' || langParam === 'en') {
       setLanguage(langParam)
     }
   }, [searchParams])
@@ -34,7 +34,7 @@ export default function ApiReferencePage() {
       downloadYaml: 'Download OpenAPI Spec (YAML)',
       downloadJson: 'Download OpenAPI Spec (JSON)',
     },
-    cn: {
+    zh: {
       title: 'PlayKit.ai API 参考文档',
       description: 'AI 模型 API 文档，包括对话补全、图像生成、音频转录和结构化对象生成。',
       downloadYaml: '下载 OpenAPI 规范 (YAML)',
@@ -84,6 +84,7 @@ export default function ApiReferencePage() {
             <div className="flex gap-2">
               <button
                 onClick={() => switchLanguage('en')}
+                aria-pressed={language === 'en'}
                 className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
                   language === 'en'
                     ? 'bg-blue-600 text-white'
@@ -93,9 +94,10 @@ export default function ApiReferencePage() {
                 EN
               </button>
               <button
-                onClick={() => switchLanguage('cn')}
+                onClick={() => switchLanguage('zh')}
+                aria-pressed={language === 'zh'}
                 className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                  language === 'cn'
+                  language === 'zh'
                     ? 'bg-blue-600 text-white'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}

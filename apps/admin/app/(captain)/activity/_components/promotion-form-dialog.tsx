@@ -13,6 +13,7 @@ import {
   DialogTitle,
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -33,7 +34,7 @@ import {
   stringifyI18nValue,
   type I18nValue,
 } from "@/lib/i18n-utils"
-import { useAction } from "@/hooks/use-action"
+import { useAction } from "@playkit/console/hooks"
 import type {
   CreateRechargePromotionInput,
   UpdateRechargePromotionInput,
@@ -293,6 +294,9 @@ export function PromotionFormDialog({
                   />
                 </div>
 
+                <p className="text-xs text-muted-foreground">
+                  折扣率和固定优惠金额至少需要设置一个。
+                </p>
                 <div className="grid grid-cols-4 gap-3">
                   <FormField
                     control={form.control}
@@ -300,6 +304,7 @@ export function PromotionFormDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>折扣率 (0-1)</FormLabel>
+                        <FormDescription>输入 0.8 表示打八折（用户支付 80%）</FormDescription>
                         <FormControl>
                           <Input
                             type="number"

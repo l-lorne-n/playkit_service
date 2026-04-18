@@ -91,6 +91,8 @@ export const UpdateTemplateSchema = z.object({
   usdCostPerCall: z.coerce.number().min(0).max(1000),
   inputCostUsdPerMtok: z.coerce.number().min(0).max(100000),
   outputCostUsdPerMtok: z.coerce.number().min(0).max(100000),
+  groupId: z.string(),
+  weight: z.coerce.number().int().min(0).max(100),
   modelDescription: z.string().max(2000),
   icon: z.string().max(500),
 })

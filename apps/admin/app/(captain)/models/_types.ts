@@ -44,6 +44,9 @@ export type TemplateRow = {
   weight: number
   icon: string | null
   series: string | null
+  keyType: "direct" | "reference" | null
+  keyReference: string | null
+  modelDescription: string | null
   usdCostPerCall: number
   inputCostUsdPerMtok: number
   outputCostUsdPerMtok: number
@@ -59,10 +62,18 @@ export type ProviderMeta = {
   native: boolean
 }
 
+export type KeyMeta = {
+  id: string
+  provider: string
+  keyName: string
+  isActive: boolean
+}
+
 export type ModelsPageData = {
   groups: ModelGroupRow[]
   templates: TemplateRow[]
   providers: ProviderMeta[]
+  keys: KeyMeta[]
 }
 
 export const MODEL_TYPE_LABEL: Record<ModelType, string> = {

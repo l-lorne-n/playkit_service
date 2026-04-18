@@ -46,6 +46,18 @@
       ],
       "@playkit/common": [
         "../../packages/common/src"
+      ],
+      "@playkit/console": [
+        "../../packages/console/src"
+      ],
+      "@playkit/console/server": [
+        "../../packages/console/src/server"
+      ],
+      "@playkit/console/hooks": [
+        "../../packages/console/src/hooks"
+      ],
+      "@playkit/console/components": [
+        "../../packages/console/src/components"
       ]
     }
   },

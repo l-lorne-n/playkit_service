@@ -20,10 +20,10 @@ import {
   type ToggleActiveInput,
   type UpdateClientInput,
 } from "./_schemas"
-import { fail, ok, type ActionResult } from "@/lib/server/action-result"
-import { isActor, requireActorRole } from "@/lib/server/require"
-import { validate } from "@/lib/server/validate"
-import { writeAudit } from "@/lib/server/with-audit"
+import { fail, ok, type ActionResult } from "@playkit/console/server"
+import { isActor, requireActorRole } from "@playkit/console/server"
+import { validate } from "@playkit/console/server"
+import { writeAudit } from "@playkit/console/server"
 
 const ADMINS = ["administrator", "super_admin", "creator"] as const
 
@@ -32,7 +32,7 @@ function invalidate() {
   revalidatePath("/registered-clients")
 }
 
-function parseScopes(raw: string): string[] {
+function parseCommaSeparated(raw: string): string[] {
   return Array.from(
     new Set(
       raw
@@ -41,6 +41,22 @@ function parseScopes(raw: string): string[] {
         .filter((s) => s.length > 0),
     ),
   )
+}
+
+function normalizeScopes(input: string[]): string[] {
+  return Array.from(
+    new Set(
+      input
+        .map((s) => (typeof s === "string" ? s.trim() : ""))
+        .filter((s) => s.length > 0),
+    ),
+  )
+}
+
+function parseGameIds(raw: string | undefined): string[] | null {
+  if (raw === undefined || raw.trim().length === 0) return null
+  const ids = parseCommaSeparated(raw)
+  return ids.length > 0 ? ids : null
 }
 
 export async function createRegisteredClientAction(
@@ -53,7 +69,7 @@ export async function createRegisteredClientAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const scopes = parseScopes(data.allowedScopes)
+  const scopes = normalizeScopes(data.allowedScopes)
   if (scopes.length === 0)
     return fail("VALIDATION", "请至少填写一个 scope")
 
@@ -67,7 +83,7 @@ export async function createRegisteredClientAction(
       clientSecretHash: secretHash,
       autoConsent: data.autoConsent,
       allowedScopes: scopes,
-      allowedGameIds: null,
+      allowedGameIds: parseGameIds(data.allowedGameIds),
       notes: data.notes.trim().length > 0 ? data.notes : null,
     })
 
@@ -111,12 +127,18 @@ export async function updateRegisteredClientAction(
     const existing = await getRegisteredClientById(data.id)
     if (!existing) return fail("NOT_FOUND", "客户端不存在")
 
+    const normalizedScopes =
+      data.allowedScopes !== undefined
+        ? normalizeScopes(data.allowedScopes)
+        : undefined
+
     await updateRegisteredClient(data.id, {
       clientName: data.clientName,
       autoConsent: data.autoConsent,
-      allowedScopes:
-        data.allowedScopes !== undefined
-          ? parseScopes(data.allowedScopes)
+      allowedScopes: normalizedScopes,
+      allowedGameIds:
+        data.allowedGameIds !== undefined
+          ? parseGameIds(data.allowedGameIds)
           : undefined,
       notes:
         data.notes !== undefined
@@ -134,7 +156,8 @@ export async function updateRegisteredClientAction(
       details: {
         clientName: data.clientName,
         autoConsent: data.autoConsent,
-        scopes: data.allowedScopes ? parseScopes(data.allowedScopes) : undefined,
+        scopes: normalizedScopes,
+        gameIds: data.allowedGameIds !== undefined ? parseGameIds(data.allowedGameIds) : undefined,
         isActive: data.isActive,
       },
     })

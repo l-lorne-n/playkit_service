@@ -8,6 +8,12 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  transpilePackages: [
+    "@playkit/ui",
+    "@playkit/auth",
+    "@playkit/common",
+    "@playkit/console"
+  ],
   images: {
     unoptimized: true,
     remotePatterns: [
@@ -21,6 +27,9 @@ const nextConfig = {
         hostname: 'unpkg.com',
         pathname: '/@lobehub/icons-static-svg/**',
       },
+      // Clerk 用户头像 CDN（含默认 initials 头像）
+      { protocol: 'https', hostname: 'img.clerk.com' },
+      { protocol: 'https', hostname: 'images.clerk.dev' },
     ],
   },
   async redirects() {

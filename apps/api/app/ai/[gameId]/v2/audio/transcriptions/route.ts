@@ -25,6 +25,7 @@ import {
 import { AIErrors } from "@/lib/ai/response/error-response"
 import { recordUsageAndCharge } from "@/lib/ai/billing/record-usage"
 import { extractPricing, extractBilling, extractTokenLimit } from "@/lib/ai/billing/extract-billing-params"
+import { emitPlayStatusMetric } from "@/lib/observe/emit-playstatus"
 
 export const OPTIONS = createOptionsHandler()
 
@@ -105,6 +106,14 @@ export const POST = createAIHandler(
       const durationInSeconds = result.durationInSeconds || 0
       const textLength = result.text?.length || 0
 
+      // Emit PlayStatus metric (transcribe doesn't emit AI SDK spans PlayKitSpanProcessor captures)
+      emitPlayStatusMetric({
+        model,
+        provider: ctx.template!.provider,
+        startTime: ctx.startTime,
+        success: true,
+      })
+
       await recordUsageAndCharge({
         pricing: extractPricing(ctx.template!),
         billing: extractBilling(ctx.game, ctx.token),
@@ -171,6 +180,14 @@ export const POST = createAIHandler(
 
       return createCorsResponse(responseData, undefined, undefined, true)
     } catch (error) {
+      emitPlayStatusMetric({
+        model,
+        provider: ctx.template?.provider ?? "unknown",
+        startTime: ctx.startTime,
+        success: false,
+        errorCode: error instanceof Error ? error.name : "transcribe_error",
+      })
+
       // Handle transcription-specific errors
       if (
         error &&

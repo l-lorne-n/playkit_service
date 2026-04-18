@@ -54,31 +54,30 @@ export const metadata: Metadata = {
 // 根据语言代码选择 Clerk 本地化
 function getClerkLocalization(locale: string) {
   if (locale === "zh-TW") {
-    // 繁体中文自定义
-    if (zhTW.signUp?.start) {
-      zhTW.signUp.start.actionLink__use_email = "使用郵箱註冊"
-      zhTW.signUp.start.actionLink__use_phone = "使用手機註冊"
+    const localization = structuredClone(zhTW)
+    if (localization.signUp?.start) {
+      localization.signUp.start.actionLink__use_email = "使用郵箱註冊"
+      localization.signUp.start.actionLink__use_phone = "使用手機註冊"
     }
-    zhTW.formFieldInputPlaceholder__firstName = "姓"
-    zhTW.formFieldInputPlaceholder__lastName = "名"
-    zhTW.formFieldInputPlaceholder__emailAddress = "輸入郵箱"
-    zhTW.formFieldInputPlaceholder__phoneNumber = "輸入手機號"
-    return zhTW;
+    localization.formFieldInputPlaceholder__firstName = "姓"
+    localization.formFieldInputPlaceholder__lastName = "名"
+    localization.formFieldInputPlaceholder__emailAddress = "輸入郵箱"
+    localization.formFieldInputPlaceholder__phoneNumber = "輸入手機號"
+    return localization
   }
   if (locale === "zh-CN" || locale.startsWith("zh")) {
-    // 简体中文自定义
-    if (zhCN.signUp?.start) {
-      zhCN.signUp.start.actionLink__use_email = "使用邮箱注册"
-      zhCN.signUp.start.actionLink__use_phone = "使用手机注册"
+    const localization = structuredClone(zhCN)
+    if (localization.signUp?.start) {
+      localization.signUp.start.actionLink__use_email = "使用邮箱注册"
+      localization.signUp.start.actionLink__use_phone = "使用手机注册"
     }
-    zhCN.formFieldInputPlaceholder__firstName = "姓"
-    zhCN.formFieldInputPlaceholder__lastName = "名"
-    zhCN.formFieldInputPlaceholder__emailAddress = "输入邮箱"
-    zhCN.formFieldInputPlaceholder__phoneNumber = "输入手机号"
-    return zhCN;
+    localization.formFieldInputPlaceholder__firstName = "姓"
+    localization.formFieldInputPlaceholder__lastName = "名"
+    localization.formFieldInputPlaceholder__emailAddress = "输入邮箱"
+    localization.formFieldInputPlaceholder__phoneNumber = "输入手机号"
+    return localization
   }
-  // if (locale.startsWith("ja")) return jaJP;
-  return enGB;
+  return enGB
 }
 
 export default async function RootLayout({
@@ -100,7 +99,7 @@ export default async function RootLayout({
       signUpUrl="/sign-up"
       localization={clerkLocalization}
     >
-      <html lang={locale}>
+      <html lang={locale} suppressHydrationWarning>
         <head>
           <Script
             defer
@@ -110,9 +109,15 @@ export default async function RootLayout({
           />
         </head>
         <body className={inter.className}>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:shadow-md"
+          >
+            Skip to content
+          </a>
           <NextIntlClientProvider messages={messages}>
             <BrowserCheckProvider>
-              {children}
+              <main id="main-content">{children}</main>
             </BrowserCheckProvider>
             <Toaster />
           </NextIntlClientProvider>

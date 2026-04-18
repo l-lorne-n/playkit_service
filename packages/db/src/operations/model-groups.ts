@@ -590,7 +590,12 @@ export async function resolveModelWithProviderSelection(
   const template = { ...selected, api_key: apiKey ?? selected.api_key }
 
   const selectionReason = excludeIds.length > 0 ? "failover" : "weighted"
-  const alternativeTemplates = route.templates.filter(t => t.id !== selected.id)
+  const alternativeTemplates = route.templates
+    .filter(t => t.id !== selected.id)
+    .map(t => {
+      const altKey = rtGetDecryptedKey(table, t.key_reference ?? "")
+      return { ...t, api_key: altKey ?? t.api_key }
+    })
 
   console.log(`[MODEL-RESOLVE] Selected: provider=${template.provider}, reason=${selectionReason} (in-memory, ${Date.now() - resolveStart}ms total, 0 network calls)`)
   return {

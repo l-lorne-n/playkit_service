@@ -20,6 +20,7 @@ type SearchParams = {
   pageSize?: string
   status?: string
   categoryId?: string
+  tab?: string
 }
 
 const STATUS_SET = new Set<TicketStatus>([
@@ -43,6 +44,9 @@ export default async function TicketsPage({
   const search = params.q ?? ""
   const statusFilter = params.status ?? ""
   const categoryFilter = params.categoryId ?? ""
+  const tab = ["overview", "list", "analytics"].includes(params.tab ?? "")
+    ? params.tab!
+    : "overview"
 
   const statusArg =
     statusFilter && STATUS_SET.has(statusFilter as TicketStatus)
@@ -80,6 +84,7 @@ export default async function TicketsPage({
       search={search}
       statusFilter={statusFilter}
       categoryFilter={categoryFilter}
+      tab={tab}
     />
   )
 }

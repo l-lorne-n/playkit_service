@@ -175,12 +175,8 @@ export function DashboardSidebar({
     { id: "auth", title: t("login"), icon: Lock },
   ]
 
-  const aiSubNav: NavItem[] = [
-    { id: "ai-text", title: t("textSynthesis"), icon: MessageSquare },
-    { id: "ai-image", title: t("imageSynthesis"), icon: ImageIcon },
-    { id: "ai-voice", title: t("voice"), icon: Mic },
-    { id: "ai-3d", title: t("threeDSynthesis"), icon: Cuboid },
-  ]
+  // AI entries moved to the new Studio route `/ai` — legacy sub-nav disabled.
+  const aiSubNav: NavItem[] = []
 
   const microbackendSubNav: NavItem[] = [
     { id: "workflows", title: t("workflows"), icon: Workflow },

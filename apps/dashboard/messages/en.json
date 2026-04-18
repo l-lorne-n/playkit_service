@@ -1,4 +1,819 @@
 {
+  "terms": {
+    "project": "Project",
+    "projects": "Projects",
+    "build": "Build",
+    "builds": "Builds",
+    "channel": "Channel",
+    "channels": "Channels",
+    "platformModel": "Platform Model",
+    "platformDefault": "Platform Default",
+    "platformAlias": "Platform Alias",
+    "myDefault": "My Default",
+    "applyToBuild": "Apply to Build",
+    "projectScope": "Project-level",
+    "buildScope": "Build-level"
+  },
+  "studio": {
+    "sidebar": {
+      "brand": "PlayKit Studio",
+      "brandSubtitle": "Developer Console",
+      "user": "Signed in",
+      "signOut": "Sign out",
+      "overview": "Overview",
+      "aiStudio": "AI Studio",
+      "sdk": "SDK",
+      "support": "Support",
+      "group": {
+        "configure": "Configure",
+        "monetize": "Monetize",
+        "observe": "Observe",
+        "account": "Account"
+      },
+      "configure": {
+        "auth": "Keys & Auth",
+        "safety": "Content Safety",
+        "notifications": "Notifications"
+      },
+      "monetize": {
+        "mode": "Billing Mode",
+        "iap": "IAP Products",
+        "currency": "In-Game Currency",
+        "gifts": "Gifts & Activities"
+      },
+      "observe": {
+        "logs": "Logs",
+        "activity": "Activity",
+        "spend": "Spend"
+      },
+      "account": {
+        "wallet": "My Wallet",
+        "org": "Organization",
+        "settings": "Account Settings"
+      }
+    },
+    "palette": {
+      "trigger": "Search…",
+      "placeholder": "Type a command or search…",
+      "empty": "No matches."
+    },
+    "scope": {
+      "selectProject": "Select project",
+      "selectBuild": "Select build",
+      "noProjects": "No projects yet",
+      "noBuilds": "No builds in this project",
+      "createProject": "Create project",
+      "createBuild": "Create build",
+      "projectLabel": "Project",
+      "buildLabel": "Build",
+      "projectBadge": "Project-level",
+      "buildBadge": "Build-level"
+    },
+    "placeholder": {
+      "comingSoon": "Coming soon",
+      "comingSoonHint": "This section is being rebuilt. Use the legacy dashboard for now."
+    },
+    "ai": {
+      "capability": {
+        "text": "Text",
+        "image": "Image",
+        "voice": "Voice",
+        "3d": "3D"
+      },
+      "mode": {
+        "chat": "Chat",
+        "image": "Image",
+        "voice": "Voice",
+        "threeD": "3D",
+        "compare": "Compare"
+      },
+      "browser": {
+        "searchPlaceholder": "Search models…",
+        "myDefaults": "My defaults ({count})",
+        "platformDefaults": "Platform defaults ({count})",
+        "all": "All models ({count})",
+        "noResults": "No matching models",
+        "selectBuildHint": "Select a Build in the top bar to apply defaults."
+      },
+      "noModelMobile": "No model",
+      "mobile": {
+        "models": "Models",
+        "params": "Parameters"
+      },
+      "chat": {
+        "noModelHeader": "Pick a text model",
+        "empty": "Start a conversation with the selected model.",
+        "inputPlaceholder": "Message the model…",
+        "send": "Send",
+        "shortcut": "⌘↵ to send · clear to reset",
+        "clear": "Clear"
+      },
+      "image": {
+        "noModelHeader": "Pick an image model",
+        "empty": "No images yet. Describe what you want to see.",
+        "promptPlaceholder": "A small astronaut floating above a reef…",
+        "generate": "Generate",
+        "noModelHint": "Choose an image-capable model to enable generation.",
+        "wipHint": "Image generation executes against your Build once applied."
+      },
+      "voice": {
+        "noModelHeader": "Pick a voice model",
+        "title": "Voice synthesis & transcription",
+        "description": "Apply a voice-capable model to your Build, then invoke /v2/voice from your SDK to run it here.",
+        "transcriptPlaceholder": "Type text to synthesize…",
+        "upload": "Upload audio",
+        "synthesize": "Synthesize",
+        "wipHint": "Voice runs against your Build via the transcription endpoint."
+      },
+      "threeD": {
+        "noModelHeader": "Pick a 3D model",
+        "title": "3D asset generation",
+        "description": "Text-to-3D and image-to-3D tasks run asynchronously; attach a Build to poll task status.",
+        "promptPlaceholder": "A stylised wooden chest with iron latches…",
+        "generate": "Queue task",
+        "wipHint": "3D tasks execute via the /v2/3d endpoint after Apply to Build."
+      },
+      "compare": {
+        "header": "Compare up to three models side by side",
+        "addColumn": "Add column",
+        "pickModel": "Pick a model",
+        "noModel": "No model",
+        "inputPlaceholder": "One prompt fans out to every column…",
+        "sendAll": "Run all",
+        "empty": "No responses yet.",
+        "streaming": "streaming…"
+      },
+      "stream": {
+        "idle": "idle",
+        "stop": "Stop"
+      },
+      "params": {
+        "noModel": "No model selected.",
+        "temperature": "Temperature",
+        "maxTokens": "Max output tokens",
+        "stream": "Stream tokens",
+        "systemPrompt": "System prompt",
+        "systemPlaceholder": "You are a helpful assistant for this Build…",
+        "section": {
+          "parameters": "Parameters",
+          "cost": "Cost this session",
+          "apply": "Apply to Build",
+          "code": "Code"
+        },
+        "cost": {
+          "input": "Input",
+          "output": "Output",
+          "total": "Total"
+        },
+        "flags": {
+          "reasoning": "Reasoning",
+          "tools": "Tools",
+          "structured": "Structured",
+          "vision": "Vision"
+        },
+        "apply": {
+          "noBuild": "Select a Build first to apply defaults."
+        }
+      },
+      "apply": {
+        "cta": "Apply to Build",
+        "applied": "Applied to Build",
+        "cancel": "Cancel",
+        "setTitle": "Apply model to Build?",
+        "setDescription": "Use {model} as the {capability} default for Build {build}.",
+        "setConfirm": "Apply",
+        "unsetTitle": "Remove Build default?",
+        "unsetDescription": "Remove the {capability} default from Build {build}.",
+        "unsetConfirm": "Remove",
+        "successSet": "Default applied to Build.",
+        "successUnset": "Default removed from Build.",
+        "capability": {
+          "text": "text",
+          "image": "image",
+          "voice": "voice",
+          "3d": "3D"
+        }
+      },
+      "code": {
+        "copied": "Copied to clipboard",
+        "copyFailed": "Copy failed"
+      },
+      "palette": {
+        "modelsGroup": "AI Models",
+        "modesGroup": "Playground modes",
+        "modeHint": "mode"
+      }
+    },
+    "onboarding": {
+      "heading": "Become a Developer",
+      "subheading": "Apply to upgrade your PlayKit account from Player to Developer and unlock the full studio.",
+      "steps": {
+        "welcome": "Welcome",
+        "application": "Application",
+        "pending": "Pending Review",
+        "approved": "Approved"
+      },
+      "welcomeIntro": {
+        "title": "Unlock the Developer Studio",
+        "description": "As a Developer you can create projects, configure AI models, call the PlayKit API, and monetize with in-app purchases.",
+        "cta": "Start application",
+        "perks": {
+          "projects": {
+            "title": "Create Projects",
+            "description": "Spin up titles and builds, invite teammates, and ship to any platform."
+          },
+          "ai": {
+            "title": "Configure AI Models",
+            "description": "Wire up OpenAI, Claude, DeepSeek and on-device models per build."
+          },
+          "api": {
+            "title": "Call the PlayKit API",
+            "description": "Issue API keys, embed SDKs, and integrate AI features into your game."
+          },
+          "iap": {
+            "title": "Monetize with IAP",
+            "description": "Configure in-game currency, products, and gifts to turn play into revenue."
+          }
+        }
+      },
+      "application": {
+        "title": "Developer Application",
+        "description": "Answer a few quick questions so we can tailor PlayKit to your work.",
+        "occupationTitle": "What best describes you?",
+        "occupationDescription": "Pick the role that matches how you plan to use PlayKit.",
+        "aiPurposeTitle": "How will you use AI?",
+        "aiPurposeDescription": "Tell us what you want AI to power in your games.",
+        "engineTitle": "Which engine do you prefer?",
+        "engineDescription": "We will prioritize SDK guidance for your stack.",
+        "experienceTitle": "How much game dev experience do you have?",
+        "experienceDescription": "This helps us surface the right docs and templates.",
+        "referralTitle": "How did you hear about PlayKit?",
+        "referralDescription": "This helps us understand which channels are working.",
+        "back": "Back",
+        "next": "Next",
+        "submit": "Submit application",
+        "submitSuccess": "Application submitted. We'll be in touch shortly."
+      },
+      "options": {
+        "student": "Student",
+        "indieDeveloper": "Indie Developer",
+        "developer": "Professional Developer",
+        "enterprise": "Enterprise Team",
+        "planner": "Game Designer / Producer",
+        "embedAI": "Embed AI NPCs in my game",
+        "newGameplay": "Invent new AI-driven gameplay",
+        "other": "Something else",
+        "unity": "Unity",
+        "javascript": "JavaScript / Web",
+        "experienced": "I've shipped games before",
+        "noExperience": "I'm just getting started",
+        "xiaohongshu": "Xiaohongshu / RedNote",
+        "friend": "Recommended by a friend",
+        "class": "A class or workshop",
+        "otherReferral": "Other"
+      },
+      "pending": {
+        "title": "Application Under Review",
+        "description": "Thanks for applying! A teammate will review your application shortly.",
+        "submittedAt": "Submitted at",
+        "eta": "Estimated review time",
+        "etaValue": "Within {hours, plural, one {# hour} other {# hours}}",
+        "unknown": "Unknown",
+        "hint": "You'll receive an email once the review is complete. Until then you can keep playing as a Player."
+      },
+      "rejected": {
+        "title": "Application Not Approved",
+        "description": "Your developer application wasn't approved this time. You can update your answers and re-apply.",
+        "reasonLabel": "Reviewer notes",
+        "noReason": "No additional reason was provided.",
+        "reapply": "Re-apply"
+      }
+    },
+    "playerWelcome": {
+      "greeting": "Welcome, {name}",
+      "fallbackName": "player",
+      "roleLabel": "Player",
+      "roleExplain": "You're currently a Player on PlayKit. Players can jump into any published game, manage their wallet, and collect gifts.",
+      "perks": {
+        "play": {
+          "title": "Play Games",
+          "description": "Discover and play any game published on PlayKit with a single identity."
+        },
+        "wallet": {
+          "title": "Manage Your Wallet",
+          "description": "Top up, track balances, and review purchases across every game."
+        },
+        "gifts": {
+          "title": "Claim Gifts",
+          "description": "Redeem in-game gifts, event rewards, and creator bonuses."
+        }
+      },
+      "pending": {
+        "title": "Developer Application Under Review",
+        "description": "We're reviewing your developer application.",
+        "descriptionWithTime": "Submitted {when}. We're reviewing your developer application.",
+        "viewStatus": "View status"
+      },
+      "rejected": {
+        "title": "Developer Application Not Approved",
+        "description": "You can update your answers and re-apply at any time.",
+        "cta": "Re-apply now"
+      },
+      "upgrade": {
+        "title": "Want to build games on PlayKit?",
+        "description": "Upgrade to a Developer account to create projects, configure AI, and monetize your work.",
+        "cta": "Upgrade to Developer"
+      }
+    },
+    "monetize": {
+      "shared": {
+        "noBuildTitle": "No Build yet",
+        "noBuildDescription": "Create a Build under a Project before configuring monetization.",
+        "createBuild": "Create Build",
+        "currentBuild": "Current Build",
+        "switchHint": "Switch via the top project/build selector"
+      },
+      "mode": {
+        "title": "Billing Mode",
+        "description": "Pick who pays for AI usage in this Build and the strategy for in-game purchases.",
+        "readOnlyNotice": "This Build is currently read-only (suspended or hosted).",
+        "lockedStandalone": "Standalone channels always use developer-paid billing.",
+        "save": "Save changes",
+        "saveSuccess": "Billing mode updated.",
+        "payer": {
+          "title": "Who pays?",
+          "description": "Choose whether the developer absorbs AI cost or bills the player.",
+          "developer": {
+            "badge": "Default",
+            "title": "Developer pays",
+            "description": "Your wallet is charged per API call. Recommended for small games."
+          },
+          "player": {
+            "badge": "IAP required",
+            "title": "Player pays",
+            "description": "Players top up via IAP / channel wallet. Requires IAP configuration."
+          }
+        },
+        "strategy": {
+          "title": "Strategy",
+          "description": "Determines how player purchases turn into spendable credits."
+        },
+        "next": {
+          "title": "What's next?",
+          "link": {
+            "currency": "Configure in-game currency",
+            "iap": "Create IAP products",
+            "gifts": "Run gifts & activities",
+            "wallet": "Top up wallet"
+          }
+        }
+      },
+      "currency": {
+        "title": "In-Game Currency",
+        "description": "Map USD to an in-game display amount so players see familiar numbers.",
+        "readOnlyNotice": "This Build is currently read-only.",
+        "save": "Save rate",
+        "saveSuccess": "Currency settings saved.",
+        "rate": {
+          "title": "Display rate",
+          "description": "How many in-game coins = $1 USD.",
+          "prefix": "$1 USD =",
+          "suffix": "coins",
+          "unit": "coins per USD",
+          "standaloneLock": "Standalone channels are locked at 1:1 parity.",
+          "preview": "Preview: $10 = {amount} coins"
+        },
+        "welcome": {
+          "title": "Welcome bonus",
+          "description": "First-time login grant for new players.",
+          "preview": "New players receive ${amount} as welcome."
+        },
+        "daily": {
+          "title": "Daily bonus",
+          "description": "Granted on the player's first login each day.",
+          "preview": "Daily grant: ${amount} per player."
+        }
+      },
+      "iap": {
+        "title": "IAP Products",
+        "description": "Manage purchasable packs that convert real money into in-game currency.",
+        "searchPlaceholder": "Search SKU, name or platform id…",
+        "create": "New product",
+        "readOnlyNotice": "This Build is read-only.",
+        "creditPreview": "= credits added to wallet",
+        "status": {
+          "active": "Active",
+          "inactive": "Inactive"
+        },
+        "col": {
+          "sku": "SKU",
+          "name": "Name",
+          "price": "Price (USD)",
+          "rate": "Rate",
+          "display": "Display",
+          "status": "Active"
+        },
+        "mobile": {
+          "edit": "Edit",
+          "delete": "Delete"
+        },
+        "empty": {
+          "title": "No IAP products",
+          "description": "Create your first in-app product to let players top up."
+        },
+        "dialog": {
+          "createTitle": "Create IAP product",
+          "createDescription": "Configure SKU, price and conversion rate.",
+          "createSuccess": "Product created.",
+          "editTitle": "Edit IAP product",
+          "editDescription": "Update product details.",
+          "editSuccess": "Product updated.",
+          "deleteTitle": "Delete IAP product",
+          "deleteDescription": "The following SKU will be removed permanently:",
+          "deleteSuccess": "Product deleted.",
+          "create": "Create",
+          "save": "Save",
+          "cancel": "Cancel",
+          "delete": "Delete"
+        },
+        "skuLabel": "SKU",
+        "skuPlaceholder": "gems_small",
+        "skuHelp": "Lowercase letters, digits, underscore and dot. Cannot be changed after creation.",
+        "nameLabel": "Display name",
+        "namePlaceholder": "Starter Gem Pack",
+        "descriptionLabel": "Description",
+        "descriptionPlaceholder": "Optional marketing copy shown to players.",
+        "priceLabel": "Price (USD)",
+        "rateLabel": "Conversion rate",
+        "platformIdLabel": "Platform product id",
+        "platformIdPlaceholder": "com.studio.game.gems_small",
+        "platformIdHelp": "Required for App Store / Play Store submissions.",
+        "activeLabel": "Active",
+        "activeHelp": "Only active products are shown in the store.",
+        "fields": {
+          "skuLabel": "SKU",
+          "skuPlaceholder": "gems_small",
+          "skuHelp": "Lowercase letters, digits, underscore and dot. Cannot be changed after creation.",
+          "nameLabel": "Display name",
+          "namePlaceholder": "Starter Gem Pack",
+          "descriptionLabel": "Description",
+          "descriptionPlaceholder": "Optional marketing copy shown to players.",
+          "priceLabel": "Price (USD)",
+          "rateLabel": "Conversion rate",
+          "creditPreview": "= credits added to wallet",
+          "platformIdLabel": "Platform product id",
+          "platformIdPlaceholder": "com.studio.game.gems_small",
+          "platformIdHelp": "Required for App Store / Play Store submissions.",
+          "activeLabel": "Active",
+          "activeHelp": "Only active products are shown in the store."
+        }
+      },
+      "gifts": {
+        "tab": {
+          "codes": "Gift Codes",
+          "dev": "Developer Gifts",
+          "promos": "Recharge Promotions"
+        },
+        "codes": {
+          "title": "Player Gift Codes",
+          "create": "New code",
+          "copied": "Code copied.",
+          "created": "Code created.",
+          "disable": "Disable",
+          "delete": "Delete",
+          "empty": "No gift codes yet.",
+          "revealTitle": "Code created",
+          "revealHint": "Store it now — it cannot be recovered.",
+          "revealClose": "Done",
+          "status": {
+            "active": "Active",
+            "inactive": "Disabled"
+          },
+          "col": {
+            "code": "Code",
+            "credits": "Value",
+            "uses": "Uses",
+            "expires": "Expires",
+            "status": "Status",
+            "noExpiry": "—"
+          },
+          "fields": {
+            "credits": "Value (USD)",
+            "creditsHint": "Amount the redeemer receives.",
+            "maxUses": "Max uses",
+            "expires": "Expires in days",
+            "expiresHint": "0 = never expires"
+          },
+          "dialog": {
+            "title": "New gift code",
+            "desc": "Generate a one-off redeemable code.",
+            "submit": "Generate"
+          },
+          "disableConfirm": {
+            "title": "Disable code?",
+            "desc": "Code {code} will no longer be redeemable.",
+            "success": "Code disabled."
+          },
+          "deleteConfirm": {
+            "title": "Delete code?",
+            "desc": "Code {code} will be permanently removed.",
+            "success": "Code deleted."
+          }
+        },
+        "dev": {
+          "title": "Developer Gifts",
+          "empty": "No gifts received yet.",
+          "col": {
+            "name": "Gift",
+            "kind": "Type",
+            "amount": "Amount",
+            "status": "Status",
+            "claimed": "Claimed"
+          },
+          "kind": {
+            "balance": "Balance",
+            "credits": "Credits",
+            "features": "Features"
+          },
+          "status": {
+            "claimed": "Claimed",
+            "processed": "Processed",
+            "failed": "Failed"
+          }
+        },
+        "promos": {
+          "title": "Recharge Promotions",
+          "delete": "Delete",
+          "empty": "No promotions yet.",
+          "col": {
+            "name": "Name",
+            "type": "Type",
+            "discount": "Discount",
+            "active": "Active"
+          },
+          "status": {
+            "active": "Active",
+            "inactive": "Inactive"
+          },
+          "type": {
+            "first_recharge": "First recharge",
+            "cumulative": "Cumulative",
+            "time_limited": "Time-limited",
+            "special": "Special"
+          },
+          "deleteConfirm": {
+            "title": "Delete promotion?",
+            "desc": "Promotion {name} will be permanently removed.",
+            "success": "Promotion deleted."
+          },
+          "create": "New Promotion",
+          "edit": "Edit",
+          "createTitle": "Create Recharge Promotion",
+          "editTitle": "Edit Recharge Promotion",
+          "createDesc": "Configure discount rules, validity period, and minimum recharge amount.",
+          "editDesc": "Update discount rules, validity period, and minimum recharge amount.",
+          "field": {
+            "name": "Internal Name",
+            "namePlaceholder": "first_recharge_2025",
+            "displayName": "Display Name",
+            "description": "Description",
+            "promotionType": "Promotion Type",
+            "isActive": "Active",
+            "activeOn": "Active",
+            "activeOff": "Inactive",
+            "discountRate": "Discount Rate (0-1)",
+            "discountAmount": "Fixed Discount",
+            "maxDiscount": "Max Discount",
+            "minAmount": "Min Recharge",
+            "validFrom": "Start Date",
+            "validUntil": "End Date"
+          },
+          "validation": {
+            "needDiscount": "Set at least one of discount rate or fixed discount."
+          },
+          "toast": {
+            "created": "Promotion created.",
+            "updated": "Promotion updated."
+          },
+          "cancel": "Cancel",
+          "submit": "Create",
+          "submitEdit": "Update"
+        }
+      }
+    },
+    "wallet": {
+      "invalidAmount": "Invalid amount.",
+      "balance": {
+        "title": "Balance",
+        "desc": "Your USD wallet and estimated runway.",
+        "active": "Active",
+        "paused": "Paused",
+        "available": "Available",
+        "overdraft": "Overdraft",
+        "dailyAvg": "7-day avg spend",
+        "estimatedDays": "Runway",
+        "days": "days",
+        "rechargeAmount": "Top-up",
+        "rechargeCta": "Top up",
+        "redirecting": "Redirecting…"
+      },
+      "gifts": {
+        "title": "Available Gifts",
+        "desc": "Developer rewards ready to claim.",
+        "claim": "Claim",
+        "success": "Gift claimed.",
+        "kind": {
+          "balance": "Balance credit",
+          "credits": "Credits",
+          "features": "Feature unlock"
+        },
+        "confirm": {
+          "title": "Claim this gift?",
+          "desc": "You will receive {name}."
+        }
+      },
+      "recharges": {
+        "tab": "Top-ups",
+        "title": "Recharge History",
+        "empty": "No top-ups yet.",
+        "col": {
+          "amount": "Amount",
+          "method": "Method",
+          "desc": "Note",
+          "at": "At"
+        }
+      },
+      "consumptions": {
+        "tab": "Usage",
+        "title": "Consumption History",
+        "empty": "No usage recorded.",
+        "col": {
+          "amount": "Amount",
+          "model": "Model",
+          "desc": "Note",
+          "at": "At"
+        }
+      }
+    },
+    "configure": {
+      "notifications": {
+        "alerts": {
+          "title": "Alert Preferences",
+          "desc": "Delivery targets and spend thresholds for this Build.",
+          "edit": "Edit",
+          "empty": "No alert configured yet.",
+          "dialog": {
+            "title": "Edit Alert Preferences",
+            "desc": "Delivery targets and thresholds apply immediately after saving.",
+            "save": "Save",
+            "success": "Alert preferences updated."
+          },
+          "fields": {
+            "webhook": "Webhook URL",
+            "webhookHint": "We POST alert events to this URL.",
+            "email": "Email",
+            "spendThreshold": "Per-call threshold (USD)",
+            "spendHint": "0 = disabled",
+            "dailyBudget": "Daily budget (USD)",
+            "dailyHint": "0 = disabled"
+          }
+        },
+        "prefs": {
+          "title": "Notification Preferences",
+          "desc": "Which categories you want to be notified about.",
+          "success": "Preferences saved.",
+          "devGifts": {
+            "label": "Developer gifts",
+            "hint": "Promotions, credits, and rewards sent to developers."
+          },
+          "billing": {
+            "label": "Billing & balance",
+            "hint": "Top-up receipts, low balance, overdraft warnings."
+          },
+          "modelAvailability": {
+            "label": "Model availability",
+            "hint": "New models, deprecations, and incidents."
+          }
+        },
+        "history": {
+          "title": "Recent Notifications",
+          "desc": "Platform-level notices applicable to this Build.",
+          "empty": "No notifications yet.",
+          "type": {
+            "info": "Info",
+            "warning": "Warn",
+            "error": "Error"
+          }
+        }
+      }
+    },
+    "sdk": {
+      "title": "SDK Download",
+      "subtitle": "Download the SDK for your platform and integrate AI features into your project",
+      "platform": {
+        "javascript": "JavaScript",
+        "unity": "Unity",
+        "godot": "Godot",
+        "unreal": "Unreal"
+      },
+      "channelLabel": "Channel",
+      "channel": {
+        "stable": "Stable",
+        "beta": "Beta",
+        "canary": "Canary"
+      },
+      "latestVersion": "Latest Version",
+      "latestVersionDesc": "Recommended download for this platform and channel",
+      "recommended": "Recommended",
+      "version": "Version",
+      "platformLabel": "Platform",
+      "minEngine": "Min Engine",
+      "published": "Published",
+      "download": "Download",
+      "changelog": "Changelog",
+      "statusPublished": "Published",
+      "deprecated": "Deprecated",
+      "versionHistory": "Version History",
+      "noVersions": "No versions available",
+      "noVersionsDesc": "There are no published SDK versions for this platform and channel yet.",
+      "quickStart": "Quick Start",
+      "quickStartDesc": "Copy the snippet below to get started with the SDK",
+      "col": {
+        "version": "Version",
+        "channel": "Channel",
+        "status": "Status",
+        "publishedAt": "Published",
+        "note": "Note"
+      }
+    },
+    "support": {
+      "title": "Support Tickets",
+      "searchPlaceholder": "Search by title or ticket number...",
+      "newTicket": "New Ticket",
+      "filter": {
+        "status": "Status",
+        "allStatus": "All statuses",
+        "priority": "Priority",
+        "allPriority": "All priorities"
+      },
+      "col": {
+        "number": "Ticket #",
+        "title": "Title",
+        "category": "Category",
+        "priority": "Priority",
+        "status": "Status",
+        "createdAt": "Created",
+        "lastReply": "Last Reply"
+      },
+      "priority": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "urgent": "Urgent"
+      },
+      "status": {
+        "open": "Open",
+        "pending": "Pending",
+        "in_progress": "In Progress",
+        "resolved": "Resolved",
+        "closed": "Closed",
+        "expired": "Expired"
+      },
+      "empty": {
+        "title": "No tickets yet",
+        "description": "Create your first support ticket to get help."
+      },
+      "field": {
+        "title": "Title",
+        "titlePlaceholder": "Brief summary of the issue",
+        "description": "Description",
+        "descriptionPlaceholder": "Provide details about the issue...",
+        "category": "Category",
+        "categoryPlaceholder": "Select a category",
+        "priority": "Priority"
+      },
+      "dialog": {
+        "createTitle": "New Support Ticket",
+        "createDescription": "Describe the issue and we will get back to you.",
+        "createSuccess": "Ticket created successfully.",
+        "create": "Submit",
+        "cancel": "Cancel"
+      },
+      "detail": {
+        "loading": "Loading...",
+        "sheetDescription": "Ticket details and reply thread",
+        "submitter": "Author",
+        "noReplies": "No replies yet.",
+        "replyPlaceholder": "Type your reply...",
+        "send": "Send",
+        "replySent": "Reply sent.",
+        "closeTicket": "Close Ticket",
+        "reopenTicket": "Reopen Ticket",
+        "ticketClosed": "Ticket closed.",
+        "ticketReopened": "Ticket reopened."
+      }
+    }
+  },
   "dashboard": {
     "sidebar": {
       "selectGame": "Select Game",
@@ -471,7 +1286,6 @@
       "bonusHint": "Want to give players credits on first login or daily login? Go to",
       "comingSoon": "Coming Soon",
       "recommended": "Recommended",
-      "active": "Active",
       "channelWalletNotice": "For non-standalone distribution channels, player balances are stored in a channel-specific wallet. When players purchase via platform IAP (e.g., Steam), credits are deposited into their channel wallet (funded from your wallet). You should deposit enough funds or enable auto reload.",
       "channelWalletDesc": "Deducts from player's channel-specific wallet (separate from standalone balance)"
     },
@@ -531,7 +1345,7 @@
     },
     "iapProducts": {
       "title": "IAP Products",
-      "description": "Configure in-app purchase products for recharging player wallets.",
+      "description": "Description",
       "payPerUseTab": "Pay-per-use",
       "iapModeTab": "IAP Currency",
       "comingSoon": "Coming Soon",
@@ -546,7 +1360,6 @@
       "skuPlaceholder": "e.g., pk_credits_100",
       "name": "Product Name",
       "namePlaceholder": "e.g., 100 Gems",
-      "description": "Description",
       "descriptionPlaceholder": "Optional product description",
       "priceUsd": "Price (USD)",
       "rechargeRate": "Conversion Rate",
@@ -931,6 +1744,39 @@
       "ueGithubDesc": "Unreal Engine SDK is distributed via GitHub. Click the button below to visit the repository.",
       "viewOnGithub": "View on GitHub"
     },
+    "marketplace": {
+      "title": "AI Marketplace",
+      "subtitleWithGame": "Choose AI models for {game}",
+      "subtitleBrowse": "Browse AI models available on the platform",
+      "searchPlaceholder": "Search model name, description or provider...",
+      "modelType": "Model Type",
+      "allTypes": "All Types",
+      "textModel": "Text Model",
+      "imageModel": "Image Model",
+      "transcriptionModel": "Transcription Model",
+      "series": "Series",
+      "allSeries": "All Series",
+      "noModels": "No matching AI models found",
+      "fetchFailed": "Failed to fetch AI models",
+      "selectGameFirst": "Please select a game first",
+      "cannotAddToSuspended": "Cannot add models to suspended or hosted games",
+      "addSuccess": "Added {model} to {game}",
+      "addFailed": "Failed to add model",
+      "adding": "Adding...",
+      "added": "Added",
+      "addedToGame": "Added to current game",
+      "addTo": "Add to {game}",
+      "game": "Game",
+      "badgeText": "Text",
+      "badgeImage": "Image",
+      "badgeTranscription": "Transcription",
+      "billingMode": "Billing Mode",
+      "billingToken": "Token Billing",
+      "billingCall": "Per-Call Billing",
+      "billingHybrid": "Hybrid Billing",
+      "input": "Input",
+      "output": "Output"
+    },
     "welcome": {
       "title": "Welcome to Developerworks AI!",
       "subtitle": "Congratulations on completing SDK integration! Now you can:",
@@ -1061,7 +1907,8 @@
         "noExperience": "No development experience",
         "xiaohongshu": "Xiaohongshu",
         "friend": "Friend referral",
-        "class": "Course/Class"
+        "class": "Course/Class",
+        "otherReferral": "Other"
       },
       "back": "Back",
       "next": "Next",
@@ -1080,6 +1927,77 @@
       "cancel": "Cancel",
       "saveSuccess": "Preferences saved",
       "saveFailed": "Failed to save, please try again"
+    },
+    "giftCode": {
+      "label": "Gift Code",
+      "placeholder": "Enter your Gift Code",
+      "emptyError": "Please enter a Gift Code",
+      "emptyErrorDesc": "Gift Code cannot be empty",
+      "redeemSuccess": "Redeemed successfully!",
+      "redeemSuccessDesc": "You received {credits} credits",
+      "redeemFailed": "Redemption failed",
+      "redeemFailedDesc": "Please check if the Gift Code is correct",
+      "networkError": "Network error, please try again later",
+      "redeeming": "Redeeming...",
+      "redeem": "Redeem"
+    },
+    "eduUpgrade": {
+      "title": "Educational Email Verification",
+      "description": "We detected you are using an educational email <email></email>. Please enter your school name to complete developer verification.",
+      "schoolNameLabel": "School Name",
+      "schoolNamePlaceholder": "e.g., MIT",
+      "schoolNameRequired": "Please enter your school name",
+      "submitFailed": "Submission failed",
+      "submitFailedRetry": "Submission failed, please try again later",
+      "upgradeSuccess": "Congratulations! You have been upgraded to Developer",
+      "cancel": "Cancel",
+      "submitting": "Submitting...",
+      "submit": "Submit"
+    },
+    "iconSelector": {
+      "label": "Model Icon",
+      "selectIcon": "Select icon",
+      "dialogTitle": "Select Model Icon",
+      "dialogDescription": "Choose an icon to represent this AI model",
+      "searchPlaceholder": "Search icons...",
+      "currentSelection": "Current selection: {name}",
+      "clear": "Clear",
+      "popularSection": "Popular",
+      "allSection": "All Icons",
+      "searchResults": "Search results ({count})",
+      "noResults": "No matching icons found",
+      "noResultsHint": "Try different keywords",
+      "helperText": "Choose an icon to identify this model in the interface"
+    },
+    "speedIndicator": {
+      "slow": "Slow",
+      "slowerThanAvg": "Below Average",
+      "medium": "Medium",
+      "fasterThanAvg": "Above Average",
+      "fast": "Fast",
+      "speedLabel": "Speed: {label}"
+    },
+    "unsupportedBrowser": {
+      "title": "Please switch your browser",
+      "detectedBrowser": "Detected you are using <name></name>",
+      "description": "For the best experience and account security, PlayKit.ai does not support WeChat built-in browser and some other browsers.",
+      "wechatHint": "If you see this page in WeChat, tap the menu in the top right corner",
+      "openInBrowser": "Select \"Open in Browser\""
+    },
+    "createChannel": {
+      "allChannelsUsed": "All channels have been created. No available channel types.",
+      "close": "Close",
+      "dialogDescription": "Add a new distribution channel version for the game",
+      "selectChannelType": "Select Channel Type",
+      "syncConfig": "Sync Configuration",
+      "syncConfigDesc": "Copy configuration from an existing channel",
+      "syncSourceLabel": "Sync from channel",
+      "syncSourcePlaceholder": "Select source channel",
+      "cancel": "Cancel",
+      "creating": "Creating...",
+      "createChannelBtn": "Create Channel",
+      "createFailed": "Creation failed",
+      "unknownError": "Unknown error"
     }
   },
   "common": {
@@ -1108,9 +2026,32 @@
     "yes": "Yes",
     "no": "No",
     "stillLoading": "Still loading, please wait...",
-    "loadFailed": "Failed to load"
+    "loadFailed": "Failed to load",
+    "unsavedChanges": "You have unsaved changes.",
+    "payment": {
+      "successTitle": "Payment Successful!",
+      "successDescription": "Your account has been recharged and your balance has been updated.",
+      "cancelTitle": "Payment Cancelled",
+      "cancelDescription": "You have cancelled the payment. You can try again if you wish to recharge.",
+      "redirectCountdown": "Redirecting to dashboard in {seconds} seconds...",
+      "backToDashboard": "Back to Dashboard",
+      "rechargeAgain": "Recharge Again"
+    },
+    "auth": {
+      "signInMeta": {
+        "title": "PlayKit.ai - Sign In",
+        "description": "Sign in to your AI Proxy Service account"
+      },
+      "signUpMeta": {
+        "title": "PlayKit.ai - Sign Up",
+        "description": "Create an AI Proxy Service account"
+      },
+      "welcomeBack": "Welcome Back",
+      "signInSubtitle": "Sign in or create your developer account",
+      "createAccount": "Create Account",
+      "signUpSubtitle": "Sign up and start using PlayKit.ai"
+    }
   },
-
   "homepage": {
     "header": {
       "loading": "Loading...",

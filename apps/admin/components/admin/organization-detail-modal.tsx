@@ -146,7 +146,7 @@ export function OrganizationDetailModal({
       setMaxOverdraft(data.wallet?.maxOverdraft?.toString() || "10")
     } catch (error) {
       console.error("Failed to fetch organization:", error)
-      toast.error("Failed to load organization details")
+      toast.error("加载组织详情失败")
     } finally {
       setLoading(false)
     }
@@ -166,7 +166,7 @@ export function OrganizationDetailModal({
       setTransactions(data.transactions || [])
     } catch (error) {
       console.error("Failed to fetch transactions:", error)
-      toast.error("Failed to load transactions")
+      toast.error("加载交易记录失败")
     } finally {
       setLoadingTransactions(false)
     }
@@ -177,7 +177,7 @@ export function OrganizationDetailModal({
 
     const overdraftValue = parseFloat(maxOverdraft)
     if (isNaN(overdraftValue) || overdraftValue < 0) {
-      toast.error("Invalid overdraft value")
+      toast.error("无效的透支额度")
       return
     }
 
@@ -194,12 +194,12 @@ export function OrganizationDetailModal({
         throw new Error(error.error || "Failed to update")
       }
 
-      toast.success("Max overdraft updated")
+      toast.success("最大透支额度已更新")
       fetchOrgDetail()
       onUpdated()
     } catch (error) {
       console.error("Failed to update max overdraft:", error)
-      toast.error(error instanceof Error ? error.message : "Failed to update")
+      toast.error(error instanceof Error ? error.message : "更新失败")
     } finally {
       setSaving(false)
     }
@@ -210,12 +210,12 @@ export function OrganizationDetailModal({
 
     const amount = parseFloat(adjustAmount)
     if (isNaN(amount) || amount <= 0) {
-      toast.error("Invalid amount")
+      toast.error("无效金额")
       return
     }
 
     if (!adjustReason.trim()) {
-      toast.error("Reason is required")
+      toast.error("请填写原因")
       return
     }
 
@@ -236,7 +236,7 @@ export function OrganizationDetailModal({
         throw new Error(error.error || "Failed to adjust balance")
       }
 
-      toast.success(`Balance ${adjustAction === "recharge" ? "added" : "deducted"} successfully`)
+      toast.success(`余额${adjustAction === "recharge" ? "充值" : "扣减"}成功`)
       setAdjustAmount("")
       setAdjustReason("")
       fetchOrgDetail()
@@ -244,7 +244,7 @@ export function OrganizationDetailModal({
       onUpdated()
     } catch (error) {
       console.error("Failed to adjust balance:", error)
-      toast.error(error instanceof Error ? error.message : "Failed to adjust balance")
+      toast.error(error instanceof Error ? error.message : "余额调整失败")
     } finally {
       setAdjusting(false)
     }
@@ -254,7 +254,7 @@ export function OrganizationDetailModal({
     const date = typeof timestamp === "number"
       ? new Date(timestamp)
       : new Date(timestamp)
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString("zh-CN", {
       year: "numeric",
       month: "short",
       day: "numeric"
@@ -286,9 +286,9 @@ export function OrganizationDetailModal({
               </div>
             )}
             <div>
-              <DialogTitle className="text-xl">{org?.name || "Loading..."}</DialogTitle>
+              <DialogTitle className="text-xl">{org?.name || "加载中……"}</DialogTitle>
               <DialogDescription>
-                {org?.slug ? `/${org.slug}` : "Organization management"}
+                {org?.slug ? `/${org.slug}` : "组织管理"}
               </DialogDescription>
             </div>
           </div>
@@ -301,10 +301,10 @@ export function OrganizationDetailModal({
         ) : org ? (
           <Tabs defaultValue="overview" className="flex-1 overflow-hidden flex flex-col">
             <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="members">Members ({org.membersCount})</TabsTrigger>
-              <TabsTrigger value="games">Games ({org.gamesCount})</TabsTrigger>
-              <TabsTrigger value="wallet" onClick={() => fetchTransactions()}>Wallet</TabsTrigger>
+              <TabsTrigger value="overview">概览</TabsTrigger>
+              <TabsTrigger value="members">成员 ({org.membersCount})</TabsTrigger>
+              <TabsTrigger value="games">游戏 ({org.gamesCount})</TabsTrigger>
+              <TabsTrigger value="wallet" onClick={() => fetchTransactions()}>钱包</TabsTrigger>
             </TabsList>
 
             <ScrollArea className="flex-1 mt-4">
@@ -314,33 +314,33 @@ export function OrganizationDetailModal({
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Wallet className="h-4 w-4" />
-                      Wallet Overview
+                      钱包概览
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <Label className="text-muted-foreground">Current Balance</Label>
+                        <Label className="text-muted-foreground">当前余额</Label>
                         <div className="text-2xl font-bold">
                           ${org.wallet?.balance.toFixed(2) || "0.00"}
                         </div>
                       </div>
                       <div>
-                        <Label className="text-muted-foreground">Wallet Status</Label>
+                        <Label className="text-muted-foreground">钱包状态</Label>
                         <div>
                           <Badge variant={org.wallet?.isActive ? "default" : "destructive"}>
-                            {org.wallet?.isActive ? "Active" : "Suspended"}
+                            {org.wallet?.isActive ? "活跃" : "已暂停"}
                           </Badge>
                         </div>
                       </div>
                       <div>
-                        <Label className="text-muted-foreground">Total Recharged</Label>
+                        <Label className="text-muted-foreground">累计充值</Label>
                         <div className="text-lg text-green-600">
                           +${org.wallet?.totalRecharged.toFixed(2) || "0.00"}
                         </div>
                       </div>
                       <div>
-                        <Label className="text-muted-foreground">Total Consumed</Label>
+                        <Label className="text-muted-foreground">累计消费</Label>
                         <div className="text-lg text-red-600">
                           -${org.wallet?.totalConsumed.toFixed(2) || "0.00"}
                         </div>
@@ -351,7 +351,7 @@ export function OrganizationDetailModal({
 
                     {/* Max Overdraft Setting */}
                     <div className="space-y-2">
-                      <Label>Max Overdraft (USD)</Label>
+                      <Label>最大透支额度 (USD)</Label>
                       <div className="flex items-center gap-2">
                         <Input
                           type="number"
@@ -371,11 +371,11 @@ export function OrganizationDetailModal({
                           ) : (
                             <Save className="h-4 w-4" />
                           )}
-                          <span className="ml-2">Save</span>
+                          <span className="ml-2">保存</span>
                         </Button>
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        Maximum negative balance allowed for this organization
+                        该组织允许的最大负余额
                       </p>
                     </div>
                   </CardContent>
@@ -383,24 +383,24 @@ export function OrganizationDetailModal({
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>Quick Stats</CardTitle>
+                    <CardTitle>快速统计</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-3 gap-4">
                       <div className="text-center p-4 bg-muted rounded-lg">
                         <Users className="h-6 w-6 mx-auto mb-2 text-muted-foreground" />
                         <div className="text-2xl font-bold">{org.membersCount}</div>
-                        <div className="text-sm text-muted-foreground">Members</div>
+                        <div className="text-sm text-muted-foreground">成员</div>
                       </div>
                       <div className="text-center p-4 bg-muted rounded-lg">
                         <Gamepad2 className="h-6 w-6 mx-auto mb-2 text-muted-foreground" />
                         <div className="text-2xl font-bold">{org.gamesCount}</div>
-                        <div className="text-sm text-muted-foreground">Games</div>
+                        <div className="text-sm text-muted-foreground">游戏</div>
                       </div>
                       <div className="text-center p-4 bg-muted rounded-lg">
                         <DollarSign className="h-6 w-6 mx-auto mb-2 text-muted-foreground" />
                         <div className="text-2xl font-bold">${org.wallet?.maxOverdraft || 10}</div>
-                        <div className="text-sm text-muted-foreground">Max Overdraft</div>
+                        <div className="text-sm text-muted-foreground">最大透支额度</div>
                       </div>
                     </div>
                   </CardContent>
@@ -411,15 +411,15 @@ export function OrganizationDetailModal({
               <TabsContent value="members" className="pr-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Organization Members</CardTitle>
+                    <CardTitle>组织成员</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Member</TableHead>
-                          <TableHead>Role</TableHead>
-                          <TableHead>Joined</TableHead>
+                          <TableHead>成员</TableHead>
+                          <TableHead>角色</TableHead>
+                          <TableHead>加入时间</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -445,7 +445,7 @@ export function OrganizationDetailModal({
                             </TableCell>
                             <TableCell>
                               <Badge variant={member.role === "org:admin" ? "default" : "secondary"}>
-                                {member.role === "org:admin" ? "Admin" : "Member"}
+                                {member.role === "org:admin" ? "管理员" : "成员"}
                               </Badge>
                             </TableCell>
                             <TableCell className="text-muted-foreground">
@@ -463,19 +463,19 @@ export function OrganizationDetailModal({
               <TabsContent value="games" className="pr-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Organization Games</CardTitle>
+                    <CardTitle>组织游戏</CardTitle>
                   </CardHeader>
                   <CardContent>
                     {org.games.length === 0 ? (
                       <div className="text-center py-8 text-muted-foreground">
-                        No games in this organization
+                        该组织暂无游戏
                       </div>
                     ) : (
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Game</TableHead>
-                            <TableHead>Created</TableHead>
+                            <TableHead>游戏</TableHead>
+                            <TableHead>创建时间</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -520,8 +520,8 @@ export function OrganizationDetailModal({
                 {/* Balance Adjustment */}
                 <Card>
                   <CardHeader>
-                    <CardTitle>Adjust Balance</CardTitle>
-                    <CardDescription>Add or deduct funds from the organization wallet</CardDescription>
+                    <CardTitle>调整余额</CardTitle>
+                    <CardDescription>为组织钱包充值或扣减资金</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="flex items-center gap-4">
@@ -536,13 +536,13 @@ export function OrganizationDetailModal({
                           <SelectItem value="recharge">
                             <div className="flex items-center gap-2">
                               <Plus className="h-4 w-4 text-green-600" />
-                              Add
+                              充值
                             </div>
                           </SelectItem>
                           <SelectItem value="deduct">
                             <div className="flex items-center gap-2">
                               <Minus className="h-4 w-4 text-red-600" />
-                              Deduct
+                              扣减
                             </div>
                           </SelectItem>
                         </SelectContent>
@@ -551,13 +551,13 @@ export function OrganizationDetailModal({
                         type="number"
                         min="0"
                         step="0.01"
-                        placeholder="Amount (USD)"
+                        placeholder="金额 (USD)"
                         value={adjustAmount}
                         onChange={(e) => setAdjustAmount(e.target.value)}
                         className="w-32"
                       />
                       <Input
-                        placeholder="Reason for adjustment..."
+                        placeholder="调整原因……"
                         value={adjustReason}
                         onChange={(e) => setAdjustReason(e.target.value)}
                         className="flex-1"
@@ -569,7 +569,7 @@ export function OrganizationDetailModal({
                         {adjusting ? (
                           <RefreshCw className="h-4 w-4 animate-spin" />
                         ) : (
-                          "Apply"
+                          "提交"
                         )}
                       </Button>
                     </div>
@@ -577,7 +577,7 @@ export function OrganizationDetailModal({
                     {adjustAction === "deduct" && (
                       <div className="flex items-center gap-2 text-sm text-amber-600 bg-amber-50 p-2 rounded">
                         <AlertTriangle className="h-4 w-4" />
-                        Deducting funds will reduce the organization balance
+                        扣减操作将减少组织钱包余额
                       </div>
                     )}
                   </CardContent>
@@ -586,7 +586,7 @@ export function OrganizationDetailModal({
                 {/* Transaction History */}
                 <Card>
                   <CardHeader>
-                    <CardTitle>Transaction History</CardTitle>
+                    <CardTitle>交易记录</CardTitle>
                   </CardHeader>
                   <CardContent>
                     {loadingTransactions ? (
@@ -595,17 +595,17 @@ export function OrganizationDetailModal({
                       </div>
                     ) : transactions.length === 0 ? (
                       <div className="text-center py-8 text-muted-foreground">
-                        No transactions yet
+                        暂无交易记录
                       </div>
                     ) : (
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Type</TableHead>
-                            <TableHead>Amount</TableHead>
-                            <TableHead>Balance After</TableHead>
-                            <TableHead>Description</TableHead>
-                            <TableHead>Date</TableHead>
+                            <TableHead>类型</TableHead>
+                            <TableHead>金额</TableHead>
+                            <TableHead>操作后余额</TableHead>
+                            <TableHead>描述</TableHead>
+                            <TableHead>日期</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>

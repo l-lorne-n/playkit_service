@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import {
   FormControl,
   FormField,
@@ -12,10 +13,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Separator,
   Switch,
   Textarea,
 } from "@playkit/ui"
-import { FormDialog } from "@/components/primitives"
+import { FormDialog } from "@playkit/console/components"
 import {
   CreateTemplateSchema,
   UpdateTemplateSchema,
@@ -25,6 +27,7 @@ import {
 import { createTemplateAction, updateTemplateAction } from "../_actions"
 import {
   MODEL_TYPE_LABEL,
+  type KeyMeta,
   type ModelGroupRow,
   type ProviderMeta,
   type TemplateRow,
@@ -36,6 +39,7 @@ type CreateProps = {
   mode: "create"
   providers: ProviderMeta[]
   groups: ModelGroupRow[]
+  keys: KeyMeta[]
 }
 
 type EditProps = {
@@ -43,7 +47,9 @@ type EditProps = {
   onOpenChange: (open: boolean) => void
   mode: "edit"
   providers: ProviderMeta[]
+  groups: ModelGroupRow[]
   initial: TemplateRow
+  keys: KeyMeta[]
 }
 
 type Props = CreateProps | EditProps
@@ -53,7 +59,7 @@ export function TemplateFormDialog(props: Props) {
   return <EditForm {...props} />
 }
 
-function CreateForm({ open, onOpenChange, providers, groups }: CreateProps) {
+function CreateForm({ open, onOpenChange, providers, groups, keys }: CreateProps) {
   return (
     <FormDialog<CreateTemplateInput, { templateId: string }>
       open={open}
@@ -86,13 +92,12 @@ function CreateForm({ open, onOpenChange, providers, groups }: CreateProps) {
       submitLabel="创建"
       className="sm:max-w-3xl"
     >
-      {(form) => <TemplateFormBody form={form} providers={providers} groups={groups} mode="create" />}
+      {(form) => <TemplateFormBody form={form} providers={providers} groups={groups} keys={keys} mode="create" />}
     </FormDialog>
   )
 }
 
-function EditForm({ open, onOpenChange, providers, initial }: EditProps) {
-  const keyType: "direct" | "reference" = "direct"
+function EditForm({ open, onOpenChange, providers, groups, initial, keys }: EditProps) {
   return (
     <FormDialog<UpdateTemplateInput, { templateId: string }>
       open={open}
@@ -110,16 +115,18 @@ function EditForm({ open, onOpenChange, providers, initial }: EditProps) {
           (initial.modelType as "text" | "image" | "transcription" | "3d") ??
           "text",
         series: initial.series ?? "",
-        keyType,
+        keyType: initial.keyType ?? "direct",
         apiKey: "",
-        keyReference: "",
+        keyReference: initial.keyReference ?? "",
         billingEnabled: initial.billingEnabled,
         billingMode:
           (initial.billingMode as "token" | "call" | "hybrid") ?? "token",
         usdCostPerCall: initial.usdCostPerCall,
         inputCostUsdPerMtok: initial.inputCostUsdPerMtok,
         outputCostUsdPerMtok: initial.outputCostUsdPerMtok,
-        modelDescription: "",
+        groupId: initial.groupId ?? "",
+        weight: initial.weight ?? 100,
+        modelDescription: initial.modelDescription ?? "",
         icon: initial.icon ?? "",
       }}
       action={updateTemplateAction}
@@ -131,6 +138,8 @@ function EditForm({ open, onOpenChange, providers, initial }: EditProps) {
         <TemplateFormBody
           form={form}
           providers={providers}
+          groups={groups}
+          keys={keys}
           mode="edit"
         />
       )}
@@ -145,12 +154,29 @@ type FormBodyProps = {
   form: any
   providers: ProviderMeta[]
   groups?: ModelGroupRow[]
+  keys?: KeyMeta[]
   mode: "create" | "edit"
 }
 
-function TemplateFormBody({ form, providers, groups, mode }: FormBodyProps) {
+function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBodyProps) {
+  const selectedProviderKey = form.watch("provider")
+  const billingOn = form.watch("billingEnabled")
+  const billingMode = form.watch("billingMode")
+  const watchedKeyType = form.watch("keyType")
+  const filteredKeys = keys.filter((k) => !selectedProviderKey || k.provider === selectedProviderKey)
+
+  const isNative = providers.find((p: ProviderMeta) => p.key === selectedProviderKey)?.native
+
+  React.useEffect(() => {
+    const p = providers.find((pr: ProviderMeta) => pr.key === selectedProviderKey)
+    if (p) {
+      form.setValue("baseUrl", p.baseUrl)
+    }
+  }, [selectedProviderKey, providers, form])
+
   return (
     <>
+      <h4 className="text-sm font-medium text-muted-foreground">基础信息</h4>
       <div className="grid grid-cols-2 gap-4">
         <FormField
           control={form.control}
@@ -229,13 +255,16 @@ function TemplateFormBody({ form, providers, groups, mode }: FormBodyProps) {
           )}
         />
       </div>
+
+      <Separator />
+      <h4 className="text-sm font-medium text-muted-foreground">连接与密钥</h4>
       <div className="grid grid-cols-2 gap-4">
         <FormField
           control={form.control}
           name="baseUrl"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Base URL（Native Provider 可留空）</FormLabel>
+              <FormLabel>Base URL{isNative ? "（Native Provider，通常无需修改）" : ""}</FormLabel>
               <FormControl>
                 <Input placeholder="https://api.example.com/v1/" {...field} />
               </FormControl>
@@ -257,29 +286,28 @@ function TemplateFormBody({ form, providers, groups, mode }: FormBodyProps) {
           )}
         />
       </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <FormField
-          control={form.control}
-          name="keyType"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>密钥方式</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="direct">直接填写 API Key</SelectItem>
-                  <SelectItem value="reference">引用密钥库</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+      <FormField
+        control={form.control}
+        name="keyType"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>密钥方式</FormLabel>
+            <Select value={field.value} onValueChange={field.onChange}>
+              <FormControl>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent>
+                <SelectItem value="direct">直接填写 API Key</SelectItem>
+                <SelectItem value="reference">引用密钥库</SelectItem>
+              </SelectContent>
+            </Select>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      {watchedKeyType === "direct" && (
         <FormField
           control={form.control}
           name="apiKey"
@@ -295,112 +323,138 @@ function TemplateFormBody({ form, providers, groups, mode }: FormBodyProps) {
             </FormItem>
           )}
         />
-      </div>
-      <FormField
-        control={form.control}
-        name="keyReference"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>密钥引用（格式 provider:key_name，当密钥方式为「引用密钥库」时必填）</FormLabel>
-            <FormControl>
-              <Input placeholder="openai:primary" {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <div className="grid grid-cols-2 gap-4">
+      )}
+      {watchedKeyType === "reference" && (
         <FormField
           control={form.control}
-          name="billingMode"
+          name="keyReference"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>计费模式</FormLabel>
+              <FormLabel>引用密钥库</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="选择密钥" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="token">按 token</SelectItem>
-                  <SelectItem value="call">按调用</SelectItem>
-                  <SelectItem value="hybrid">混合</SelectItem>
+                  {filteredKeys.map((k) => (
+                    <SelectItem key={k.id} value={`${k.provider}:${k.keyName}`}>
+                      {k.provider}:{k.keyName}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <FormMessage />
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="billingEnabled"
-          render={({ field }) => (
-            <FormItem className="flex items-center gap-2">
-              <FormControl>
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
+      )}
+
+      <Separator />
+      <h4 className="text-sm font-medium text-muted-foreground">计费配置</h4>
+      <FormField
+        control={form.control}
+        name="billingEnabled"
+        render={({ field }) => (
+          <FormItem className="flex items-center gap-2">
+            <FormControl>
+              <Switch
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
+            </FormControl>
+            <FormLabel className="!mt-0">启用计费</FormLabel>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      {billingOn && (
+        <>
+          <FormField
+            control={form.control}
+            name="billingMode"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>计费模式</FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="token">按 token</SelectItem>
+                    <SelectItem value="call">按调用</SelectItem>
+                    <SelectItem value="hybrid">混合</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="grid grid-cols-3 gap-4">
+            {(billingMode === "call" || billingMode === "hybrid") && (
+              <FormField
+                control={form.control}
+                name="usdCostPerCall"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>每次调用 USD</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.0001" min={0} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+            {(billingMode === "token" || billingMode === "hybrid") && (
+              <>
+                <FormField
+                  control={form.control}
+                  name="inputCostUsdPerMtok"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>输入 USD/Mtok</FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.0001" min={0} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              </FormControl>
-              <FormLabel className="!mt-0">启用计费</FormLabel>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
+                <FormField
+                  control={form.control}
+                  name="outputCostUsdPerMtok"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>输出 USD/Mtok</FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.0001" min={0} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            )}
+          </div>
+        </>
+      )}
 
-      <div className="grid grid-cols-3 gap-4">
-        <FormField
-          control={form.control}
-          name="usdCostPerCall"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>每次调用 USD</FormLabel>
-              <FormControl>
-                <Input type="number" step="0.0001" min={0} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="inputCostUsdPerMtok"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>输入 USD/Mtok</FormLabel>
-              <FormControl>
-                <Input type="number" step="0.0001" min={0} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="outputCostUsdPerMtok"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>输出 USD/Mtok</FormLabel>
-              <FormControl>
-                <Input type="number" step="0.0001" min={0} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-
-      {mode === "create" && groups ? (
+      <Separator />
+      <h4 className="text-sm font-medium text-muted-foreground">分组与描述</h4>
+      {groups ? (
         <div className="grid grid-cols-2 gap-4">
           <FormField
             control={form.control}
             name="groupId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>加入模型组（可选）</FormLabel>
+                <FormLabel>{mode === "create" ? "加入模型组（可选）" : "所属模型组"}</FormLabel>
                 <Select
                   value={field.value === "" ? "__none__" : field.value}
                   onValueChange={(v) => field.onChange(v === "__none__" ? "" : v)}

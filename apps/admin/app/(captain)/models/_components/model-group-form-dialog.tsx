@@ -15,7 +15,7 @@ import {
   Switch,
   Textarea,
 } from "@playkit/ui"
-import { FormDialog } from "@/components/primitives"
+import { FormDialog } from "@playkit/console/components"
 import {
   CreateGroupSchema,
   UpdateGroupSchema,
@@ -27,6 +27,62 @@ import {
   updateModelGroupAction,
 } from "../_actions"
 import { MODEL_TYPE_LABEL, type ModelGroupRow } from "../_types"
+
+/** Shared failover fields: switch + conditional retry params */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function FailoverFields({ form }: { form: any }) {
+  const failoverEnabled = form.watch("enableFailover")
+  return (
+    <>
+      <FormField
+        control={form.control}
+        name="enableFailover"
+        render={({ field }: { field: any }) => (
+          <FormItem className="flex items-center gap-2">
+            <FormControl>
+              <Switch
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
+            </FormControl>
+            <FormLabel className="!mt-0">启用故障转移</FormLabel>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      {failoverEnabled && (
+        <div className="grid grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="maxFailoverAttempts"
+            render={({ field }: { field: any }) => (
+              <FormItem>
+                <FormLabel>最大重试次数（1–10）</FormLabel>
+                <FormControl>
+                  <Input type="number" min={1} max={10} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="failoverDelayMs"
+            render={({ field }: { field: any }) => (
+              <FormItem>
+                <FormLabel>重试延迟（毫秒 0–5000）</FormLabel>
+                <FormControl>
+                  <Input type="number" min={0} max={5000} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      )}
+    </>
+  )
+}
 
 type CreateProps = {
   open: boolean
@@ -134,50 +190,7 @@ function CreateForm({ open, onOpenChange }: CreateProps) {
               </FormItem>
             )}
           />
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="maxFailoverAttempts"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>最大重试次数（1–10）</FormLabel>
-                  <FormControl>
-                    <Input type="number" min={1} max={10} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="failoverDelayMs"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>重试延迟（毫秒 0–5000）</FormLabel>
-                  <FormControl>
-                    <Input type="number" min={0} max={5000} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <FormField
-            control={form.control}
-            name="enableFailover"
-            render={({ field }) => (
-              <FormItem className="flex items-center gap-2">
-                <FormControl>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <FormLabel className="!mt-0">启用故障转移</FormLabel>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <FailoverFields form={form} />
         </>
       )}
     </FormDialog>
@@ -273,50 +286,7 @@ function EditForm({ open, onOpenChange, initial }: EditProps) {
               </FormItem>
             )}
           />
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="maxFailoverAttempts"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>最大重试次数</FormLabel>
-                  <FormControl>
-                    <Input type="number" min={1} max={10} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="failoverDelayMs"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>重试延迟（毫秒）</FormLabel>
-                  <FormControl>
-                    <Input type="number" min={0} max={5000} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <FormField
-            control={form.control}
-            name="enableFailover"
-            render={({ field }) => (
-              <FormItem className="flex items-center gap-2">
-                <FormControl>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <FormLabel className="!mt-0">启用故障转移</FormLabel>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <FailoverFields form={form} />
           <div className="grid grid-cols-2 gap-4">
             <FormField
               control={form.control}

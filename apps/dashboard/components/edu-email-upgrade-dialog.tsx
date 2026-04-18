@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useUser } from "@clerk/nextjs"
+import { useTranslations } from "next-intl"
 import {
   Dialog,
   DialogContent,
@@ -31,12 +32,13 @@ export function EduEmailUpgradeDialog({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const router = useRouter()
   const { user } = useUser()
+  const t = useTranslations("dashboard.eduUpgrade")
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!schoolName.trim()) {
-      toast.error("请输入学校名称")
+      toast.error(t("schoolNameRequired"))
       return
     }
 
@@ -56,10 +58,10 @@ export function EduEmailUpgradeDialog({
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || "提交失败")
+        throw new Error(data.error || t("submitFailed"))
       }
 
-      toast.success("恭喜！您已成功升级为开发者")
+      toast.success(t("upgradeSuccess"))
       onOpenChange(false)
 
       // Reload user data to refresh Clerk metadata
@@ -76,7 +78,7 @@ export function EduEmailUpgradeDialog({
       }, 1000)
     } catch (error) {
       console.error("Error submitting edu upgrade:", error)
-      toast.error(error instanceof Error ? error.message : "提交失败，请稍后重试")
+      toast.error(error instanceof Error ? error.message : t("submitFailedRetry"))
     } finally {
       setIsSubmitting(false)
     }
@@ -86,19 +88,20 @@ export function EduEmailUpgradeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>教育邮箱认证</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            检测到您使用了教育邮箱 {userEmail && <span className="font-semibold text-blue-600">{userEmail}</span>}，
-            请填写您的学校名称以完成开发者认证。
+            {t.rich("description", {
+              email: () => userEmail ? <span className="font-semibold text-blue-600">{userEmail}</span> : null,
+            })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="schoolName">学校名称</Label>
+              <Label htmlFor="schoolName">{t("schoolNameLabel")}</Label>
               <Input
                 id="schoolName"
-                placeholder="例如：清华大学"
+                placeholder={t("schoolNamePlaceholder")}
                 value={schoolName}
                 onChange={(e) => setSchoolName(e.target.value)}
                 disabled={isSubmitting}
@@ -113,10 +116,10 @@ export function EduEmailUpgradeDialog({
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
-              取消
+              {t("cancel")}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "提交中..." : "提交"}
+              {isSubmitting ? t("submitting") : t("submit")}
             </Button>
           </DialogFooter>
         </form>

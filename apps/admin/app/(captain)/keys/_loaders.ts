@@ -31,11 +31,13 @@ function toRow(
 export async function listKeys(params: {
   search: string
   provider: string
+  page: number
+  pageSize: number
 }): Promise<KeyListResult> {
   const keys = await getAllProviderKeys()
   const query = params.search.trim().toLowerCase()
 
-  const rows = keys
+  const filtered = keys
     .map(toRow)
     .filter((r) => {
       if (params.provider && r.provider !== params.provider) return false
@@ -47,7 +49,11 @@ export async function listKeys(params: {
       )
     })
 
-  return { rows, total: rows.length }
+  const total = filtered.length
+  const offset = (params.page - 1) * params.pageSize
+  const rows = filtered.slice(offset, offset + params.pageSize)
+
+  return { rows, total }
 }
 
 export function listProviderOptions(): ProviderOption[] {

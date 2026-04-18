@@ -16,7 +16,7 @@ import {
   SelectValue,
   Textarea,
 } from "@playkit/ui"
-import { FormDialog } from "@/components/primitives"
+import { FormDialog } from "@playkit/console/components"
 import {
   CreateDefaultModelSchema,
   type CreateDefaultModelInput,
@@ -88,7 +88,7 @@ export function CreateDefaultModelDialog({
                     {templates.map((t) => (
                       <SelectItem key={t.id} value={t.modelName}>
                         <div className="flex items-center gap-2">
-                          <span>{t.modelName}</span>
+                          <span>{t.modelName}（{t.provider}）</span>
                           {t.hasGroup ? (
                             <Badge className="bg-green-600 text-xs">
                               <Layers className="mr-1 h-3 w-3" />

@@ -36,7 +36,7 @@ import {
   type DataTableColumn,
   FormDialog,
   PageToolbar,
-} from "@/components/primitives"
+} from "@playkit/console/components"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import type { z } from "zod"
 import {
@@ -97,7 +97,7 @@ export function GiftCodesTab({ rows }: Props) {
   const columns: DataTableColumn<GiftCodeRow>[] = [
     {
       key: "code",
-      header: "Gift Code",
+      header: "礼品码",
       cell: (row) => (
         <div className="flex items-center gap-2">
           <code className="rounded border bg-muted px-2 py-1 font-mono text-xs">
@@ -206,6 +206,16 @@ export function GiftCodesTab({ rows }: Props) {
       ),
     },
     {
+      key: "createdBy",
+      header: "创建者",
+      width: "130px",
+      cell: (row) => (
+        <code className="text-xs" title={row.createdBy}>
+          {row.createdBy.slice(0, 12)}…
+        </code>
+      ),
+    },
+    {
       key: "actions",
       header: "",
       width: "80px",
@@ -231,10 +241,23 @@ export function GiftCodesTab({ rows }: Props) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatBlock label="礼品码总数" value={stats.total} />
-        <StatBlock label="有效礼品码" value={stats.validCount} />
-        <StatBlock label="累计使用" value={stats.totalRedeems} />
         <StatBlock
+          icon={<Gift className="h-5 w-5 text-primary" />}
+          label="礼品码总数"
+          value={stats.total}
+        />
+        <StatBlock
+          icon={<CheckCircle className="h-5 w-5 text-green-600" />}
+          label="有效礼品码"
+          value={stats.validCount}
+        />
+        <StatBlock
+          icon={<Users className="h-5 w-5 text-yellow-600" />}
+          label="累计使用"
+          value={stats.totalRedeems}
+        />
+        <StatBlock
+          icon={<Clock className="h-5 w-5 text-sky-600" />}
           label="已发放积分"
           value={stats.dispensed.toFixed(1)}
         />
@@ -366,12 +389,20 @@ export function GiftCodesTab({ rows }: Props) {
   )
 }
 
-function StatBlock({ label, value }: { label: string; value: string | number }) {
+function StatBlock({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode
+  label: string
+  value: React.ReactNode
+}) {
   return (
     <Card>
       <CardContent className="flex items-center gap-3 p-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-          <Gift className="h-5 w-5 text-primary" />
+          {icon}
         </div>
         <div>
           <div className="text-xs text-muted-foreground">{label}</div>

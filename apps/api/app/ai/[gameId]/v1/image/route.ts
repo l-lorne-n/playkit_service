@@ -10,6 +10,7 @@ import {
   isGameDeveloper,
 } from "@playkit/db"
 import { logAfterResponse, logImmediately, getBillingInfo } from "@/lib/log-utils"
+import { emitPlayStatusMetric } from "@/lib/observe/emit-playstatus"
 import { recordModelUsage } from "@playkit/db"
 import { resolveModelWithProviderSelection } from "@playkit/db"
 import { generateUUID } from "@playkit/db"
@@ -728,6 +729,14 @@ if (game.is_suspended) {
     // 生成图像
     const result = await generateImage(imageParams)
 
+    // Emit PlayStatus metric (image doesn't emit AI SDK spans PlayKitSpanProcessor captures)
+    emitPlayStatusMetric({
+      model,
+      provider: template.provider,
+      startTime,
+      success: true,
+    })
+
     // 使用简化的计费函数计算成本
     const billingResult = calculateCost({
       template: template,
@@ -812,6 +821,9 @@ if (game.is_suspended) {
   } catch (error) {
     console.error("[IMAGE] Request failed:", error)
     await captureApiError(error, "/ai/v1/image", "POST", { gameId }, getSDKInfo(request))
+
+    // Can't reliably emit PlayStatus metric here — `model`/`template` scoped inside try block.
+    // Success path already emits.
 
     const responseTime = Date.now() - startTime
     let errorLogId = generateUUID()

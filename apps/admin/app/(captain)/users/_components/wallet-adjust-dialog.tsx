@@ -16,7 +16,7 @@ import {
   SelectValue,
   Textarea,
 } from "@playkit/ui"
-import { FormDialog } from "@/components/primitives"
+import { FormDialog } from "@playkit/console/components"
 import {
   AdjustWalletSchema,
   type AdjustWalletInput,
@@ -46,7 +46,7 @@ export function WalletAdjustDialog({
       defaultValues={{
         userId,
         operation: "add",
-        amount: 0,
+        amount: "" as unknown as number,
         reason: "",
       }}
       action={adjustUserWallet}

@@ -20,11 +20,13 @@ import {
   FormMessage,
   I18nInput,
   InlineSpinner,
+  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Switch,
 } from "@playkit/ui"
 import { AlertTriangle, Bell, Info } from "lucide-react"
 import {
@@ -32,7 +34,7 @@ import {
   stringifyI18nValue,
   type I18nValue,
 } from "@/lib/i18n-utils"
-import { useAction } from "@/hooks/use-action"
+import { useAction } from "@playkit/console/hooks"
 import {
   CreateNotificationSchema,
   UpdateNotificationSchema,
@@ -43,7 +45,7 @@ import {
   createNotificationAction,
   updateNotificationAction,
 } from "../_actions"
-import type { NotificationRow, NotificationConditionsDTO } from "../_types"
+import type { NotificationRow, NotificationConditionsDTO, GameOption, ModelOption } from "../_types"
 import { NotificationConditionsEditor } from "./notification-conditions-editor"
 
 type FormValues = {
@@ -52,17 +54,21 @@ type FormValues = {
   type: "info" | "warning" | "error"
   isActive: boolean
   conditions: NotificationConditionsDTO
+  startTime: string | null
+  endTime: string | null
 }
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   editing: NotificationRow | null
+  games: GameOption[]
+  models: ModelOption[]
 }
 
 const INTERNAL_SCHEMA = CreateNotificationSchema
 
-export function NotificationFormDialog({ open, onOpenChange, editing }: Props) {
+export function NotificationFormDialog({ open, onOpenChange, editing, games, models }: Props) {
   const initialValues: FormValues = React.useMemo(() => {
     if (editing) {
       return {
@@ -71,6 +77,8 @@ export function NotificationFormDialog({ open, onOpenChange, editing }: Props) {
         type: editing.type,
         isActive: editing.isActive,
         conditions: editing.conditions ?? {},
+        startTime: editing.startTime ?? null,
+        endTime: editing.endTime ?? null,
       }
     }
     return {
@@ -79,6 +87,8 @@ export function NotificationFormDialog({ open, onOpenChange, editing }: Props) {
       type: "info",
       isActive: true,
       conditions: {},
+      startTime: null,
+      endTime: null,
     }
   }, [editing])
 
@@ -134,8 +144,8 @@ export function NotificationFormDialog({ open, onOpenChange, editing }: Props) {
         type: values.type,
         conditions: values.conditions,
         isActive: values.isActive,
-        startTime: editing.startTime,
-        endTime: editing.endTime,
+        startTime: values.startTime || null,
+        endTime: values.endTime || null,
       }
       const parsed = UpdateNotificationSchema.safeParse(payload)
       if (!parsed.success) {
@@ -153,8 +163,8 @@ export function NotificationFormDialog({ open, onOpenChange, editing }: Props) {
         type: values.type,
         conditions: values.conditions,
         isActive: values.isActive,
-        startTime: null,
-        endTime: null,
+        startTime: values.startTime || null,
+        endTime: values.endTime || null,
       }
       const parsed = CreateNotificationSchema.safeParse(payload)
       if (!parsed.success) {
@@ -266,20 +276,46 @@ export function NotificationFormDialog({ open, onOpenChange, editing }: Props) {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>激活状态</FormLabel>
-                        <Select
-                          value={field.value ? "on" : "off"}
-                          onValueChange={(v) => field.onChange(v === "on")}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="on">已激活</SelectItem>
-                            <SelectItem value="off">未激活</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <FormControl>
+                          <div className="flex items-center gap-2 pt-2">
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                            <span className="text-sm">
+                              {field.value ? "已激活" : "未激活"}
+                            </span>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="startTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>生效时间（可选）</FormLabel>
+                        <FormControl>
+                          <Input type="datetime-local" {...field} value={field.value ?? ""} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="endTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>失效时间（可选）</FormLabel>
+                        <FormControl>
+                          <Input type="datetime-local" {...field} value={field.value ?? ""} />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -297,6 +333,8 @@ export function NotificationFormDialog({ open, onOpenChange, editing }: Props) {
                             (field.value as NotificationConditionsDTO) ?? {}
                           }
                           onChange={field.onChange}
+                          games={games}
+                          models={models}
                         />
                       </FormControl>
                       <FormMessage />

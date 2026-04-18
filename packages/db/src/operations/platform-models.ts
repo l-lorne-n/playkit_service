@@ -391,6 +391,8 @@ export async function updatePlatformModelTemplate(
     supportsReasoning?: boolean
     supportsToolCall?: boolean
     supportsStructuredOutput?: boolean
+    groupId?: string | null
+    weight?: number
   },
 ): Promise<PlatformModelTemplate> {
   try {
@@ -461,6 +463,8 @@ export async function updatePlatformModelTemplate(
       ...(data.supportsReasoning !== undefined && { supports_reasoning: data.supportsReasoning }),
       ...(data.supportsToolCall !== undefined && { supports_tool_call: data.supportsToolCall }),
       ...(data.supportsStructuredOutput !== undefined && { supports_structured_output: data.supportsStructuredOutput }),
+      ...(data.groupId !== undefined && { group_id: data.groupId }),
+      ...(data.weight !== undefined && { weight: data.weight }),
       updated_at: drizzleSql`CURRENT_TIMESTAMP`,
     }
 

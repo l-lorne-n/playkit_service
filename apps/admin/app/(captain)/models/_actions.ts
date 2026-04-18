@@ -33,10 +33,10 @@ import {
   type UpdateTemplateInput,
   type UpdateTemplateWeightInput,
 } from "./_schemas"
-import { fail, ok, type ActionResult } from "@/lib/server/action-result"
-import { isActor, requireActorRole } from "@/lib/server/require"
-import { validate } from "@/lib/server/validate"
-import { writeAudit } from "@/lib/server/with-audit"
+import { fail, ok, type ActionResult } from "@playkit/console/server"
+import { isActor, requireActorRole } from "@playkit/console/server"
+import { validate } from "@playkit/console/server"
+import { writeAudit } from "@playkit/console/server"
 
 const MAINTAINERS = [
   "maintainer",
@@ -126,8 +126,7 @@ export async function updateModelGroupAction(
       enableFailover: data.enableFailover,
       maxFailoverAttempts: data.maxFailoverAttempts,
       failoverDelayMs: data.failoverDelayMs,
-      isActive: data.isActive,
-      isVisible: data.isVisible,
+      isVisible: data.isActive,
       icon: icon.length > 0 ? icon : null,
     })
 
@@ -164,7 +163,7 @@ export async function toggleModelGroupActiveAction(
     const existing = await getProviderGroupById(data.groupId)
     if (!existing) return fail("NOT_FOUND", "模型组不存在")
 
-    await updateProviderGroup(data.groupId, { isActive: data.isActive })
+    await updateProviderGroup(data.groupId, { isVisible: data.isActive })
 
     await writeAudit(actor, {
       action: data.isActive ? "model_group_activate" : "model_group_deactivate",
@@ -404,6 +403,8 @@ export async function updateTemplateAction(
       modelDescription: data.modelDescription,
       series: data.series,
       icon: data.icon.trim().length > 0 ? data.icon : undefined,
+      groupId: data.groupId.length > 0 ? data.groupId : null,
+      weight: data.weight,
     })
 
     await writeAudit(actor, {

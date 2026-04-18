@@ -15,6 +15,7 @@ import {
 } from "@playkit/ui"
 import {
   Calendar,
+  Copy,
   DollarSign,
   Edit,
   Eye,
@@ -28,7 +29,8 @@ import {
   DataTable,
   type DataTableColumn,
   PageToolbar,
-} from "@/components/primitives"
+} from "@playkit/console/components"
+import { toast } from "sonner"
 import { formatDbDate, formatDbTimestamp } from "@/lib/date-utils"
 import { getLocalizedText } from "@/lib/i18n-utils"
 import { deleteDeveloperGiftTypeAction } from "../_actions"
@@ -86,6 +88,83 @@ export function DeveloperGiftsTab({ giftTypes, claims }: Props) {
       dispensed,
     }
   }, [giftTypes, claims])
+
+  const copyUserId = (id: string) => {
+    void navigator.clipboard.writeText(id)
+    toast.success("已复制用户 ID")
+  }
+
+  const claimColumns: DataTableColumn<DeveloperGiftClaimRow>[] = [
+    {
+      key: "userId",
+      header: "用户",
+      cell: (r) => (
+        <div className="flex items-center gap-1">
+          <code className="text-xs" title={r.userId}>
+            {r.userId.slice(0, 12)}…
+          </code>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 w-6 p-0"
+            onClick={(e) => {
+              e.stopPropagation()
+              copyUserId(r.userId)
+            }}
+          >
+            <Copy className="h-3 w-3" />
+          </Button>
+        </div>
+      ),
+    },
+    {
+      key: "gift",
+      header: "礼物",
+      cell: (r) => (
+        <div>
+          <div className="text-sm font-medium">{r.giftTypeDisplayName}</div>
+          <Badge variant="outline">{GIFT_TYPE_LABEL[r.giftTypeKind]}</Badge>
+        </div>
+      ),
+    },
+    {
+      key: "amount",
+      header: "金额",
+      width: "100px",
+      cell: (r) =>
+        r.giftTypeKind === "balance"
+          ? `¥${r.amountClaimed.toFixed(2)}`
+          : r.amountClaimed,
+    },
+    {
+      key: "status",
+      header: "状态",
+      width: "100px",
+      cell: (r) => (
+        <Badge variant="outline">{STATUS_LABEL[r.status] ?? r.status}</Badge>
+      ),
+    },
+    {
+      key: "claimedAt",
+      header: "领取时间",
+      width: "160px",
+      cell: (r) => (
+        <span className="text-xs text-muted-foreground">
+          {formatDbTimestamp(r.claimedAt, "zh-CN")}
+        </span>
+      ),
+    },
+    {
+      key: "processedAt",
+      header: "处理时间",
+      width: "160px",
+      cell: (r) => (
+        <span className="text-xs text-muted-foreground">
+          {r.processedAt ? formatDbTimestamp(r.processedAt, "zh-CN") : "—"}
+        </span>
+      ),
+    },
+  ]
 
   const columns: DataTableColumn<DeveloperGiftTypeRow>[] = [
     {
@@ -267,13 +346,16 @@ export function DeveloperGiftsTab({ giftTypes, claims }: Props) {
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           title="删除礼物类型"
           description={
-            <p>
-              确定要删除 <strong>{deleteTarget.displayName}</strong> 吗？
-              若已有用户领取记录，将自动改为停用。
-            </p>
+            <div className="space-y-2 text-sm">
+              <p>
+                确定要删除 <strong>{deleteTarget.displayName}</strong> 吗？
+                若已有用户领取记录，将自动改为停用。
+              </p>
+              <p className="text-destructive">此操作不可撤销。</p>
+            </div>
           }
           variant="destructive"
-          confirmLabel="确认"
+          confirmLabel="确认删除"
           successToast="操作成功"
           action={() =>
             deleteDeveloperGiftTypeAction({ id: deleteTarget.id })
@@ -290,66 +372,12 @@ export function DeveloperGiftsTab({ giftTypes, claims }: Props) {
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <div className="rounded-md border">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/30 text-left">
-                    <th className="px-3 py-2">用户</th>
-                    <th className="px-3 py-2">礼物</th>
-                    <th className="px-3 py-2">金额</th>
-                    <th className="px-3 py-2">状态</th>
-                    <th className="px-3 py-2">领取时间</th>
-                    <th className="px-3 py-2">处理时间</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {claims.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={6}
-                        className="px-3 py-8 text-center text-muted-foreground"
-                      >
-                        暂无领取记录
-                      </td>
-                    </tr>
-                  ) : (
-                    claims.map((c) => (
-                      <tr key={c.id} className="border-b last:border-0">
-                        <td className="px-3 py-2">
-                          <code className="text-xs">{c.userId.slice(0, 12)}…</code>
-                        </td>
-                        <td className="px-3 py-2">
-                          <div className="text-sm font-medium">
-                            {c.giftTypeDisplayName}
-                          </div>
-                          <Badge variant="outline">
-                            {GIFT_TYPE_LABEL[c.giftTypeKind]}
-                          </Badge>
-                        </td>
-                        <td className="px-3 py-2">
-                          {c.giftTypeKind === "balance"
-                            ? `¥${c.amountClaimed.toFixed(2)}`
-                            : c.amountClaimed}
-                        </td>
-                        <td className="px-3 py-2">
-                          <Badge variant="outline">
-                            {STATUS_LABEL[c.status] ?? c.status}
-                          </Badge>
-                        </td>
-                        <td className="px-3 py-2 text-xs text-muted-foreground">
-                          {formatDbTimestamp(c.claimedAt, "zh-CN")}
-                        </td>
-                        <td className="px-3 py-2 text-xs text-muted-foreground">
-                          {c.processedAt
-                            ? formatDbTimestamp(c.processedAt, "zh-CN")
-                            : "—"}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              columns={claimColumns}
+              rows={claims}
+              rowKey={(r) => r.id}
+              emptyTitle="暂无领取记录"
+            />
           </DialogBody>
         </DialogContent>
       </Dialog>

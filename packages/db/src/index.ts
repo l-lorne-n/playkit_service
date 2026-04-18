@@ -447,6 +447,9 @@ export * from "./operations/organizations"
 // Export registered clients functions (admin management)
 export * from "./operations/registered-clients"
 
+// Export build-scoped default models + user favorites (Studio AI)
+export * from "./operations/build-default-models"
+
 // Export custom types utilities
 export {
   toNumericString,

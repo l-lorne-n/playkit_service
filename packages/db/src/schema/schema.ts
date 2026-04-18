@@ -61,6 +61,7 @@ export const games = pgTable("games", {
 	is_config_synced: boolean().default(false),
 	parent_channel: text(),
 	block_player_ai_access: boolean().default(false),
+	notification_settings: jsonb().notNull().default({}),
 }, (table) => [
 	index("idx_games_channel_type").using("btree", table.channel_type.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
 	index("idx_games_config_sync_source").using("btree", table.config_sync_source_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
@@ -1558,4 +1559,58 @@ export const registered_clients = pgTable("registered_clients", {
 	notes: text(),
 }, (table) => [
 	index("idx_registered_clients_client_id").using("btree", table.client_id),
+]);
+
+// ============================================================================
+// Studio per-Build defaults & user favorites (NEW, 2026-04 forward compat)
+// ----------------------------------------------------------------------------
+// 新增两个独立的表用于 dashboard 的 AI Studio：
+//
+// 1. build_default_models —— 把"某能力默认用哪个模型"从平台级扩展到 Build 级。
+//    与现有 model_reroutes(reroute_type='default_models') 保持完全独立：
+//    平台级默认仍由 default_model_mappings / model_reroutes 保留（不触碰）。
+//    调用方在找不到 Build 级默认时可以回落到平台级，向后兼容。
+//
+// 2. user_model_favorites —— 用户星标的模型（全局维度，不依赖 Build）。
+//
+// Forward-compat 约束：
+//   * 这两张表都是*新增*，现有外部调用（API/microbackend/admin）完全不需要改动。
+//   * 仅由 dashboard `(studio)/ai` 路由读写，旧的 platform 级 ops 保持不变。
+//   * 任何未来迁移只能扩列、不允许删改既有列。
+// ============================================================================
+
+export const build_default_models = pgTable("build_default_models", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	build_id: uuid().notNull(),
+	capability: varchar({ length: 32 }).notNull(),
+	model_group_id: uuid().notNull(),
+	model_name: varchar({ length: 255 }).notNull(),
+	set_by: varchar({ length: 255 }).notNull(),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (table) => [
+	uniqueIndex("uq_build_default_models_build_cap").using("btree", table.build_id.asc().nullsLast().op("uuid_ops"), table.capability.asc().nullsLast().op("text_ops")),
+	index("idx_build_default_models_build").using("btree", table.build_id.asc().nullsLast().op("uuid_ops")),
+	index("idx_build_default_models_group").using("btree", table.model_group_id.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+		columns: [table.build_id],
+		foreignColumns: [games.id],
+		name: "build_default_models_build_id_fkey",
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.model_group_id],
+		foreignColumns: [model_provider_groups.id],
+		name: "build_default_models_model_group_id_fkey",
+	}).onDelete("cascade"),
+	check("build_default_models_capability_check", sql`(capability)::text = ANY ((ARRAY['text'::character varying, 'image'::character varying, 'voice'::character varying, '3d'::character varying])::text[])`),
+]);
+
+export const user_model_favorites = pgTable("user_model_favorites", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	user_id: varchar({ length: 255 }).notNull(),
+	model_name: varchar({ length: 255 }).notNull(),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (table) => [
+	uniqueIndex("uq_user_model_favorites_user_model").using("btree", table.user_id.asc().nullsLast().op("text_ops"), table.model_name.asc().nullsLast().op("text_ops")),
+	index("idx_user_model_favorites_user").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
 ]);

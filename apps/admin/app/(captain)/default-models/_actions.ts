@@ -14,10 +14,10 @@ import {
   type DeleteDefaultModelInput,
   type UpdateDefaultModelInput,
 } from "./_schemas"
-import { fail, ok, type ActionResult } from "@/lib/server/action-result"
-import { isActor, requireActorRole } from "@/lib/server/require"
-import { validate } from "@/lib/server/validate"
-import { writeAudit } from "@/lib/server/with-audit"
+import { fail, ok, type ActionResult } from "@playkit/console/server"
+import { isActor, requireActorRole } from "@playkit/console/server"
+import { validate } from "@playkit/console/server"
+import { writeAudit } from "@playkit/console/server"
 
 const ADMINS = ["administrator", "super_admin", "creator"] as const
 

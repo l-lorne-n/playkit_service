@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   Card,
   CardContent,
@@ -20,12 +21,25 @@ import { RechargePromotionsTab } from "./recharge-promotions-tab"
 
 type Props = {
   bundle: ActivityBundle
+  tab: string
 }
 
-export function ActivityPageClient({ bundle }: Props) {
+export function ActivityPageClient({ bundle, tab }: Props) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+
+  const changeTab = React.useCallback(
+    (nextTab: string) => {
+      const next = new URLSearchParams(searchParams.toString())
+      next.set("tab", nextTab)
+      router.replace(`/activity?${next.toString()}`, { scroll: false })
+    },
+    [router, searchParams],
+  )
+
   return (
     <div className="space-y-4">
-      <Tabs defaultValue="player-gifts">
+      <Tabs value={tab} onValueChange={changeTab}>
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="player-gifts">
             <Users className="mr-2 h-4 w-4" />

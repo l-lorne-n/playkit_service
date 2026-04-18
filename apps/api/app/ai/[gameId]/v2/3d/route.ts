@@ -17,6 +17,7 @@ import { create3DTask, updateProviderTaskId, markTaskFailed } from "@playkit/db"
 import { create3DProvider, TripoError } from "@/lib/providers/3d"
 import { Text2ModelInput, DEFAULT_MODEL_VERSION } from "@/lib/providers/3d/types"
 import { logAfterResponse, logImmediately } from "@/lib/log-utils"
+import { emitPlayStatusMetric } from "@/lib/observe/emit-playstatus"
 
 import {
   createAIHandler,
@@ -210,6 +211,16 @@ export const POST = createAIHandler(
         billingMode: ctx.billingInfo.billingMode,
       }, request)
 
+      // 3D tasks are async — "success" here means the task was accepted by the provider.
+      // This lets PlayStatus see that task-creation is working even without final results.
+      emitPlayStatusMetric({
+        model,
+        provider: template.provider,
+        startTime: ctx.startTime,
+        success: true,
+        finishReason: "task_queued",
+      })
+
       return createCorsResponse(
         {
           task_id: task.id,
@@ -223,6 +234,13 @@ export const POST = createAIHandler(
         request
       )
     } catch (providerError) {
+      emitPlayStatusMetric({
+        model,
+        provider: template.provider,
+        startTime: ctx.startTime,
+        success: false,
+        errorCode: providerError instanceof TripoError ? providerError.errorCode : "TASK_CREATION_FAILED",
+      })
       const errorCode =
         providerError instanceof TripoError
           ? providerError.errorCode

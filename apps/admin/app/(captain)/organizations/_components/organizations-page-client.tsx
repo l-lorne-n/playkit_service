@@ -18,8 +18,8 @@ import {
   type DataTableColumn,
   DataTablePagination,
   PageToolbar,
-} from "@/components/primitives"
-import { useTableState } from "@/hooks/use-table-state"
+} from "@playkit/console/components"
+import { useDebouncedSearch, useTableState } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import { OrganizationDetailModal } from "@/components/admin/organization-detail-modal"
 import type { OrgRow } from "../_types"
@@ -43,18 +43,10 @@ export function OrganizationsPageClient({
 }: Props) {
   const router = useRouter()
   const { update } = useTableState({ page, pageSize, search })
-  const [searchValue, setSearchValue] = React.useState(search)
+  const [searchValue, setSearchValue] = useDebouncedSearch(search, update)
   const [selectedId, setSelectedId] = React.useState<string | null>(initialOrgId)
 
-  React.useEffect(() => setSearchValue(search), [search])
-  React.useEffect(() => {
-    if (searchValue === search) return
-    const t = setTimeout(() => update({ search: searchValue, page: 1 }), 300)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchValue])
-
-  const formatUsd = (n: number) => `$${n.toFixed(2)}`
+  const formatUsd = (n: number) => `$${n.toFixed(4)}`
 
   const columns: DataTableColumn<OrgRow>[] = [
     {
@@ -152,6 +144,7 @@ export function OrganizationsPageClient({
           rowKey={(r) => r.id}
           onRowClick={(r) => setSelectedId(r.id)}
           emptyTitle="没有匹配的组织"
+          emptyDescription="尝试调整搜索条件。"
         />
         <DataTablePagination
           page={page}

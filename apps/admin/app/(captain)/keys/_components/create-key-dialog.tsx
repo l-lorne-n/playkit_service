@@ -14,7 +14,7 @@ import {
   SelectValue,
   Textarea,
 } from "@playkit/ui"
-import { FormDialog } from "@/components/primitives"
+import { FormDialog } from "@playkit/console/components"
 import {
   CreateKeySchema,
   type CreateKeyInput,

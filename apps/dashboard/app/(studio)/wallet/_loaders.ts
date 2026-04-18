@@ -1,0 +1,110 @@
+import "server-only"
+
+import { auth } from "@clerk/nextjs/server"
+import {
+  ensureWallet,
+  getAvailableGiftsForUser,
+  getWallet,
+  getRechargeRecords,
+  getConsumptionRecords,
+  type UnifiedTransaction,
+} from "@playkit/db"
+import type {
+  AvailableGift,
+  ConsumptionRow,
+  RechargeRow,
+  WalletBundle,
+  WalletSummary,
+} from "./_types"
+
+function toRechargeRow(t: UnifiedTransaction): RechargeRow {
+  return {
+    id: t.id,
+    amountUsd: Number(t.amount_usd ?? 0),
+    paymentMethod: t.payment_method ?? "unknown",
+    description: t.description ?? null,
+    createdAt: t.created_at ?? new Date().toISOString(),
+  }
+}
+
+function toConsumptionRow(t: UnifiedTransaction): ConsumptionRow {
+  return {
+    id: t.id,
+    amountUsd: Number(t.amount_usd ?? 0),
+    modelName: t.model_name ?? null,
+    gameId: t.game_id ?? null,
+    description: t.description ?? null,
+    createdAt: t.created_at ?? new Date().toISOString(),
+  }
+}
+
+export async function loadWalletBundle(): Promise<WalletBundle | null> {
+  const { userId, sessionClaims } = await auth()
+  if (!userId) return null
+
+  const role = String(sessionClaims?.metadata?.role ?? "developer")
+
+  await ensureWallet(userId)
+  const [wallet, giftsRaw, recharges, consumptions] = await Promise.all([
+    getWallet(userId),
+    getAvailableGiftsForUser(userId, role).catch(() => []),
+    getRechargeRecords(userId, 50, 0).catch(() => []),
+    getConsumptionRecords(userId, undefined, 50, 0).catch(() => []),
+  ])
+
+  const summary: WalletSummary = {
+    balanceUsd: Number(wallet?.balance_usd ?? 0),
+    maxOverdraftUsd: Number(wallet?.max_overdraft_usd ?? 0),
+    totalRechargedUsd: Number(wallet?.total_recharged_usd ?? 0),
+    totalConsumedUsd: Number(wallet?.total_consumed_usd ?? 0),
+    isActive: wallet?.is_active ?? false,
+  }
+
+  const availableGifts: AvailableGift[] = giftsRaw.map((g) => ({
+    id: g.id,
+    name: g.name,
+    displayName:
+      typeof g.display_name === "object" && g.display_name !== null
+        ? ((g.display_name as Record<string, string>).en ??
+           (g.display_name as Record<string, string>)["zh-CN"] ??
+           g.name)
+        : String(g.display_name ?? g.name),
+    kind:
+      g.gift_type === "balance" || g.gift_type === "credits" || g.gift_type === "features"
+        ? g.gift_type
+        : "balance",
+    amount: Number(g.amount ?? 0),
+    description:
+      typeof g.description === "object" && g.description !== null
+        ? ((g.description as Record<string, string>).en ??
+           (g.description as Record<string, string>)["zh-CN"] ??
+           null)
+        : (g.description as string | null),
+  }))
+
+  // 近 7 天日均消费
+  const sevenDaysAgo = Date.now() - 7 * 86400_000
+  const recent = consumptions.filter((t) => {
+    const ts = t.created_at ? new Date(t.created_at).getTime() : 0
+    return ts >= sevenDaysAgo
+  })
+  const total7d = recent.reduce((s, t) => s + Math.abs(Number(t.amount_usd ?? 0)), 0)
+  const dailyAvgUsd = total7d / 7
+  const estimatedDaysLeft =
+    dailyAvgUsd > 0
+      ? Math.max(
+          0,
+          Math.floor((summary.balanceUsd + summary.maxOverdraftUsd) / dailyAvgUsd),
+        )
+      : null
+
+  return {
+    userId,
+    summary,
+    availableGifts,
+    recharges: recharges.map(toRechargeRow),
+    consumptions: consumptions.map(toConsumptionRow),
+    dailyAvgUsd,
+    estimatedDaysLeft,
+  }
+}

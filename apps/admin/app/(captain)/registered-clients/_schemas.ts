@@ -10,7 +10,10 @@ export const CreateClientSchema = z.object({
     .regex(CLIENT_ID_REGEX, "只允许字母、数字、下划线、连字符"),
   clientName: z.string().min(1, "请填写显示名称").max(120, "名称过长"),
   autoConsent: z.boolean(),
-  allowedScopes: z.string().min(1, "请至少填写一个 scope"),
+  allowedScopes: z
+    .array(z.string().min(1))
+    .min(1, "请至少选择一个 scope"),
+  allowedGameIds: z.string().optional(),
   notes: z.string(),
 })
 
@@ -18,7 +21,8 @@ export const UpdateClientSchema = z.object({
   id: z.string().uuid("无效的客户端 ID"),
   clientName: z.string().min(1).max(120).optional(),
   autoConsent: z.boolean().optional(),
-  allowedScopes: z.string().optional(),
+  allowedScopes: z.array(z.string().min(1)).optional(),
+  allowedGameIds: z.string().optional(),
   notes: z.string().optional(),
   isActive: z.boolean().optional(),
 })

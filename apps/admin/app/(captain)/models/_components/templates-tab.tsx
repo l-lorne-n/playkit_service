@@ -1,18 +1,26 @@
 "use client"
 
 import * as React from "react"
-import { Edit, Plus, Scale, Trash2 } from "lucide-react"
+import { Edit, Plus, Trash2 } from "lucide-react"
 import type { Roles } from "@playkit/auth"
-import { Badge, Button, Switch } from "@playkit/ui"
+import {
+  Badge,
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Switch,
+} from "@playkit/ui"
 import { toast } from "sonner"
 import {
   ConfirmDialog,
   DataTable,
   type DataTableColumn,
   PageToolbar,
-} from "@/components/primitives"
-import { useAction } from "@/hooks/use-action"
-import type { ModelGroupRow, ProviderMeta, TemplateRow } from "../_types"
+} from "@playkit/console/components"
+import type { KeyMeta, ModelGroupRow, ProviderMeta, TemplateRow } from "../_types"
 import {
   deleteTemplateAction,
   toggleTemplateAction,
@@ -24,17 +32,29 @@ type Props = {
   templates: TemplateRow[]
   groups: ModelGroupRow[]
   providers: ProviderMeta[]
+  keys: KeyMeta[]
   viewerRole: Roles
+  initialGroupFilter?: string
 }
 
 export function TemplatesTab({
   templates,
   groups,
   providers,
+  keys,
   viewerRole,
+  initialGroupFilter,
 }: Props) {
   const [search, setSearch] = React.useState("")
   const [providerFilter, setProviderFilter] = React.useState<string>("")
+  const [groupFilter, setGroupFilter] = React.useState<string>(initialGroupFilter ?? "")
+
+  React.useEffect(() => {
+    if (initialGroupFilter !== undefined) {
+      setGroupFilter(initialGroupFilter)
+    }
+  }, [initialGroupFilter])
+
   const [createOpen, setCreateOpen] = React.useState(false)
   const [editTarget, setEditTarget] = React.useState<TemplateRow | null>(null)
   const [weightTarget, setWeightTarget] = React.useState<TemplateRow | null>(null)
@@ -62,6 +82,7 @@ export function TemplatesTab({
     const q = search.trim().toLowerCase()
     return templates.filter((t) => {
       if (providerFilter && t.provider !== providerFilter) return false
+      if (groupFilter && t.groupId !== groupFilter) return false
       if (!q) return true
       return (
         t.modelName.toLowerCase().includes(q) ||
@@ -69,15 +90,33 @@ export function TemplatesTab({
         t.provider.toLowerCase().includes(q)
       )
     })
-  }, [templates, search, providerFilter])
+  }, [templates, search, providerFilter, groupFilter])
 
-  const { run: toggleActive, isPending: toggling } = useAction(
-    toggleTemplateAction,
-    {
-      errorToast: true,
-      onSuccess: (d) =>
-        toast.success(d.isActive ? "模板已启用" : "模板已停用"),
+  const [togglingIds, setTogglingIds] = React.useState<Set<string>>(
+    () => new Set(),
+  )
+
+  const toggleActive = React.useCallback(
+    async (input: { templateId: string; isActive: boolean }) => {
+      setTogglingIds((prev) => new Set(prev).add(input.templateId))
+      try {
+        const result = await toggleTemplateAction(input)
+        if (result.ok) {
+          toast.success(result.data.isActive ? "模板已启用" : "模板已停用")
+        } else {
+          toast.error(result.message ?? "操作失败")
+        }
+      } catch {
+        toast.error("操作失败")
+      } finally {
+        setTogglingIds((prev) => {
+          const next = new Set(prev)
+          next.delete(input.templateId)
+          return next
+        })
+      }
     },
+    [],
   )
 
   const columns: DataTableColumn<TemplateRow>[] = [
@@ -174,7 +213,7 @@ export function TemplatesTab({
       cell: (t) => (
         <Switch
           checked={t.isActive}
-          disabled={toggling}
+          disabled={togglingIds.has(t.id)}
           onCheckedChange={(v) =>
             void toggleActive({ templateId: t.id, isActive: v })
           }
@@ -184,7 +223,7 @@ export function TemplatesTab({
     {
       key: "actions",
       header: "",
-      width: "160px",
+      width: "120px",
       align: "right",
       cell: (t) => (
         <div className="flex items-center justify-end gap-1">
@@ -195,14 +234,6 @@ export function TemplatesTab({
             onClick={() => setEditTarget(t)}
           >
             <Edit className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            title="调整权重"
-            onClick={() => setWeightTarget(t)}
-          >
-            <Scale className="h-4 w-4" />
           </Button>
           {canDelete ? (
             <Button
@@ -235,18 +266,32 @@ export function TemplatesTab({
         onSearchChange={setSearch}
         searchPlaceholder="按名称 / provider 搜索……"
       >
-        <select
-          className="rounded-md border bg-background px-2 py-1 text-sm"
-          value={providerFilter}
-          onChange={(e) => setProviderFilter(e.target.value)}
-        >
-          <option value="">全部 Provider</option>
-          {providerKeys.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
+        <Select value={providerFilter} onValueChange={(v) => setProviderFilter(v === "all" ? "" : v)}>
+          <SelectTrigger className="w-[160px] h-9 text-sm">
+            <SelectValue placeholder="全部 Provider" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">全部 Provider</SelectItem>
+            {providerKeys.map((p) => (
+              <SelectItem key={p} value={p}>
+                {p}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={groupFilter || "all"} onValueChange={(v) => setGroupFilter(v === "all" ? "" : v)}>
+          <SelectTrigger className="w-[180px] h-9 text-sm">
+            <SelectValue placeholder="全部模型组" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">全部模型组</SelectItem>
+            {groups.map((g) => (
+              <SelectItem key={g.groupId} value={g.groupId}>
+                {g.modelName}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </PageToolbar>
 
       <DataTable
@@ -254,6 +299,7 @@ export function TemplatesTab({
         rows={filtered}
         rowKey={(t) => t.id}
         emptyTitle="暂无平台模板"
+        emptyDescription="点击右上角「创建模板」添加第一个平台模型。"
       />
 
       <TemplateFormDialog
@@ -262,6 +308,7 @@ export function TemplatesTab({
         mode="create"
         providers={providers}
         groups={groups}
+        keys={keys}
       />
 
       {editTarget ? (
@@ -270,7 +317,9 @@ export function TemplatesTab({
           onOpenChange={(o) => !o && setEditTarget(null)}
           mode="edit"
           providers={providers}
+          groups={groups}
           initial={editTarget}
+          keys={keys}
         />
       ) : null}
 
@@ -279,6 +328,21 @@ export function TemplatesTab({
           open
           onOpenChange={(o) => !o && setWeightTarget(null)}
           template={weightTarget}
+          siblings={
+            weightTarget.groupId
+              ? templates
+                  .filter(
+                    (t) =>
+                      t.groupId === weightTarget.groupId &&
+                      t.id !== weightTarget.id,
+                  )
+                  .map((t) => ({
+                    id: t.id,
+                    modelName: t.modelName,
+                    weight: t.weight,
+                  }))
+              : undefined
+          }
         />
       ) : null}
 

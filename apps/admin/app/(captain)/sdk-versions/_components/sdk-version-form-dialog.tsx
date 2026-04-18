@@ -8,6 +8,7 @@ import {
   FormLabel,
   FormMessage,
   Input,
+  Label,
   Select,
   SelectContent,
   SelectItem,
@@ -16,7 +17,7 @@ import {
   Textarea,
 } from "@playkit/ui"
 import { toast } from "sonner"
-import { FormDialog } from "@/components/primitives"
+import { FormDialog } from "@playkit/console/components"
 import {
   CreateSDKVersionSchema,
   UpdateSDKVersionSchema,
@@ -246,6 +247,9 @@ function CreateDialog({
 }
 
 function EditDialog({ open, onOpenChange, channels, initial }: EditProps) {
+  const platformLabel =
+    SDK_PLATFORMS.find((p) => p.id === initial.platform)?.name ?? initial.platform
+
   return (
     <FormDialog<UpdateSDKVersionInput, { id: string }>
       open={open}
@@ -268,6 +272,10 @@ function EditDialog({ open, onOpenChange, channels, initial }: EditProps) {
     >
       {(form) => (
         <>
+          <div className="space-y-2">
+            <Label>平台</Label>
+            <Input value={platformLabel} readOnly disabled />
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <FormField
               control={form.control}

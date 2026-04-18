@@ -10,7 +10,7 @@ import {
   Switch,
   Textarea,
 } from "@playkit/ui"
-import { FormDialog } from "@/components/primitives"
+import { FormDialog } from "@playkit/console/components"
 import {
   UpdateKeySchema,
   type UpdateKeyInput,
@@ -55,6 +55,10 @@ export function EditKeyDialog({ open, onOpenChange, keyRow }: Props) {
     >
       {(form) => (
         <>
+          <div className="space-y-2">
+            <FormLabel>Provider</FormLabel>
+            <Input value={keyRow.provider} readOnly disabled />
+          </div>
           <FormField
             control={form.control}
             name="keyName"

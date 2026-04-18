@@ -28,6 +28,7 @@ import { AIErrors } from "@/lib/ai/response/error-response"
 import { recordUsageAndCharge } from "@/lib/ai/billing/record-usage"
 import { extractPricing, extractBilling, extractTokenLimit } from "@/lib/ai/billing/extract-billing-params"
 import { formatOpenAIImageResponse } from "@/lib/ai/response/openai-format"
+import { emitPlayStatusMetric } from "@/lib/observe/emit-playstatus"
 
 import {
   executeWithFailoverWrapper,
@@ -342,6 +343,13 @@ export async function handleImageRequest(
   )
 
   if (!failoverResult.success) {
+    emitPlayStatusMetric({
+      model,
+      provider: ctx.template?.provider ?? "unknown",
+      startTime: ctx.startTime,
+      success: false,
+      errorCode: "provider_error",
+    })
     return failoverResult.response
   }
 
@@ -395,6 +403,16 @@ export async function handleImageRequest(
       b64_json: image.base64,
     }))
   }
+
+  // Emit PlayStatus metric (image doesn't go through AI SDK spans PlayKitSpanProcessor captures)
+  emitPlayStatusMetric({
+    model,
+    provider: ctx.template!.provider,
+    startTime: ctx.startTime,
+    success: true,
+    inputTokens: (result as any)._tokenUsage?.inputTokens,
+    outputTokens: (result as any)._tokenUsage?.outputTokens,
+  })
 
   // Log after response
   logAfterResponse({

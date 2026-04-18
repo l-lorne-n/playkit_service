@@ -30,3 +30,6 @@ export type NotificationListResult = {
   rows: NotificationRow[]
   total: number
 }
+
+export type GameOption = { id: string; name: string }
+export type ModelOption = { name: string; type: string }

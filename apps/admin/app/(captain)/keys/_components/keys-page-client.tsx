@@ -35,12 +35,13 @@ import {
 } from "@playkit/ui"
 import { toast } from "sonner"
 import {
+  ConfirmDialog,
   DataTable,
   type DataTableColumn,
+  DataTablePagination,
   PageToolbar,
-} from "@/components/primitives"
-import { useAction } from "@/hooks/use-action"
-import { useTableState } from "@/hooks/use-table-state"
+} from "@playkit/console/components"
+import { useAction, useDebouncedSearch, useTableState } from "@playkit/console/hooks"
 import { formatDbTimestamp, formatDbDate } from "@/lib/date-utils"
 import type {
   KeyRow,
@@ -58,6 +59,8 @@ import { EditKeyDialog } from "./edit-key-dialog"
 type Props = {
   rows: KeyRow[]
   total: number
+  page: number
+  pageSize: number
   search: string
   provider: string
   providerOptions: ProviderOption[]
@@ -103,12 +106,14 @@ function getStatusBadge(row: KeyRow) {
 export function KeysPageClient({
   rows,
   total,
+  page,
+  pageSize,
   search,
   provider,
   providerOptions,
 }: Props) {
-  const { update } = useTableState({ search })
-  const [searchValue, setSearchValue] = React.useState(search)
+  const { update } = useTableState({ page, pageSize, search })
+  const [searchValue, setSearchValue] = useDebouncedSearch(search, update)
   const [createOpen, setCreateOpen] = React.useState(false)
   const [editTarget, setEditTarget] = React.useState<KeyRow | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<KeyRow | null>(null)
@@ -118,17 +123,12 @@ export function KeysPageClient({
   } | null>(null)
   const [targetKeyId, setTargetKeyId] = React.useState<string>("")
 
-  React.useEffect(() => setSearchValue(search), [search])
-  React.useEffect(() => {
-    if (searchValue === search) return
-    const t = setTimeout(() => update({ search: searchValue, page: 1 }), 300)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchValue])
 
+  const [testingKeyId, setTestingKeyId] = React.useState<string | null>(null)
   const { run: runTest, isPending: testing } = useAction(testKeyAction, {
     errorToast: true,
     onSuccess: (data) => {
+      setTestingKeyId(null)
       if (data.success) {
         const model = data.testedModel ? `（模型：${data.testedModel}）` : ""
         toast.success(`测试通过${model} · ${data.responseTime}ms`)
@@ -137,24 +137,11 @@ export function KeysPageClient({
         toast.error(`测试失败${model}：${data.error ?? "未知错误"}`)
       }
     },
-  })
-
-  const { run: runDelete, isPending: deleting } = useAction(deleteKeyAction, {
-    errorToast: true,
-    onSuccess: (data) => {
-      if (data.deleted) {
-        toast.success("密钥已删除")
-        setDeleteTarget(null)
-      } else {
-        const source = deleteTarget
-        if (source) {
-          setMigrateState({ source, templates: data.templates })
-          setTargetKeyId("")
-        }
-        setDeleteTarget(null)
-      }
+    onError: () => {
+      setTestingKeyId(null)
     },
   })
+
 
   const { run: runMigrate, isPending: migrating } = useAction(
     migrateAndDeleteKeyAction,
@@ -259,13 +246,18 @@ export function KeysPageClient({
             variant="ghost"
             size="sm"
             title="测试密钥"
-            disabled={testing}
+            disabled={testing && testingKeyId === r.id}
             onClick={(e) => {
               e.stopPropagation()
+              setTestingKeyId(r.id)
               void runTest({ keyId: r.id })
             }}
           >
-            <TestTube className="h-4 w-4" />
+            {testing && testingKeyId === r.id ? (
+              <InlineSpinner size="sm" />
+            ) : (
+              <TestTube className="h-4 w-4" />
+            )}
           </Button>
           <Button
             variant="ghost"
@@ -342,9 +334,12 @@ export function KeysPageClient({
           emptyTitle="暂无密钥"
           emptyDescription="点击右上角添加新的 Provider 密钥"
         />
-        <div className="text-xs text-muted-foreground">
-          共 {total} 条记录
-        </div>
+        <DataTablePagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          onPageChange={(p) => update({ page: p })}
+        />
       </CardContent>
 
       <CreateKeyDialog
@@ -362,39 +357,30 @@ export function KeysPageClient({
       ) : null}
 
       {/* Delete confirm */}
-      <Dialog
-        open={Boolean(deleteTarget)}
-        onOpenChange={(o) => !o && !deleting && setDeleteTarget(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>删除密钥</DialogTitle>
-            <DialogDescription>
-              确认删除 {deleteTarget?.provider}:{deleteTarget?.keyName} 吗？
+      {deleteTarget ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setDeleteTarget(null)}
+          title="删除密钥"
+          variant="destructive"
+          description={
+            <p>
+              确认删除 {deleteTarget.provider}:{deleteTarget.keyName} 吗？
               如果有模板正在使用，系统会提示迁移。
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={deleting}
-              onClick={() => setDeleteTarget(null)}
-            >
-              取消
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={deleting}
-              onClick={() => {
-                if (deleteTarget) void runDelete({ keyId: deleteTarget.id })
-              }}
-            >
-              {deleting ? <InlineSpinner size="sm" className="mr-2" /> : null}
-              删除
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </p>
+          }
+          confirmLabel="确认删除"
+          action={() => deleteKeyAction({ keyId: deleteTarget.id })}
+          onSuccess={(data) => {
+            if (data.deleted) {
+              toast.success("密钥已删除")
+            } else {
+              setMigrateState({ source: deleteTarget, templates: data.templates })
+              setTargetKeyId("")
+            }
+          }}
+        />
+      ) : null}
 
       {/* Migrate dialog */}
       <Dialog

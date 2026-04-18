@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@playkit/ui"
-import { FormDialog } from "@/components/primitives"
+import { FormDialog } from "@playkit/console/components"
 import {
   UpdateUserRoleSchema,
   type UpdateUserRoleInput,

@@ -4,6 +4,7 @@ import * as React from "react"
 import {
   AlertTriangle,
   PauseCircle,
+  Pencil,
   PlayCircle,
   Trash2,
 } from "lucide-react"
@@ -18,6 +19,19 @@ import {
   CardHeader,
   CardTitle,
   cn,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogBody,
+  InlineSpinner,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Textarea,
 } from "@playkit/ui"
 import type { Roles } from "@playkit/auth/types"
 import {
@@ -26,11 +40,15 @@ import {
   type DataTableColumn,
   DataTablePagination,
   PageToolbar,
-} from "@/components/primitives"
-import { useTableState } from "@/hooks/use-table-state"
+} from "@playkit/console/components"
+import { useTableState, useAction, useDebouncedSearch } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import type { GameRow } from "../_types"
-import { deleteGameAction, toggleSuspendGame } from "../_actions"
+import {
+  deleteGameAction,
+  toggleSuspendGame,
+  updateDiscountAction,
+} from "../_actions"
 
 type Props = {
   rows: GameRow[]
@@ -50,19 +68,25 @@ export function GamesPageClient({
   viewerRole,
 }: Props) {
   const { update } = useTableState({ page, pageSize, search })
-  const [searchValue, setSearchValue] = React.useState(search)
+  const [searchValue, setSearchValue] = useDebouncedSearch(search, update)
   const [suspendTarget, setSuspendTarget] = React.useState<GameRow | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<GameRow | null>(null)
+  const [discountTarget, setDiscountTarget] = React.useState<GameRow | null>(null)
+  const [discountValue, setDiscountValue] = React.useState("")
+  const [suspendReason, setSuspendReason] = React.useState("")
+  const [suspendReasonTouched, setSuspendReasonTouched] = React.useState(false)
+
+  const discountAction = useAction(updateDiscountAction, {
+    successToast: "折扣率已更新",
+    onSuccess: () => setDiscountTarget(null),
+  })
+  const suspendAction = useAction(toggleSuspendGame, {
+    successToast: "游戏已暂停",
+    onSuccess: () => setSuspendTarget(null),
+  })
 
   const canDelete = viewerRole === "administrator" || viewerRole === "creator"
 
-  React.useEffect(() => setSearchValue(search), [search])
-  React.useEffect(() => {
-    if (searchValue === search) return
-    const t = setTimeout(() => update({ search: searchValue, page: 1 }), 300)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchValue])
 
   const columns: DataTableColumn<GameRow>[] = [
     {
@@ -103,9 +127,21 @@ export function GamesPageClient({
       key: "status",
       header: "状态",
       width: "140px",
-      cell: (row) => {
+      cell: (row: GameRow) => {
         if (row.isSuspended)
-          return <Badge variant="destructive">已暂停</Badge>
+          return (
+            <div>
+              <Badge variant="destructive">已暂停</Badge>
+              {row.suspensionReason ? (
+                <p
+                  className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1"
+                  title={row.suspensionReason}
+                >
+                  {row.suspensionReason}
+                </p>
+              ) : null}
+            </div>
+          )
         if (row.isHosted) return <Badge variant="secondary">已托管</Badge>
         return <Badge variant="outline">正常</Badge>
       },
@@ -115,15 +151,72 @@ export function GamesPageClient({
       header: "折扣率",
       width: "100px",
       align: "right",
-      cell: (row) => (
-        <span
-          className={cn(
-            "tabular-nums text-sm",
-            row.discountRate < 1 ? "font-medium text-primary" : "",
-          )}
+      cell: (row: GameRow) => (
+        <Popover
+          open={discountTarget?.id === row.id}
+          onOpenChange={(o) => {
+            if (o) {
+              setDiscountTarget(row)
+              setDiscountValue(String(row.discountRate))
+            } else {
+              setDiscountTarget(null)
+            }
+          }}
         >
-          {(row.discountRate * 100).toFixed(0)}%
-        </span>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className={cn(
+                "group inline-flex items-center gap-1 rounded px-1 -mx-1 tabular-nums text-sm hover:bg-muted transition-colors",
+                row.discountRate < 1 ? "font-medium text-primary" : "",
+              )}
+              title="编辑折扣率"
+            >
+              {(row.discountRate * 100).toFixed(0)}%
+              <Pencil className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-50" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            className="w-56 space-y-3"
+            align="end"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-sm font-medium">编辑折扣率</p>
+            <Input
+              type="number"
+              step="0.01"
+              min="0"
+              max="1"
+              placeholder="0 ~ 1"
+              value={discountValue}
+              onChange={(e) => setDiscountValue(e.target.value)}
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDiscountTarget(null)}
+              >
+                取消
+              </Button>
+              <Button
+                size="sm"
+                disabled={discountAction.isPending}
+                onClick={() =>
+                  discountAction.run({
+                    gameId: row.id,
+                    discountRate: Number(discountValue),
+                  })
+                }
+              >
+                {discountAction.isPending ? (
+                  <InlineSpinner size="sm" className="mr-1" />
+                ) : null}
+                保存
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
       ),
     },
     {
@@ -201,30 +294,98 @@ export function GamesPageClient({
         />
       </CardContent>
 
-      {suspendTarget ? (
+      {suspendTarget?.isSuspended ? (
         <ConfirmDialog
           open
           onOpenChange={(o) => !o && setSuspendTarget(null)}
-          title={suspendTarget.isSuspended ? "解除暂停" : "暂停游戏"}
-          variant={suspendTarget.isSuspended ? "default" : "destructive"}
+          title="解除暂停"
+          variant="default"
           description={
             <p>
-              确定要{suspendTarget.isSuspended ? "解除暂停" : "暂停"}游戏{" "}
-              <strong>{suspendTarget.name}</strong> 吗？
+              确定要解除暂停游戏 <strong>{suspendTarget.name}</strong> 吗？
             </p>
           }
-          confirmLabel={suspendTarget.isSuspended ? "确认解除" : "确认暂停"}
+          confirmLabel="确认解除"
           action={() =>
             toggleSuspendGame({
               gameId: suspendTarget.id,
-              suspended: !suspendTarget.isSuspended,
+              suspended: false,
               reason: "",
             })
           }
-          successToast={
-            suspendTarget.isSuspended ? "已解除暂停" : "游戏已暂停"
-          }
+          successToast="已解除暂停"
         />
+      ) : null}
+
+      {suspendTarget && !suspendTarget.isSuspended ? (
+        <Dialog
+          open
+          onOpenChange={(o) => {
+            if (!o && !suspendAction.isPending) {
+              setSuspendTarget(null)
+              setSuspendReason("")
+              setSuspendReasonTouched(false)
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>暂停游戏</DialogTitle>
+              <DialogDescription>
+                即将暂停游戏 <strong>{suspendTarget.name}</strong>
+                ，请填写暂停原因。
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <Textarea
+                placeholder="请输入暂停原因（必填）"
+                rows={3}
+                maxLength={500}
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+                onBlur={() => setSuspendReasonTouched(true)}
+              />
+              {suspendReasonTouched && suspendReason.trim().length < 1 ? (
+                <p className="text-sm text-destructive">请输入暂停原因</p>
+              ) : (
+                <p className="mt-1 text-xs text-muted-foreground text-right">
+                  {suspendReason.length}/500
+                </p>
+              )}
+            </DialogBody>
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button
+                variant="outline"
+                disabled={suspendAction.isPending}
+                onClick={() => {
+                  setSuspendTarget(null)
+                  setSuspendReason("")
+                  setSuspendReasonTouched(false)
+                }}
+              >
+                取消
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={
+                  suspendAction.isPending || suspendReason.trim().length < 1
+                }
+                onClick={() =>
+                  suspendAction.run({
+                    gameId: suspendTarget.id,
+                    suspended: true,
+                    reason: suspendReason.trim(),
+                  })
+                }
+              >
+                {suspendAction.isPending ? (
+                  <InlineSpinner size="sm" className="mr-1" />
+                ) : null}
+                确认暂停
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       ) : null}
 
       {deleteTarget ? (

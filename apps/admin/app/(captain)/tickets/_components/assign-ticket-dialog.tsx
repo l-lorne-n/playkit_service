@@ -21,15 +21,16 @@ import {
   SelectValue,
 } from "@playkit/ui"
 import { User } from "lucide-react"
-import { useAction } from "@/hooks/use-action"
+import { useAction } from "@playkit/console/hooks"
 import { assignTicketAction } from "../_actions"
-import type { CategoryMaintainerRow, TicketRow } from "../_types"
+import type { CategoryMaintainerRow, TicketRow, UserMap } from "../_types"
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   ticket: TicketRow
   maintainers: CategoryMaintainerRow[]
+  userMap?: UserMap
 }
 
 export function AssignTicketDialog({
@@ -37,6 +38,7 @@ export function AssignTicketDialog({
   onOpenChange,
   ticket,
   maintainers,
+  userMap = {},
 }: Props) {
   const [assignee, setAssignee] = React.useState<string>("")
 
@@ -77,7 +79,7 @@ export function AssignTicketDialog({
               </div>
               {ticket.assignedTo ? (
                 <div className="mt-2 text-xs text-muted-foreground">
-                  当前指派：{ticket.assignedTo}
+                  当前指派：{userMap[ticket.assignedTo]?.name ?? ticket.assignedTo}
                 </div>
               ) : null}
             </div>

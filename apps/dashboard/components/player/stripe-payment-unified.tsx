@@ -19,8 +19,14 @@ import { Button } from "@playkit/ui/button"
 import { Alert, AlertDescription } from "@playkit/ui/alert"
 import { Loader2, CheckCircle, AlertCircle } from "lucide-react"
 
-// 初始化 Stripe
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
+// 延迟初始化 Stripe - 只在客户端加载
+let stripePromise: Promise<import("@stripe/stripe-js").Stripe | null> | null = null
+const getStripe = () => {
+  if (!stripePromise && typeof window !== 'undefined') {
+    stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
+  }
+  return stripePromise
+}
 
 interface PaymentFormContentProps {
   amountUsd: number
@@ -225,7 +231,7 @@ function StripePaymentFormWrapper({
   }
 
   return (
-    <Elements stripe={stripePromise} options={options}>
+    <Elements stripe={getStripe()} options={options}>
       <PaymentFormContent
         amountUsd={amountUsd}
         showCnyEstimate={showCnyEstimate}

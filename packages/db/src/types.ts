@@ -69,6 +69,8 @@ export interface Game {
   output_moderation_strategy?: 'flag' | 'error'
   // 阻止玩家Token访问标准AI端点（不影响微后端）
   block_player_ai_access?: boolean
+  // 通知与告警偏好（Studio `/configure/notifications` 写入，JSONB 自由扩展）
+  notification_settings?: Record<string, unknown> | null
   // 图标相关
   icon?: string | null
   icon_url?: string | null

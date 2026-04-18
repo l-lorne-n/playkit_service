@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { requireRole } from "@playkit/auth/server"
 import type { Roles } from "@playkit/auth"
-import { listAdminActions, listSystemLogs } from "./_loaders"
+import { listAdminActions, listSystemLogs, loadGamesList } from "./_loaders"
 import { LogsPageClient } from "./_components/logs-page-client"
 
 export const metadata: Metadata = { title: "系统日志 · Playkit 管理控制台" }
@@ -56,9 +56,9 @@ export default async function LogsPage({
   const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 50))
   const search = params.q ?? ""
 
-  const data =
+  const [data, games] = await Promise.all([
     effectiveTab === "system"
-      ? await listSystemLogs({
+      ? listSystemLogs({
           page,
           pageSize,
           gameId: params.gameId ?? "",
@@ -66,20 +66,23 @@ export default async function LogsPage({
           action: params.action ?? "",
           search,
         })
-      : await listAdminActions({
+      : listAdminActions({
           page,
           pageSize,
           adminUserId: params.adminUserId ?? "",
           actionType: params.actionType ?? "",
           targetType: params.targetType ?? "",
           search,
-        })
+        }),
+    loadGamesList(),
+  ])
 
   return (
     <LogsPageClient
       data={data}
       viewerRole={userRole}
       canViewSystem={canViewSystem}
+      games={games}
     />
   )
 }

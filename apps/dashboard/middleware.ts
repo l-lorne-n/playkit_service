@@ -13,8 +13,19 @@ const isProtectedRoute = createRouteMatcher([
   "/api/user(.*)",
   "/api/survey(.*)",
   "/payment(.*)",
-  "/apply-developer",
   "/invitationRegister(.*)",
+  // 新 (studio) shell 路径
+  "/ai(.*)",
+  "/configure(.*)",
+  "/monetize(.*)",
+  "/observe(.*)",
+  "/sdk(.*)",
+  "/wallet(.*)",
+  "/org(.*)",
+  "/settings(.*)",
+  // Player onboarding flow
+  "/welcome(.*)",
+  "/onboarding(.*)",
 ])
 
 export default clerkMiddleware(async (auth, req) => {

@@ -43,8 +43,8 @@ import {
   TabsTrigger,
 } from "@playkit/ui"
 import type { Roles } from "@playkit/auth/types"
-import { ConfirmDialog } from "@/components/primitives"
-import { useAction } from "@/hooks/use-action"
+import { ConfirmDialog } from "@playkit/console/components"
+import { useAction } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import type {
   FailoverDashboard,
@@ -91,6 +91,11 @@ export function FailoverPageClient({ dashboard }: Props) {
 
   const [resetTarget, setResetTarget] = React.useState<string | null>(null)
   const [resetAllOpen, setResetAllOpen] = React.useState(false)
+  const [eventSearch, setEventSearch] = React.useState("")
+  const [pendingGlrChange, setPendingGlrChange] = React.useState<{
+    modelType: ModelTypeKey
+    templateId: string | null
+  } | null>(null)
 
   const [cbForm, setCbForm] = React.useState({
     enabled: dashboard.circuitBreakerDb.enabled,
@@ -342,7 +347,7 @@ export function FailoverPageClient({ dashboard }: Props) {
                         value={slot.templateId ?? "none"}
                         disabled={glrSlot.isPending}
                         onValueChange={(value) => {
-                          void glrSlot.run({
+                          setPendingGlrChange({
                             modelType: type,
                             templateId: value === "none" ? null : value,
                           })
@@ -531,7 +536,13 @@ export function FailoverPageClient({ dashboard }: Props) {
                 </Button>
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+              <Input
+                placeholder="按模型名称搜索……"
+                value={eventSearch}
+                onChange={(e) => setEventSearch(e.target.value)}
+                className="max-w-sm"
+              />
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>
@@ -546,7 +557,16 @@ export function FailoverPageClient({ dashboard }: Props) {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {dashboard.events.length === 0 ? (
+                    {(() => {
+                      const keyword = eventSearch.trim().toLowerCase()
+                      const filtered = keyword
+                        ? dashboard.events.filter(
+                            (e) =>
+                              e.originalModel.toLowerCase().includes(keyword) ||
+                              e.actualModel.toLowerCase().includes(keyword),
+                          )
+                        : dashboard.events
+                      return filtered.length === 0 ? (
                       <TableRow>
                         <TableCell
                           colSpan={7}
@@ -556,7 +576,7 @@ export function FailoverPageClient({ dashboard }: Props) {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      dashboard.events.map((event) => (
+                      filtered.map((event) => (
                         <TableRow key={event.id}>
                           <TableCell className="text-xs text-muted-foreground">
                             {formatDbTimestamp(event.createdAt, "zh-CN")}
@@ -592,7 +612,8 @@ export function FailoverPageClient({ dashboard }: Props) {
                           </TableCell>
                         </TableRow>
                       ))
-                    )}
+                    )
+                    })()}
                   </TableBody>
                 </Table>
               </div>
@@ -637,6 +658,28 @@ export function FailoverPageClient({ dashboard }: Props) {
           action={() => resetCircuitAction({ resetAll: true })}
           successToast="已重置全部熔断"
           onSuccess={() => setResetAllOpen(false)}
+        />
+      ) : null}
+
+      {pendingGlrChange ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setPendingGlrChange(null)}
+          title="切换兜底模型"
+          description={
+            <p>
+              切换兜底模型将立即影响该类型的所有模型流量，确定要继续吗？
+            </p>
+          }
+          confirmLabel="确认切换"
+          action={() =>
+            setGlobalLastResortSlotAction({
+              modelType: pendingGlrChange.modelType,
+              templateId: pendingGlrChange.templateId,
+            })
+          }
+          successToast="兜底模型已更新"
+          onSuccess={() => setPendingGlrChange(null)}
         />
       ) : null}
     </div>

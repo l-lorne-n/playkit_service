@@ -1,4 +1,819 @@
 {
+  "terms": {
+    "project": "專案",
+    "projects": "專案",
+    "build": "發行版",
+    "builds": "發行版",
+    "channel": "分發通路",
+    "channels": "分發通路",
+    "platformModel": "平台模型",
+    "platformDefault": "平台預設模型",
+    "platformAlias": "平台別名",
+    "myDefault": "我的預設模型",
+    "applyToBuild": "套用至目前發行版",
+    "projectScope": "專案級",
+    "buildScope": "發行版級"
+  },
+  "studio": {
+    "sidebar": {
+      "brand": "PlayKit Studio",
+      "brandSubtitle": "開發者控制台",
+      "user": "已登入",
+      "signOut": "登出",
+      "overview": "總覽",
+      "aiStudio": "AI Studio",
+      "sdk": "SDK",
+      "support": "支援工單",
+      "group": {
+        "configure": "設定",
+        "monetize": "營收",
+        "observe": "觀測",
+        "account": "帳號"
+      },
+      "configure": {
+        "auth": "金鑰與驗證",
+        "safety": "內容安全",
+        "notifications": "通知"
+      },
+      "monetize": {
+        "mode": "付費模式",
+        "iap": "內購商品",
+        "currency": "虛擬幣",
+        "gifts": "贈金與活動"
+      },
+      "observe": {
+        "logs": "日誌",
+        "activity": "活躍度",
+        "spend": "消費明細"
+      },
+      "account": {
+        "wallet": "我的錢包",
+        "org": "組織",
+        "settings": "帳號設定"
+      }
+    },
+    "palette": {
+      "trigger": "搜尋……",
+      "placeholder": "輸入命令或搜尋……",
+      "empty": "沒有相符項目"
+    },
+    "scope": {
+      "selectProject": "選擇專案",
+      "selectBuild": "選擇發行版",
+      "noProjects": "尚無專案",
+      "noBuilds": "此專案下暫無發行版",
+      "createProject": "新建專案",
+      "createBuild": "新建發行版",
+      "projectLabel": "專案",
+      "buildLabel": "發行版",
+      "projectBadge": "專案級",
+      "buildBadge": "發行版級"
+    },
+    "placeholder": {
+      "comingSoon": "即將上線",
+      "comingSoonHint": "此模組正在重建，請暫時使用舊版控制台。"
+    },
+    "ai": {
+      "capability": {
+        "text": "文字",
+        "image": "圖像",
+        "voice": "語音",
+        "3d": "3D"
+      },
+      "mode": {
+        "chat": "對話",
+        "image": "圖像",
+        "voice": "語音",
+        "threeD": "3D",
+        "compare": "對比"
+      },
+      "browser": {
+        "searchPlaceholder": "搜尋模型……",
+        "myDefaults": "我的預設 ({count})",
+        "platformDefaults": "平台預設 ({count})",
+        "all": "全部模型 ({count})",
+        "noResults": "找不到相符的模型",
+        "selectBuildHint": "請於頂部選擇一個 Build 以套用預設模型。"
+      },
+      "noModelMobile": "未選模型",
+      "mobile": {
+        "models": "模型",
+        "params": "參數"
+      },
+      "chat": {
+        "noModelHeader": "選擇一個文字模型",
+        "empty": "和所選模型開始一段對話吧。",
+        "inputPlaceholder": "向模型傳送訊息……",
+        "send": "傳送",
+        "shortcut": "⌘↵ 傳送 · 清除以重置",
+        "clear": "清除"
+      },
+      "image": {
+        "noModelHeader": "選擇一個圖像模型",
+        "empty": "還沒有圖像，先描述想看到什麼。",
+        "promptPlaceholder": "漂浮在珊瑚礁上方的小太空人……",
+        "generate": "產生",
+        "noModelHint": "選擇具備圖像能力的模型以啟用產生。",
+        "wipHint": "套用到 Build 後，可透過 SDK 在此呼叫產生。"
+      },
+      "voice": {
+        "noModelHeader": "選擇一個語音模型",
+        "title": "語音合成與轉寫",
+        "description": "為 Build 套用語音模型後，透過 SDK /v2/voice 呼叫並於此查看結果。",
+        "transcriptPlaceholder": "輸入要合成的文字……",
+        "upload": "上傳音訊",
+        "synthesize": "合成",
+        "wipHint": "語音透過 /v2/voice 在 Build 範圍下執行。"
+      },
+      "threeD": {
+        "noModelHeader": "選擇一個 3D 模型",
+        "title": "3D 資產產生",
+        "description": "3D 任務為非同步佇列，套用到 Build 後可於此輪詢任務狀態。",
+        "promptPlaceholder": "一只風格化木箱，含鐵質搭扣……",
+        "generate": "送出任務",
+        "wipHint": "3D 任務透過 /v2/3d 在 Build 下執行。"
+      },
+      "compare": {
+        "header": "最多可同時比較三個模型",
+        "addColumn": "新增欄",
+        "pickModel": "選擇模型",
+        "noModel": "未選模型",
+        "inputPlaceholder": "一次輸入，分派到所有欄……",
+        "sendAll": "全部執行",
+        "empty": "尚無回應。",
+        "streaming": "產生中……"
+      },
+      "stream": {
+        "idle": "待命",
+        "stop": "停止"
+      },
+      "params": {
+        "noModel": "尚未選擇模型。",
+        "temperature": "Temperature",
+        "maxTokens": "最大輸出 Token",
+        "stream": "串流輸出",
+        "systemPrompt": "System Prompt",
+        "systemPlaceholder": "你是這個 Build 的助手……",
+        "section": {
+          "parameters": "參數",
+          "cost": "本次工作階段成本",
+          "apply": "套用到 Build",
+          "code": "程式碼片段"
+        },
+        "cost": {
+          "input": "輸入",
+          "output": "輸出",
+          "total": "合計"
+        },
+        "flags": {
+          "reasoning": "推理",
+          "tools": "工具",
+          "structured": "結構化",
+          "vision": "視覺"
+        },
+        "apply": {
+          "noBuild": "請先選擇一個 Build 以套用預設模型。"
+        }
+      },
+      "apply": {
+        "cta": "套用到 Build",
+        "applied": "已套用到 Build",
+        "cancel": "取消",
+        "setTitle": "要套用到 Build 嗎？",
+        "setDescription": "將 {model} 設為 Build {build} 的 {capability} 預設模型。",
+        "setConfirm": "套用",
+        "unsetTitle": "要移除 Build 預設嗎？",
+        "unsetDescription": "從 Build {build} 中移除 {capability} 預設模型。",
+        "unsetConfirm": "移除",
+        "successSet": "已套用到 Build。",
+        "successUnset": "已從 Build 移除。",
+        "capability": {
+          "text": "文字",
+          "image": "圖像",
+          "voice": "語音",
+          "3d": "3D"
+        }
+      },
+      "code": {
+        "copied": "已複製到剪貼簿",
+        "copyFailed": "複製失敗"
+      },
+      "palette": {
+        "modelsGroup": "AI 模型",
+        "modesGroup": "Playground 模式",
+        "modeHint": "模式"
+      }
+    },
+    "onboarding": {
+      "heading": "升級為開發者",
+      "subheading": "申請將 PlayKit 帳號從玩家升級為開發者，解鎖完整的 Studio 功能。",
+      "steps": {
+        "welcome": "歡迎",
+        "application": "填寫申請",
+        "pending": "審核中",
+        "approved": "已通過"
+      },
+      "welcomeIntro": {
+        "title": "解鎖開發者 Studio",
+        "description": "成為開發者後，你可以建立專案、設定 AI 模型、呼叫 PlayKit API，並透過內購實現商業化。",
+        "cta": "開始申請",
+        "perks": {
+          "projects": {
+            "title": "建立專案",
+            "description": "新增 Title 與 Build，邀請團隊成員，並發佈到任何平台。"
+          },
+          "ai": {
+            "title": "設定 AI 模型",
+            "description": "為每個 Build 串接 OpenAI、Claude、DeepSeek 及端側模型。"
+          },
+          "api": {
+            "title": "呼叫 PlayKit API",
+            "description": "發放 API Key、嵌入 SDK，將 AI 能力帶進你的遊戲。"
+          },
+          "iap": {
+            "title": "內購變現",
+            "description": "設定遊戲貨幣、商品與禮包，把玩法變成可持續的收入。"
+          }
+        }
+      },
+      "application": {
+        "title": "開發者申請",
+        "description": "回答幾個簡短的問題，便於我們為你客製化 PlayKit 體驗。",
+        "occupationTitle": "你目前主要做什麼？",
+        "occupationDescription": "選擇最符合你使用 PlayKit 場景的身份。",
+        "aiPurposeTitle": "你打算如何使用 AI？",
+        "aiPurposeDescription": "告訴我們你希望 AI 在遊戲裡扮演什麼角色。",
+        "engineTitle": "你偏好哪種遊戲引擎？",
+        "engineDescription": "我們會優先提供對應技術棧的 SDK 指南。",
+        "experienceTitle": "你有多少遊戲開發經驗？",
+        "experienceDescription": "我們會據此推薦適合的文件與範本。",
+        "referralTitle": "你是如何認識 PlayKit 的？",
+        "referralDescription": "這能幫助我們了解哪些管道對開發者真正有效。",
+        "back": "上一步",
+        "next": "下一步",
+        "submit": "送出申請",
+        "submitSuccess": "申請已送出，我們會盡快與你聯繫。"
+      },
+      "options": {
+        "student": "學生",
+        "indieDeveloper": "獨立開發者",
+        "developer": "職業開發者",
+        "enterprise": "企業團隊",
+        "planner": "企劃 / 製作人",
+        "embedAI": "在遊戲中嵌入 AI NPC",
+        "newGameplay": "設計 AI 驅動的新玩法",
+        "other": "其他",
+        "unity": "Unity",
+        "javascript": "JavaScript / Web",
+        "experienced": "我已經發佈過遊戲",
+        "noExperience": "我剛剛起步",
+        "xiaohongshu": "小紅書",
+        "friend": "朋友推薦",
+        "class": "課程或工作坊",
+        "otherReferral": "其他"
+      },
+      "pending": {
+        "title": "申請審核中",
+        "description": "感謝申請！團隊成員會盡快審核你的資料。",
+        "submittedAt": "送出時間",
+        "eta": "預估審核週期",
+        "etaValue": "{hours} 小時內",
+        "unknown": "未知",
+        "hint": "審核完成後你會收到 email 通知。在此之前，你仍可以作為玩家使用 PlayKit。"
+      },
+      "rejected": {
+        "title": "申請未通過",
+        "description": "本次申請未通過審核。你可以更新答覆後重新申請。",
+        "reasonLabel": "審核意見",
+        "noReason": "未提供具體原因。",
+        "reapply": "重新申請"
+      }
+    },
+    "playerWelcome": {
+      "greeting": "歡迎你，{name}",
+      "fallbackName": "玩家",
+      "roleLabel": "玩家",
+      "roleExplain": "你目前在 PlayKit 的身份是玩家。玩家可以遊玩所有已發佈的遊戲、管理自己的錢包並領取禮包。",
+      "perks": {
+        "play": {
+          "title": "遊玩遊戲",
+          "description": "用同一個帳號探索並遊玩 PlayKit 上發佈的所有遊戲。"
+        },
+        "wallet": {
+          "title": "管理錢包",
+          "description": "儲值、查看餘額，跨遊戲追蹤每一筆消費。"
+        },
+        "gifts": {
+          "title": "領取禮包",
+          "description": "兌換遊戲內禮包、活動獎勵與創作者福利。"
+        }
+      },
+      "pending": {
+        "title": "開發者申請審核中",
+        "description": "我們正在審核你的開發者申請。",
+        "descriptionWithTime": "已於 {when} 送出，我們正在審核你的開發者申請。",
+        "viewStatus": "查看狀態"
+      },
+      "rejected": {
+        "title": "開發者申請未通過",
+        "description": "你可以更新答覆後隨時重新申請。",
+        "cta": "重新申請"
+      },
+      "upgrade": {
+        "title": "想在 PlayKit 上做遊戲嗎？",
+        "description": "升級為開發者帳號，即可建立專案、設定 AI，並讓你的作品實現商業化。",
+        "cta": "升級為開發者"
+      }
+    },
+    "monetize": {
+      "shared": {
+        "noBuildTitle": "尚未建立 Build",
+        "noBuildDescription": "請先在專案下建立一個 Build，再設定變現。",
+        "createBuild": "建立 Build",
+        "currentBuild": "目前 Build",
+        "switchHint": "可在頂部切換 Project/Build"
+      },
+      "mode": {
+        "title": "計費模式",
+        "description": "決定此 Build 的 AI 使用由誰買單，以及內購策略。",
+        "readOnlyNotice": "此 Build 為唯讀狀態（已停用或託管）。",
+        "lockedStandalone": "Standalone 渠道強制開發者付費。",
+        "save": "儲存變更",
+        "saveSuccess": "計費模式已更新。",
+        "payer": {
+          "title": "誰來買單？",
+          "description": "由開發者自付 AI 成本，或向玩家收費。",
+          "developer": {
+            "badge": "預設",
+            "title": "開發者付費",
+            "description": "每次 API 呼叫從你的錢包扣款。適合小體量遊戲。"
+          },
+          "player": {
+            "badge": "需要內購",
+            "title": "玩家付費",
+            "description": "玩家透過內購 / 渠道錢包儲值。需要 IAP 設定。"
+          }
+        },
+        "strategy": {
+          "title": "內購策略",
+          "description": "決定玩家購買如何兌換可消費點數。"
+        },
+        "next": {
+          "title": "接下來",
+          "link": {
+            "currency": "設定遊戲內貨幣",
+            "iap": "建立內購商品",
+            "gifts": "運營禮包與活動",
+            "wallet": "儲值我的錢包"
+          }
+        }
+      },
+      "currency": {
+        "title": "遊戲內貨幣",
+        "description": "把美元映射為熟悉的遊戲內數值，讓玩家一眼看懂。",
+        "readOnlyNotice": "此 Build 為唯讀狀態。",
+        "save": "儲存匯率",
+        "saveSuccess": "貨幣設定已儲存。",
+        "rate": {
+          "title": "顯示匯率",
+          "description": "$1 美元 = 多少遊戲內貨幣。",
+          "prefix": "$1 美元 =",
+          "suffix": "貨幣",
+          "unit": "貨幣/美元",
+          "standaloneLock": "Standalone 渠道強制 1:1。",
+          "preview": "預覽：$10 = {amount} 貨幣"
+        },
+        "welcome": {
+          "title": "首登贈送",
+          "description": "新玩家首次登入時發放的獎勵。",
+          "preview": "新玩家首登可得 ${amount}。"
+        },
+        "daily": {
+          "title": "每日贈送",
+          "description": "玩家每日首次登入時發放。",
+          "preview": "每日贈送：${amount} / 玩家。"
+        }
+      },
+      "iap": {
+        "title": "內購商品",
+        "description": "管理將真實貨幣兌換為遊戲內貨幣的商品。",
+        "searchPlaceholder": "搜尋 SKU、名稱或平台 ID……",
+        "create": "新建商品",
+        "readOnlyNotice": "此 Build 為唯讀狀態。",
+        "creditPreview": "= 錢包實際入帳",
+        "status": {
+          "active": "已上架",
+          "inactive": "已下架"
+        },
+        "col": {
+          "sku": "SKU",
+          "name": "名稱",
+          "price": "價格 (USD)",
+          "rate": "轉化率",
+          "display": "顯示金額",
+          "status": "狀態"
+        },
+        "mobile": {
+          "edit": "編輯",
+          "delete": "刪除"
+        },
+        "empty": {
+          "title": "尚無內購商品",
+          "description": "建立第一個商品，讓玩家開始儲值。"
+        },
+        "dialog": {
+          "createTitle": "建立內購商品",
+          "createDescription": "設定 SKU、價格與轉化率。",
+          "createSuccess": "商品已建立。",
+          "editTitle": "編輯內購商品",
+          "editDescription": "更新商品資訊。",
+          "editSuccess": "商品已更新。",
+          "deleteTitle": "刪除內購商品",
+          "deleteDescription": "將永久刪除以下 SKU：",
+          "deleteSuccess": "商品已刪除。",
+          "create": "建立",
+          "save": "儲存",
+          "cancel": "取消",
+          "delete": "刪除"
+        },
+        "skuLabel": "SKU",
+        "skuPlaceholder": "gems_small",
+        "skuHelp": "小寫字母、數字、底線與點。建立後不可修改。",
+        "nameLabel": "商品名稱",
+        "namePlaceholder": "新手寶石包",
+        "descriptionLabel": "描述",
+        "descriptionPlaceholder": "給玩家看的行銷文案（選填）。",
+        "priceLabel": "價格 (USD)",
+        "rateLabel": "轉化率",
+        "platformIdLabel": "平台商品 ID",
+        "platformIdPlaceholder": "com.studio.game.gems_small",
+        "platformIdHelp": "App Store / Play Store 送審所需。",
+        "activeLabel": "上架",
+        "activeHelp": "僅上架的商品會出現在商店中。",
+        "fields": {
+          "skuLabel": "SKU",
+          "skuPlaceholder": "gems_small",
+          "skuHelp": "小寫字母、數字、底線與點。建立後不可修改。",
+          "nameLabel": "商品名稱",
+          "namePlaceholder": "新手寶石包",
+          "descriptionLabel": "描述",
+          "descriptionPlaceholder": "給玩家看的行銷文案（選填）。",
+          "priceLabel": "價格 (USD)",
+          "rateLabel": "轉化率",
+          "creditPreview": "= 錢包實際入帳",
+          "platformIdLabel": "平台商品 ID",
+          "platformIdPlaceholder": "com.studio.game.gems_small",
+          "platformIdHelp": "App Store / Play Store 送審所需。",
+          "activeLabel": "上架",
+          "activeHelp": "僅上架的商品會出現在商店中。"
+        }
+      },
+      "gifts": {
+        "tab": {
+          "codes": "玩家禮包碼",
+          "dev": "開發者禮品",
+          "promos": "儲值活動"
+        },
+        "codes": {
+          "title": "玩家禮包碼",
+          "create": "新增禮包碼",
+          "copied": "禮包碼已複製",
+          "created": "已建立",
+          "disable": "停用",
+          "delete": "刪除",
+          "empty": "暫無禮包碼",
+          "revealTitle": "禮包碼已產生",
+          "revealHint": "請立即保存 — 關閉後無法再次查看。",
+          "revealClose": "完成",
+          "status": {
+            "active": "生效",
+            "inactive": "已停用"
+          },
+          "col": {
+            "code": "禮包碼",
+            "credits": "面額",
+            "uses": "使用次數",
+            "expires": "失效時間",
+            "status": "狀態",
+            "noExpiry": "—"
+          },
+          "fields": {
+            "credits": "面額 (USD)",
+            "creditsHint": "兌換者將獲得的金額。",
+            "maxUses": "最多使用次數",
+            "expires": "有效天數",
+            "expiresHint": "0 = 永不過期"
+          },
+          "dialog": {
+            "title": "新增禮包碼",
+            "desc": "產生一個可兌換的一次性禮包碼。",
+            "submit": "產生"
+          },
+          "disableConfirm": {
+            "title": "停用禮包碼？",
+            "desc": "禮包碼 {code} 將不再可兌換。",
+            "success": "禮包碼已停用。"
+          },
+          "deleteConfirm": {
+            "title": "刪除禮包碼？",
+            "desc": "禮包碼 {code} 將被永久移除。",
+            "success": "禮包碼已刪除。"
+          }
+        },
+        "dev": {
+          "title": "開發者禮品",
+          "empty": "暫未收到禮品。",
+          "col": {
+            "name": "禮品",
+            "kind": "類型",
+            "amount": "金額",
+            "status": "狀態",
+            "claimed": "領取時間"
+          },
+          "kind": {
+            "balance": "餘額",
+            "credits": "點數",
+            "features": "功能"
+          },
+          "status": {
+            "claimed": "已領取",
+            "processed": "已到帳",
+            "failed": "失敗"
+          }
+        },
+        "promos": {
+          "title": "儲值活動",
+          "delete": "刪除",
+          "empty": "暫無活動。",
+          "col": {
+            "name": "名稱",
+            "type": "類型",
+            "discount": "優惠",
+            "active": "啟用"
+          },
+          "status": {
+            "active": "生效",
+            "inactive": "未啟用"
+          },
+          "type": {
+            "first_recharge": "首儲優惠",
+            "cumulative": "累計優惠",
+            "time_limited": "限時活動",
+            "special": "特殊活動"
+          },
+          "deleteConfirm": {
+            "title": "刪除活動？",
+            "desc": "活動 {name} 將被永久移除。",
+            "success": "活動已刪除。"
+          },
+          "create": "新增活動",
+          "edit": "編輯",
+          "createTitle": "建立儲值活動",
+          "editTitle": "編輯儲值活動",
+          "createDesc": "設定折扣規則、生效時間與最低儲值金額。",
+          "editDesc": "更新折扣規則、生效時間與最低儲值金額。",
+          "field": {
+            "name": "內部名稱",
+            "namePlaceholder": "first_recharge_2025",
+            "displayName": "顯示名稱",
+            "description": "描述",
+            "promotionType": "活動類型",
+            "isActive": "啟用狀態",
+            "activeOn": "已啟用",
+            "activeOff": "已停用",
+            "discountRate": "折扣率 (0-1)",
+            "discountAmount": "固定優惠金額",
+            "maxDiscount": "最大優惠",
+            "minAmount": "最低儲值金額",
+            "validFrom": "生效時間",
+            "validUntil": "截止時間"
+          },
+          "validation": {
+            "needDiscount": "折扣率和固定優惠金額至少需要設定一個。"
+          },
+          "toast": {
+            "created": "活動已建立。",
+            "updated": "活動已更新。"
+          },
+          "cancel": "取消",
+          "submit": "建立",
+          "submitEdit": "更新"
+        }
+      }
+    },
+    "wallet": {
+      "invalidAmount": "金額無效",
+      "balance": {
+        "title": "餘額",
+        "desc": "你的 USD 錢包與預估可用天數。",
+        "active": "正常",
+        "paused": "已暫停",
+        "available": "可用餘額",
+        "overdraft": "透支額度",
+        "dailyAvg": "近 7 天日均",
+        "estimatedDays": "預估可用",
+        "days": "天",
+        "rechargeAmount": "儲值金額",
+        "rechargeCta": "立即儲值",
+        "redirecting": "跳轉中……"
+      },
+      "gifts": {
+        "title": "可領取禮包",
+        "desc": "開發者獎勵，點擊領取。",
+        "claim": "領取",
+        "success": "已領取",
+        "kind": {
+          "balance": "餘額",
+          "credits": "點數",
+          "features": "功能解鎖"
+        },
+        "confirm": {
+          "title": "確認領取？",
+          "desc": "你將獲得 {name}"
+        }
+      },
+      "recharges": {
+        "tab": "儲值",
+        "title": "儲值記錄",
+        "empty": "暫無儲值。",
+        "col": {
+          "amount": "金額",
+          "method": "方式",
+          "desc": "備註",
+          "at": "時間"
+        }
+      },
+      "consumptions": {
+        "tab": "消費",
+        "title": "消費明細",
+        "empty": "暫無消費。",
+        "col": {
+          "amount": "金額",
+          "model": "模型",
+          "desc": "備註",
+          "at": "時間"
+        }
+      }
+    },
+    "configure": {
+      "notifications": {
+        "alerts": {
+          "title": "告警偏好",
+          "desc": "此發行版的告警投遞目標與閾值。",
+          "edit": "編輯",
+          "empty": "尚未設定告警。",
+          "dialog": {
+            "title": "編輯告警偏好",
+            "desc": "儲存後立即生效。",
+            "save": "儲存",
+            "success": "告警偏好已更新。"
+          },
+          "fields": {
+            "webhook": "Webhook URL",
+            "webhookHint": "我們會向該位址 POST 告警事件。",
+            "email": "電子郵件",
+            "spendThreshold": "單次呼叫閾值 (USD)",
+            "spendHint": "0 = 關閉",
+            "dailyBudget": "每日預算 (USD)",
+            "dailyHint": "0 = 關閉"
+          }
+        },
+        "prefs": {
+          "title": "通知偏好",
+          "desc": "選擇你希望被通知的類別。",
+          "success": "偏好已儲存。",
+          "devGifts": {
+            "label": "開發者禮包",
+            "hint": "發放給開發者的促銷、贈金、獎勵。"
+          },
+          "billing": {
+            "label": "帳單與餘額",
+            "hint": "儲值回執、低餘額、透支預警。"
+          },
+          "modelAvailability": {
+            "label": "模型可用性",
+            "hint": "新模型上線、棄用與事故通知。"
+          }
+        },
+        "history": {
+          "title": "最近通知",
+          "desc": "適用於此發行版的平台通知。",
+          "empty": "暫無通知。",
+          "type": {
+            "info": "資訊",
+            "warning": "警告",
+            "error": "錯誤"
+          }
+        }
+      }
+    },
+    "sdk": {
+      "title": "SDK 下載",
+      "subtitle": "下載適用於你開發平台的 SDK，將 AI 功能整合到專案中",
+      "platform": {
+        "javascript": "JavaScript",
+        "unity": "Unity",
+        "godot": "Godot",
+        "unreal": "Unreal"
+      },
+      "channelLabel": "通道",
+      "channel": {
+        "stable": "穩定版",
+        "beta": "測試版",
+        "canary": "預覽版"
+      },
+      "latestVersion": "最新版本",
+      "latestVersionDesc": "當前平台和通道的推薦下載",
+      "recommended": "推薦",
+      "version": "版本",
+      "platformLabel": "平台",
+      "minEngine": "最低引擎版本",
+      "published": "發布日期",
+      "download": "下載",
+      "changelog": "更新日誌",
+      "statusPublished": "已發布",
+      "deprecated": "已棄用",
+      "versionHistory": "版本歷史",
+      "noVersions": "暫無版本",
+      "noVersionsDesc": "當前平台和通道暫無已發布的 SDK 版本。",
+      "quickStart": "快速開始",
+      "quickStartDesc": "複製以下程式碼片段以開始使用 SDK",
+      "col": {
+        "version": "版本",
+        "channel": "通道",
+        "status": "狀態",
+        "publishedAt": "發布日期",
+        "note": "備註"
+      }
+    },
+    "support": {
+      "title": "支援工單",
+      "searchPlaceholder": "搜尋標題或工單號...",
+      "newTicket": "新建工單",
+      "filter": {
+        "status": "狀態",
+        "allStatus": "全部狀態",
+        "priority": "優先級",
+        "allPriority": "全部優先級"
+      },
+      "col": {
+        "number": "工單號",
+        "title": "標題",
+        "category": "分類",
+        "priority": "優先級",
+        "status": "狀態",
+        "createdAt": "建立時間",
+        "lastReply": "最後回覆"
+      },
+      "priority": {
+        "low": "低",
+        "medium": "中",
+        "high": "高",
+        "urgent": "緊急"
+      },
+      "status": {
+        "open": "待處理",
+        "pending": "等待中",
+        "in_progress": "處理中",
+        "resolved": "已解決",
+        "closed": "已關閉",
+        "expired": "已過期"
+      },
+      "empty": {
+        "title": "暫無工單",
+        "description": "建立您的第一個支援工單來取得協助。"
+      },
+      "field": {
+        "title": "標題",
+        "titlePlaceholder": "簡要描述問題",
+        "description": "描述",
+        "descriptionPlaceholder": "請提供問題的詳細資訊...",
+        "category": "分類",
+        "categoryPlaceholder": "選擇分類",
+        "priority": "優先級"
+      },
+      "dialog": {
+        "createTitle": "新建支援工單",
+        "createDescription": "描述您的問題，我們會盡快回覆。",
+        "createSuccess": "工單建立成功。",
+        "create": "提交",
+        "cancel": "取消"
+      },
+      "detail": {
+        "loading": "載入中...",
+        "sheetDescription": "工單詳情與回覆",
+        "submitter": "提交者",
+        "noReplies": "暫無回覆。",
+        "replyPlaceholder": "輸入回覆內容...",
+        "send": "發送",
+        "replySent": "回覆已發送。",
+        "closeTicket": "關閉工單",
+        "reopenTicket": "重新開啟",
+        "ticketClosed": "工單已關閉。",
+        "ticketReopened": "工單已重新開啟。"
+      }
+    }
+  },
   "dashboard": {
     "sidebar": {
       "selectGame": "選擇遊戲",
@@ -435,7 +1250,7 @@
       "steamIAPDesc": "玩家透過 Steam 內彈窗，進行付費。",
       "standaloneOnly": "僅限獨立分發",
       "steamChannelOnly": "僅限Steam渠道",
-      "active": "當前使用",
+      "active": "當前",
       "payPerUseMode": "玩家按量付費",
       "payPerUseModeDesc": "玩家在呼叫AI服務時，按量進行扣費，自動從錢包中扣除額度。",
       "payPerUseModeDescChannel": "玩家在呼叫AI服務時按量扣費，自動從錢包餘額中扣除。錢包由您設置的初始金額加載，後續透過內購儲值。",
@@ -462,7 +1277,6 @@
       "bonusHint": "如果你希望在玩家首次登入或每日登入時贈予部分資金，請轉至",
       "comingSoon": "即將推出",
       "recommended": "推薦",
-      "active": "當前",
       "channelWalletNotice": "對於非獨立分發渠道，玩家餘額存儲在渠道專屬錢包中。當玩家透過平台內購（如Steam）儲值時，積分將存入該渠道錢包（資金來源於您的錢包）。請確保您的錢包餘額充足或開啟自動儲值。",
       "channelWalletDesc": "從玩家的渠道專屬錢包扣款（與獨立分發餘額分開）"
     },
@@ -521,7 +1335,7 @@
     },
     "iapProducts": {
       "title": "內購商品",
-      "description": "配置用於充值玩家錢包的內購商品。",
+      "description": "商品描述",
       "payPerUseTab": "按量付費",
       "iapModeTab": "IAP 貨幣",
       "comingSoon": "即將推出",
@@ -536,7 +1350,6 @@
       "skuPlaceholder": "如 pk_credits_100",
       "name": "商品名稱",
       "namePlaceholder": "如 100寶石",
-      "description": "商品描述",
       "descriptionPlaceholder": "可選的商品描述",
       "priceUsd": "售價（美元）",
       "rechargeRate": "轉化率",
@@ -937,6 +1750,39 @@
         "view": "查看"
       }
     },
+    "marketplace": {
+      "title": "AI 市場",
+      "subtitleWithGame": "為 {game} 選擇 AI 模型",
+      "subtitleBrowse": "瀏覽平台提供的 AI 模型",
+      "searchPlaceholder": "搜尋模型名稱、描述或提供商...",
+      "modelType": "模型類型",
+      "allTypes": "全部類型",
+      "textModel": "文字模型",
+      "imageModel": "圖像模型",
+      "transcriptionModel": "語音轉文字模型",
+      "series": "系列",
+      "allSeries": "全部系列",
+      "noModels": "沒有找到符合的 AI 模型",
+      "fetchFailed": "取得 AI 模型失敗",
+      "selectGameFirst": "請先選擇一個遊戲",
+      "cannotAddToSuspended": "無法向已暫停或託管的遊戲新增模型",
+      "addSuccess": "已新增 {model} 到 {game}",
+      "addFailed": "新增模型失敗",
+      "adding": "新增中...",
+      "added": "已新增",
+      "addedToGame": "已新增到目前遊戲",
+      "addTo": "新增到 {game}",
+      "game": "遊戲",
+      "badgeText": "文字",
+      "badgeImage": "圖像",
+      "badgeTranscription": "語音轉文字",
+      "billingMode": "計費模式",
+      "billingToken": "Token 計費",
+      "billingCall": "呼叫次數計費",
+      "billingHybrid": "混合計費",
+      "input": "輸入",
+      "output": "輸出"
+    },
     "welcome": {
       "title": "歡迎來到 Developerworks AI!",
       "subtitle": "恭喜您成功完成了SDK整合！現在您可以：",
@@ -1071,7 +1917,8 @@
         "noExperience": "沒有開發經驗",
         "xiaohongshu": "小紅書",
         "friend": "朋友介紹",
-        "class": "上課"
+        "class": "上課",
+        "otherReferral": "其他"
       },
       "back": "上一步",
       "next": "下一步",
@@ -1090,6 +1937,77 @@
       "cancel": "取消",
       "saveSuccess": "偏好設定已儲存",
       "saveFailed": "儲存失敗，請重試"
+    },
+    "giftCode": {
+      "label": "Gift Code",
+      "placeholder": "輸入您的 Gift Code",
+      "emptyError": "請輸入 Gift Code",
+      "emptyErrorDesc": "Gift Code 不能為空",
+      "redeemSuccess": "兌換成功！",
+      "redeemSuccessDesc": "獲得了 {credits} 積分",
+      "redeemFailed": "兌換失敗",
+      "redeemFailedDesc": "請檢查 Gift Code 是否正確",
+      "networkError": "網路錯誤，請稍後重試",
+      "redeeming": "兌換中...",
+      "redeem": "兌換"
+    },
+    "eduUpgrade": {
+      "title": "教育信箱認證",
+      "description": "偵測到您使用了教育信箱 <email></email>，請填寫您的學校名稱以完成開發者認證。",
+      "schoolNameLabel": "學校名稱",
+      "schoolNamePlaceholder": "例如：台灣大學",
+      "schoolNameRequired": "請輸入學校名稱",
+      "submitFailed": "提交失敗",
+      "submitFailedRetry": "提交失敗，請稍後重試",
+      "upgradeSuccess": "恭喜！您已成功升級為開發者",
+      "cancel": "取消",
+      "submitting": "提交中...",
+      "submit": "提交"
+    },
+    "iconSelector": {
+      "label": "模型圖示",
+      "selectIcon": "選擇圖示",
+      "dialogTitle": "選擇模型圖示",
+      "dialogDescription": "選擇一個圖示來代表這個 AI 模型",
+      "searchPlaceholder": "搜尋圖示...",
+      "currentSelection": "目前選擇: {name}",
+      "clear": "清除",
+      "popularSection": "熱門選擇",
+      "allSection": "所有圖示",
+      "searchResults": "搜尋結果 ({count})",
+      "noResults": "未找到符合的圖示",
+      "noResultsHint": "嘗試其他關鍵字",
+      "helperText": "選擇一個圖示來在介面中標識這個模型"
+    },
+    "speedIndicator": {
+      "slow": "慢速",
+      "slowerThanAvg": "較慢",
+      "medium": "中等",
+      "fasterThanAvg": "較快",
+      "fast": "快速",
+      "speedLabel": "速度: {label}"
+    },
+    "unsupportedBrowser": {
+      "title": "請更換瀏覽器",
+      "detectedBrowser": "偵測到您正在使用 <name></name>",
+      "description": "為確保最佳使用體驗和帳戶安全，PlayKit.ai 不支援微信內建瀏覽器及部分其他瀏覽器。",
+      "wechatHint": "如果您在微信中看到此頁面，請點擊右上角選單",
+      "openInBrowser": "選擇「在瀏覽器中開啟」"
+    },
+    "createChannel": {
+      "allChannelsUsed": "所有通路都已建立，沒有可用的通路類型。",
+      "close": "關閉",
+      "dialogDescription": "為遊戲新增分發通路版本",
+      "selectChannelType": "選擇通路類型",
+      "syncConfig": "同步設定",
+      "syncConfigDesc": "從已有通路複製設定",
+      "syncSourceLabel": "從哪個通路同步",
+      "syncSourcePlaceholder": "選擇來源通路",
+      "cancel": "取消",
+      "creating": "建立中...",
+      "createChannelBtn": "建立通路",
+      "createFailed": "建立失敗",
+      "unknownError": "未知錯誤"
     }
   },
   "common": {
@@ -1118,7 +2036,31 @@
     "yes": "是",
     "no": "否",
     "stillLoading": "仍在載入，請稍候...",
-    "loadFailed": "載入失敗"
+    "loadFailed": "載入失敗",
+    "unsavedChanges": "您有未儲存的變更。",
+    "payment": {
+      "successTitle": "付款成功！",
+      "successDescription": "您的帳戶已成功加值，餘額已即時更新。",
+      "cancelTitle": "付款已取消",
+      "cancelDescription": "您已取消付款，如需加值請重新操作。",
+      "redirectCountdown": "將在 {seconds} 秒後返回儀表板...",
+      "backToDashboard": "返回儀表板",
+      "rechargeAgain": "重新加值"
+    },
+    "auth": {
+      "signInMeta": {
+        "title": "PlayKit.ai - 登入",
+        "description": "登入您的 AI Proxy Service 帳戶"
+      },
+      "signUpMeta": {
+        "title": "PlayKit.ai - 註冊",
+        "description": "註冊 AI Proxy Service 帳戶"
+      },
+      "welcomeBack": "歡迎回來",
+      "signInSubtitle": "登入或建立您的開發者帳戶",
+      "createAccount": "建立帳戶",
+      "signUpSubtitle": "註冊並開始使用 PlayKit.ai"
+    }
   },
   "homepage": {
     "header": {

@@ -17,8 +17,8 @@ import {
   ConfirmDialog,
   DataTable,
   type DataTableColumn,
-} from "@/components/primitives"
-import { useAction } from "@/hooks/use-action"
+} from "@playkit/console/components"
+import { useAction } from "@playkit/console/hooks"
 import type { ModelGroupRow } from "../_types"
 import { MODEL_TYPE_LABEL } from "../_types"
 import {
@@ -30,9 +30,10 @@ import { ModelGroupFormDialog } from "./model-group-form-dialog"
 type Props = {
   groups: ModelGroupRow[]
   viewerRole: Roles
+  onNavigateToTemplates?: (groupId: string) => void
 }
 
-export function ModelGroupsTab({ groups, viewerRole }: Props) {
+export function ModelGroupsTab({ groups, viewerRole, onNavigateToTemplates }: Props) {
   const [createOpen, setCreateOpen] = React.useState(false)
   const [editTarget, setEditTarget] = React.useState<ModelGroupRow | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<ModelGroupRow | null>(
@@ -44,13 +45,33 @@ export function ModelGroupsTab({ groups, viewerRole }: Props) {
     viewerRole === "super_admin" ||
     viewerRole === "creator"
 
-  const { run: toggleActive, isPending: toggling } = useAction(
-    toggleModelGroupActiveAction,
-    {
-      errorToast: true,
-      onSuccess: (d) =>
-        toast.success(d.isActive ? "模型组已启用" : "模型组已停用"),
+  const [togglingIds, setTogglingIds] = React.useState<Set<string>>(
+    () => new Set(),
+  )
+
+  const toggleActive = React.useCallback(
+    async (input: { groupId: string; isActive: boolean }) => {
+      setTogglingIds((prev) => new Set(prev).add(input.groupId))
+      try {
+        const result = await toggleModelGroupActiveAction(input)
+        if (result.ok) {
+          toast.success(
+            result.data.isActive ? "模型组已启用" : "模型组已停用",
+          )
+        } else {
+          toast.error(result.message ?? "操作失败")
+        }
+      } catch {
+        toast.error("操作失败")
+      } finally {
+        setTogglingIds((prev) => {
+          const next = new Set(prev)
+          next.delete(input.groupId)
+          return next
+        })
+      }
     },
+    [],
   )
 
   const columns: DataTableColumn<ModelGroupRow>[] = [
@@ -83,7 +104,14 @@ export function ModelGroupsTab({ groups, viewerRole }: Props) {
       cell: (r) => (
         <div className="flex items-center gap-2 text-sm">
           <Layers className="h-4 w-4 text-muted-foreground" />
-          <span>{r.providerCount}</span>
+          <button
+            type="button"
+            className="font-medium hover:underline"
+            title="查看该组的模板"
+            onClick={() => onNavigateToTemplates?.(r.groupId)}
+          >
+            {r.providerCount}
+          </button>
           <span className="text-xs text-muted-foreground">
             (健康 {r.healthyCount} / 异常 {r.unhealthyCount})
           </span>
@@ -119,7 +147,7 @@ export function ModelGroupsTab({ groups, viewerRole }: Props) {
       cell: (r) => (
         <Switch
           checked={r.isActive}
-          disabled={toggling}
+          disabled={togglingIds.has(r.groupId)}
           onCheckedChange={(v) =>
             void toggleActive({ groupId: r.groupId, isActive: v })
           }

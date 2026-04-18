@@ -29,6 +29,7 @@ export type TicketRow = {
 export type TicketListResult = {
   rows: TicketRow[]
   total: number
+  userMap: UserMap
 }
 
 export type TicketCategoryRow = {
@@ -49,6 +50,8 @@ export type CategoryMaintainerRow = {
   userName: string | null
   createdAt: string
 }
+
+export type UserMap = Record<string, { name: string; email: string }>
 
 export type TicketStatsPayload = {
   total: number

@@ -34,8 +34,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@playkit/ui"
-import { ConfirmDialog } from "@/components/primitives"
-import { useAction } from "@/hooks/use-action"
+import { ConfirmDialog } from "@playkit/console/components"
+import { useAction } from "@playkit/console/hooks"
 import { ModelIcon } from "@/components/shared/model-icon"
 import {
   getModelTypeLabel,
@@ -274,7 +274,7 @@ export function DefaultModelsPageClient({ rows, templates }: Props) {
                   {templates.map((t) => (
                     <SelectItem key={t.id} value={t.modelName}>
                       <div className="flex items-center gap-2">
-                        <span>{t.modelName}</span>
+                        <span>{t.modelName}（{t.provider}）</span>
                         {t.hasGroup ? (
                           <Badge className="bg-green-600 text-xs">
                             <Layers className="mr-1 h-3 w-3" />

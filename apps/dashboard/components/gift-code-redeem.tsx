@@ -3,6 +3,7 @@
 import type React from "react"
 
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@playkit/ui"
 import { Button } from "@playkit/ui"
 import { Input } from "@playkit/ui"
@@ -18,10 +19,11 @@ interface GiftCodeRedeemProps {
 export function GiftCodeRedeem({ onRedeemSuccess, playerToken }: GiftCodeRedeemProps) {
   const [giftCode, setGiftCode] = useState("")
   const [isRedeeming, setIsRedeeming] = useState(false)
+  const t = useTranslations("dashboard.giftCode")
 
   const handleRedeem = async () => {
     if (!giftCode.trim()) {
-      toast.error("请输入Gift Code", { description: "Gift Code不能为空" })
+      toast.error(t("emptyError"), { description: t("emptyErrorDesc") })
       return
     }
 
@@ -31,7 +33,6 @@ export function GiftCodeRedeem({ onRedeemSuccess, playerToken }: GiftCodeRedeemP
         "Content-Type": "application/json",
       }
 
-      // 如果有playerToken，添加Authorization header
       if (playerToken) {
         headers["Authorization"] = `Bearer ${playerToken}`
       }
@@ -45,21 +46,21 @@ export function GiftCodeRedeem({ onRedeemSuccess, playerToken }: GiftCodeRedeemP
       const data = await response.json()
 
       if (response.ok) {
-        toast.success("兑换成功！", { description: `获得了 ${data.credits} 积分` })
+        toast.success(t("redeemSuccess"), { description: t("redeemSuccessDesc", { credits: data.credits }) })
         setGiftCode("")
         onRedeemSuccess?.(data.credits)
       } else {
-        toast.error("兑换失败", { description: data.error || "请检查Gift Code是否正确" })
+        toast.error(t("redeemFailed"), { description: data.error || t("redeemFailedDesc") })
       }
     } catch (error) {
       console.error("Failed to redeem gift code:", error)
-      toast.error("兑换失败", { description: "网络错误，请稍后重试" })
+      toast.error(t("redeemFailed"), { description: t("networkError") })
     } finally {
       setIsRedeeming(false)
     }
   }
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !isRedeeming) {
       handleRedeem()
     }
@@ -68,14 +69,14 @@ export function GiftCodeRedeem({ onRedeemSuccess, playerToken }: GiftCodeRedeemP
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="gift-code">Gift Code</Label>
+        <Label htmlFor="gift-code">{t("label")}</Label>
         <Input
           id="gift-code"
           type="text"
-          placeholder="输入您的Gift Code"
+          placeholder={t("placeholder")}
           value={giftCode}
           onChange={(e) => setGiftCode(e.target.value)}
-          onKeyPress={handleKeyPress}
+          onKeyDown={handleKeyDown}
           disabled={isRedeeming}
           className="font-mono"
         />
@@ -84,12 +85,12 @@ export function GiftCodeRedeem({ onRedeemSuccess, playerToken }: GiftCodeRedeemP
         {isRedeeming ? (
           <>
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            兑换中...
+            {t("redeeming")}
           </>
         ) : (
           <>
             <Gift className="h-4 w-4 mr-2" />
-            兑换
+            {t("redeem")}
           </>
         )}
       </Button>

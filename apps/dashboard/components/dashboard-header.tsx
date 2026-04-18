@@ -129,6 +129,7 @@ export function DashboardHeader({
           {selectedTitle && (
             <button
               onClick={() => onDeselectTitle?.()}
+              aria-label={t("allTitles")}
               className="flex items-center justify-center size-8 rounded-md hover:bg-accent/50 text-muted-foreground transition-colors"
             >
               <ChevronLeft className="size-5" />
@@ -210,7 +211,7 @@ export function DashboardHeader({
                           {t(`channels.${currentChannel}`)}
                         </span>
                         {selectedGame?.is_hosted && (
-                          <Badge className="h-[16px] px-1 text-[9px] font-medium bg-purple-100 text-purple-700 border-0">
+                          <Badge className="h-[16px] px-1 text-[9px] font-medium bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-200 border-0">
                             Pro
                           </Badge>
                         )}
@@ -236,7 +237,7 @@ export function DashboardHeader({
                               </div>
                             </div>
                             {game.is_hosted && (
-                              <Badge className="h-[18px] px-1.5 text-[10px] font-medium bg-purple-100 text-purple-700 border-0 shrink-0">
+                              <Badge className="h-[18px] px-1.5 text-[10px] font-medium bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-200 border-0 shrink-0">
                                 Pro
                               </Badge>
                             )}
@@ -270,7 +271,7 @@ export function DashboardHeader({
         <div className="shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center justify-center size-8 rounded-md hover:bg-accent/50 text-muted-foreground transition-colors outline-none">
+              <button aria-label="More options" className="flex items-center justify-center size-8 rounded-md hover:bg-accent/50 text-muted-foreground transition-colors outline-none">
                 <MoreHorizontal className="size-5" />
               </button>
             </DropdownMenuTrigger>
@@ -404,7 +405,7 @@ export function DashboardHeader({
                           {t(`channels.${currentChannel}`)}
                         </span>
                         {selectedGame?.is_hosted && (
-                          <Badge className="h-[18px] px-1.5 text-[10px] font-medium bg-purple-100 text-purple-700 border-0 hover:bg-purple-100">
+                          <Badge className="h-[18px] px-1.5 text-[10px] font-medium bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-200 border-0 hover:bg-purple-100 dark:hover:bg-purple-900">
                             Pro
                           </Badge>
                         )}
@@ -434,7 +435,7 @@ export function DashboardHeader({
                               </div>
                             </div>
                             {game.is_hosted && (
-                              <Badge className="h-[18px] px-1.5 text-[10px] font-medium bg-purple-100 text-purple-700 border-0 shrink-0">
+                              <Badge className="h-[18px] px-1.5 text-[10px] font-medium bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-200 border-0 shrink-0">
                                 Pro
                               </Badge>
                             )}
@@ -480,7 +481,7 @@ export function DashboardHeader({
         {/* User Avatar Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="ml-2 rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            <button aria-label={tSidebar("profile")} className="ml-2 rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
               {user?.imageUrl ? (
                 <img
                   src={user.imageUrl}

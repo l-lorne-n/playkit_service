@@ -1,7 +1,7 @@
 import "server-only"
 
 import { createClerkClient } from "@clerk/nextjs/server"
-import { getAdminActions, getLogs, getLogsCount } from "@playkit/db"
+import { getAdminActions, getAllGames, getLogs, getLogsCount } from "@playkit/db"
 import type {
   AdminActionRow,
   AdminActionsResult,
@@ -42,6 +42,19 @@ async function loadUsers(
   } catch (err) {
     console.error("[LOADER] logs user batch fetch failed", err)
     return {}
+  }
+}
+
+/** 加载游戏列表（供筛选下拉框使用）。 */
+export async function loadGamesList(): Promise<
+  Array<{ id: string; name: string }>
+> {
+  try {
+    const { games } = await getAllGames({ page: 1, limit: 1000, search: "" })
+    return games.map((g) => ({ id: g.id, name: g.name }))
+  } catch (err) {
+    console.error("[LOADER] loadGamesList failed", err)
+    return []
   }
 }
 

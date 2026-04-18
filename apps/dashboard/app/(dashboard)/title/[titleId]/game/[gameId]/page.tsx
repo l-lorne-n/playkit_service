@@ -1,83 +1,54 @@
-import { redirect } from "next/navigation"
-import { getTitlesWithGamesByOwner } from "@playkit/db"
-import { getCurrentRole, canAccessDashboard } from "@playkit/auth/server"
-import { getOwnerContext } from "@/utils/owner"
-import type { Metadata } from "next"
-import { DashboardNewClient } from "../../../../dashboard-new-client"
+import { permanentRedirect } from "next/navigation"
 
-export const metadata: Metadata = {
-  title: "PlayKit.ai - 控制台",
-  description: "统一的游戏管理控制台",
+function mapViewToPath(view: string | undefined): string {
+  switch (view) {
+    case "overview":
+    case "ai-text":
+    case "ai-image":
+    case "ai-voice":
+    case "ai-3d":
+      return "/ai"
+    case "billing":
+      return "/monetize/mode"
+    case "in-game-currency":
+      return "/monetize/currency"
+    case "iap-products":
+      return "/monetize/iap"
+    case "bonus":
+      return "/monetize/gifts"
+    case "contentSafety":
+      return "/configure/safety"
+    case "settings":
+    case "auth":
+      return "/configure/auth"
+    case "logs":
+    case "data":
+      return "/observe/logs"
+    case "sdk":
+      return "/sdk"
+    case "wallet":
+    case "account":
+      return "/wallet"
+    case "tokens":
+    case "keys":
+      return "/configure/auth"
+    default:
+      return "/ai"
+  }
 }
 
-interface DashboardGamePageProps {
-  params: Promise<{
-    titleId: string
-    gameId: string
-  }>
-  searchParams: Promise<{
-    view?: string
-    welcome?: string
-  }>
-}
-
-export default async function DashboardGamePage({ params, searchParams }: DashboardGamePageProps) {
-  // Get owner context (organization or personal workspace)
-  let ownerId: string
-  let userId: string
-  try {
-    const context = await getOwnerContext()
-    ownerId = context.ownerId
-    userId = context.userId
-  } catch {
-    redirect("/sign-in")
-  }
-
-  const userRole = await getCurrentRole()
-
-  // Check if user has developer access
-  if (!(await canAccessDashboard())) {
-    redirect("/apply-developer")
-  }
-
-  // Await params and searchParams
+export default async function LegacyGamePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ titleId: string; gameId: string }>
+  searchParams: Promise<{ view?: string; welcome?: string }>
+}) {
   const { titleId, gameId } = await params
-  const queryParams = await searchParams
-
-  // Get titles with their games (channels) by owner
-  const titles = await getTitlesWithGamesByOwner(ownerId)
-
-  // Validate that the titleId and gameId exist and belong to the user
-  const targetTitle = titles.find((t: { id: string }) => t.id === titleId)
-  if (!targetTitle) {
-    // Title not found, redirect to dashboard root (which will select first game)
-    console.log(`[DASHBOARD] Title ${titleId} not found for user ${userId}, redirecting to dashboard`)
-    redirect("/")
-  }
-
-  const targetGame = targetTitle.games.find((g: { id: string }) => g.id === gameId)
-  if (!targetGame) {
-    // Game not found in this title, redirect to first game of this title or dashboard root
-    console.log(`[DASHBOARD] Game ${gameId} not found in title ${titleId} for user ${userId}`)
-    if (targetTitle.games.length > 0) {
-      redirect(`/title/${titleId}/game/${targetTitle.games[0].id}`)
-    } else {
-      redirect("/")
-    }
-  }
-
-  // Check for welcome banner
-  const showWelcome = !!queryParams.welcome
-
-  console.log(`[DASHBOARD] User ${userId} (owner: ${ownerId}) with role ${userRole} accessing title ${titleId}, game ${gameId}. Titles count: ${titles.length}`)
-
-  return (
-    <DashboardNewClient 
-      titles={titles} 
-      showWelcome={showWelcome}
-      initialTitleId={titleId}
-      initialGameId={gameId}
-    />
-  )
+  const query = await searchParams
+  let target = mapViewToPath(query.view)
+  const sep = target.includes("?") ? "&" : "?"
+  target += `${sep}project=${titleId}&build=${gameId}`
+  if (query.welcome) target += "&welcome=1"
+  permanentRedirect(target)
 }
-

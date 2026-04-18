@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   Badge,
   Button,
@@ -13,6 +14,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
   Tabs,
@@ -38,9 +40,9 @@ import {
   type DataTableColumn,
   DataTablePagination,
   PageToolbar,
-} from "@/components/primitives"
-import { useTableState } from "@/hooks/use-table-state"
-import { useAction } from "@/hooks/use-action"
+} from "@playkit/console/components"
+import { useTableState } from "@playkit/console/hooks"
+import { useAction } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import { updateTicketStatusAction, expireInactiveTicketsAction } from "../_actions"
 import { AssignTicketDialog } from "./assign-ticket-dialog"
@@ -52,6 +54,7 @@ import type {
   TicketRow,
   TicketStatsPayload,
   TicketStatus,
+  UserMap,
 } from "../_types"
 
 const STATUS_META: Record<
@@ -91,6 +94,7 @@ type Props = {
   search: string
   statusFilter: string
   categoryFilter: string
+  tab: string
 }
 
 export function TicketsPageClient({
@@ -103,12 +107,31 @@ export function TicketsPageClient({
   search,
   statusFilter,
   categoryFilter,
+  tab,
 }: Props) {
+  const router = useRouter()
+  const sp = useSearchParams()
   const { update } = useTableState({ page, pageSize, search })
+
+  const changeTab = React.useCallback(
+    (nextTab: string) => {
+      const next = new URLSearchParams(sp.toString())
+      next.set("tab", nextTab)
+      router.replace(`/tickets?${next.toString()}`, { scroll: false })
+    },
+    [router, sp],
+  )
   const [searchValue, setSearchValue] = React.useState(search)
   const [assignTarget, setAssignTarget] = React.useState<TicketRow | null>(null)
   const [maintainerDialogOpen, setMaintainerDialogOpen] = React.useState(false)
   const [expireConfirmOpen, setExpireConfirmOpen] = React.useState(false)
+  const [expireDays, setExpireDays] = React.useState<string>("3")
+  const [pendingStatusChange, setPendingStatusChange] = React.useState<{
+    ticketId: string
+    status: TicketStatus
+  } | null>(null)
+
+  const userMap: UserMap = list.userMap ?? {}
 
   React.useEffect(() => setSearchValue(search), [search])
   React.useEffect(() => {
@@ -174,15 +197,18 @@ export function TicketsPageClient({
       width: "180px",
       cell: (row) => {
         const meta = STATUS_META[row.status]
+        const TERMINAL: TicketStatus[] = ["closed", "expired"]
         return (
           <Select
             value={row.status}
-            onValueChange={(v) =>
-              void statusAction.run({
-                ticketId: row.id,
-                status: v as TicketStatus,
-              })
-            }
+            onValueChange={(v) => {
+              const next = v as TicketStatus
+              if (TERMINAL.includes(next)) {
+                setPendingStatusChange({ ticketId: row.id, status: next })
+              } else {
+                void statusAction.run({ ticketId: row.id, status: next })
+              }
+            }}
           >
             <SelectTrigger className="h-8 w-[140px] text-xs">
               <SelectValue>
@@ -197,8 +223,9 @@ export function TicketsPageClient({
               <SelectItem value="pending">等待回复</SelectItem>
               <SelectItem value="in_progress">处理中</SelectItem>
               <SelectItem value="resolved">已解决</SelectItem>
-              <SelectItem value="closed">已关闭</SelectItem>
-              <SelectItem value="expired">已过期</SelectItem>
+              <SelectSeparator />
+              <SelectItem value="closed" className="text-destructive">已关闭</SelectItem>
+              <SelectItem value="expired" className="text-destructive">已过期</SelectItem>
             </SelectContent>
           </Select>
         )
@@ -208,12 +235,15 @@ export function TicketsPageClient({
       key: "assigned",
       header: "指派",
       width: "120px",
-      cell: (row) =>
-        row.assignedTo ? (
-          <Badge variant="secondary">已指派</Badge>
-        ) : (
-          <Badge variant="outline">未指派</Badge>
-        ),
+      cell: (row) => {
+        if (!row.assignedTo) return <Badge variant="outline">未指派</Badge>
+        const resolved = userMap[row.assignedTo]
+        return (
+          <Badge variant="secondary" title={resolved?.email ?? row.assignedTo}>
+            {resolved?.name ?? "已指派"}
+          </Badge>
+        )
+      },
     },
     {
       key: "createdAt",
@@ -289,7 +319,7 @@ export function TicketsPageClient({
         </div>
       </div>
 
-      <Tabs defaultValue="overview">
+      <Tabs value={tab} onValueChange={changeTab}>
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="overview">
             <BarChart3 className="mr-1 h-4 w-4" />
@@ -441,6 +471,7 @@ export function TicketsPageClient({
                 rows={list.rows}
                 rowKey={(r) => r.id}
                 emptyTitle="暂无工单"
+                emptyDescription="尝试调整筛选条件或切换状态查看更多工单。"
               />
               <DataTablePagination
                 page={page}
@@ -513,6 +544,7 @@ export function TicketsPageClient({
           onOpenChange={(o) => !o && setAssignTarget(null)}
           ticket={assignTarget}
           maintainers={maintainersByCategory[assignTarget.categoryId] ?? []}
+          userMap={userMap}
         />
       ) : null}
 
@@ -525,16 +557,72 @@ export function TicketsPageClient({
         />
       ) : null}
 
+      {pendingStatusChange ? (
+        <ConfirmDialog
+          open={!!pendingStatusChange}
+          onOpenChange={(o) => !o && setPendingStatusChange(null)}
+          title="确认状态变更"
+          description={
+            <p>
+              将工单状态变更为「{STATUS_META[pendingStatusChange.status].label}」后不可自动恢复，确定继续吗？
+            </p>
+          }
+          confirmLabel="确认变更"
+          action={() =>
+            updateTicketStatusAction({
+              ticketId: pendingStatusChange.ticketId,
+              status: pendingStatusChange.status,
+            })
+          }
+          onSuccess={() => setPendingStatusChange(null)}
+          successToast="状态已更新"
+        />
+      ) : null}
+
       {expireConfirmOpen ? (
         <ConfirmDialog
           open={expireConfirmOpen}
-          onOpenChange={setExpireConfirmOpen}
+          onOpenChange={(o) => {
+            setExpireConfirmOpen(o)
+            if (!o) setExpireDays("3")
+          }}
           title="批量过期工单"
           description={
-            <p>将超过 3 天未响应的工单置为「已过期」，此操作将写入审计日志。</p>
+            <div className="space-y-3 text-sm">
+              <p>
+                将超过指定天数未响应的工单置为「已过期」，此操作将写入审计日志。
+              </p>
+              <div className="flex items-center gap-2">
+                <label htmlFor="expire-days" className="text-muted-foreground">
+                  过期阈值：
+                </label>
+                <Select value={expireDays} onValueChange={setExpireDays}>
+                  <SelectTrigger
+                    id="expire-days"
+                    className="h-8 w-28 text-xs"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 天</SelectItem>
+                    <SelectItem value="3">3 天</SelectItem>
+                    <SelectItem value="7">7 天</SelectItem>
+                    <SelectItem value="14">14 天</SelectItem>
+                    <SelectItem value="30">30 天</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           }
           confirmLabel="开始处理"
-          action={() => expireInactiveTicketsAction({ days: 3 })}
+          action={() => {
+            const parsed = Number.parseInt(expireDays, 10)
+            const days =
+              Number.isFinite(parsed) && parsed >= 1 && parsed <= 30
+                ? parsed
+                : 3
+            return expireInactiveTicketsAction({ days })
+          }}
           successToast="过期处理完成"
         />
       ) : null}

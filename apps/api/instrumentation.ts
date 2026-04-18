@@ -17,7 +17,17 @@ export async function register() {
       sampler: sentryClient ? new SentrySampler(sentryClient) : undefined,
       spanProcessors: [
         new SentrySpanProcessor(),      // → Sentry (error + performance tracing)
-        new LangfuseSpanProcessor(),    // → Langfuse (AI traces, prompt eval)
+        new LangfuseSpanProcessor({
+          // Vercel Fluid Compute can freeze the function before a batched flush.
+          // Immediate mode pushes each span as it ends to avoid data loss on
+          // image/transcribe/3D paths that don't run chat-handler's forceFlush.
+          exportMode: "immediate",
+          // Auto-fill env/release from Vercel system env vars if not set explicitly.
+          // VERCEL_ENV is "production" | "preview" | "development" on Vercel;
+          // VERCEL_GIT_COMMIT_SHA is the current deploy's commit SHA.
+          environment: process.env.LANGFUSE_TRACING_ENVIRONMENT || process.env.VERCEL_ENV,
+          release: process.env.LANGFUSE_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA,
+        }),
         new PlayKitSpanProcessor(),     // → PlayStatus (health metrics)
       ],
     })

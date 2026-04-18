@@ -19,6 +19,7 @@ import { Button } from "@playkit/ui"
 import { Alert, AlertDescription } from "@playkit/ui"
 import { Loader2, CheckCircle, AlertCircle } from "lucide-react"
 import * as Sentry from "@sentry/nextjs"
+import { useLocale } from "next-intl"
 
 // 延迟初始化 Stripe - 只在客户端加载
 let stripePromise: Promise<Stripe | null> | null = null
@@ -237,6 +238,10 @@ function StripePaymentFormWrapper({
   onSuccess,
   onCancel
 }: StripePaymentFormProps) {
+  const locale = useLocale()
+  // Map next-intl locale to Stripe locale
+  const stripeLocale = locale === 'zh-CN' ? 'zh' : locale === 'zh-TW' ? 'zh-TW' : 'en'
+
   const options: StripeElementsOptions = {
     clientSecret,
     appearance: {
@@ -250,7 +255,7 @@ function StripePaymentFormWrapper({
         borderRadius: "8px",
       },
     },
-    locale: "zh",
+    locale: stripeLocale,
   }
 
   return (

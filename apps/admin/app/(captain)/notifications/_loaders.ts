@@ -1,7 +1,16 @@
 import "server-only"
 import { and, count, eq } from "@playkit/db/orm"
-import { db, getNotifications, system_notifications, type SystemNotification } from "@playkit/db"
+import {
+  db,
+  getAllGames,
+  getModelsWithProvidersForAdmin,
+  getNotifications,
+  system_notifications,
+  type SystemNotification,
+} from "@playkit/db"
 import type {
+  GameOption,
+  ModelOption,
   NotificationConditionsDTO,
   NotificationListResult,
   NotificationRow,
@@ -63,4 +72,26 @@ export async function listNotifications(params: {
     rows: rows.map(toRow),
     total: Number(totalResult[0]?.value ?? 0),
   }
+}
+
+export async function loadNotificationDropdowns(): Promise<{
+  games: GameOption[]
+  models: ModelOption[]
+}> {
+  const [gamesResult, modelsRaw] = await Promise.all([
+    getAllGames({ page: 1, limit: 500, search: "" }),
+    getModelsWithProvidersForAdmin({ includeDeleted: false }),
+  ])
+
+  const games: GameOption[] = gamesResult.games.map((g) => ({
+    id: g.id,
+    name: g.name,
+  }))
+
+  const models: ModelOption[] = modelsRaw.map((m) => ({
+    name: m.model_name,
+    type: m.model_type,
+  }))
+
+  return { games, models }
 }

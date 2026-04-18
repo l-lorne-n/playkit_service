@@ -76,6 +76,7 @@ export function CreateChannelDialog({
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const t = useTranslations("dashboard.header")
+  const tc = useTranslations("dashboard.createChannel")
 
   // Get available channels (exclude already used ones)
   // Cast to any[] because usedChannels might contain AllDistributionChannel values
@@ -108,7 +109,7 @@ export function CreateChannelDialog({
 
       if (!response.ok) {
         const errorData = await response.json()
-        throw new Error(errorData.error || "创建渠道失败")
+        throw new Error(errorData.error || tc("createFailed"))
       }
 
       const data = await response.json()
@@ -120,8 +121,8 @@ export function CreateChannelDialog({
       onSuccess?.(data.game.id)
       router.refresh()
     } catch (error) {
-      toast.error("创建失败", {
-        description: error instanceof Error ? error.message : "未知错误",
+      toast.error(tc("createFailed"), {
+        description: error instanceof Error ? error.message : tc("unknownError"),
       })
     } finally {
       setLoading(false)
@@ -137,12 +138,12 @@ export function CreateChannelDialog({
           <DialogHeader>
             <DialogTitle>{t("createChannel")}</DialogTitle>
             <DialogDescription>
-              所有渠道都已创建，没有可用的渠道类型。
+              {tc("allChannelsUsed")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end">
             <Button variant="outline" onClick={() => setOpen(false)}>
-              关闭
+              {tc("close")}
             </Button>
           </div>
         </DialogContent>
@@ -163,13 +164,13 @@ export function CreateChannelDialog({
           <DialogHeader>
             <DialogTitle>{t("createChannel")}</DialogTitle>
             <DialogDescription>
-              为游戏添加新的分发渠道版本
+              {tc("dialogDescription")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-6 mt-4">
             {/* Channel Selection */}
             <div className="space-y-3">
-              <Label>选择渠道类型</Label>
+              <Label>{tc("selectChannelType")}</Label>
               <RadioGroup
                 value={selectedChannel || undefined}
                 onValueChange={(value) => setSelectedChannel(value as DistributionChannel)}
@@ -204,9 +205,9 @@ export function CreateChannelDialog({
               <div className="space-y-3 pt-2 border-t">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label htmlFor="enable-sync">同步配置</Label>
+                    <Label htmlFor="enable-sync">{tc("syncConfig")}</Label>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      从已有渠道复制配置设置
+                      {tc("syncConfigDesc")}
                     </p>
                   </div>
                   <Switch
@@ -218,13 +219,13 @@ export function CreateChannelDialog({
 
                 {enableSync && (
                   <div className="space-y-2">
-                    <Label htmlFor="sync-source">从哪个渠道同步</Label>
+                    <Label htmlFor="sync-source">{tc("syncSourceLabel")}</Label>
                     <Select
                       value={syncFromChannel || undefined}
                       onValueChange={setSyncFromChannel}
                     >
                       <SelectTrigger id="sync-source">
-                        <SelectValue placeholder="选择源渠道" />
+                        <SelectValue placeholder={tc("syncSourcePlaceholder")} />
                       </SelectTrigger>
                       <SelectContent>
                         {existingChannels.map((channel) => {
@@ -248,16 +249,16 @@ export function CreateChannelDialog({
             {/* Actions */}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                取消
+                {tc("cancel")}
               </Button>
               <Button type="submit" disabled={loading || !selectedChannel}>
                 {loading ? (
                   <>
                     <Loader2 className="size-4 mr-2 animate-spin" />
-                    创建中...
+                    {tc("creating")}
                   </>
                 ) : (
-                  "创建渠道"
+                  tc("createChannelBtn")
                 )}
               </Button>
             </div>

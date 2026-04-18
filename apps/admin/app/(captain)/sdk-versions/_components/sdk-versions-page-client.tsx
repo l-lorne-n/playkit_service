@@ -31,14 +31,16 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  ToggleGroup,
+  ToggleGroupItem,
 } from "@playkit/ui"
 import type { Roles } from "@playkit/auth"
 import {
   ConfirmDialog,
   DataTable,
   type DataTableColumn,
-} from "@/components/primitives"
-import { useTableState } from "@/hooks/use-table-state"
+} from "@playkit/console/components"
+import { useTableState } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import {
   SDK_CHANNEL_META,
@@ -284,32 +286,36 @@ export function SDKVersionsPageClient({
 
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted-foreground">通道：</span>
-        <Badge
-          variant={channel === "" ? "default" : "outline"}
-          className="cursor-pointer"
-          onClick={() => update({ filters: { channel: null }, page: 1 })}
+        <ToggleGroup
+          type="single"
+          value={channel}
+          onValueChange={(v) =>
+            update({ filters: { channel: v || null }, page: 1 })
+          }
         >
-          全部
-        </Badge>
-        {channels.map((c) => {
-          const meta = SDK_CHANNEL_META[c]
-          return (
-            <Badge
-              key={c}
-              variant={channel === c ? "default" : "outline"}
-              className="cursor-pointer gap-1.5"
-              onClick={() => update({ filters: { channel: c }, page: 1 })}
-            >
-              <span className={`h-2 w-2 rounded-full ${meta?.color ?? "bg-gray-500"}`} />
-              {meta?.label ?? c}
-            </Badge>
-          )
-        })}
+          <ToggleGroupItem value="" aria-label="全部">
+            全部
+          </ToggleGroupItem>
+          {channels.map((c) => {
+            const meta = SDK_CHANNEL_META[c]
+            return (
+              <ToggleGroupItem key={c} value={c} aria-label={meta?.label ?? c} className="gap-1.5">
+                <span className={`h-2 w-2 rounded-full ${meta?.color ?? "bg-gray-500"}`} />
+                {meta?.label ?? c}
+              </ToggleGroupItem>
+            )
+          })}
+        </ToggleGroup>
       </div>
 
       <Card>
         <CardContent className="p-0">
-          {filteredRows.length === 0 ? (
+          {filteredRows.length === 0 && rows.length > 0 ? (
+            <div className="flex flex-col items-center justify-center p-8 text-muted-foreground">
+              <Package className="mb-4 h-12 w-12 opacity-50" />
+              <p>无匹配结果，请调整筛选条件</p>
+            </div>
+          ) : filteredRows.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-8 text-muted-foreground">
               <Package className="mb-4 h-12 w-12 opacity-50" />
               <p>暂无 SDK 版本</p>

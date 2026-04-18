@@ -11,6 +11,7 @@ import {
   type TicketWithDetails,
 } from "@playkit/db"
 import { and, count, eq, inArray, sql } from "@playkit/db/orm"
+import { createClerkClient } from "@clerk/nextjs/server"
 import type {
   CategoryMaintainerRow,
   TicketCategoryRow,
@@ -19,7 +20,10 @@ import type {
   TicketRow,
   TicketStatsPayload,
   TicketStatus,
+  UserMap,
 } from "./_types"
+
+const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY })
 
 function toTicketRow(t: TicketWithDetails): TicketRow {
   return {
@@ -105,9 +109,34 @@ export async function listTickets(params: {
         .where(and(...conds))
     : await db.select({ value: count() }).from(ticketsTable)
 
+  const rows = filtered.map(toTicketRow)
+
+  // 解析指派人信息
+  const assignedIds = [
+    ...new Set(rows.map((r) => r.assignedTo).filter(Boolean) as string[]),
+  ]
+  const userMap: UserMap = {}
+  if (assignedIds.length > 0) {
+    try {
+      const users = await clerk.users.getUserList({
+        userId: assignedIds,
+        limit: assignedIds.length,
+      })
+      for (const u of users.data) {
+        userMap[u.id] = {
+          name: u.fullName || u.firstName || u.emailAddresses?.[0]?.emailAddress || u.id,
+          email: u.emailAddresses?.[0]?.emailAddress || "",
+        }
+      }
+    } catch {
+      // Clerk 查询失败不阻塞列表
+    }
+  }
+
   return {
-    rows: filtered.map(toTicketRow),
+    rows,
     total: Number(totalResult[0]?.value ?? 0),
+    userMap,
   }
 }
 

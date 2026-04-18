@@ -141,7 +141,7 @@ function PaymentFormContent({ amount, credits, onSuccess, onCancel }: Omit<Payme
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="bg-gray-50 rounded-lg p-4 mb-4">
+      <div className="bg-muted/50 rounded-lg p-4 mb-4">
         <div className="flex justify-between items-center">
           <span className="text-gray-600">{t("paymentAmount")}</span>
           <span className="text-2xl font-bold">¥{amount.toFixed(2)}</span>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
-import { listNotifications } from "./_loaders"
+import { listNotifications, loadNotificationDropdowns } from "./_loaders"
 import { NotificationsPageClient } from "./_components/notifications-page-client"
 
 export const metadata: Metadata = { title: "系统通知 · Playkit 管理控制台" }
@@ -17,7 +17,10 @@ export default async function NotificationsPage({
   const page = Math.max(1, Number(params.page) || 1)
   const pageSize = Math.min(100, Math.max(5, Number(params.pageSize) || 20))
 
-  const { rows, total } = await listNotifications({ page, pageSize })
+  const [{ rows, total }, { games, models }] = await Promise.all([
+    listNotifications({ page, pageSize }),
+    loadNotificationDropdowns(),
+  ])
 
   return (
     <NotificationsPageClient
@@ -25,6 +28,8 @@ export default async function NotificationsPage({
       total={total}
       page={page}
       pageSize={pageSize}
+      games={games}
+      models={models}
     />
   )
 }

@@ -1,7 +1,9 @@
 "use client"
 
 import {
+  Checkbox,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -10,13 +12,18 @@ import {
   Switch,
   Textarea,
 } from "@playkit/ui"
-import { FormDialog } from "@/components/primitives"
+import { FormDialog } from "@playkit/console/components"
 import {
   UpdateClientSchema,
   type UpdateClientInput,
 } from "../_schemas"
 import { updateRegisteredClientAction } from "../_actions"
 import type { RegisteredClientRow } from "../_types"
+
+const AVAILABLE_SCOPES = [
+  { value: "player:play", label: "player:play — 玩家游玩、AI 功能" },
+  { value: "developer:full", label: "developer:full — 开发者完整权限" },
+] as const
 
 type Props = {
   open: boolean
@@ -36,7 +43,8 @@ export function EditClientDialog({ open, onOpenChange, client }: Props) {
         id: client.id,
         clientName: client.clientName,
         autoConsent: client.autoConsent,
-        allowedScopes: client.allowedScopes.join(", "),
+        allowedScopes: [...client.allowedScopes],
+        allowedGameIds: client.allowedGameIds?.join(", ") ?? "",
         notes: client.notes ?? "",
         isActive: client.isActive,
       }}
@@ -62,12 +70,57 @@ export function EditClientDialog({ open, onOpenChange, client }: Props) {
           <FormField
             control={form.control}
             name="allowedScopes"
+            render={({ field }) => {
+              const current: string[] = Array.isArray(field.value)
+                ? field.value
+                : []
+              const selected = new Set(current)
+              function toggle(scope: string, checked: boolean) {
+                const next = new Set(selected)
+                if (checked) next.add(scope)
+                else next.delete(scope)
+                field.onChange(Array.from(next))
+              }
+              return (
+                <FormItem>
+                  <FormLabel>允许的 Scopes</FormLabel>
+                  <div className="space-y-2">
+                    {AVAILABLE_SCOPES.map((s) => (
+                      <label
+                        key={s.value}
+                        className="flex items-center gap-2 text-sm"
+                      >
+                        <Checkbox
+                          checked={selected.has(s.value)}
+                          onCheckedChange={(checked) =>
+                            toggle(s.value, Boolean(checked))
+                          }
+                        />
+                        {s.label}
+                      </label>
+                    ))}
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )
+            }}
+          />
+          <FormField
+            control={form.control}
+            name="allowedGameIds"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>允许的 Scopes（英文逗号分隔）</FormLabel>
+                <FormLabel>限定 Game IDs（可选）</FormLabel>
                 <FormControl>
-                  <Input {...field} value={field.value ?? ""} />
+                  <Input
+                    placeholder="留空表示不限制，多个用英文逗号分隔"
+                    {...field}
+                    value={field.value ?? ""}
+                  />
                 </FormControl>
+                <FormDescription>
+                  填写后该客户端只能访问指定的游戏，留空则不限制。
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -76,14 +129,19 @@ export function EditClientDialog({ open, onOpenChange, client }: Props) {
             control={form.control}
             name="autoConsent"
             render={({ field }) => (
-              <FormItem className="flex items-center gap-2">
-                <FormControl>
-                  <Switch
-                    checked={Boolean(field.value)}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <FormLabel className="!mt-0">启用 Auto-Consent</FormLabel>
+              <FormItem className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <FormControl>
+                    <Switch
+                      checked={Boolean(field.value)}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormLabel className="!mt-0">启用 Auto-Consent</FormLabel>
+                </div>
+                <FormDescription>
+                  仅限内部可信客户端使用。启用后用户登录时将跳过 OAuth 授权确认页。
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}

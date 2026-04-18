@@ -26,7 +26,7 @@ import {
   type DataTableColumn,
   FormDialog,
   PageToolbar,
-} from "@/components/primitives"
+} from "@playkit/console/components"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import {
   CreateRerouteSchema,

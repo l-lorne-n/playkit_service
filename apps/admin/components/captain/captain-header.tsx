@@ -3,7 +3,8 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronRight, Shield } from "lucide-react"
+import { ChevronRight, Moon, Shield, Sun } from "lucide-react"
+import { useTheme } from "next-themes"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,30 +12,21 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
+  Button,
   Separator,
   SidebarTrigger,
 } from "@playkit/ui"
 
-const TITLE_MAP: Record<string, string> = {
-  "": "管理概览",
-  games: "游戏管理",
-  logs: "系统日志",
-  activity: "活动运营",
-  models: "平台模型",
-  "default-models": "默认模型",
-  "sdk-versions": "SDK 版本",
-  keys: "密钥库",
-  users: "用户管理",
-  organizations: "组织管理",
-  tickets: "工单管理",
-  reroutes: "模型重路由",
-  failover: "熔断与降级",
-  notifications: "系统通知",
-  "registered-clients": "注册客户端",
-}
+import { TITLE_MAP } from "@/lib/nav-config"
 
 function humanize(segment: string): string {
-  return TITLE_MAP[segment] ?? segment
+  const mapped = TITLE_MAP[segment]
+  if (mapped) return mapped
+  // UUID-like or pure numeric ID segments -> show "详情"
+  if (/^[0-9a-f-]{20,}$/i.test(segment) || /^\d+$/.test(segment)) {
+    return "详情"
+  }
+  return segment
 }
 
 export function CaptainHeader() {
@@ -93,6 +85,31 @@ export function CaptainHeader() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
+      <div className="ml-auto flex items-center gap-2 px-3">
+        <ThemeToggleButton />
+      </div>
     </header>
+  )
+}
+
+function ThemeToggleButton() {
+  const { theme, setTheme } = useTheme()
+  const [mounted, setMounted] = React.useState(false)
+  React.useEffect(() => setMounted(true), [])
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-8 w-8"
+      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      aria-label="切换暗色模式"
+    >
+      {mounted && theme === "dark" ? (
+        <Sun className="h-4 w-4" />
+      ) : (
+        <Moon className="h-4 w-4" />
+      )}
+    </Button>
   )
 }

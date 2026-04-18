@@ -23,6 +23,11 @@ import {
   CardTitle,
   Input,
   Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -38,8 +43,8 @@ import {
   DataTable,
   type DataTableColumn,
   PageToolbar,
-} from "@/components/primitives"
-import { useAction } from "@/hooks/use-action"
+} from "@playkit/console/components"
+import { useAction } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import type {
   AdminActionRow,
@@ -54,7 +59,10 @@ type Props = {
   data: SystemLogsResult | AdminActionsResult
   viewerRole: Roles
   canViewSystem: boolean
+  games: Array<{ id: string; name: string }>
 }
+
+const ALL_SENTINEL = "__all__"
 
 const ADMIN_ACTION_LABELS: Record<string, string> = {
   user_role_update: "修改用户角色",
@@ -121,7 +129,84 @@ function stringifyDetails(value: unknown): string {
   }
 }
 
-export function LogsPageClient({ data, canViewSystem }: Props) {
+function highlightJson(jsonStr: string): React.ReactNode[] {
+  // Regex to match JSON tokens: strings, numbers, booleans, null
+  const tokenRegex =
+    /("(?:\\.|[^"\\])*")\s*:|("(?:\\.|[^"\\])*")|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|(\btrue\b|\bfalse\b)|(\bnull\b)/g
+  const parts: React.ReactNode[] = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+
+  while ((match = tokenRegex.exec(jsonStr)) !== null) {
+    // Push text before this match
+    if (match.index > lastIndex) {
+      parts.push(jsonStr.slice(lastIndex, match.index))
+    }
+
+    if (match[1] != null) {
+      // Key (string followed by colon)
+      parts.push(
+        <span key={match.index} className="text-blue-600 dark:text-blue-400">
+          {match[1]}
+        </span>,
+      )
+      // Push the colon separator that follows
+      const afterKey = jsonStr.slice(
+        match.index + match[1].length,
+        match.index + match[0].length,
+      )
+      parts.push(afterKey)
+    } else if (match[2] != null) {
+      // String value
+      parts.push(
+        <span key={match.index} className="text-green-600 dark:text-green-400">
+          {match[2]}
+        </span>,
+      )
+    } else if (match[3] != null) {
+      // Number
+      parts.push(
+        <span key={match.index} className="text-amber-600 dark:text-amber-400">
+          {match[3]}
+        </span>,
+      )
+    } else if (match[4] != null) {
+      // Boolean
+      parts.push(
+        <span key={match.index} className="text-amber-600 dark:text-amber-400">
+          {match[4]}
+        </span>,
+      )
+    } else if (match[5] != null) {
+      // null
+      parts.push(
+        <span key={match.index} className="text-muted-foreground">
+          {match[5]}
+        </span>,
+      )
+    }
+
+    lastIndex = match.index + match[0].length
+  }
+
+  // Push remaining text
+  if (lastIndex < jsonStr.length) {
+    parts.push(jsonStr.slice(lastIndex))
+  }
+
+  return parts
+}
+
+function JsonViewer({ value }: { value: unknown }) {
+  const text = stringifyDetails(value)
+  return (
+    <pre className="mt-1 max-h-[50vh] overflow-auto rounded-md border bg-muted/40 p-3 text-xs">
+      {text === "—" ? text : highlightJson(text)}
+    </pre>
+  )
+}
+
+export function LogsPageClient({ data, canViewSystem, games }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -390,19 +475,30 @@ export function LogsPageClient({ data, canViewSystem }: Props) {
                 searchPlaceholder="搜索操作名称、IP、用户 ID……"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <Input
-                    className="h-8 w-44 text-xs"
-                    placeholder="按游戏 ID 过滤"
-                    defaultValue={
-                      data.tab === "system" ? data.filters.gameId : ""
+                  <Select
+                    value={
+                      (data.tab === "system" ? data.filters.gameId : "") ||
+                      ALL_SENTINEL
                     }
-                    onBlur={(e) =>
+                    onValueChange={(v) =>
                       updateSearchParams(
-                        { gameId: e.target.value || null },
+                        { gameId: v === ALL_SENTINEL ? null : v },
                         { resetPage: true },
                       )
                     }
-                  />
+                  >
+                    <SelectTrigger className="h-8 w-44 text-xs">
+                      <SelectValue placeholder="按游戏过滤" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL_SENTINEL}>全部游戏</SelectItem>
+                      {games.map((g) => (
+                        <SelectItem key={g.id} value={g.id}>
+                          {g.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <Input
                     className="h-8 w-44 text-xs"
                     placeholder="按操作类型过滤"
@@ -494,32 +590,54 @@ export function LogsPageClient({ data, canViewSystem }: Props) {
                       )
                     }
                   />
-                  <Input
-                    className="h-8 w-44 text-xs"
-                    placeholder="按操作类型过滤"
-                    defaultValue={
-                      data.tab === "admin" ? data.filters.actionType : ""
+                  <Select
+                    value={
+                      (data.tab === "admin" ? data.filters.actionType : "") ||
+                      ALL_SENTINEL
                     }
-                    onBlur={(e) =>
+                    onValueChange={(v) =>
                       updateSearchParams(
-                        { actionType: e.target.value || null },
+                        { actionType: v === ALL_SENTINEL ? null : v },
                         { resetPage: true },
                       )
                     }
-                  />
-                  <Input
-                    className="h-8 w-44 text-xs"
-                    placeholder="按目标类型过滤"
-                    defaultValue={
-                      data.tab === "admin" ? data.filters.targetType : ""
+                  >
+                    <SelectTrigger className="h-8 w-44 text-xs">
+                      <SelectValue placeholder="按操作类型过滤" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL_SENTINEL}>全部操作</SelectItem>
+                      {Object.entries(ADMIN_ACTION_LABELS).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={
+                      (data.tab === "admin" ? data.filters.targetType : "") ||
+                      ALL_SENTINEL
                     }
-                    onBlur={(e) =>
+                    onValueChange={(v) =>
                       updateSearchParams(
-                        { targetType: e.target.value || null },
+                        { targetType: v === ALL_SENTINEL ? null : v },
                         { resetPage: true },
                       )
                     }
-                  />
+                  >
+                    <SelectTrigger className="h-8 w-44 text-xs">
+                      <SelectValue placeholder="按目标类型过滤" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL_SENTINEL}>全部目标</SelectItem>
+                      {Object.entries(TARGET_TYPE_LABELS).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   {data.tab === "admin" &&
                   (data.filters.adminUserId ||
                     data.filters.actionType ||
@@ -612,9 +730,7 @@ export function LogsPageClient({ data, canViewSystem }: Props) {
               />
               <div>
                 <Label className="text-xs text-muted-foreground">详情</Label>
-                <pre className="mt-1 max-h-[50vh] overflow-auto rounded-md border bg-muted/40 p-3 text-xs">
-                  {stringifyDetails(selectedSystem.details)}
-                </pre>
+                <JsonViewer value={selectedSystem.details} />
               </div>
             </div>
           ) : null}
@@ -659,9 +775,7 @@ export function LogsPageClient({ data, canViewSystem }: Props) {
               />
               <div>
                 <Label className="text-xs text-muted-foreground">详情</Label>
-                <pre className="mt-1 max-h-[50vh] overflow-auto rounded-md border bg-muted/40 p-3 text-xs">
-                  {stringifyDetails(selectedAdmin.details)}
-                </pre>
+                <JsonViewer value={selectedAdmin.details} />
               </div>
             </div>
           ) : null}
