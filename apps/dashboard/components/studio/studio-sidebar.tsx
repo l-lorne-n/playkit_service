@@ -60,7 +60,7 @@ export function StudioSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href={withScope("/ai")}>
+              <Link href={withScope("/")}>
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <PxGamepad className="size-4" />
                 </div>

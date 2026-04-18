@@ -73,7 +73,7 @@ export function StudioHeader({ titles }: Props) {
 
         {/* Brand — always visible, links to studio home */}
         <Link
-          href="/ai"
+          href="/"
           className="shrink-0 text-sm font-semibold text-foreground transition-colors hover:text-foreground/80"
         >
           PlayKit

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "elon-musk-perspective": {
+      "source": "alchaincyf/elon-musk-skill",
+      "sourceType": "github",
+      "computedHash": "cc5f837ec481fb1bc80e768078f8a7e9997aa96ba0f3abb80a66df3ce9025ceb"
+    }
+  }
+}

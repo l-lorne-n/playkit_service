@@ -11,6 +11,7 @@ export type ChannelSummary = {
   isHosted: boolean
   billingTo: "player" | "developer"
   billingMode: "on_demand" | "iap" | "free"
+  createdAt: string
 }
 
 export type ChannelScope = {
@@ -35,6 +36,7 @@ function toSummary(g: Game): ChannelSummary {
     isHosted: Boolean(g.is_hosted),
     billingTo,
     billingMode,
+    createdAt: g.created_at,
   }
 }
 
