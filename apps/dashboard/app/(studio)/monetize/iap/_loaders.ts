@@ -1,7 +1,7 @@
 import "server-only"
 
 import { getIapProducts, type IapProduct } from "@playkit/db"
-import { resolveBuildScope } from "../_lib/resolve-build"
+import { resolveChannelScope } from "../_lib/resolve-channel"
 import type { IapRow, IapView } from "./_types"
 
 function toRow(p: IapProduct): IapRow {
@@ -23,12 +23,12 @@ function toRow(p: IapProduct): IapRow {
 }
 
 export async function loadIapView(
-  searchBuildId: string | null,
+  searchChannelId: string | null,
 ): Promise<IapView> {
-  const scope = await resolveBuildScope(searchBuildId)
+  const scope = await resolveChannelScope(searchChannelId)
 
   if (!scope.current) {
-    return { kind: "no-build", builds: [] }
+    return { kind: "no-channel", channels: [] }
   }
 
   const channelType = scope.current.channelType ?? "standalone"
@@ -41,8 +41,8 @@ export async function loadIapView(
     kind: "loaded",
     bundle: {
       ownerId: scope.ownerId,
-      buildId: scope.current.id,
-      buildName: scope.current.name,
+      channelId: scope.current.id,
+      channelName: scope.current.name,
       channelType,
       isStandalone,
       isModifiable,
@@ -50,7 +50,7 @@ export async function loadIapView(
       billingTo: scope.current.billingTo,
       products: products.map(toRow),
     },
-    builds: scope.builds.map((b) => ({
+    channels: scope.channels.map((b) => ({
       id: b.id,
       name: b.name,
       channelType: b.channelType,

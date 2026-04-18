@@ -31,14 +31,14 @@ import { updateAuthBasicsAction } from "../_actions"
 
 /**
  * 显示 / 编辑 Build 的身份信息：name / short_name / description / channel。
- * channel_type 只读：channel 是结构属性，改动意味着搬家 build。
+ * channel_type 只读：channel 是结构属性，改动意味着搬家 channel。
  */
 export function BasicsCard({ bundle }: { bundle: AuthBundle }) {
   const t = useTranslations("studio.configure.auth.basics")
   const [open, setOpen] = React.useState(false)
 
   const defaults: UpdateAuthBasicsInput = {
-    buildId: bundle.buildId,
+    channelId: bundle.channelId,
     name: bundle.basics.name,
     shortName: bundle.basics.shortName ?? "",
     description: bundle.basics.description ?? "",

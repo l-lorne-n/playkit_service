@@ -32,8 +32,8 @@ export type NotificationHistoryItem = {
 
 export type NotificationsBundle = {
   ownerId: string
-  buildId: string
-  buildName: string
+  channelId: string
+  channelName: string
   channelType: string
   isModifiable: boolean
   alerts: AlertPrefs
@@ -42,9 +42,9 @@ export type NotificationsBundle = {
 }
 
 export type NotificationsView =
-  | { kind: "no-build"; builds: [] }
+  | { kind: "no-channel"; channels: [] }
   | {
       kind: "loaded"
       bundle: NotificationsBundle
-      builds: { id: string; name: string; channelType: string | null }[]
+      channels: { id: string; name: string; channelType: string | null }[]
     }

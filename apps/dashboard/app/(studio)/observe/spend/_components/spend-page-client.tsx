@@ -38,7 +38,7 @@ import {
   PieChart as PieChartIcon,
   Layers,
 } from "lucide-react"
-import { BuildPicker } from "../../../monetize/_lib/no-build"
+import { ChannelPicker } from "../../../monetize/_lib/no-channel"
 import type {
   SpendBundle,
   SpendByModelRow,
@@ -60,10 +60,10 @@ const CHART_COLORS = [
 
 type Props = {
   bundle: SpendBundle
-  builds: { id: string; name: string; channelType: string | null }[]
+  channels: { id: string; name: string; channelType: string | null }[]
 }
 
-export function SpendPageClient({ bundle, builds }: Props) {
+export function SpendPageClient({ bundle, channels }: Props) {
   const t = useTranslations("studio.observe.spend")
   const router = useRouter()
   const pathname = usePathname()
@@ -172,7 +172,7 @@ export function SpendPageClient({ bundle, builds }: Props) {
 
   return (
     <div className="space-y-4">
-      <BuildPicker builds={builds} currentBuildId={bundle.buildId} />
+      <ChannelPicker channels={channels} currentChannelId={bundle.channelId} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
@@ -200,7 +200,7 @@ export function SpendPageClient({ bundle, builds }: Props) {
           disabled={exportPending || bundle.byModel.length === 0}
           onClick={() =>
             void runExport({
-              buildId: bundle.buildId,
+              channelId: bundle.channelId,
               range: bundle.range,
             })
           }

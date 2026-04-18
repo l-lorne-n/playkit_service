@@ -16,8 +16,8 @@ export type IapRow = {
 
 export type IapBundle = {
   ownerId: string
-  buildId: string
-  buildName: string
+  channelId: string
+  channelName: string
   channelType: string
   isStandalone: boolean
   isModifiable: boolean
@@ -27,9 +27,9 @@ export type IapBundle = {
 }
 
 export type IapView =
-  | { kind: "no-build"; builds: [] }
+  | { kind: "no-channel"; channels: [] }
   | {
       kind: "loaded"
       bundle: IapBundle
-      builds: { id: string; name: string; channelType: string | null }[]
+      channels: { id: string; name: string; channelType: string | null }[]
     }

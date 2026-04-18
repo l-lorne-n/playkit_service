@@ -11,7 +11,7 @@ import {
 import { desc, eq } from "@playkit/db/orm"
 import { auth } from "@clerk/nextjs/server"
 import { getLocalizedText } from "@/lib/i18n-utils"
-import { resolveBuildScope } from "../_lib/resolve-build"
+import { resolveChannelScope } from "../_lib/resolve-channel"
 import type {
   DeveloperGiftClaimRow,
   GiftCodeRow,
@@ -120,12 +120,12 @@ async function loadPromotions(): Promise<RechargePromotionRow[]> {
 }
 
 export async function loadGiftsView(
-  searchBuildId: string | null,
+  searchChannelId: string | null,
 ): Promise<GiftsView> {
-  const scope = await resolveBuildScope(searchBuildId)
+  const scope = await resolveChannelScope(searchChannelId)
 
   if (!scope.current) {
-    return { kind: "no-build", builds: [] }
+    return { kind: "no-channel", channels: [] }
   }
 
   const { userId, sessionClaims } = await auth()
@@ -156,8 +156,8 @@ export async function loadGiftsView(
     kind: "loaded",
     bundle: {
       ownerId: scope.ownerId,
-      buildId: scope.current.id,
-      buildName: scope.current.name,
+      channelId: scope.current.id,
+      channelName: scope.current.name,
       channelType,
       isStandalone,
       isModifiable,
@@ -167,7 +167,7 @@ export async function loadGiftsView(
       developerGifts: devGifts,
       promotions: promos,
     },
-    builds: scope.builds.map((b) => ({
+    channels: scope.channels.map((b) => ({
       id: b.id,
       name: b.name,
       channelType: b.channelType,

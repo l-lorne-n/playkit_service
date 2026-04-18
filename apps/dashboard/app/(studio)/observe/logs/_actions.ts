@@ -26,7 +26,7 @@ const ALLOWED_ROLES = [
  * Export the currently-filtered logs as a CSV string.
  *
  * We deliberately return the CSV body in the action `data` (rather than
- * spilling a file URL) — the client builds a `Blob` and triggers a download.
+ * spilling a file URL) — the client channels a `Blob` and triggers a download.
  * This avoids any new storage infrastructure and keeps the action auditable.
  */
 export async function exportLogsCsvAction(
@@ -43,12 +43,12 @@ export async function exportLogsCsvAction(
 
   try {
     const owned = await getGamesByOwner(actor.userId)
-    if (!owned.some((g) => g.id === data.buildId)) {
-      return fail("FORBIDDEN", "没有该 Build 的访问权限")
+    if (!owned.some((g) => g.id === data.channelId)) {
+      return fail("FORBIDDEN", "没有该 Channel 的访问权限")
     }
 
     const rows = await loadLogsForExport({
-      buildId: data.buildId,
+      channelId: data.channelId,
       userIdFilter: data.userId ?? "",
       actionFilter: data.action ?? "",
       search: data.search ?? "",
@@ -56,14 +56,14 @@ export async function exportLogsCsvAction(
     })
 
     const csv = toCsv(rows)
-    const filename = `playkit-logs-${data.buildId}-${Date.now()}.csv`
+    const filename = `playkit-logs-${data.channelId}-${Date.now()}.csv`
 
     await writeAudit(actor, {
       action: "observe_logs_export_csv",
       targetType: "logs_export",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: {
-        buildId: data.buildId,
+        channelId: data.channelId,
         action: data.action ?? null,
         userId: data.userId ?? null,
         rowCount: rows.length,

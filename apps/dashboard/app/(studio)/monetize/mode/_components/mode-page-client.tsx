@@ -28,25 +28,25 @@ import {
   Wallet,
 } from "lucide-react"
 import { useAction } from "@playkit/console/hooks"
-import { BuildPicker } from "../../_lib/no-build"
+import { ChannelPicker } from "../../_lib/no-channel"
 import type {
   BillingMode,
   BillingModeBundle,
   BillingTo,
-  BuildListItem,
+  ChannelListItem,
 } from "../_types"
 import { setBillingModeAction } from "../_actions"
 
 type Props = {
   bundle: BillingModeBundle
-  builds: BuildListItem[]
+  channels: ChannelListItem[]
 }
 
 type PayerOption = "player" | "developer"
 
 const BILLING_MODES: BillingMode[] = ["on_demand", "iap", "free"]
 
-export function ModePageClient({ bundle, builds }: Props) {
+export function ModePageClient({ bundle, channels }: Props) {
   const t = useTranslations("studio.monetize.mode")
   const [payer, setPayer] = React.useState<PayerOption>(bundle.billingTo)
   const [mode, setMode] = React.useState<BillingMode>(bundle.billingMode)
@@ -54,7 +54,7 @@ export function ModePageClient({ bundle, builds }: Props) {
   React.useEffect(() => {
     setPayer(bundle.billingTo)
     setMode(bundle.billingMode)
-  }, [bundle.billingTo, bundle.billingMode, bundle.buildId])
+  }, [bundle.billingTo, bundle.billingMode, bundle.channelId])
 
   const { run, isPending } = useAction(setBillingModeAction, {
     successToast: t("saveSuccess"),
@@ -66,7 +66,7 @@ export function ModePageClient({ bundle, builds }: Props) {
   const onSave = () => {
     if (!bundle.isModifiable) return
     void run({
-      buildId: bundle.buildId,
+      channelId: bundle.channelId,
       billingTo: payer,
       billingMode: mode,
     })
@@ -74,7 +74,7 @@ export function ModePageClient({ bundle, builds }: Props) {
 
   return (
     <div className="space-y-4">
-      <BuildPicker builds={builds} currentBuildId={bundle.buildId} />
+      <ChannelPicker channels={channels} currentChannelId={bundle.channelId} />
 
       <Card>
         <CardHeader>
@@ -187,11 +187,11 @@ export function ModePageClient({ bundle, builds }: Props) {
               {mode === "iap" ? (
                 <>
                   <NextCard
-                    href={`/monetize/iap?build=${bundle.buildId}`}
+                    href={`/monetize/iap?channel=${bundle.channelId}`}
                     title={t("next.link.iap")}
                   />
                   <NextCard
-                    href={`/monetize/currency?build=${bundle.buildId}`}
+                    href={`/monetize/currency?channel=${bundle.channelId}`}
                     title={t("next.link.currency")}
                   />
                 </>
@@ -199,11 +199,11 @@ export function ModePageClient({ bundle, builds }: Props) {
               {mode === "on_demand" ? (
                 <>
                   <NextCard
-                    href={`/monetize/iap?build=${bundle.buildId}`}
+                    href={`/monetize/iap?channel=${bundle.channelId}`}
                     title={t("next.link.iap")}
                   />
                   <NextCard
-                    href={`/monetize/gifts?build=${bundle.buildId}`}
+                    href={`/monetize/gifts?channel=${bundle.channelId}`}
                     title={t("next.link.gifts")}
                   />
                 </>
@@ -215,7 +215,7 @@ export function ModePageClient({ bundle, builds }: Props) {
                     title={t("next.link.wallet")}
                   />
                   <NextCard
-                    href={`/monetize/gifts?build=${bundle.buildId}`}
+                    href={`/monetize/gifts?channel=${bundle.channelId}`}
                     title={t("next.link.gifts")}
                   />
                 </>

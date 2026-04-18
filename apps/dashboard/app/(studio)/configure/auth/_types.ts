@@ -21,7 +21,7 @@ export type DeveloperTokenRow = {
 }
 
 export type SteamConfig = {
-  /** 该 build 是否是 steam 渠道（steam_* 开头）——永远启用 steam auth */
+  /** 该 channel 是否是 steam 渠道（steam_* 开头）——永远启用 steam auth */
   isSteamChannel: boolean
   enabled: boolean
   appId: string | null
@@ -31,8 +31,8 @@ export type SteamConfig = {
 
 export type AuthBundle = {
   ownerId: string
-  buildId: string
-  buildName: string
+  channelId: string
+  channelName: string
   channelType: string
   isModifiable: boolean
   basics: AuthBasics
@@ -44,9 +44,9 @@ export type AuthBundle = {
 }
 
 export type AuthView =
-  | { kind: "no-build"; builds: [] }
+  | { kind: "no-channel"; channels: [] }
   | {
       kind: "loaded"
       bundle: AuthBundle
-      builds: { id: string; name: string; channelType: string | null }[]
+      channels: { id: string; name: string; channelType: string | null }[]
     }

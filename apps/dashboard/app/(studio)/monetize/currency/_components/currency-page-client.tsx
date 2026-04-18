@@ -19,18 +19,18 @@ import {
 } from "@playkit/ui"
 import { ArrowRight, Coins, Gift, Info, Lock } from "lucide-react"
 import { useAction } from "@playkit/console/hooks"
-import { BuildPicker } from "../../_lib/no-build"
+import { ChannelPicker } from "../../_lib/no-channel"
 import type { CurrencyBundle } from "../_types"
 import { setCurrencyAction } from "../_actions"
 
 type Props = {
   bundle: CurrencyBundle
-  builds: { id: string; name: string; channelType: string | null }[]
+  channels: { id: string; name: string; channelType: string | null }[]
 }
 
 const PREVIEW_USDS = [1, 5, 10]
 
-export function CurrencyPageClient({ bundle, builds }: Props) {
+export function CurrencyPageClient({ bundle, channels }: Props) {
   const t = useTranslations("studio.monetize.currency")
 
   const [rate, setRate] = React.useState<string>(
@@ -77,7 +77,7 @@ export function CurrencyPageClient({ bundle, builds }: Props) {
     if (!bundle.isModifiable) return
     if (numericRate <= 0) return
     void run({
-      buildId: bundle.buildId,
+      channelId: bundle.channelId,
       usdToDisplayRate: numericRate,
       welcomeBonusEnabled: welcomeEnabled,
       welcomeBonusUsd: numericWelcome,
@@ -88,7 +88,7 @@ export function CurrencyPageClient({ bundle, builds }: Props) {
 
   return (
     <div className="space-y-4">
-      <BuildPicker builds={builds} currentBuildId={bundle.buildId} />
+      <ChannelPicker channels={channels} currentChannelId={bundle.channelId} />
 
       <Card>
         <CardHeader>

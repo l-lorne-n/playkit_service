@@ -17,7 +17,7 @@ import {
   writeAudit,
   type ActionResult,
 } from "@playkit/console/server"
-import { assertBuildOwnership } from "../_lib/resolve-build"
+import { assertChannelOwnership } from "../_lib/resolve-channel"
 import {
   CreateIapSchema,
   DeleteIapSchema,
@@ -51,15 +51,15 @@ export async function createIapAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended)
-    return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted)
-    return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended)
+    return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted)
+    return fail("FORBIDDEN", "Channel 处于托管状态")
 
   try {
-    const created = await createIapProduct(data.buildId, {
+    const created = await createIapProduct(data.channelId, {
       sku: data.sku,
       name: data.name,
       description: data.description ?? undefined,
@@ -74,7 +74,7 @@ export async function createIapAction(
       targetType: "iap_product",
       targetId: created.id,
       details: {
-        buildId: data.buildId,
+        channelId: data.channelId,
         sku: data.sku,
         priceUsd: data.priceUsd,
         rechargeRate: data.rechargeRate,
@@ -101,15 +101,15 @@ export async function updateIapAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended)
-    return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted)
-    return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended)
+    return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted)
+    return fail("FORBIDDEN", "Channel 处于托管状态")
 
   const existing = await getIapProduct(data.productId)
-  if (!existing || existing.game_id !== data.buildId) {
+  if (!existing || existing.game_id !== data.channelId) {
     return fail("NOT_FOUND", "内购商品不存在")
   }
 
@@ -129,7 +129,7 @@ export async function updateIapAction(
       targetType: "iap_product",
       targetId: data.productId,
       details: {
-        buildId: data.buildId,
+        channelId: data.channelId,
         sku: data.sku,
         priceUsd: data.priceUsd,
         rechargeRate: data.rechargeRate,
@@ -156,11 +156,11 @@ export async function toggleIapActiveAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
 
   const existing = await getIapProduct(data.productId)
-  if (!existing || existing.game_id !== data.buildId) {
+  if (!existing || existing.game_id !== data.channelId) {
     return fail("NOT_FOUND", "内购商品不存在")
   }
 
@@ -171,7 +171,7 @@ export async function toggleIapActiveAction(
       action: data.isActive ? "iap_product_activate" : "iap_product_deactivate",
       targetType: "iap_product",
       targetId: data.productId,
-      details: { buildId: data.buildId },
+      details: { channelId: data.channelId },
     })
 
     revalidate()
@@ -192,15 +192,15 @@ export async function deleteIapAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended)
-    return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted)
-    return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended)
+    return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted)
+    return fail("FORBIDDEN", "Channel 处于托管状态")
 
   const existing = await getIapProduct(data.productId)
-  if (!existing || existing.game_id !== data.buildId) {
+  if (!existing || existing.game_id !== data.channelId) {
     return fail("NOT_FOUND", "内购商品不存在")
   }
 
@@ -212,7 +212,7 @@ export async function deleteIapAction(
       action: "iap_product_delete",
       targetType: "iap_product",
       targetId: data.productId,
-      details: { buildId: data.buildId, sku: existing.sku },
+      details: { channelId: data.channelId, sku: existing.sku },
     })
 
     revalidate()

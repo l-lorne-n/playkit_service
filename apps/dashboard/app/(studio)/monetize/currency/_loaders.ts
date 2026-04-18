@@ -5,16 +5,16 @@ import {
   STANDALONE_DISPLAY_RATE,
   ensureGameCurrencyConfig,
 } from "@playkit/db"
-import { resolveBuildScope } from "../_lib/resolve-build"
+import { resolveChannelScope } from "../_lib/resolve-channel"
 import type { CurrencyView } from "./_types"
 
 export async function loadCurrencyView(
-  searchBuildId: string | null,
+  searchChannelId: string | null,
 ): Promise<CurrencyView> {
-  const scope = await resolveBuildScope(searchBuildId)
+  const scope = await resolveChannelScope(searchChannelId)
 
   if (!scope.current) {
-    return { kind: "no-build", builds: [] }
+    return { kind: "no-channel", channels: [] }
   }
 
   const channelType = scope.current.channelType ?? "standalone"
@@ -32,8 +32,8 @@ export async function loadCurrencyView(
     kind: "loaded",
     bundle: {
       ownerId: scope.ownerId,
-      buildId: scope.current.id,
-      buildName: scope.current.name,
+      channelId: scope.current.id,
+      channelName: scope.current.name,
       channelType,
       isStandalone,
       isModifiable,
@@ -44,7 +44,7 @@ export async function loadCurrencyView(
       dailyBonusEnabled: Boolean(config.daily_bonus_enabled),
       dailyBonusUsd: Number(config.daily_bonus_usd ?? 0),
     },
-    builds: scope.builds.map((b) => ({
+    channels: scope.channels.map((b) => ({
       id: b.id,
       name: b.name,
       channelType: b.channelType,

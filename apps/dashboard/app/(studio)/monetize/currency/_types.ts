@@ -1,7 +1,7 @@
 export type CurrencyBundle = {
   ownerId: string
-  buildId: string
-  buildName: string
+  channelId: string
+  channelName: string
   channelType: string
   isStandalone: boolean
   isModifiable: boolean
@@ -14,9 +14,9 @@ export type CurrencyBundle = {
 }
 
 export type CurrencyView =
-  | { kind: "no-build"; builds: [] }
+  | { kind: "no-channel"; channels: [] }
   | {
       kind: "loaded"
       bundle: CurrencyBundle
-      builds: { id: string; name: string; channelType: string | null }[]
+      channels: { id: string; name: string; channelType: string | null }[]
     }

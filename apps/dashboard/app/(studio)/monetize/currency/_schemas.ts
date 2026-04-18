@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 export const SetCurrencySchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   usdToDisplayRate: z.coerce
     .number()
     .positive("Display rate must be greater than 0")

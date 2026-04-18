@@ -8,7 +8,7 @@ import { z } from "zod"
  */
 
 export const ExportLogsSchema = z.object({
-  buildId: z.string().min(1, "缺少 Build"),
+  channelId: z.string().min(1, "缺少 Build"),
   action: z.string().optional(),
   userId: z.string().optional(),
   search: z.string().optional(),

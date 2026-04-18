@@ -2,14 +2,14 @@ import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
 import { loadAuthView } from "./_loaders"
 import { AuthPageClient } from "./_components/auth-page-client"
-import { NoBuildState } from "../_lib/no-build"
+import { NoBuildState } from "../_lib/no-channel"
 
 export const metadata: Metadata = {
   title: "Keys & Auth · PlayKit Studio",
 }
 export const dynamic = "force-dynamic"
 
-type SearchParams = { build?: string }
+type SearchParams = { channel?: string }
 
 export default async function AuthPage({
   searchParams,
@@ -24,12 +24,12 @@ export default async function AuthPage({
     "creator",
   ])
 
-  const { build } = await searchParams
-  const view = await loadAuthView(build ?? null)
+  const { channel } = await searchParams
+  const view = await loadAuthView(channel ?? null)
 
-  if (view.kind === "no-build") {
+  if (view.kind === "no-channel") {
     return <NoBuildState />
   }
 
-  return <AuthPageClient bundle={view.bundle} builds={view.builds} />
+  return <AuthPageClient bundle={view.bundle} channels={view.channels} />
 }

@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic"
 type SearchParams = {
   model?: string
   mode?: string
-  build?: string
-  project?: string
+  channel?: string
+  title?: string
   capability?: string
 }
 
@@ -32,24 +32,24 @@ export default async function AIStudioPage({
 
   const params = await searchParams
 
-  // Resolve Project+Build scope against the user's actual titles/games.
+  // Resolve Title+Channel scope against the user's actual titles/games.
   // If the URL is missing or stale, 307 to a canonical URL so the rest of
-  // the shell (and any deep-link) sees a consistent scope. Avoids "no build
+  // the shell (and any deep-link) sees a consistent scope. Avoids "no channel
   // selected" empty-run paths downstream.
   const titles = await getTitlesWithGamesByOwner(userId).catch(() => [])
-  const projects = titles.map((t) => ({
+  const titleOptions = titles.map((t) => ({
     id: t.id,
-    builds: (t.games ?? []).map((g) => ({ id: g.id })),
+    channels: (t.games ?? []).map((g) => ({ id: g.id })),
   }))
-  const resolved = resolveScope(projects, {
-    projectId: params.project,
-    buildId: params.build,
+  const resolved = resolveScope(titleOptions, {
+    titleId: params.title,
+    channelId: params.channel,
   })
 
   if (resolved) {
     const needsRedirect =
-      resolved.projectId !== params.project ||
-      (resolved.buildId ?? undefined) !== params.build
+      resolved.titleId !== params.title ||
+      (resolved.channelId ?? undefined) !== params.channel
     if (needsRedirect) {
       const extras: Record<string, string> = {}
       if (params.model) extras.model = params.model
@@ -62,7 +62,7 @@ export default async function AIStudioPage({
   const bootstrap = await loadStudioBootstrap({
     userId,
     role: userRole,
-    searchBuildId: params.build ?? resolved?.buildId ?? null,
+    searchChannelId: params.channel ?? resolved?.channelId ?? null,
     searchModel: params.model ?? null,
     searchMode: params.mode ?? null,
   })

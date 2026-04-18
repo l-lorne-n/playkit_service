@@ -38,11 +38,11 @@ import { CreateTokenSchema, type CreateTokenInput } from "../_schemas"
  * 所以"一次性明文展示"这一步在 UX 上必须做显眼。
  */
 export function CreateTokenDialog({
-  buildId,
+  channelId,
   open,
   onOpenChange,
 }: {
-  buildId: string
+  channelId: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -56,7 +56,7 @@ export function CreateTokenDialog({
   const form = useForm<CreateTokenInput>({
     resolver: zodResolver(CreateTokenSchema) as never,
     defaultValues: {
-      buildId,
+      channelId,
       name: "",
       initialBalanceUsd: 10,
     },
@@ -64,12 +64,12 @@ export function CreateTokenDialog({
 
   React.useEffect(() => {
     if (open) {
-      form.reset({ buildId, name: "", initialBalanceUsd: 10 })
+      form.reset({ channelId, name: "", initialBalanceUsd: 10 })
       setSecret(null)
       setCopied(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, buildId])
+  }, [open, channelId])
 
   const { run, isPending } = useAction(createTokenAction, {
     errorToast: true,

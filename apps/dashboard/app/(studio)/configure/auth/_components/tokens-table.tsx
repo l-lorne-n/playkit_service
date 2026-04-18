@@ -188,7 +188,7 @@ export function TokensTable({ bundle }: { bundle: AuthBundle }) {
 
       {createOpen ? (
         <CreateTokenDialog
-          buildId={bundle.buildId}
+          channelId={bundle.channelId}
           open={createOpen}
           onOpenChange={setCreateOpen}
         />
@@ -196,7 +196,7 @@ export function TokensTable({ bundle }: { bundle: AuthBundle }) {
 
       {revokeTarget ? (
         <RevokeTokenDialog
-          buildId={bundle.buildId}
+          channelId={bundle.channelId}
           token={revokeTarget}
           open
           onOpenChange={(next) => !next && setRevokeTarget(null)}

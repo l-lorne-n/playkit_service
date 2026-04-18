@@ -5,24 +5,24 @@ import { useTranslations } from "next-intl"
 import { Check, Plug } from "lucide-react"
 import { Button } from "@playkit/ui"
 import { ConfirmDialog } from "@playkit/console/components"
-import { setBuildDefaultModelAction, unsetBuildDefaultModelAction } from "../_actions"
-import type { BuildSummary, ModelCapability, ModelRow } from "../_types"
+import { setChannelDefaultModelAction, unsetChannelDefaultModelAction } from "../_actions"
+import type { ChannelSummary, ModelCapability, ModelRow } from "../_types"
 
 interface Props {
   model: ModelRow | null
   capability: ModelCapability
-  currentBuildId: string | null
-  builds: BuildSummary[]
+  currentChannelId: string | null
+  channels: ChannelSummary[]
   isApplied: boolean
   onApplied: (info: { modelName: string; modelGroupId: string }) => void
   onUnapplied: () => void
 }
 
-export function ApplyToBuildButton({
+export function ApplyToChannelButton({
   model,
   capability,
-  currentBuildId,
-  builds,
+  currentChannelId,
+  channels,
   isApplied,
   onApplied,
   onUnapplied,
@@ -31,8 +31,8 @@ export function ApplyToBuildButton({
   const [confirmOpen, setConfirmOpen] = React.useState(false)
   const [unsetOpen, setUnsetOpen] = React.useState(false)
 
-  const currentBuild = builds.find((b) => b.id === currentBuildId) ?? null
-  const disabled = !model || !currentBuild || !model.modelGroupId
+  const currentChannel = channels.find((b) => b.id === currentChannelId) ?? null
+  const disabled = !model || !currentChannel || !model.modelGroupId
 
   if (isApplied) {
     return (
@@ -52,13 +52,13 @@ export function ApplyToBuildButton({
           title={t("unsetTitle")}
           description={t("unsetDescription", {
             capability: t(`capability.${capability}`),
-            build: currentBuild?.name ?? "",
+            channel: currentChannel?.name ?? "",
           })}
           confirmLabel={t("unsetConfirm")}
           cancelLabel={t("cancel")}
           variant="destructive"
           successToast={t("successUnset")}
-          action={() => unsetBuildDefaultModelAction({ buildId: currentBuildId!, capability })}
+          action={() => unsetChannelDefaultModelAction({ channelId: currentChannelId!, capability })}
           onSuccess={() => onUnapplied()}
         />
       </>
@@ -83,14 +83,14 @@ export function ApplyToBuildButton({
         description={t("setDescription", {
           model: model?.modelName ?? "",
           capability: t(`capability.${capability}`),
-          build: currentBuild?.name ?? "",
+          channel: currentChannel?.name ?? "",
         })}
         confirmLabel={t("setConfirm")}
         cancelLabel={t("cancel")}
         successToast={t("successSet")}
         action={() =>
-          setBuildDefaultModelAction({
-            buildId: currentBuild!.id,
+          setChannelDefaultModelAction({
+            channelId: currentChannel!.id,
             capability,
             modelGroupId: model!.modelGroupId!,
             modelName: model!.modelName,

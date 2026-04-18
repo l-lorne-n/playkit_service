@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
 import { loadGiftsView } from "./_loaders"
 import { GiftsPageClient } from "./_components/gifts-page-client"
-import { NoBuildState } from "../_lib/no-build"
+import { NoBuildState } from "../_lib/no-channel"
 
 export const metadata: Metadata = { title: "Gifts & Activities · PlayKit Studio" }
 export const dynamic = "force-dynamic"
 
-type SearchParams = { build?: string }
+type SearchParams = { channel?: string }
 
 export default async function GiftsPage({
   searchParams,
@@ -22,10 +22,10 @@ export default async function GiftsPage({
     "creator",
   ])
 
-  const { build } = await searchParams
-  const view = await loadGiftsView(build ?? null)
+  const { channel } = await searchParams
+  const view = await loadGiftsView(channel ?? null)
 
-  if (view.kind === "no-build") {
+  if (view.kind === "no-channel") {
     return <NoBuildState />
   }
 

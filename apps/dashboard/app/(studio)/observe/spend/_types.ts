@@ -35,8 +35,8 @@ export type SpendTotals = {
 }
 
 export type SpendBundle = {
-  buildId: string
-  buildName: string
+  channelId: string
+  channelName: string
   range: SpendRange
   totals: SpendTotals
   byModel: SpendByModelRow[]
@@ -45,9 +45,9 @@ export type SpendBundle = {
 }
 
 export type SpendView =
-  | { kind: "no-build"; builds: [] }
+  | { kind: "no-channel"; channels: [] }
   | {
       kind: "loaded"
       bundle: SpendBundle
-      builds: { id: string; name: string; channelType: string | null }[]
+      channels: { id: string; name: string; channelType: string | null }[]
     }

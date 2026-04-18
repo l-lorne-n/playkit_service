@@ -20,7 +20,7 @@ import {
   writeAudit,
   type ActionResult,
 } from "@playkit/console/server"
-import { assertBuildOwnership } from "../_lib/resolve-build"
+import { assertChannelOwnership } from "../_lib/resolve-channel"
 import {
   CreateTokenSchema,
   EnableSteamAuthSchema,
@@ -63,14 +63,14 @@ export async function updateAuthBasicsAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended) return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted) return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
 
   try {
     // name / description 走既有的 updateGame 以保持单一真相。
-    await updateGame(data.buildId, {
+    await updateGame(data.channelId, {
       name: data.name,
       description: data.description ?? null,
     })
@@ -81,13 +81,13 @@ export async function updateAuthBasicsAction(
     await db.execute(sql`
       UPDATE games
       SET game_short_name = ${shortName}, updated_at = NOW()
-      WHERE id = ${data.buildId}
+      WHERE id = ${data.channelId}
     `)
 
     await writeAudit(actor, {
       action: "configure_auth_basics_update",
       targetType: "game",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: {
         name: data.name,
         shortName,
@@ -96,10 +96,10 @@ export async function updateAuthBasicsAction(
     })
 
     revalidate()
-    return ok({ id: data.buildId })
+    return ok({ id: data.channelId })
   } catch (err) {
     console.error("[ACTION] updateAuthBasicsAction failed", err)
-    const msg = err instanceof Error ? err.message : "更新 Build 基础信息失败"
+    const msg = err instanceof Error ? err.message : "更新 Channel 基础信息失败"
     if (msg.includes("unique") || msg.includes("duplicate")) {
       return fail("CONFLICT", "简短标识已被占用")
     }
@@ -127,14 +127,14 @@ export async function createTokenAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended) return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted) return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
 
   try {
     const token = await createDeveloperToken(
-      data.buildId,
+      data.channelId,
       actor.userId,
       data.name,
       undefined,
@@ -147,7 +147,7 @@ export async function createTokenAction(
       targetType: "token",
       targetId: token.id,
       details: {
-        buildId: data.buildId,
+        channelId: data.channelId,
         name: data.name,
         initialBalanceUsd: data.initialBalanceUsd ?? null,
       },
@@ -178,10 +178,10 @@ export async function revokeTokenAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended) return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted) return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
 
   try {
     // 先尝试走既有 deleteToken（带 user_uuid 校验，审计口径一致）。
@@ -193,7 +193,7 @@ export async function revokeTokenAction(
         UPDATE tokens
         SET is_active = false
         WHERE id = ${data.tokenId}
-          AND game_id = ${data.buildId}
+          AND game_id = ${data.channelId}
           AND token_type = 'developer'
       `)
     }
@@ -202,7 +202,7 @@ export async function revokeTokenAction(
       action: "configure_token_revoke",
       targetType: "token",
       targetId: data.tokenId,
-      details: { buildId: data.buildId },
+      details: { channelId: data.channelId },
     })
 
     revalidate()
@@ -227,16 +227,16 @@ export async function enableSteamAuthAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended) return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted) return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
 
   try {
     if (data.enabled) {
-      await enableGameSteamAuth(data.buildId, actor.userId)
+      await enableGameSteamAuth(data.channelId, actor.userId)
     } else {
-      await disableGameSteamAuth(data.buildId, actor.userId)
+      await disableGameSteamAuth(data.channelId, actor.userId)
     }
 
     await writeAudit(actor, {
@@ -244,7 +244,7 @@ export async function enableSteamAuthAction(
         ? "configure_steam_auth_enable"
         : "configure_steam_auth_disable",
       targetType: "game",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: {},
     })
 
@@ -266,10 +266,10 @@ export async function updateSteamConfigAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended) return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted) return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
 
   try {
     // 空字符串 → undefined，让底层保留现有 key。
@@ -278,7 +278,7 @@ export async function updateSteamConfigAction(
         ? data.webApiKey.trim()
         : undefined
 
-    await updateGameSteamConfig(data.buildId, ownership.ownerId, {
+    await updateGameSteamConfig(data.channelId, ownership.ownerId, {
       steamAppId: data.appId,
       steamWebApiKey: webApiKey,
     })
@@ -286,7 +286,7 @@ export async function updateSteamConfigAction(
     await writeAudit(actor, {
       action: "configure_steam_config_update",
       targetType: "game",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: {
         appId: data.appId,
         apiKeyChanged: !!webApiKey,
@@ -307,7 +307,7 @@ export async function updateSteamConfigAction(
  * 单独保留是为了让客户端调用点更直观。
  */
 export async function disableSteamAuthAction(input: {
-  buildId: string
+  channelId: string
 }): Promise<ActionResult<{ enabled: boolean }>> {
-  return enableSteamAuthAction({ buildId: input.buildId, enabled: false })
+  return enableSteamAuthAction({ channelId: input.channelId, enabled: false })
 }

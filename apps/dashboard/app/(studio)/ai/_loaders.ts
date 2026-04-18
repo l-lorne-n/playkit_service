@@ -11,7 +11,7 @@ import {
 } from "@playkit/db"
 import type { Roles } from "@playkit/auth"
 import type {
-  BuildSummary,
+  ChannelSummary,
   ModelCapability,
   ModelRow,
   MyDefaultMap,
@@ -63,12 +63,12 @@ function mapTemplate(t: PlatformModelTemplate, groupIdByModel: Map<string, strin
 export async function loadStudioBootstrap(params: {
   userId: string
   role: Roles
-  searchBuildId: string | null
+  searchChannelId: string | null
   searchModel: string | null
   searchMode: string | null
 }): Promise<StudioBootstrap> {
   // Run independent fetches in parallel.
-  const [activeTemplates, groups, defaultMappings, builds, favorites] = await Promise.all([
+  const [activeTemplates, groups, defaultMappings, channels, favorites] = await Promise.all([
     getActiveTemplates(),
     getModelsWithProvidersForAdmin({ includeDeleted: false }),
     getDefaultModelMappings(),
@@ -112,16 +112,16 @@ export async function loadStudioBootstrap(params: {
   }
 
   // Resolve current Build scope.
-  let currentBuildId: string | null = null
-  if (params.searchBuildId && builds.some((g) => g.id === params.searchBuildId)) {
-    currentBuildId = params.searchBuildId
-  } else if (builds.length > 0) {
-    currentBuildId = builds[0].id
+  let currentChannelId: string | null = null
+  if (params.searchChannelId && channels.some((g) => g.id === params.searchChannelId)) {
+    currentChannelId = params.searchChannelId
+  } else if (channels.length > 0) {
+    currentChannelId = channels[0].id
   }
 
   let myDefaults: MyDefaultMap = {}
-  if (currentBuildId) {
-    const rows = await getBuildDefaults(currentBuildId)
+  if (currentChannelId) {
+    const rows = await getBuildDefaults(currentChannelId)
     for (const r of rows) {
       myDefaults[`${r.buildId}:${r.capability}`] = {
         modelName: r.modelName,
@@ -130,7 +130,7 @@ export async function loadStudioBootstrap(params: {
     }
   }
 
-  const buildSummaries: BuildSummary[] = builds.map((g) => ({
+  const channelSummaries: ChannelSummary[] = channels.map((g) => ({
     id: g.id,
     name: g.name ?? g.id,
   }))
@@ -138,8 +138,8 @@ export async function loadStudioBootstrap(params: {
   return {
     viewerUserId: params.userId,
     viewerRole: params.role,
-    builds: buildSummaries,
-    currentBuildId,
+    channels: channelSummaries,
+    currentChannelId,
     models,
     platformDefaults,
     myDefaults,

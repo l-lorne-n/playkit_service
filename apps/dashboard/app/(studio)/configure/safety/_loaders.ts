@@ -1,6 +1,6 @@
 import "server-only"
 
-import { resolveBuildScope } from "../_lib/resolve-build"
+import { resolveChannelScope } from "../_lib/resolve-channel"
 import { getGameById } from "@playkit/db"
 import type { ModerationStrategy, SafetyView } from "./_types"
 
@@ -15,15 +15,15 @@ function normalizeStrategy(value: unknown): ModerationStrategy {
 }
 
 export async function loadSafetyView(
-  searchBuildId: string | null,
+  searchChannelId: string | null,
 ): Promise<SafetyView> {
-  const scope = await resolveBuildScope(searchBuildId)
+  const scope = await resolveChannelScope(searchChannelId)
 
   if (!scope.current) {
-    return { kind: "no-build", builds: [] }
+    return { kind: "no-channel", channels: [] }
   }
 
-  // 加载 game 明细以取审核字段（BuildSummary 不含这些）。
+  // 加载 game 明细以取审核字段（ChannelSummary 不含这些）。
   const game = await getGameById(scope.current.id, scope.ownerId).catch(
     () => null,
   )
@@ -35,8 +35,8 @@ export async function loadSafetyView(
     kind: "loaded",
     bundle: {
       ownerId: scope.ownerId,
-      buildId: scope.current.id,
-      buildName: scope.current.name,
+      channelId: scope.current.id,
+      channelName: scope.current.name,
       channelType,
       isModifiable,
       enableInputModeration: Boolean(game?.enable_input_moderation),
@@ -49,7 +49,7 @@ export async function loadSafetyView(
       ),
       blockPlayerAiAccess: Boolean(game?.block_player_ai_access),
     },
-    builds: scope.builds.map((b) => ({
+    channels: scope.channels.map((b) => ({
       id: b.id,
       name: b.name,
       channelType: b.channelType,

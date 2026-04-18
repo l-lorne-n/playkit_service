@@ -2,20 +2,20 @@
 
 import * as React from "react"
 import type { AuthBundle } from "../_types"
-import { BuildPicker } from "../../_lib/no-build"
+import { ChannelPicker } from "../../_lib/no-channel"
 import { BasicsCard } from "./basics-card"
 import { TokensTable } from "./tokens-table"
 import { SteamCard } from "./steam-card"
 
 type Props = {
   bundle: AuthBundle
-  builds: { id: string; name: string; channelType: string | null }[]
+  channels: { id: string; name: string; channelType: string | null }[]
 }
 
-export function AuthPageClient({ bundle, builds }: Props) {
+export function AuthPageClient({ bundle, channels }: Props) {
   return (
     <div className="space-y-4">
-      <BuildPicker builds={builds} currentBuildId={bundle.buildId} />
+      <ChannelPicker channels={channels} currentChannelId={bundle.channelId} />
 
       <BasicsCard bundle={bundle} />
 

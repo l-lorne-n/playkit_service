@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
 import { loadBillingModeView } from "./_loaders"
 import { ModePageClient } from "./_components/mode-page-client"
-import { NoBuildState } from "../_lib/no-build"
+import { NoBuildState } from "../_lib/no-channel"
 
 export const metadata: Metadata = { title: "Billing Mode · PlayKit Studio" }
 export const dynamic = "force-dynamic"
 
-type SearchParams = { build?: string }
+type SearchParams = { channel?: string }
 
 export default async function BillingModePage({
   searchParams,
@@ -22,12 +22,12 @@ export default async function BillingModePage({
     "creator",
   ])
 
-  const { build } = await searchParams
-  const view = await loadBillingModeView(build ?? null)
+  const { channel } = await searchParams
+  const view = await loadBillingModeView(channel ?? null)
 
-  if (view.kind === "no-build") {
+  if (view.kind === "no-channel") {
     return <NoBuildState />
   }
 
-  return <ModePageClient bundle={view.bundle} builds={view.builds} />
+  return <ModePageClient bundle={view.bundle} channels={view.channels} />
 }

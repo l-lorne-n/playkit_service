@@ -2,7 +2,7 @@ import "server-only"
 
 import { db } from "@playkit/db"
 import { sql } from "@playkit/db/orm"
-import { resolveBuildScope } from "../../monetize/_lib/resolve-build"
+import { resolveChannelScope } from "../../monetize/_lib/resolve-channel"
 import type {
   ActivityBundle,
   ActivityPoint,
@@ -52,16 +52,16 @@ function rangeToBuckets(range: ActivityRange): {
 }
 
 /**
- * Load the activity bundle for the current owner's build.
+ * Load the activity bundle for the current owner's channel.
  */
 export async function loadActivityView(
-  searchBuildId: string | null,
+  searchChannelId: string | null,
   range: ActivityRange,
 ): Promise<ActivityView> {
-  const scope = await resolveBuildScope(searchBuildId)
-  if (!scope.current) return { kind: "no-build", builds: [] }
+  const scope = await resolveChannelScope(searchChannelId)
+  if (!scope.current) return { kind: "no-channel", channels: [] }
 
-  const buildId = scope.current.id
+  const channelId = scope.current.id
   const { intervalMinutes, groupByMinutes } = rangeToBuckets(range)
 
   // --- Bucketed request/error series -----------------------------------------
@@ -84,7 +84,7 @@ export async function loadActivityView(
         COUNT(mu.*) AS requests
       FROM time_series ts
       LEFT JOIN model_usage mu ON (
-        mu.game_id = ${buildId}
+        mu.game_id = ${channelId}
         AND mu.created_at >= ts.time_bucket
         AND mu.created_at < ts.time_bucket + (${groupByMinutes} * INTERVAL '1 minute')
         AND mu.created_at >= NOW() - (${intervalMinutes} * INTERVAL '1 minute')
@@ -97,7 +97,7 @@ export async function loadActivityView(
         COUNT(fe.*) FILTER (WHERE fe.success = false) AS errors
       FROM time_series ts
       LEFT JOIN failover_events fe ON (
-        fe.game_id = ${buildId}::uuid
+        fe.game_id = ${channelId}::uuid
         AND fe.created_at >= ts.time_bucket
         AND fe.created_at < ts.time_bucket + (${groupByMinutes} * INTERVAL '1 minute')
         AND fe.created_at >= NOW() - (${intervalMinutes} * INTERVAL '1 minute')
@@ -135,7 +135,7 @@ export async function loadActivityView(
       COUNT(DISTINCT mu.user_id) AS users
     FROM day_series ds
     LEFT JOIN model_usage mu ON (
-      mu.game_id = ${buildId}
+      mu.game_id = ${channelId}
       AND mu.created_at >= ds.bucket
       AND mu.created_at < ds.bucket + INTERVAL '1 day'
     )
@@ -159,7 +159,7 @@ export async function loadActivityView(
       COUNT(*)::bigint AS requests,
       COALESCE(SUM(mu.total_cost_usd::numeric), 0)::float AS cost_usd
     FROM model_usage mu
-    WHERE mu.game_id = ${buildId}
+    WHERE mu.game_id = ${channelId}
       AND mu.created_at >= NOW() - (${intervalMinutes} * INTERVAL '1 minute')
     GROUP BY mu.model_name
     ORDER BY requests DESC
@@ -183,7 +183,7 @@ export async function loadActivityView(
       COUNT(*)::bigint AS requests,
       COALESCE(SUM(mu.total_cost_usd::numeric), 0)::float AS cost_usd
     FROM model_usage mu
-    WHERE mu.game_id = ${buildId}
+    WHERE mu.game_id = ${channelId}
       AND mu.created_at >= NOW() - (${intervalMinutes} * INTERVAL '1 minute')
     GROUP BY mu.user_id
     ORDER BY requests DESC
@@ -202,7 +202,7 @@ export async function loadActivityView(
       l.action,
       COUNT(*)::bigint AS requests
     FROM logs l
-    WHERE l.game_id = ${buildId}
+    WHERE l.game_id = ${channelId}
       AND l.created_at >= NOW() - (${intervalMinutes} * INTERVAL '1 minute')
     GROUP BY l.action
     ORDER BY requests DESC
@@ -226,17 +226,17 @@ export async function loadActivityView(
         COUNT(DISTINCT user_id)::bigint AS active_users,
         COUNT(*)::bigint AS requests
       FROM model_usage
-      WHERE game_id = ${buildId}
+      WHERE game_id = ${channelId}
         AND created_at >= NOW() - (${intervalMinutes} * INTERVAL '1 minute')
     ), e AS (
       SELECT COUNT(*) FILTER (WHERE success = false)::bigint AS errors
       FROM failover_events
-      WHERE game_id = ${buildId}::uuid
+      WHERE game_id = ${channelId}::uuid
         AND created_at >= NOW() - (${intervalMinutes} * INTERVAL '1 minute')
     ), m AS (
       SELECT COUNT(DISTINCT user_id)::bigint AS mau
       FROM model_usage
-      WHERE game_id = ${buildId}
+      WHERE game_id = ${channelId}
         AND created_at >= NOW() - INTERVAL '30 days'
     )
     SELECT r.active_users, r.requests, e.errors, m.mau
@@ -250,8 +250,8 @@ export async function loadActivityView(
   }
 
   const bundle: ActivityBundle = {
-    buildId,
-    buildName: scope.current.name,
+    channelId,
+    channelName: scope.current.name,
     range,
     series,
     dauSeries,
@@ -269,7 +269,7 @@ export async function loadActivityView(
   return {
     kind: "loaded",
     bundle,
-    builds: scope.builds.map((b) => ({
+    channels: scope.channels.map((b) => ({
       id: b.id,
       name: b.name,
       channelType: b.channelType,

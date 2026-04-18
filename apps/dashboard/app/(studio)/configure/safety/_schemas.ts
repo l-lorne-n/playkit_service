@@ -3,19 +3,19 @@ import { z } from "zod"
 const StrategySchema = z.enum(["error", "warn", "pass"])
 
 export const UpdateInputModerationSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   enabled: z.boolean(),
   strategy: StrategySchema,
 })
 
 export const UpdateOutputModerationSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   enabled: z.boolean(),
   strategy: StrategySchema,
 })
 
 export const SetBlockPlayerAccessSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   blocked: z.boolean(),
 })
 

@@ -127,16 +127,16 @@ export function StudioClient({ bootstrap }: Props) {
 
   // Deep-link: sync state back to URL.
   const syncUrl = React.useCallback(
-    (opts: { model?: string | null; mode?: StudioMode; build?: string | null }) => {
+    (opts: { model?: string | null; mode?: StudioMode; channel?: string | null }) => {
       const params = new URLSearchParams(searchParams?.toString() ?? "")
       if (opts.model !== undefined) {
         if (opts.model) params.set("model", opts.model)
         else params.delete("model")
       }
       if (opts.mode !== undefined) params.set("mode", opts.mode)
-      if (opts.build !== undefined) {
-        if (opts.build) params.set("build", opts.build)
-        else params.delete("build")
+      if (opts.channel !== undefined) {
+        if (opts.channel) params.set("channel", opts.channel)
+        else params.delete("channel")
       }
       router.replace(`/ai?${params.toString()}`, { scroll: false })
     },
@@ -189,7 +189,7 @@ export function StudioClient({ bootstrap }: Props) {
       favorites={favorites}
       platformDefaults={bootstrap.platformDefaults}
       myDefaults={myDefaults}
-      currentBuildId={bootstrap.currentBuildId}
+      currentChannelId={bootstrap.currentChannelId}
       onSelect={handleSelect}
       onCapabilityToggle={toggleCapability}
       onSearch={setSearch}
@@ -201,8 +201,8 @@ export function StudioClient({ bootstrap }: Props) {
     <ParametersPanel
       model={selected}
       capability={MODE_CAPABILITY[mode]}
-      currentBuildId={bootstrap.currentBuildId}
-      builds={bootstrap.builds}
+      currentChannelId={bootstrap.currentChannelId}
+      channels={bootstrap.channels}
       myDefaults={myDefaults}
       onDefaultsChanged={setMyDefaults}
       temperature={temperature}

@@ -5,8 +5,8 @@
  */
 
 export type LogFilters = {
-  /** Build (game) id scope. Empty when the owner has no build selected. */
-  buildId: string
+  /** Channel (game) id scope. Empty when the owner has no channel selected. */
+  channelId: string
   /** Caller display name (billed-to-style free-form). */
   userId: string
   /** Log action filter, e.g. `ai_completion`, `ai_error`. */
@@ -18,7 +18,7 @@ export type LogFilters = {
 export type LogRow = {
   id: string
   userId: string
-  buildId: string | null
+  channelId: string | null
   action: string
   details: unknown
   ipAddress: string | null
@@ -28,15 +28,15 @@ export type LogRow = {
   billingMode: string | null
 }
 
-export type BuildChoice = {
+export type ChannelChoice = {
   id: string
   name: string
 }
 
 export type LogsResult = {
-  /** Current build scope (null when the owner has no builds). */
-  buildId: string | null
-  builds: BuildChoice[]
+  /** Current channel scope (null when the owner has no channels). */
+  channelId: string | null
+  channels: ChannelChoice[]
   rows: LogRow[]
   total: number
   page: number

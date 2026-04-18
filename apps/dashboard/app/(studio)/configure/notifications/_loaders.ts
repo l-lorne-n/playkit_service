@@ -4,7 +4,7 @@ import {
   getActiveNotificationsForGame,
   getGameById,
 } from "@playkit/db"
-import { resolveBuildScope } from "../_lib/resolve-build"
+import { resolveChannelScope } from "../_lib/resolve-channel"
 import type {
   AlertPrefs,
   NotificationHistoryItem,
@@ -88,12 +88,12 @@ function toHistory(n: {
 }
 
 export async function loadNotificationsView(
-  searchBuildId: string | null,
+  searchChannelId: string | null,
 ): Promise<NotificationsView> {
-  const scope = await resolveBuildScope(searchBuildId)
+  const scope = await resolveChannelScope(searchChannelId)
 
   if (!scope.current) {
-    return { kind: "no-build", builds: [] }
+    return { kind: "no-channel", channels: [] }
   }
 
   const game = await getGameById(scope.current.id, scope.ownerId).catch(
@@ -114,8 +114,8 @@ export async function loadNotificationsView(
     kind: "loaded",
     bundle: {
       ownerId: scope.ownerId,
-      buildId: scope.current.id,
-      buildName: scope.current.name,
+      channelId: scope.current.id,
+      channelName: scope.current.name,
       channelType: scope.current.channelType ?? "standalone",
       isModifiable: !scope.current.isSuspended && !scope.current.isHosted,
       alerts,
@@ -133,7 +133,7 @@ export async function loadNotificationsView(
         }),
       ),
     },
-    builds: scope.builds.map((b) => ({
+    channels: scope.channels.map((b) => ({
       id: b.id,
       name: b.name,
       channelType: b.channelType,

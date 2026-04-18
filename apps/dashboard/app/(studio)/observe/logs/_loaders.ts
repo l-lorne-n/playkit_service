@@ -6,7 +6,7 @@ import {
   getLogsByBilledTo,
   getLogsCount,
 } from "@playkit/db"
-import type { BuildChoice, LogRow, LogsResult } from "./_types"
+import type { ChannelChoice, LogRow, LogsResult } from "./_types"
 
 const MAX_PAGE_SIZE = 200
 const DEFAULT_PAGE_SIZE = 50
@@ -17,14 +17,14 @@ const DEFAULT_PAGE_SIZE = 50
  * - `ownerId` is the org id (when in org context) or the personal user id.
  *   We scope logs to `billedTo = ownerId` so developers see every player call
  *   billed to them, but cannot peek at logs billed to other accounts.
- * - `requestedBuildId` comes from `searchParams.build`; when it does not map
- *   to an owned build we fall back to the first owned build (same pattern
+ * - `requestedChannelId` comes from `searchParams.channel`; when it does not map
+ *   to an owned channel we fall back to the first owned channel (same pattern
  *   as the AI page).
  */
 export async function loadLogs(params: {
   userId: string
   ownerId: string
-  requestedBuildId: string | null
+  requestedChannelId: string | null
   page: number
   pageSize: number
   userIdFilter: string
@@ -34,7 +34,7 @@ export async function loadLogs(params: {
   const {
     userId,
     ownerId,
-    requestedBuildId,
+    requestedChannelId,
     userIdFilter,
     actionFilter,
     search,
@@ -46,29 +46,29 @@ export async function loadLogs(params: {
   )
 
   const ownedGames = await getGamesByOwner(userId).catch(() => [])
-  const builds: BuildChoice[] = ownedGames.map((g) => ({
+  const channels: ChannelChoice[] = ownedGames.map((g) => ({
     id: g.id,
     name: g.name ?? g.id,
   }))
 
-  let buildId: string | null = null
-  if (requestedBuildId && ownedGames.some((g) => g.id === requestedBuildId)) {
-    buildId = requestedBuildId
+  let channelId: string | null = null
+  if (requestedChannelId && ownedGames.some((g) => g.id === requestedChannelId)) {
+    channelId = requestedChannelId
   } else if (ownedGames.length > 0) {
-    buildId = ownedGames[0].id
+    channelId = ownedGames[0].id
   }
 
-  // No builds yet — nothing to show.
-  if (!buildId) {
+  // No channels yet — nothing to show.
+  if (!channelId) {
     return {
-      buildId: null,
-      builds,
+      channelId: null,
+      channels,
       rows: [],
       total: 0,
       page,
       pageSize,
       filters: {
-        buildId: "",
+        channelId: "",
         userId: userIdFilter,
         action: actionFilter,
         search,
@@ -82,7 +82,7 @@ export async function loadLogs(params: {
   // the legacy REST route does and matches the privacy contract.
   // When extra filters (userId / action) are set we fall through to the
   // unfiltered Axiom query and post-filter, because `getLogsByBilledTo` only
-  // supports buildId + limit.
+  // supports channelId + limit.
   const hasExtraFilters = Boolean(
     userIdFilter || actionFilter || search,
   )
@@ -92,25 +92,25 @@ export async function loadLogs(params: {
 
   if (!hasExtraFilters) {
     const [logs, count] = await Promise.all([
-      getLogsByBilledTo(buildId, ownerId, pageSize + offset),
+      getLogsByBilledTo(channelId, ownerId, pageSize + offset),
       // `getLogsCount` filters by gameId+action+userId directly; for the
       // "billed_to" variant we approximate the total with the count of logs
-      // scoped to the build (the REST route returns a capped 20 anyway).
-      getLogsCount({ gameId: buildId }),
+      // scoped to the channel (the REST route returns a capped 20 anyway).
+      getLogsCount({ gameId: channelId }),
     ])
     rawLogs = logs.slice(offset, offset + pageSize)
     total = count
   } else {
     const [logs, count] = await Promise.all([
       getLogs({
-        gameId: buildId,
+        gameId: channelId,
         userId: userIdFilter || undefined,
         action: actionFilter || undefined,
         limit: pageSize,
         offset,
       }),
       getLogsCount({
-        gameId: buildId,
+        gameId: channelId,
         userId: userIdFilter || undefined,
         action: actionFilter || undefined,
       }),
@@ -126,7 +126,7 @@ export async function loadLogs(params: {
         const q = search.toLowerCase()
         if (r.action.toLowerCase().includes(q)) return true
         if (r.userId?.toLowerCase().includes(q)) return true
-        if (r.buildId?.toLowerCase().includes(q)) return true
+        if (r.channelId?.toLowerCase().includes(q)) return true
         if (r.ipAddress?.toLowerCase().includes(q)) return true
         const detailsStr =
           r.details == null ? "" : JSON.stringify(r.details).toLowerCase()
@@ -135,14 +135,14 @@ export async function loadLogs(params: {
     : rows
 
   return {
-    buildId,
-    builds,
+    channelId,
+    channels,
     rows: filtered,
     total,
     page,
     pageSize,
     filters: {
-      buildId,
+      channelId,
       userId: userIdFilter,
       action: actionFilter,
       search,
@@ -155,16 +155,16 @@ export async function loadLogs(params: {
  * table view but ignores pagination.
  */
 export async function loadLogsForExport(params: {
-  buildId: string
+  channelId: string
   userIdFilter: string
   actionFilter: string
   search: string
   limit: number
 }): Promise<LogRow[]> {
-  const { buildId, userIdFilter, actionFilter, search, limit } = params
+  const { channelId, userIdFilter, actionFilter, search, limit } = params
 
   const rawLogs = await getLogs({
-    gameId: buildId,
+    gameId: channelId,
     userId: userIdFilter || undefined,
     action: actionFilter || undefined,
     limit,
@@ -177,7 +177,7 @@ export async function loadLogsForExport(params: {
   return rows.filter((r) => {
     if (r.action.toLowerCase().includes(q)) return true
     if (r.userId?.toLowerCase().includes(q)) return true
-    if (r.buildId?.toLowerCase().includes(q)) return true
+    if (r.channelId?.toLowerCase().includes(q)) return true
     const detailsStr =
       r.details == null ? "" : JSON.stringify(r.details).toLowerCase()
     return detailsStr.includes(q)
@@ -226,7 +226,7 @@ function sanitizeLog(l: {
   return {
     id: l.id,
     userId: l.user_id,
-    buildId: l.game_id,
+    channelId: l.game_id,
     action: l.action,
     details,
     ipAddress: l.ip_address,
@@ -261,7 +261,7 @@ export function toCsv(rows: LogRow[]): string {
         csvField(r.createdAt),
         csvField(r.action),
         csvField(r.userId),
-        csvField(r.buildId ?? ""),
+        csvField(r.channelId ?? ""),
         csvField(r.billedTo ?? ""),
         csvField(r.billingMode ?? ""),
         csvField(r.ipAddress ?? ""),

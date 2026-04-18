@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 export const UpdateAlertPrefsSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   webhookUrl: z
     .string()
     .max(500, "Webhook URL 过长")
@@ -29,7 +29,7 @@ export const UpdateAlertPrefsSchema = z.object({
 })
 
 export const UpdateNotificationPrefsSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   devGifts: z.boolean(),
   billing: z.boolean(),
   modelAvailability: z.boolean(),

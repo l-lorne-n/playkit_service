@@ -16,8 +16,8 @@ import {
 import {
   Check,
   ChevronsUpDown,
-  FolderKanban,
-  Package,
+  Gamepad2,
+  Radio,
   Plus,
 } from "lucide-react"
 import {
@@ -32,13 +32,13 @@ import {
  * but flattened to only fields the switcher renders. Keeps the client bundle
  * free of any db/schema imports.
  */
-export type ProjectOption = {
+export type TitleOption = {
   id: string
   name: string
-  builds: BuildOption[]
+  channels: ChannelOption[]
 }
 
-export type BuildOption = {
+export type ChannelOption = {
   id: string
   name: string
   /** `games.channel_type` — displayed as a subtle caption. */
@@ -46,66 +46,66 @@ export type BuildOption = {
 }
 
 interface Props {
-  projects: ProjectOption[]
+  titles: TitleOption[]
 }
 
 /**
- * Project / Build switcher shown in the studio header.
+ * Title / Channel switcher shown in the studio header.
  *
  * Behaviour:
- *   - Current selection is derived from `?project=&build=` on the URL.
+ *   - Current selection is derived from `?title=&channel=` on the URL.
  *   - If the URL's scope is missing or invalid, we resolve defaults from the
- *     projects list and `router.replace` so the URL always matches render.
+ *     titles list and `router.replace` so the URL always matches render.
  *   - Changing either value uses `router.replace` on the *current* pathname,
  *     preserving any other query params.
  */
-export function ProjectBuildSwitcher({ projects }: Props) {
+export function TitleChannelSwitcher({ titles }: Props) {
   const t = useTranslations("studio.scope")
   const router = useRouter()
   const pathname = usePathname() ?? "/"
   const searchParams = useSearchParams()
 
-  const [projectOpen, setProjectOpen] = React.useState(false)
-  const [buildOpen, setBuildOpen] = React.useState(false)
+  const [titleOpen, setTitleOpen] = React.useState(false)
+  const [channelOpen, setChannelOpen] = React.useState(false)
 
   const requested = React.useMemo(
     () => parseScope(searchParams ?? new URLSearchParams()),
     [searchParams],
   )
   const resolved = React.useMemo(
-    () => resolveScope(projects, requested),
-    [projects, requested],
+    () => resolveScope(titles, requested),
+    [titles, requested],
   )
 
   // Keep URL in sync with resolved scope. We only write when the URL is
   // out-of-date to avoid redirect loops on intentional path changes.
   React.useEffect(() => {
     if (!resolved) return
-    const sameProject = requested.projectId === resolved.projectId
-    const sameBuild =
-      requested.buildId === resolved.buildId ||
-      (!requested.buildId && resolved.buildId === null)
-    if (sameProject && sameBuild) return
+    const sameTitle = requested.titleId === resolved.titleId
+    const sameChannel =
+      requested.channelId === resolved.channelId ||
+      (!requested.channelId && resolved.channelId === null)
+    if (sameTitle && sameChannel) return
     const extras: Record<string, string> = {}
     searchParams?.forEach((value, key) => {
-      if (key === "project" || key === "build") return
+      if (key === "title" || key === "channel") return
       extras[key] = value
     })
     router.replace(buildScopeUrl(pathname, resolved, extras), { scroll: false })
   }, [pathname, requested, resolved, router, searchParams])
 
-  const currentProject = resolved
-    ? projects.find((p) => p.id === resolved.projectId)
+  const currentTitle = resolved
+    ? titles.find((p) => p.id === resolved.titleId)
     : undefined
-  const currentBuild = currentProject && resolved?.buildId
-    ? currentProject.builds.find((b) => b.id === resolved.buildId)
+  const currentChannel = currentTitle && resolved?.channelId
+    ? currentTitle.channels.find((b) => b.id === resolved.channelId)
     : undefined
 
   const navigateToScope = React.useCallback(
     (next: StudioScope) => {
       const extras: Record<string, string> = {}
       searchParams?.forEach((value, key) => {
-        if (key === "project" || key === "build") return
+        if (key === "title" || key === "channel") return
         extras[key] = value
       })
       router.replace(buildScopeUrl(pathname, next, extras), { scroll: false })
@@ -113,8 +113,8 @@ export function ProjectBuildSwitcher({ projects }: Props) {
     [pathname, router, searchParams],
   )
 
-  // No projects at all → render a "create project" prompt.
-  if (projects.length === 0) {
+  // No titles at all -> render a "create title" prompt.
+  if (titles.length === 0) {
     return (
       <Button
         asChild
@@ -124,7 +124,7 @@ export function ProjectBuildSwitcher({ projects }: Props) {
       >
         <Link href="/new">
           <Plus className="h-3.5 w-3.5" />
-          <span>{t("createProject")}</span>
+          <span>{t("createTitle")}</span>
         </Link>
       </Button>
     )
@@ -132,38 +132,38 @@ export function ProjectBuildSwitcher({ projects }: Props) {
 
   return (
     <div className="flex items-center gap-1">
-      {/* Project picker */}
-      <Popover open={projectOpen} onOpenChange={setProjectOpen}>
+      {/* Title picker */}
+      <Popover open={titleOpen} onOpenChange={setTitleOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="ghost"
             size="sm"
             className="h-7 max-w-[10rem] gap-1.5 px-2 text-[12px] font-medium"
-            aria-label={t("selectProject")}
+            aria-label={t("selectTitle")}
           >
-            <FolderKanban className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <Gamepad2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <span className="truncate">
-              {currentProject?.name ?? t("selectProject")}
+              {currentTitle?.name ?? t("selectTitle")}
             </span>
             <ChevronsUpDown className="h-3 w-3 shrink-0 text-muted-foreground" />
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-64 p-0">
           <div className="px-3 pb-1.5 pt-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            {t("projectLabel")}
+            {t("titleLabel")}
           </div>
           <ScrollArea className="max-h-64">
             <ul className="py-1">
-              {projects.map((p) => {
-                const active = p.id === resolved?.projectId
+              {titles.map((p) => {
+                const active = p.id === resolved?.titleId
                 return (
                   <li key={p.id}>
                     <button
                       type="button"
                       onClick={() => {
-                        setProjectOpen(false)
-                        const nextBuildId = p.builds[0]?.id ?? null
-                        navigateToScope({ projectId: p.id, buildId: nextBuildId })
+                        setTitleOpen(false)
+                        const nextChannelId = p.channels[0]?.id ?? null
+                        navigateToScope({ titleId: p.id, channelId: nextChannelId })
                       }}
                       className={cn(
                         "flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] hover:bg-muted",
@@ -178,7 +178,7 @@ export function ProjectBuildSwitcher({ projects }: Props) {
                       />
                       <span className="flex-1 truncate">{p.name}</span>
                       <span className="shrink-0 text-[11px] text-muted-foreground">
-                        {p.builds.length}
+                        {p.channels.length}
                       </span>
                     </button>
                   </li>
@@ -194,9 +194,9 @@ export function ProjectBuildSwitcher({ projects }: Props) {
               size="sm"
               className="h-7 w-full justify-start gap-2 text-[12px]"
             >
-              <Link href="/new" onClick={() => setProjectOpen(false)}>
+              <Link href="/new" onClick={() => setTitleOpen(false)}>
                 <Plus className="h-3.5 w-3.5" />
-                {t("createProject")}
+                {t("createTitle")}
               </Link>
             </Button>
           </div>
@@ -205,41 +205,41 @@ export function ProjectBuildSwitcher({ projects }: Props) {
 
       <span className="text-muted-foreground/50">/</span>
 
-      {/* Build picker */}
-      <Popover open={buildOpen} onOpenChange={setBuildOpen}>
+      {/* Channel picker */}
+      <Popover open={channelOpen} onOpenChange={setChannelOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="ghost"
             size="sm"
             className="h-7 max-w-[10rem] gap-1.5 px-2 text-[12px] font-medium"
-            aria-label={t("selectBuild")}
-            disabled={!currentProject}
+            aria-label={t("selectChannel")}
+            disabled={!currentTitle}
           >
-            <Package className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <Radio className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <span className="truncate">
-              {currentBuild?.name ?? t("selectBuild")}
+              {currentChannel?.name ?? t("selectChannel")}
             </span>
             <ChevronsUpDown className="h-3 w-3 shrink-0 text-muted-foreground" />
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-64 p-0">
           <div className="px-3 pb-1.5 pt-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            {t("buildLabel")}
+            {t("channelLabel")}
           </div>
-          {currentProject && currentProject.builds.length > 0 ? (
+          {currentTitle && currentTitle.channels.length > 0 ? (
             <ScrollArea className="max-h-64">
               <ul className="py-1">
-                {currentProject.builds.map((b) => {
-                  const active = b.id === resolved?.buildId
+                {currentTitle.channels.map((b) => {
+                  const active = b.id === resolved?.channelId
                   return (
                     <li key={b.id}>
                       <button
                         type="button"
                         onClick={() => {
-                          setBuildOpen(false)
+                          setChannelOpen(false)
                           navigateToScope({
-                            projectId: currentProject.id,
-                            buildId: b.id,
+                            titleId: currentTitle.id,
+                            channelId: b.id,
                           })
                         }}
                         className={cn(
@@ -267,7 +267,7 @@ export function ProjectBuildSwitcher({ projects }: Props) {
             </ScrollArea>
           ) : (
             <div className="px-3 py-3 text-[12px] text-muted-foreground">
-              {t("noBuilds")}
+              {t("noChannels")}
             </div>
           )}
           <Separator />
@@ -277,18 +277,18 @@ export function ProjectBuildSwitcher({ projects }: Props) {
               variant="ghost"
               size="sm"
               className="h-7 w-full justify-start gap-2 text-[12px]"
-              disabled={!currentProject}
+              disabled={!currentTitle}
             >
               <Link
                 href={
-                  currentProject
-                    ? `/new?project=${encodeURIComponent(currentProject.id)}`
+                  currentTitle
+                    ? `/new?title=${encodeURIComponent(currentTitle.id)}`
                     : "/new"
                 }
-                onClick={() => setBuildOpen(false)}
+                onClick={() => setChannelOpen(false)}
               >
                 <Plus className="h-3.5 w-3.5" />
-                {t("createBuild")}
+                {t("createChannel")}
               </Link>
             </Button>
           </div>

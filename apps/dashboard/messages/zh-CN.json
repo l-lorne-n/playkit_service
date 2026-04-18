@@ -1,18 +1,16 @@
 {
   "terms": {
-    "project": "项目",
-    "projects": "项目",
-    "build": "发行版",
-    "builds": "发行版",
-    "channel": "分发渠道",
-    "channels": "分发渠道",
+    "title": "作品",
+    "titles": "作品",
+    "channel": "渠道",
+    "channels": "渠道",
     "platformModel": "平台模型",
     "platformDefault": "平台默认模型",
     "platformAlias": "平台别名",
     "myDefault": "我的默认模型",
-    "applyToBuild": "应用到当前发行版",
-    "projectScope": "项目级",
-    "buildScope": "发行版级"
+    "applyToChannel": "应用到当前渠道",
+    "titleScope": "作品级",
+    "channelScope": "渠道级"
   },
   "studio": {
     "sidebar": {
@@ -22,6 +20,7 @@
       "signOut": "退出登录",
       "overview": "概览",
       "aiStudio": "AI Studio",
+      "marketplace": "模型市场",
       "sdk": "SDK",
       "support": "支持工单",
       "group": {
@@ -58,16 +57,16 @@
       "empty": "没有匹配项"
     },
     "scope": {
-      "selectProject": "选择项目",
-      "selectBuild": "选择发行版",
-      "noProjects": "尚无项目",
-      "noBuilds": "此项目下暂无发行版",
-      "createProject": "新建项目",
-      "createBuild": "新建发行版",
-      "projectLabel": "项目",
-      "buildLabel": "发行版",
-      "projectBadge": "项目级",
-      "buildBadge": "发行版级"
+      "selectTitle": "选择作品",
+      "selectChannel": "选择渠道",
+      "noTitles": "尚无作品",
+      "noChannels": "此作品下暂无渠道",
+      "createTitle": "新建作品",
+      "createChannel": "新建渠道",
+      "titleLabel": "作品",
+      "channelLabel": "渠道",
+      "titleBadge": "作品级",
+      "channelBadge": "渠道级"
     },
     "placeholder": {
       "comingSoon": "即将上线",
@@ -93,7 +92,7 @@
         "platformDefaults": "平台默认 ({count})",
         "all": "全部模型 ({count})",
         "noResults": "未找到匹配的模型",
-        "selectBuildHint": "请在顶栏选择一个 Build 以应用默认模型。"
+        "selectChannelHint": "请在顶栏选择一个渠道以应用默认模型。"
       },
       "noModelMobile": "未选模型",
       "mobile": {
@@ -114,24 +113,24 @@
         "promptPlaceholder": "漂浮在珊瑚礁上方的小宇航员……",
         "generate": "生成",
         "noModelHint": "选择具备图像能力的模型以启用生成。",
-        "wipHint": "应用到 Build 后，可通过 SDK 在此处调用生成。"
+        "wipHint": "应用到渠道后，可通过 SDK 在此处调用生成。"
       },
       "voice": {
         "noModelHeader": "选择一个语音模型",
         "title": "语音合成与转写",
-        "description": "为 Build 应用语音模型后，通过 SDK /v2/voice 调用并在此查看结果。",
+        "description": "为渠道应用语音模型后，通过 SDK /v2/voice 调用并在此查看结果。",
         "transcriptPlaceholder": "输入要合成的文本……",
         "upload": "上传音频",
         "synthesize": "合成",
-        "wipHint": "语音通过 /v2/voice 在 Build 作用域下运行。"
+        "wipHint": "语音通过 /v2/voice 在渠道作用域下运行。"
       },
       "threeD": {
         "noModelHeader": "选择一个 3D 模型",
         "title": "3D 资产生成",
-        "description": "3D 任务为异步队列，在 Build 应用后可在此轮询任务状态。",
+        "description": "3D 任务为异步队列，在渠道应用后可在此轮询任务状态。",
         "promptPlaceholder": "一只风格化木箱，带铁质搭扣……",
         "generate": "提交任务",
-        "wipHint": "3D 任务通过 /v2/3d 在 Build 下执行。"
+        "wipHint": "3D 任务通过 /v2/3d 在渠道下执行。"
       },
       "compare": {
         "header": "最多同时对比三个模型",
@@ -153,11 +152,11 @@
         "maxTokens": "最大输出 Token",
         "stream": "流式输出",
         "systemPrompt": "System Prompt",
-        "systemPlaceholder": "你是这个 Build 的助手……",
+        "systemPlaceholder": "你是这个渠道的助手……",
         "section": {
           "parameters": "参数",
           "cost": "本次会话成本",
-          "apply": "应用到 Build",
+          "apply": "应用到渠道",
           "code": "代码片段"
         },
         "cost": {
@@ -172,21 +171,21 @@
           "vision": "视觉"
         },
         "apply": {
-          "noBuild": "请先选择一个 Build 以应用默认模型。"
+          "noChannel": "请先选择一个渠道以应用默认模型。"
         }
       },
       "apply": {
-        "cta": "应用到 Build",
-        "applied": "已应用到 Build",
+        "cta": "应用到渠道",
+        "applied": "已应用到渠道",
         "cancel": "取消",
-        "setTitle": "要应用到 Build 吗？",
-        "setDescription": "将 {model} 设为 Build {build} 的 {capability} 默认模型。",
+        "setTitle": "要应用到渠道吗？",
+        "setDescription": "将 {model} 设为渠道 {channel} 的 {capability} 默认模型。",
         "setConfirm": "应用",
-        "unsetTitle": "要移除 Build 默认吗？",
-        "unsetDescription": "从 Build {build} 中移除 {capability} 默认模型。",
+        "unsetTitle": "要移除渠道默认吗？",
+        "unsetDescription": "从渠道 {channel} 中移除 {capability} 默认模型。",
         "unsetConfirm": "移除",
-        "successSet": "已应用到 Build。",
-        "successUnset": "已从 Build 移除。",
+        "successSet": "已应用到渠道。",
+        "successUnset": "已从渠道移除。",
         "capability": {
           "text": "文本",
           "image": "图像",
@@ -220,11 +219,11 @@
         "perks": {
           "projects": {
             "title": "创建项目",
-            "description": "新建 Title 与 Build，邀请团队成员，并发布到任意平台。"
+            "description": "新建作品与渠道，邀请团队成员，并发布到任意平台。"
           },
           "ai": {
             "title": "配置 AI 模型",
-            "description": "为每个 Build 接入 OpenAI、Claude、DeepSeek 以及端侧模型。"
+            "description": "为每个渠道接入 OpenAI、Claude、DeepSeek 以及端侧模型。"
           },
           "api": {
             "title": "调用 PlayKit API",
@@ -327,16 +326,16 @@
     },
     "monetize": {
       "shared": {
-        "noBuildTitle": "尚未创建 Build",
-        "noBuildDescription": "请先在项目下创建一个 Build，再来配置变现。",
-        "createBuild": "创建 Build",
-        "currentBuild": "当前 Build",
-        "switchHint": "可在顶部切换 Project/Build"
+        "noChannelTitle": "尚未创建渠道",
+        "noChannelDescription": "请先在作品下创建一个渠道，再来配置变现。",
+        "createChannel": "新建渠道",
+        "currentChannel": "当前渠道",
+        "switchHint": "可在顶部切换作品/渠道"
       },
       "mode": {
         "title": "计费模式",
-        "description": "决定当前 Build 的 AI 使用由谁买单，以及内购策略。",
-        "readOnlyNotice": "当前 Build 处于只读状态（已暂停或托管）。",
+        "description": "决定当前渠道的 AI 使用由谁买单，以及内购策略。",
+        "readOnlyNotice": "当前渠道处于只读状态（已暂停或托管）。",
         "lockedStandalone": "Standalone 渠道强制使用开发者付费。",
         "save": "保存更改",
         "saveSuccess": "计费模式已更新。",
@@ -371,7 +370,7 @@
       "currency": {
         "title": "游戏内货币",
         "description": "把美元映射到熟悉的游戏内数值，让玩家一眼看懂。",
-        "readOnlyNotice": "当前 Build 为只读状态。",
+        "readOnlyNotice": "当前渠道为只读状态。",
         "save": "保存汇率",
         "saveSuccess": "货币设置已保存。",
         "rate": {
@@ -399,7 +398,7 @@
         "description": "管理用于将真实货币兑换成游戏内货币的商品。",
         "searchPlaceholder": "搜索 SKU、名称或平台 ID……",
         "create": "新建商品",
-        "readOnlyNotice": "当前 Build 为只读状态。",
+        "readOnlyNotice": "当前渠道为只读状态。",
         "creditPreview": "= 钱包实际入账",
         "status": {
           "active": "已上架",
@@ -659,7 +658,7 @@
       "notifications": {
         "alerts": {
           "title": "告警偏好",
-          "desc": "此 Build 的告警投递目标和阈值。",
+          "desc": "此渠道的告警投递目标和阈值。",
           "edit": "编辑",
           "empty": "尚未配置告警。",
           "dialog": {
@@ -697,7 +696,7 @@
         },
         "history": {
           "title": "最近通知",
-          "desc": "适用于此 Build 的平台通知。",
+          "desc": "适用于此渠道的平台通知。",
           "empty": "暂无通知。",
           "type": {
             "info": "信息",

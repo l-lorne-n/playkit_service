@@ -1,18 +1,16 @@
 {
   "terms": {
-    "project": "Project",
-    "projects": "Projects",
-    "build": "Build",
-    "builds": "Builds",
+    "title": "Title",
+    "titles": "Titles",
     "channel": "Channel",
     "channels": "Channels",
     "platformModel": "Platform Model",
     "platformDefault": "Platform Default",
     "platformAlias": "Platform Alias",
     "myDefault": "My Default",
-    "applyToBuild": "Apply to Build",
-    "projectScope": "Project-level",
-    "buildScope": "Build-level"
+    "applyToChannel": "Apply to Channel",
+    "titleScope": "Title-level",
+    "channelScope": "Channel-level"
   },
   "studio": {
     "sidebar": {
@@ -22,6 +20,7 @@
       "signOut": "Sign out",
       "overview": "Overview",
       "aiStudio": "AI Studio",
+      "marketplace": "Marketplace",
       "sdk": "SDK",
       "support": "Support",
       "group": {
@@ -58,16 +57,16 @@
       "empty": "No matches."
     },
     "scope": {
-      "selectProject": "Select project",
-      "selectBuild": "Select build",
-      "noProjects": "No projects yet",
-      "noBuilds": "No builds in this project",
-      "createProject": "Create project",
-      "createBuild": "Create build",
-      "projectLabel": "Project",
-      "buildLabel": "Build",
-      "projectBadge": "Project-level",
-      "buildBadge": "Build-level"
+      "selectTitle": "Select title",
+      "selectChannel": "Select channel",
+      "noTitles": "No titles yet",
+      "noChannels": "No channels in this title",
+      "createTitle": "Create title",
+      "createChannel": "Create channel",
+      "titleLabel": "Title",
+      "channelLabel": "Channel",
+      "titleBadge": "Title-level",
+      "channelBadge": "Channel-level"
     },
     "placeholder": {
       "comingSoon": "Coming soon",
@@ -93,7 +92,7 @@
         "platformDefaults": "Platform defaults ({count})",
         "all": "All models ({count})",
         "noResults": "No matching models",
-        "selectBuildHint": "Select a Build in the top bar to apply defaults."
+        "selectChannelHint": "Select a Channel in the top bar to apply defaults."
       },
       "noModelMobile": "No model",
       "mobile": {
@@ -114,24 +113,24 @@
         "promptPlaceholder": "A small astronaut floating above a reef…",
         "generate": "Generate",
         "noModelHint": "Choose an image-capable model to enable generation.",
-        "wipHint": "Image generation executes against your Build once applied."
+        "wipHint": "Image generation executes against your Channel once applied."
       },
       "voice": {
         "noModelHeader": "Pick a voice model",
         "title": "Voice synthesis & transcription",
-        "description": "Apply a voice-capable model to your Build, then invoke /v2/voice from your SDK to run it here.",
+        "description": "Apply a voice-capable model to your Channel, then invoke /v2/voice from your SDK to run it here.",
         "transcriptPlaceholder": "Type text to synthesize…",
         "upload": "Upload audio",
         "synthesize": "Synthesize",
-        "wipHint": "Voice runs against your Build via the transcription endpoint."
+        "wipHint": "Voice runs against your Channel via the transcription endpoint."
       },
       "threeD": {
         "noModelHeader": "Pick a 3D model",
         "title": "3D asset generation",
-        "description": "Text-to-3D and image-to-3D tasks run asynchronously; attach a Build to poll task status.",
+        "description": "Text-to-3D and image-to-3D tasks run asynchronously; attach a Channel to poll task status.",
         "promptPlaceholder": "A stylised wooden chest with iron latches…",
         "generate": "Queue task",
-        "wipHint": "3D tasks execute via the /v2/3d endpoint after Apply to Build."
+        "wipHint": "3D tasks execute via the /v2/3d endpoint after Apply to Channel."
       },
       "compare": {
         "header": "Compare up to three models side by side",
@@ -153,11 +152,11 @@
         "maxTokens": "Max output tokens",
         "stream": "Stream tokens",
         "systemPrompt": "System prompt",
-        "systemPlaceholder": "You are a helpful assistant for this Build…",
+        "systemPlaceholder": "You are a helpful assistant for this Channel…",
         "section": {
           "parameters": "Parameters",
           "cost": "Cost this session",
-          "apply": "Apply to Build",
+          "apply": "Apply to Channel",
           "code": "Code"
         },
         "cost": {
@@ -172,21 +171,21 @@
           "vision": "Vision"
         },
         "apply": {
-          "noBuild": "Select a Build first to apply defaults."
+          "noChannel": "Select a Channel first to apply defaults."
         }
       },
       "apply": {
-        "cta": "Apply to Build",
-        "applied": "Applied to Build",
+        "cta": "Apply to Channel",
+        "applied": "Applied to Channel",
         "cancel": "Cancel",
-        "setTitle": "Apply model to Build?",
-        "setDescription": "Use {model} as the {capability} default for Build {build}.",
+        "setTitle": "Apply model to Channel?",
+        "setDescription": "Use {model} as the {capability} default for Channel {channel}.",
         "setConfirm": "Apply",
-        "unsetTitle": "Remove Build default?",
-        "unsetDescription": "Remove the {capability} default from Build {build}.",
+        "unsetTitle": "Remove Channel default?",
+        "unsetDescription": "Remove the {capability} default from Channel {channel}.",
         "unsetConfirm": "Remove",
-        "successSet": "Default applied to Build.",
-        "successUnset": "Default removed from Build.",
+        "successSet": "Default applied to Channel.",
+        "successUnset": "Default removed from Channel.",
         "capability": {
           "text": "text",
           "image": "image",
@@ -219,12 +218,12 @@
         "cta": "Start application",
         "perks": {
           "projects": {
-            "title": "Create Projects",
-            "description": "Spin up titles and builds, invite teammates, and ship to any platform."
+            "title": "Create Titles",
+            "description": "Spin up titles and channels, invite teammates, and ship to any platform."
           },
           "ai": {
             "title": "Configure AI Models",
-            "description": "Wire up OpenAI, Claude, DeepSeek and on-device models per build."
+            "description": "Wire up OpenAI, Claude, DeepSeek and on-device models per channel."
           },
           "api": {
             "title": "Call the PlayKit API",
@@ -327,16 +326,16 @@
     },
     "monetize": {
       "shared": {
-        "noBuildTitle": "No Build yet",
-        "noBuildDescription": "Create a Build under a Project before configuring monetization.",
-        "createBuild": "Create Build",
-        "currentBuild": "Current Build",
-        "switchHint": "Switch via the top project/build selector"
+        "noChannelTitle": "No Channel yet",
+        "noChannelDescription": "Create a Channel under a Title before configuring monetization.",
+        "createChannel": "Create Channel",
+        "currentChannel": "Current Channel",
+        "switchHint": "Switch via the top title/channel selector"
       },
       "mode": {
         "title": "Billing Mode",
-        "description": "Pick who pays for AI usage in this Build and the strategy for in-game purchases.",
-        "readOnlyNotice": "This Build is currently read-only (suspended or hosted).",
+        "description": "Pick who pays for AI usage in this Channel and the strategy for in-game purchases.",
+        "readOnlyNotice": "This Channel is currently read-only (suspended or hosted).",
         "lockedStandalone": "Standalone channels always use developer-paid billing.",
         "save": "Save changes",
         "saveSuccess": "Billing mode updated.",
@@ -371,7 +370,7 @@
       "currency": {
         "title": "In-Game Currency",
         "description": "Map USD to an in-game display amount so players see familiar numbers.",
-        "readOnlyNotice": "This Build is currently read-only.",
+        "readOnlyNotice": "This Channel is currently read-only.",
         "save": "Save rate",
         "saveSuccess": "Currency settings saved.",
         "rate": {
@@ -399,7 +398,7 @@
         "description": "Manage purchasable packs that convert real money into in-game currency.",
         "searchPlaceholder": "Search SKU, name or platform id…",
         "create": "New product",
-        "readOnlyNotice": "This Build is read-only.",
+        "readOnlyNotice": "This Channel is read-only.",
         "creditPreview": "= credits added to wallet",
         "status": {
           "active": "Active",
@@ -659,7 +658,7 @@
       "notifications": {
         "alerts": {
           "title": "Alert Preferences",
-          "desc": "Delivery targets and spend thresholds for this Build.",
+          "desc": "Delivery targets and spend thresholds for this Channel.",
           "edit": "Edit",
           "empty": "No alert configured yet.",
           "dialog": {
@@ -697,7 +696,7 @@
         },
         "history": {
           "title": "Recent Notifications",
-          "desc": "Platform-level notices applicable to this Build.",
+          "desc": "Platform-level notices applicable to this Channel.",
           "empty": "No notifications yet.",
           "type": {
             "info": "Info",

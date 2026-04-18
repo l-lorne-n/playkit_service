@@ -12,7 +12,7 @@ import {
   writeAudit,
   type ActionResult,
 } from "@playkit/console/server"
-import { assertBuildOwnership } from "../_lib/resolve-build"
+import { assertChannelOwnership } from "../_lib/resolve-channel"
 import {
   UpdateAlertPrefsSchema,
   UpdateNotificationPrefsSchema,
@@ -53,10 +53,10 @@ export async function updateAlertPrefsAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended) return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted) return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
 
   const value = {
     webhookUrl: data.webhookUrl,
@@ -75,13 +75,13 @@ export async function updateAlertPrefsAction(
         true
       ),
       updated_at = NOW()
-      WHERE id = ${data.buildId}
+      WHERE id = ${data.channelId}
     `)
 
     await writeAudit(actor, {
       action: "configure_alert_prefs_update",
       targetType: "game",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: {
         hasWebhook: data.webhookUrl.length > 0,
         hasEmail: data.email.length > 0,
@@ -91,7 +91,7 @@ export async function updateAlertPrefsAction(
     })
 
     revalidate()
-    return ok({ id: data.buildId })
+    return ok({ id: data.channelId })
   } catch (err) {
     console.error("[ACTION] updateAlertPrefsAction failed", err)
     return fail("INTERNAL", "更新告警偏好失败")
@@ -108,10 +108,10 @@ export async function updateNotificationPrefsAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended) return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted) return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
 
   const value = {
     devGifts: data.devGifts,
@@ -129,18 +129,18 @@ export async function updateNotificationPrefsAction(
         true
       ),
       updated_at = NOW()
-      WHERE id = ${data.buildId}
+      WHERE id = ${data.channelId}
     `)
 
     await writeAudit(actor, {
       action: "configure_notification_prefs_update",
       targetType: "game",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: value,
     })
 
     revalidate()
-    return ok({ id: data.buildId })
+    return ok({ id: data.channelId })
   } catch (err) {
     console.error("[ACTION] updateNotificationPrefsAction failed", err)
     return fail("INTERNAL", "更新通知偏好失败")

@@ -41,7 +41,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react"
-import { BuildPicker } from "../../_lib/no-build"
+import { ChannelPicker } from "../../_lib/no-channel"
 import type { IapBundle, IapRow } from "../_types"
 import {
   CreateIapSchema,
@@ -58,10 +58,10 @@ import {
 
 type Props = {
   bundle: IapBundle
-  builds: { id: string; name: string; channelType: string | null }[]
+  channels: { id: string; name: string; channelType: string | null }[]
 }
 
-export function IapPageClient({ bundle, builds }: Props) {
+export function IapPageClient({ bundle, channels }: Props) {
   const t = useTranslations("studio.monetize.iap")
   const [search, setSearch] = React.useState("")
   const [createOpen, setCreateOpen] = React.useState(false)
@@ -136,7 +136,7 @@ export function IapPageClient({ bundle, builds }: Props) {
             checked={row.isActive}
             onCheckedChange={(next) =>
               void toggleRun({
-                buildId: bundle.buildId,
+                channelId: bundle.channelId,
                 productId: row.id,
                 isActive: next,
               })
@@ -183,7 +183,7 @@ export function IapPageClient({ bundle, builds }: Props) {
   ].filter(Boolean) as DataTableColumn<IapRow>[]
 
   const createDefaults: CreateIapInput = {
-    buildId: bundle.buildId,
+    channelId: bundle.channelId,
     sku: "",
     name: "",
     description: "",
@@ -195,7 +195,7 @@ export function IapPageClient({ bundle, builds }: Props) {
 
   return (
     <div className="space-y-4">
-      <BuildPicker builds={builds} currentBuildId={bundle.buildId} />
+      <ChannelPicker channels={channels} currentChannelId={bundle.channelId} />
 
       <Card>
         <CardHeader>
@@ -266,7 +266,7 @@ export function IapPageClient({ bundle, builds }: Props) {
                   onDelete={() => setDeleteTarget(row)}
                   onToggle={(next) =>
                     void toggleRun({
-                      buildId: bundle.buildId,
+                      channelId: bundle.channelId,
                       productId: row.id,
                       isActive: next,
                     })
@@ -326,7 +326,7 @@ export function IapPageClient({ bundle, builds }: Props) {
             >
           }
           defaultValues={{
-            buildId: bundle.buildId,
+            channelId: bundle.channelId,
             productId: editTarget.id,
             sku: editTarget.sku,
             name: editTarget.name,
@@ -371,7 +371,7 @@ export function IapPageClient({ bundle, builds }: Props) {
           successToast={t("dialog.deleteSuccess")}
           action={() =>
             deleteIapAction({
-              buildId: bundle.buildId,
+              channelId: bundle.channelId,
               productId: deleteTarget.id,
             })
           }
@@ -450,7 +450,7 @@ function MobileRow({
 }
 
 type IapFormShape = {
-  buildId: string
+  channelId: string
   sku: string
   name: string
   description?: string | null

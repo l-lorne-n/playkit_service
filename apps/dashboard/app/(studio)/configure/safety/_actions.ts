@@ -12,7 +12,7 @@ import {
   writeAudit,
   type ActionResult,
 } from "@playkit/console/server"
-import { assertBuildOwnership } from "../_lib/resolve-build"
+import { assertChannelOwnership } from "../_lib/resolve-channel"
 import {
   SetBlockPlayerAccessSchema,
   UpdateInputModerationSchema,
@@ -48,10 +48,10 @@ export async function updateInputModerationAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended) return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted) return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
 
   try {
     await db.execute(sql`
@@ -60,13 +60,13 @@ export async function updateInputModerationAction(
         enable_input_moderation = ${data.enabled},
         input_moderation_strategy = ${data.strategy},
         updated_at = NOW()
-      WHERE id = ${data.buildId}
+      WHERE id = ${data.channelId}
     `)
 
     await writeAudit(actor, {
       action: "configure_input_moderation_update",
       targetType: "game",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: { enabled: data.enabled, strategy: data.strategy },
     })
 
@@ -88,10 +88,10 @@ export async function updateOutputModerationAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended) return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted) return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
 
   try {
     await db.execute(sql`
@@ -100,13 +100,13 @@ export async function updateOutputModerationAction(
         enable_output_moderation = ${data.enabled},
         output_moderation_strategy = ${data.strategy},
         updated_at = NOW()
-      WHERE id = ${data.buildId}
+      WHERE id = ${data.channelId}
     `)
 
     await writeAudit(actor, {
       action: "configure_output_moderation_update",
       targetType: "game",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: { enabled: data.enabled, strategy: data.strategy },
     })
 
@@ -132,10 +132,10 @@ export async function setBlockPlayerAccessAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
-  if (ownership.build.isSuspended) return fail("FORBIDDEN", "Build 已被暂停")
-  if (ownership.build.isHosted) return fail("FORBIDDEN", "Build 处于托管状态")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
 
   try {
     await db.execute(sql`
@@ -143,7 +143,7 @@ export async function setBlockPlayerAccessAction(
       SET
         block_player_ai_access = ${data.blocked},
         updated_at = NOW()
-      WHERE id = ${data.buildId}
+      WHERE id = ${data.channelId}
     `)
 
     await writeAudit(actor, {
@@ -151,7 +151,7 @@ export async function setBlockPlayerAccessAction(
         ? "configure_block_player_ai_enable"
         : "configure_block_player_ai_disable",
       targetType: "game",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: { blocked: data.blocked },
     })
 

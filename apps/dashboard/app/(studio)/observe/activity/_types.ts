@@ -44,8 +44,8 @@ export type ActivityTotals = {
 }
 
 export type ActivityBundle = {
-  buildId: string
-  buildName: string
+  channelId: string
+  channelName: string
   range: ActivityRange
   series: ActivityPoint[]
   /** DAU-style series: one point per day, count of distinct users. */
@@ -57,9 +57,9 @@ export type ActivityBundle = {
 }
 
 export type ActivityView =
-  | { kind: "no-build"; builds: [] }
+  | { kind: "no-channel"; channels: [] }
   | {
       kind: "loaded"
       bundle: ActivityBundle
-      builds: { id: string; name: string; channelType: string | null }[]
+      channels: { id: string; name: string; channelType: string | null }[]
     }

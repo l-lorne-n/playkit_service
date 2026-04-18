@@ -1,18 +1,16 @@
 {
   "terms": {
-    "project": "專案",
-    "projects": "專案",
-    "build": "發行版",
-    "builds": "發行版",
-    "channel": "分發通路",
-    "channels": "分發通路",
+    "title": "作品",
+    "titles": "作品",
+    "channel": "渠道",
+    "channels": "渠道",
     "platformModel": "平台模型",
     "platformDefault": "平台預設模型",
     "platformAlias": "平台別名",
     "myDefault": "我的預設模型",
-    "applyToBuild": "套用至目前發行版",
-    "projectScope": "專案級",
-    "buildScope": "發行版級"
+    "applyToChannel": "套用至目前渠道",
+    "titleScope": "作品級",
+    "channelScope": "渠道級"
   },
   "studio": {
     "sidebar": {
@@ -22,6 +20,7 @@
       "signOut": "登出",
       "overview": "總覽",
       "aiStudio": "AI Studio",
+      "marketplace": "模型市場",
       "sdk": "SDK",
       "support": "支援工單",
       "group": {
@@ -58,16 +57,16 @@
       "empty": "沒有相符項目"
     },
     "scope": {
-      "selectProject": "選擇專案",
-      "selectBuild": "選擇發行版",
-      "noProjects": "尚無專案",
-      "noBuilds": "此專案下暫無發行版",
-      "createProject": "新建專案",
-      "createBuild": "新建發行版",
-      "projectLabel": "專案",
-      "buildLabel": "發行版",
-      "projectBadge": "專案級",
-      "buildBadge": "發行版級"
+      "selectTitle": "選擇作品",
+      "selectChannel": "選擇渠道",
+      "noTitles": "尚無作品",
+      "noChannels": "此作品下暫無渠道",
+      "createTitle": "新建作品",
+      "createChannel": "新建渠道",
+      "titleLabel": "作品",
+      "channelLabel": "渠道",
+      "titleBadge": "作品級",
+      "channelBadge": "渠道級"
     },
     "placeholder": {
       "comingSoon": "即將上線",
@@ -93,7 +92,7 @@
         "platformDefaults": "平台預設 ({count})",
         "all": "全部模型 ({count})",
         "noResults": "找不到相符的模型",
-        "selectBuildHint": "請於頂部選擇一個 Build 以套用預設模型。"
+        "selectChannelHint": "請於頂部選擇一個渠道以套用預設模型。"
       },
       "noModelMobile": "未選模型",
       "mobile": {
@@ -114,24 +113,24 @@
         "promptPlaceholder": "漂浮在珊瑚礁上方的小太空人……",
         "generate": "產生",
         "noModelHint": "選擇具備圖像能力的模型以啟用產生。",
-        "wipHint": "套用到 Build 後，可透過 SDK 在此呼叫產生。"
+        "wipHint": "套用到渠道後，可透過 SDK 在此呼叫產生。"
       },
       "voice": {
         "noModelHeader": "選擇一個語音模型",
         "title": "語音合成與轉寫",
-        "description": "為 Build 套用語音模型後，透過 SDK /v2/voice 呼叫並於此查看結果。",
+        "description": "為渠道套用語音模型後，透過 SDK /v2/voice 呼叫並於此查看結果。",
         "transcriptPlaceholder": "輸入要合成的文字……",
         "upload": "上傳音訊",
         "synthesize": "合成",
-        "wipHint": "語音透過 /v2/voice 在 Build 範圍下執行。"
+        "wipHint": "語音透過 /v2/voice 在渠道範圍下執行。"
       },
       "threeD": {
         "noModelHeader": "選擇一個 3D 模型",
         "title": "3D 資產產生",
-        "description": "3D 任務為非同步佇列，套用到 Build 後可於此輪詢任務狀態。",
+        "description": "3D 任務為非同步佇列，套用到渠道後可於此輪詢任務狀態。",
         "promptPlaceholder": "一只風格化木箱，含鐵質搭扣……",
         "generate": "送出任務",
-        "wipHint": "3D 任務透過 /v2/3d 在 Build 下執行。"
+        "wipHint": "3D 任務透過 /v2/3d 在渠道下執行。"
       },
       "compare": {
         "header": "最多可同時比較三個模型",
@@ -153,11 +152,11 @@
         "maxTokens": "最大輸出 Token",
         "stream": "串流輸出",
         "systemPrompt": "System Prompt",
-        "systemPlaceholder": "你是這個 Build 的助手……",
+        "systemPlaceholder": "你是這個渠道的助手……",
         "section": {
           "parameters": "參數",
           "cost": "本次工作階段成本",
-          "apply": "套用到 Build",
+          "apply": "套用到渠道",
           "code": "程式碼片段"
         },
         "cost": {
@@ -172,21 +171,21 @@
           "vision": "視覺"
         },
         "apply": {
-          "noBuild": "請先選擇一個 Build 以套用預設模型。"
+          "noChannel": "請先選擇一個渠道以套用預設模型。"
         }
       },
       "apply": {
-        "cta": "套用到 Build",
-        "applied": "已套用到 Build",
+        "cta": "套用到渠道",
+        "applied": "已套用到渠道",
         "cancel": "取消",
-        "setTitle": "要套用到 Build 嗎？",
-        "setDescription": "將 {model} 設為 Build {build} 的 {capability} 預設模型。",
+        "setTitle": "要套用到渠道嗎？",
+        "setDescription": "將 {model} 設為渠道 {channel} 的 {capability} 預設模型。",
         "setConfirm": "套用",
-        "unsetTitle": "要移除 Build 預設嗎？",
-        "unsetDescription": "從 Build {build} 中移除 {capability} 預設模型。",
+        "unsetTitle": "要移除渠道預設嗎？",
+        "unsetDescription": "從渠道 {channel} 中移除 {capability} 預設模型。",
         "unsetConfirm": "移除",
-        "successSet": "已套用到 Build。",
-        "successUnset": "已從 Build 移除。",
+        "successSet": "已套用到渠道。",
+        "successUnset": "已從渠道移除。",
         "capability": {
           "text": "文字",
           "image": "圖像",
@@ -220,11 +219,11 @@
         "perks": {
           "projects": {
             "title": "建立專案",
-            "description": "新增 Title 與 Build，邀請團隊成員，並發佈到任何平台。"
+            "description": "新增作品與渠道，邀請團隊成員，並發佈到任何平台。"
           },
           "ai": {
             "title": "設定 AI 模型",
-            "description": "為每個 Build 串接 OpenAI、Claude、DeepSeek 及端側模型。"
+            "description": "為每個渠道串接 OpenAI、Claude、DeepSeek 及端側模型。"
           },
           "api": {
             "title": "呼叫 PlayKit API",
@@ -327,16 +326,16 @@
     },
     "monetize": {
       "shared": {
-        "noBuildTitle": "尚未建立 Build",
-        "noBuildDescription": "請先在專案下建立一個 Build，再設定變現。",
-        "createBuild": "建立 Build",
-        "currentBuild": "目前 Build",
-        "switchHint": "可在頂部切換 Project/Build"
+        "noChannelTitle": "尚未建立渠道",
+        "noChannelDescription": "請先在作品下建立一個渠道，再設定變現。",
+        "createChannel": "新建渠道",
+        "currentChannel": "目前渠道",
+        "switchHint": "可在頂部切換作品/渠道"
       },
       "mode": {
         "title": "計費模式",
-        "description": "決定此 Build 的 AI 使用由誰買單，以及內購策略。",
-        "readOnlyNotice": "此 Build 為唯讀狀態（已停用或託管）。",
+        "description": "決定此渠道的 AI 使用由誰買單，以及內購策略。",
+        "readOnlyNotice": "此渠道為唯讀狀態（已停用或託管）。",
         "lockedStandalone": "Standalone 渠道強制開發者付費。",
         "save": "儲存變更",
         "saveSuccess": "計費模式已更新。",
@@ -371,7 +370,7 @@
       "currency": {
         "title": "遊戲內貨幣",
         "description": "把美元映射為熟悉的遊戲內數值，讓玩家一眼看懂。",
-        "readOnlyNotice": "此 Build 為唯讀狀態。",
+        "readOnlyNotice": "此渠道為唯讀狀態。",
         "save": "儲存匯率",
         "saveSuccess": "貨幣設定已儲存。",
         "rate": {
@@ -399,7 +398,7 @@
         "description": "管理將真實貨幣兌換為遊戲內貨幣的商品。",
         "searchPlaceholder": "搜尋 SKU、名稱或平台 ID……",
         "create": "新建商品",
-        "readOnlyNotice": "此 Build 為唯讀狀態。",
+        "readOnlyNotice": "此渠道為唯讀狀態。",
         "creditPreview": "= 錢包實際入帳",
         "status": {
           "active": "已上架",

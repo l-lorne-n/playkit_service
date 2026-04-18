@@ -3,7 +3,7 @@ import { z } from "zod"
 const skuRegex = /^[a-z0-9_.]+$/
 
 export const CreateIapSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   sku: z
     .string()
     .min(1, "SKU is required")
@@ -26,13 +26,13 @@ export const UpdateIapSchema = CreateIapSchema.extend({
 })
 
 export const ToggleIapActiveSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   productId: z.string().uuid("Invalid product id"),
   isActive: z.boolean(),
 })
 
 export const DeleteIapSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   productId: z.string().uuid("Invalid product id"),
 })
 

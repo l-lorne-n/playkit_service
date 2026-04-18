@@ -10,8 +10,8 @@ export type ModerationStrategy = "error" | "warn" | "pass"
 
 export type SafetyBundle = {
   ownerId: string
-  buildId: string
-  buildName: string
+  channelId: string
+  channelName: string
   channelType: string
   isModifiable: boolean
   /** 输入审核（玩家 prompt → 模型）是否启用 */
@@ -25,9 +25,9 @@ export type SafetyBundle = {
 }
 
 export type SafetyView =
-  | { kind: "no-build"; builds: [] }
+  | { kind: "no-channel"; channels: [] }
   | {
       kind: "loaded"
       bundle: SafetyBundle
-      builds: { id: string; name: string; channelType: string | null }[]
+      channels: { id: string; name: string; channelType: string | null }[]
     }

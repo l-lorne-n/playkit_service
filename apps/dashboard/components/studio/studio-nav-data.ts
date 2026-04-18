@@ -1,27 +1,29 @@
+import { type SVGProps } from "react"
 import {
-  Activity,
-  Bell,
-  Building2,
-  ChartCandlestick,
-  Code2,
-  Gift,
-  Home,
-  KeyRound,
-  LifeBuoy,
-  PackageOpen,
-  ScrollText,
-  Settings,
-  Shield,
-  Sparkles,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react"
+  PxHome,
+  PxSparkles,
+  PxKey,
+  PxShield,
+  PxBell,
+  PxChart,
+  PxPackage,
+  PxScroll,
+  PxGift,
+  PxActivity,
+  PxCode,
+  PxLifebuoy,
+  PxWallet,
+  PxBuilding,
+  PxSettings,
+} from "@/components/icons/pixel-icons"
+import { PxStore } from "@/components/icons/pixel-icons"
+
+type PixelIcon = (props: SVGProps<SVGSVGElement> & { className?: string }) => React.JSX.Element
 
 export type StudioNavItem = {
   href: string
   titleKey: string
-  icon: LucideIcon
-  /** 是否只在选中 Project / Build 时激活 */
+  icon: PixelIcon
   requiresScope?: boolean
 }
 
@@ -30,56 +32,53 @@ export type StudioNavGroup = {
   items: StudioNavItem[]
 }
 
-/**
- * 任务驱动的新 sidebar 结构。
- * 顶层 = Project/Build 作用域的主任务；底部 = 账户域（跨 Project）。
- */
 export const STUDIO_NAV: StudioNavGroup[] = [
   {
     titleKey: null,
     items: [
-      { href: "/", titleKey: "sidebar.overview", icon: Home },
-      { href: "/ai", titleKey: "sidebar.aiStudio", icon: Sparkles, requiresScope: true },
+      { href: "/", titleKey: "sidebar.overview", icon: PxHome },
+      { href: "/ai", titleKey: "sidebar.aiStudio", icon: PxSparkles, requiresScope: true },
+      { href: "/marketplace", titleKey: "sidebar.marketplace", icon: PxStore, requiresScope: true },
     ],
   },
   {
     titleKey: "sidebar.group.configure",
     items: [
-      { href: "/configure/auth", titleKey: "sidebar.configure.auth", icon: KeyRound, requiresScope: true },
-      { href: "/configure/safety", titleKey: "sidebar.configure.safety", icon: Shield, requiresScope: true },
-      { href: "/configure/notifications", titleKey: "sidebar.configure.notifications", icon: Bell, requiresScope: true },
+      { href: "/configure/auth", titleKey: "sidebar.configure.auth", icon: PxKey, requiresScope: true },
+      { href: "/configure/safety", titleKey: "sidebar.configure.safety", icon: PxShield, requiresScope: true },
+      { href: "/configure/notifications", titleKey: "sidebar.configure.notifications", icon: PxBell, requiresScope: true },
     ],
   },
   {
     titleKey: "sidebar.group.monetize",
     items: [
-      { href: "/monetize/mode", titleKey: "sidebar.monetize.mode", icon: ChartCandlestick, requiresScope: true },
-      { href: "/monetize/iap", titleKey: "sidebar.monetize.iap", icon: PackageOpen, requiresScope: true },
-      { href: "/monetize/currency", titleKey: "sidebar.monetize.currency", icon: ScrollText, requiresScope: true },
-      { href: "/monetize/gifts", titleKey: "sidebar.monetize.gifts", icon: Gift, requiresScope: true },
+      { href: "/monetize/mode", titleKey: "sidebar.monetize.mode", icon: PxChart, requiresScope: true },
+      { href: "/monetize/iap", titleKey: "sidebar.monetize.iap", icon: PxPackage, requiresScope: true },
+      { href: "/monetize/currency", titleKey: "sidebar.monetize.currency", icon: PxScroll, requiresScope: true },
+      { href: "/monetize/gifts", titleKey: "sidebar.monetize.gifts", icon: PxGift, requiresScope: true },
     ],
   },
   {
     titleKey: "sidebar.group.observe",
     items: [
-      { href: "/observe/logs", titleKey: "sidebar.observe.logs", icon: ScrollText, requiresScope: true },
-      { href: "/observe/activity", titleKey: "sidebar.observe.activity", icon: Activity, requiresScope: true },
-      { href: "/observe/spend", titleKey: "sidebar.observe.spend", icon: ChartCandlestick, requiresScope: true },
+      { href: "/observe/logs", titleKey: "sidebar.observe.logs", icon: PxScroll, requiresScope: true },
+      { href: "/observe/activity", titleKey: "sidebar.observe.activity", icon: PxActivity, requiresScope: true },
+      { href: "/observe/spend", titleKey: "sidebar.observe.spend", icon: PxChart, requiresScope: true },
     ],
   },
   {
     titleKey: null,
     items: [
-      { href: "/sdk", titleKey: "sidebar.sdk", icon: Code2 },
-      { href: "/support", titleKey: "sidebar.support", icon: LifeBuoy },
+      { href: "/sdk", titleKey: "sidebar.sdk", icon: PxCode },
+      { href: "/support", titleKey: "sidebar.support", icon: PxLifebuoy },
     ],
   },
   {
     titleKey: "sidebar.group.account",
     items: [
-      { href: "/wallet", titleKey: "sidebar.account.wallet", icon: Wallet },
-      { href: "/org", titleKey: "sidebar.account.org", icon: Building2 },
-      { href: "/settings", titleKey: "sidebar.account.settings", icon: Settings },
+      { href: "/wallet", titleKey: "sidebar.account.wallet", icon: PxWallet },
+      { href: "/org", titleKey: "sidebar.account.org", icon: PxBuilding },
+      { href: "/settings", titleKey: "sidebar.account.settings", icon: PxSettings },
     ],
   },
 ]

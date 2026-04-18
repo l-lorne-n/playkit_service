@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
 import { loadActivityView, parseRange } from "./_loaders"
 import { ActivityPageClient } from "./_components/activity-page-client"
-import { NoBuildState } from "../../monetize/_lib/no-build"
+import { NoBuildState } from "../../monetize/_lib/no-channel"
 
 export const metadata: Metadata = { title: "Activity · PlayKit Studio" }
 export const dynamic = "force-dynamic"
 
-type SearchParams = { build?: string; range?: string }
+type SearchParams = { channel?: string; range?: string }
 
 export default async function ActivityPage({
   searchParams,
@@ -22,13 +22,13 @@ export default async function ActivityPage({
     "creator",
   ])
 
-  const { build, range } = await searchParams
+  const { channel, range } = await searchParams
   const parsedRange = parseRange(range)
-  const view = await loadActivityView(build ?? null, parsedRange)
+  const view = await loadActivityView(channel ?? null, parsedRange)
 
-  if (view.kind === "no-build") {
+  if (view.kind === "no-channel") {
     return <NoBuildState />
   }
 
-  return <ActivityPageClient bundle={view.bundle} builds={view.builds} />
+  return <ActivityPageClient bundle={view.bundle} channels={view.channels} />
 }

@@ -27,7 +27,7 @@ import {
   cn,
 } from "@playkit/ui"
 import { Activity, AlertTriangle, Hash, LineChart as LineChartIcon, Server, Users } from "lucide-react"
-import { BuildPicker } from "../../../monetize/_lib/no-build"
+import { ChannelPicker } from "../../../monetize/_lib/no-channel"
 import type {
   ActivityBundle,
   ActivityRange,
@@ -37,10 +37,10 @@ const RANGES: ActivityRange[] = ["1h", "24h", "7d", "30d"]
 
 type Props = {
   bundle: ActivityBundle
-  builds: { id: string; name: string; channelType: string | null }[]
+  channels: { id: string; name: string; channelType: string | null }[]
 }
 
-export function ActivityPageClient({ bundle, builds }: Props) {
+export function ActivityPageClient({ bundle, channels }: Props) {
   const t = useTranslations("studio.observe.activity")
   const router = useRouter()
   const pathname = usePathname()
@@ -93,7 +93,7 @@ export function ActivityPageClient({ bundle, builds }: Props) {
 
   return (
     <div className="space-y-4">
-      <BuildPicker builds={builds} currentBuildId={bundle.buildId} />
+      <ChannelPicker channels={channels} currentChannelId={bundle.channelId} />
 
       {/* Top toolbar: time range chips + totals */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

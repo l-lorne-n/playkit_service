@@ -18,7 +18,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@playkit/ui"
-import { Gamepad2, LogOut, UserCircle } from "lucide-react"
+import { LogOut, UserCircle } from "lucide-react"
+import { PxGamepad } from "@/components/icons/pixel-icons"
 import { STUDIO_NAV } from "./studio-nav-data"
 import { buildScopeUrl, parseScope } from "@/lib/studio/scope"
 
@@ -31,7 +32,7 @@ function isActive(pathname: string, href: string): boolean {
  * 任务驱动的新 dashboard sidebar。
  * - 按 Configure / Monetize / Observe / Account 分组
  * - Cmd+K 在 header 触发
- * - Project / Build 切换器在 header
+ * - Title / Channel 切换器在 header
  */
 export function StudioSidebar() {
   const { user } = useUser()
@@ -42,7 +43,7 @@ export function StudioSidebar() {
   const t = useTranslations("studio")
   const isCollapsed = state === "collapsed"
 
-  // Carry `?project=&build=` across every nav click so settings pages keep
+  // Carry `?title=&channel=` across every nav click so settings pages keep
   // their scope when jumping between Configure / Monetize / Observe / …
   const scope = React.useMemo(
     () => parseScope(searchParams ?? new URLSearchParams()),
@@ -61,7 +62,7 @@ export function StudioSidebar() {
             <SidebarMenuButton size="lg" asChild>
               <Link href={withScope("/ai")}>
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Gamepad2 className="size-4" />
+                  <PxGamepad className="size-4" />
                 </div>
                 {!isCollapsed ? (
                   <div className="flex flex-1 flex-col gap-0.5 leading-none text-left">

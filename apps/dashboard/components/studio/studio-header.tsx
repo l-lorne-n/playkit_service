@@ -2,27 +2,20 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-  Separator,
-  SidebarTrigger,
-} from "@playkit/ui"
-import { ChevronRight } from "lucide-react"
+import { SidebarTrigger } from "@playkit/ui"
 import { CommandPaletteTrigger } from "./command-palette"
 import {
-  ProjectBuildSwitcher,
-  type ProjectOption,
-} from "./project-build-switcher"
-import { buildScopeUrl, parseScope } from "@/lib/studio/scope"
+  TitleChannelSwitcher,
+  type TitleOption,
+} from "./title-channel-switcher"
 
-const LABEL_KEY_BY_SEGMENT: Record<string, string> = {
+/**
+ * Map the *last* URL segment to a human-readable i18n key.
+ * Used to display the current page label after the Title/Channel switcher.
+ */
+const PAGE_LABEL_KEY: Record<string, string> = {
   ai: "sidebar.aiStudio",
   configure: "sidebar.group.configure",
   auth: "sidebar.configure.auth",
@@ -44,79 +37,68 @@ const LABEL_KEY_BY_SEGMENT: Record<string, string> = {
   settings: "sidebar.account.settings",
 }
 
-interface Props {
-  projects: ProjectOption[]
+/** Thin `/` separator styled to be very subtle (Vercel-style). */
+function Slash() {
+  return (
+    <span
+      className="select-none px-1.5 text-lg font-thin text-muted-foreground/30"
+      aria-hidden
+    >
+      /
+    </span>
+  )
 }
 
-export function StudioHeader({ projects }: Props) {
+interface Props {
+  titles: TitleOption[]
+}
+
+export function StudioHeader({ titles }: Props) {
   const t = useTranslations("studio")
   const pathname = usePathname() ?? "/"
-  const searchParams = useSearchParams()
   const segments = pathname.split("/").filter(Boolean)
 
-  // Preserve scope when clicking breadcrumb links.
-  const scope = React.useMemo(
-    () => parseScope(searchParams ?? new URLSearchParams()),
-    [searchParams],
-  )
-  const withScope = React.useCallback(
-    (href: string) => buildScopeUrl(href, scope),
-    [scope],
-  )
-
-  const crumbs = [
-    { label: t("sidebar.brand"), href: segments.length ? "/ai" : null },
-    ...segments.map((seg, i) => {
-      const isLast = i === segments.length - 1
-      const key = LABEL_KEY_BY_SEGMENT[seg]
-      const acc = `/${segments.slice(0, i + 1).join("/")}`
-      return {
-        label: key ? t(key) : seg,
-        href: isLast ? null : acc,
-      }
-    }),
-  ]
+  // Derive current page label from the last URL segment.
+  const lastSegment = segments[segments.length - 1]
+  const pageKey = lastSegment ? PAGE_LABEL_KEY[lastSegment] : undefined
+  const pageLabel = pageKey ? t(pageKey) : undefined
 
   return (
-    <header className="sticky top-0 z-10 flex h-10 shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <SidebarTrigger />
-      <Separator orientation="vertical" className="h-4" />
+    <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="flex min-w-0 flex-1 items-center">
+        {/* Sidebar toggle */}
+        <SidebarTrigger className="shrink-0" />
 
-      <ProjectBuildSwitcher projects={projects} />
+        <Slash />
 
-      <Separator orientation="vertical" className="h-4" />
+        {/* Brand — always visible, links to studio home */}
+        <Link
+          href="/ai"
+          className="shrink-0 text-sm font-semibold text-foreground transition-colors hover:text-foreground/80"
+        >
+          PlayKit
+        </Link>
 
-      {/* Mobile: single-line horizontal scroll so long breadcrumbs don't wrap. */}
-      <div className="min-w-0 flex-1 overflow-x-auto scrollbar-hide">
-        <Breadcrumb>
-          <BreadcrumbList className="flex-nowrap whitespace-nowrap">
-            {crumbs.map((c, i) => (
-              <React.Fragment key={`${c.label}-${i}`}>
-                <BreadcrumbItem>
-                  {c.href ? (
-                    <BreadcrumbLink asChild>
-                      <Link href={withScope(c.href)} className="text-[13px]">
-                        {c.label}
-                      </Link>
-                    </BreadcrumbLink>
-                  ) : (
-                    <BreadcrumbPage className="text-[13px]">
-                      {c.label}
-                    </BreadcrumbPage>
-                  )}
-                </BreadcrumbItem>
-                {i < crumbs.length - 1 ? (
-                  <BreadcrumbSeparator>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </BreadcrumbSeparator>
-                ) : null}
-              </React.Fragment>
-            ))}
-          </BreadcrumbList>
-        </Breadcrumb>
+        <Slash />
+
+        {/* Title / Channel switcher (Vercel-style inline selector) */}
+        <TitleChannelSwitcher titles={titles} />
+
+        {/* Current page label — only shown when there's a recognisable page */}
+        {pageLabel ? (
+          <>
+            <Slash />
+            <span className="truncate text-[13px] text-muted-foreground">
+              {pageLabel}
+            </span>
+          </>
+        ) : null}
       </div>
 
-      <CommandPaletteTrigger />
+      {/* Right side: command palette trigger */}
+      <div className="shrink-0 pl-2">
+        <CommandPaletteTrigger />
+      </div>
     </header>
   )
 }

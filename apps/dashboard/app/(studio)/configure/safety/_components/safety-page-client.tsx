@@ -18,7 +18,7 @@ import {
 } from "@playkit/ui"
 import { useAction } from "@playkit/console/hooks"
 import { Info, Shield, ShieldAlert, ShieldCheck } from "lucide-react"
-import { BuildPicker } from "../../_lib/no-build"
+import { ChannelPicker } from "../../_lib/no-channel"
 import type { ModerationStrategy, SafetyBundle } from "../_types"
 import {
   setBlockPlayerAccessAction,
@@ -28,17 +28,17 @@ import {
 
 type Props = {
   bundle: SafetyBundle
-  builds: { id: string; name: string; channelType: string | null }[]
+  channels: { id: string; name: string; channelType: string | null }[]
 }
 
 type Direction = "input" | "output"
 
-export function SafetyPageClient({ bundle, builds }: Props) {
+export function SafetyPageClient({ bundle, channels }: Props) {
   const t = useTranslations("studio.configure.safety")
 
   return (
     <div className="space-y-4">
-      <BuildPicker builds={builds} currentBuildId={bundle.buildId} />
+      <ChannelPicker channels={channels} currentChannelId={bundle.channelId} />
 
       <ModerationCard
         direction="input"
@@ -189,7 +189,7 @@ function ModerationCard({
             disabled={!bundle.isModifiable || isPending || !dirty}
             onClick={() =>
               void run({
-                buildId: bundle.buildId,
+                channelId: bundle.channelId,
                 enabled,
                 strategy,
               })
@@ -293,7 +293,7 @@ function BlockAccessCard({ bundle }: { bundle: SafetyBundle }) {
             disabled={!bundle.isModifiable || isPending || !dirty}
             onClick={() =>
               void run({
-                buildId: bundle.buildId,
+                channelId: bundle.channelId,
                 blocked,
               })
             }

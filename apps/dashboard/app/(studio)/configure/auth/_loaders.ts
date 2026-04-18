@@ -5,7 +5,7 @@ import {
   getGameTokens,
   type Token,
 } from "@playkit/db"
-import { resolveBuildScope } from "../_lib/resolve-build"
+import { resolveChannelScope } from "../_lib/resolve-channel"
 import type { AuthView, DeveloperTokenRow } from "./_types"
 
 /** 同 API route `/api/games/[gameId]/tokens` 的上限。 */
@@ -23,12 +23,12 @@ function toRow(t: Token): DeveloperTokenRow {
 }
 
 export async function loadAuthView(
-  searchBuildId: string | null,
+  searchChannelId: string | null,
 ): Promise<AuthView> {
-  const scope = await resolveBuildScope(searchBuildId)
+  const scope = await resolveChannelScope(searchChannelId)
 
   if (!scope.current) {
-    return { kind: "no-build", builds: [] }
+    return { kind: "no-channel", channels: [] }
   }
 
   const game = await getGameById(scope.current.id, scope.ownerId).catch(
@@ -53,8 +53,8 @@ export async function loadAuthView(
     kind: "loaded",
     bundle: {
       ownerId: scope.ownerId,
-      buildId: scope.current.id,
-      buildName: scope.current.name,
+      channelId: scope.current.id,
+      channelName: scope.current.name,
       channelType,
       isModifiable,
       basics: {
@@ -73,7 +73,7 @@ export async function loadAuthView(
       canCreateToken: isModifiable && activeDevTokens.length < GAME_TOKEN_LIMIT,
       tokenLimit: GAME_TOKEN_LIMIT,
     },
-    builds: scope.builds.map((b) => ({
+    channels: scope.channels.map((b) => ({
       id: b.id,
       name: b.name,
       channelType: b.channelType,

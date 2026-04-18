@@ -1,15 +1,15 @@
 import "server-only"
 
-import { resolveBuildScope } from "../_lib/resolve-build"
+import { resolveChannelScope } from "../_lib/resolve-channel"
 import type { BillingModeView } from "./_types"
 
 export async function loadBillingModeView(
-  searchBuildId: string | null,
+  searchChannelId: string | null,
 ): Promise<BillingModeView> {
-  const scope = await resolveBuildScope(searchBuildId)
+  const scope = await resolveChannelScope(searchChannelId)
 
   if (!scope.current) {
-    return { kind: "no-build", builds: [] }
+    return { kind: "no-channel", channels: [] }
   }
 
   const channelType = scope.current.channelType ?? "standalone"
@@ -20,15 +20,15 @@ export async function loadBillingModeView(
     kind: "loaded",
     bundle: {
       ownerId: scope.ownerId,
-      buildId: scope.current.id,
-      buildName: scope.current.name,
+      channelId: scope.current.id,
+      channelName: scope.current.name,
       channelType,
       isStandalone,
       isModifiable,
       billingTo: scope.current.billingTo,
       billingMode: scope.current.billingMode,
     },
-    builds: scope.builds.map((b) => ({
+    channels: scope.channels.map((b) => ({
       id: b.id,
       name: b.name,
       channelType: b.channelType,

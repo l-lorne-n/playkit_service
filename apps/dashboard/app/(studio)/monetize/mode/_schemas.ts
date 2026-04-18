@@ -4,7 +4,7 @@ export const BillingToEnum = z.enum(["player", "developer"])
 export const BillingModeEnum = z.enum(["on_demand", "iap", "free"])
 
 export const SetBillingModeSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   billingTo: BillingToEnum,
   billingMode: BillingModeEnum,
 })

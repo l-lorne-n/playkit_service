@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
 import { loadCurrencyView } from "./_loaders"
 import { CurrencyPageClient } from "./_components/currency-page-client"
-import { NoBuildState } from "../_lib/no-build"
+import { NoBuildState } from "../_lib/no-channel"
 
 export const metadata: Metadata = { title: "In-Game Currency · PlayKit Studio" }
 export const dynamic = "force-dynamic"
 
-type SearchParams = { build?: string }
+type SearchParams = { channel?: string }
 
 export default async function CurrencyPage({
   searchParams,
@@ -22,12 +22,12 @@ export default async function CurrencyPage({
     "creator",
   ])
 
-  const { build } = await searchParams
-  const view = await loadCurrencyView(build ?? null)
+  const { channel } = await searchParams
+  const view = await loadCurrencyView(channel ?? null)
 
-  if (view.kind === "no-build") {
+  if (view.kind === "no-channel") {
     return <NoBuildState />
   }
 
-  return <CurrencyPageClient bundle={view.bundle} builds={view.builds} />
+  return <CurrencyPageClient bundle={view.bundle} channels={view.channels} />
 }

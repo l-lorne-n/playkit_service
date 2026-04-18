@@ -38,7 +38,7 @@ import {
 
 /**
  * Steam 配置卡片：
- * - Steam 渠道的 build：永远启用（Switch 只读），可编辑 App ID / API Key。
+ * - Steam 渠道的 channel：永远启用（Switch 只读），可编辑 App ID / API Key。
  * - 非 Steam 渠道：开关默认关，需要管理员手动开启（后端收紧了角色）。
  */
 export function SteamCard({ bundle }: { bundle: AuthBundle }) {
@@ -59,7 +59,7 @@ export function SteamCard({ bundle }: { bundle: AuthBundle }) {
     !bundle.isModifiable || toggling || steam.isSteamChannel
 
   const defaults: UpdateSteamConfigInput = {
-    buildId: bundle.buildId,
+    channelId: bundle.channelId,
     appId: steam.appId ?? "",
     webApiKey: "",
   }
@@ -94,7 +94,7 @@ export function SteamCard({ bundle }: { bundle: AuthBundle }) {
             checked={steam.enabled}
             disabled={toggleDisabled}
             onCheckedChange={(next) =>
-              void toggleRun({ buildId: bundle.buildId, enabled: next })
+              void toggleRun({ channelId: bundle.channelId, enabled: next })
             }
           />
         </div>

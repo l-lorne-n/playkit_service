@@ -2,7 +2,7 @@ import "server-only"
 
 import { db, USD_TO_CNY_DISPLAY_RATE } from "@playkit/db"
 import { sql } from "@playkit/db/orm"
-import { resolveBuildScope } from "../../monetize/_lib/resolve-build"
+import { resolveChannelScope } from "../../monetize/_lib/resolve-channel"
 import type {
   SpendBundle,
   SpendByModelRow,
@@ -44,7 +44,7 @@ function rangeToInterval(range: SpendRange): {
   }
 }
 
-async function aggregate(buildId: string, range: SpendRange): Promise<SpendBundle> {
+async function aggregate(channelId: string, range: SpendRange): Promise<SpendBundle> {
   const { intervalDays } = rangeToInterval(range)
 
   // Totals
@@ -59,7 +59,7 @@ async function aggregate(buildId: string, range: SpendRange): Promise<SpendBundl
       COALESCE(SUM(total_tokens), 0)::bigint AS tokens,
       COALESCE(SUM(total_cost_usd::numeric), 0)::float AS cost_usd
     FROM model_usage
-    WHERE game_id = ${buildId}
+    WHERE game_id = ${channelId}
       AND created_at >= NOW() - (${intervalDays} * INTERVAL '1 day')
   `)
   const t = totalsRes.rows[0] ?? { requests: 0, tokens: 0, cost_usd: 0 }
@@ -80,7 +80,7 @@ async function aggregate(buildId: string, range: SpendRange): Promise<SpendBundl
       COALESCE(SUM(total_tokens), 0)::bigint AS tokens,
       COALESCE(SUM(total_cost_usd::numeric), 0)::float AS cost_usd
     FROM model_usage
-    WHERE game_id = ${buildId}
+    WHERE game_id = ${channelId}
       AND created_at >= NOW() - (${intervalDays} * INTERVAL '1 day')
     GROUP BY model_name, provider
     ORDER BY cost_usd DESC
@@ -105,7 +105,7 @@ async function aggregate(buildId: string, range: SpendRange): Promise<SpendBundl
       COUNT(*)::bigint AS requests,
       COALESCE(SUM(total_cost_usd::numeric), 0)::float AS cost_usd
     FROM model_usage
-    WHERE game_id = ${buildId}
+    WHERE game_id = ${channelId}
       AND created_at >= NOW() - (${intervalDays} * INTERVAL '1 day')
     GROUP BY provider
     ORDER BY cost_usd DESC
@@ -136,7 +136,7 @@ async function aggregate(buildId: string, range: SpendRange): Promise<SpendBundl
       COUNT(mu.*)::bigint AS requests
     FROM day_series ds
     LEFT JOIN model_usage mu ON (
-      mu.game_id = ${buildId}
+      mu.game_id = ${channelId}
       AND mu.created_at >= ds.d
       AND mu.created_at < ds.d + INTERVAL '1 day'
     )
@@ -152,8 +152,8 @@ async function aggregate(buildId: string, range: SpendRange): Promise<SpendBundl
   const totalCostUsd = Number(t.cost_usd ?? 0)
 
   return {
-    buildId,
-    buildName: "",
+    channelId,
+    channelName: "",
     range,
     totals: {
       totalCostUsd,
@@ -168,19 +168,19 @@ async function aggregate(buildId: string, range: SpendRange): Promise<SpendBundl
 }
 
 export async function loadSpendView(
-  searchBuildId: string | null,
+  searchChannelId: string | null,
   range: SpendRange,
 ): Promise<SpendView> {
-  const scope = await resolveBuildScope(searchBuildId)
-  if (!scope.current) return { kind: "no-build", builds: [] }
+  const scope = await resolveChannelScope(searchChannelId)
+  if (!scope.current) return { kind: "no-channel", channels: [] }
 
   const bundle = await aggregate(scope.current.id, range)
-  bundle.buildName = scope.current.name
+  bundle.channelName = scope.current.name
 
   return {
     kind: "loaded",
     bundle,
-    builds: scope.builds.map((b) => ({
+    channels: scope.channels.map((b) => ({
       id: b.id,
       name: b.name,
       channelType: b.channelType,
@@ -216,9 +216,9 @@ function csvField(value: string): string {
 
 /** Export entry point for the Server Action. */
 export async function loadSpendForExport(
-  buildId: string,
+  channelId: string,
   range: SpendRange,
 ): Promise<SpendByModelRow[]> {
-  const bundle = await aggregate(buildId, range)
+  const bundle = await aggregate(channelId, range)
   return bundle.byModel
 }

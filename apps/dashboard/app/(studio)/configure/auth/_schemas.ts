@@ -5,7 +5,7 @@ import { z } from "zod"
  * channel_type / icon 不在这里改——channel 是结构性属性，应走专用的频道管理流程。
  */
 export const UpdateAuthBasicsSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   name: z
     .string()
     .min(1, "名称不能为空")
@@ -26,7 +26,7 @@ export const UpdateAuthBasicsSchema = z.object({
 })
 
 export const CreateTokenSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   name: z
     .string()
     .min(1, "名称不能为空")
@@ -40,18 +40,18 @@ export const CreateTokenSchema = z.object({
 })
 
 export const RevokeTokenSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   tokenId: z.string().min(1, "Invalid token id"),
 })
 
 /** Steam 开关只由管理员操作；这里只允许 bool 切换，具体角色校验在 action 内完成。 */
 export const EnableSteamAuthSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   enabled: z.boolean(),
 })
 
 export const UpdateSteamConfigSchema = z.object({
-  buildId: z.string().uuid("Invalid build id"),
+  channelId: z.string().uuid("Invalid channel id"),
   appId: z
     .string()
     .min(1, "App ID 不能为空")

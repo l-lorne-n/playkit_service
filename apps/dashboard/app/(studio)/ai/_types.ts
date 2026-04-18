@@ -55,14 +55,14 @@ export type PlatformDefaultMap = {
 }
 
 export type MyDefaultMap = {
-  /** (build_id, capability) pair represented as `${buildId}:${capability}`. */
+  /** (build_id, capability) pair represented as `${channelId}:${capability}`. */
   [key: `${string}:${ModelCapability}`]: {
     modelName: string
     modelGroupId: string
   }
 }
 
-export type BuildSummary = {
+export type ChannelSummary = {
   id: string
   name: string
 }
@@ -70,9 +70,9 @@ export type BuildSummary = {
 export type StudioBootstrap = {
   viewerUserId: string
   viewerRole: string
-  builds: BuildSummary[]
-  /** Current Build scope resolved from query param or cookie.  null = no Build selected. */
-  currentBuildId: string | null
+  channels: ChannelSummary[]
+  /** Current Channel scope resolved from query param or cookie.  null = no Channel selected. */
+  currentChannelId: string | null
   models: ModelRow[]
   platformDefaults: PlatformDefaultMap
   myDefaults: MyDefaultMap

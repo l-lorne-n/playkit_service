@@ -2,13 +2,13 @@ import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
 import { loadNotificationsView } from "./_loaders"
 import { NotificationsPageClient } from "./_components/notifications-page-client"
-import { NoBuildState } from "../_lib/no-build"
+import { NoBuildState } from "../_lib/no-channel"
 
 export const metadata: Metadata = { title: "Notifications · PlayKit Studio" }
 export const dynamic = "force-dynamic"
 
 type SearchParams = {
-  build?: string
+  channel?: string
 }
 
 export default async function NotificationsPage({
@@ -25,9 +25,9 @@ export default async function NotificationsPage({
   ])
 
   const params = await searchParams
-  const view = await loadNotificationsView(params.build ?? null)
+  const view = await loadNotificationsView(params.channel ?? null)
 
-  if (view.kind === "no-build") {
+  if (view.kind === "no-channel") {
     return <NoBuildState />
   }
 

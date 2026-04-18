@@ -12,12 +12,12 @@ import { revokeTokenAction } from "../_actions"
  * 不支持回滚：一旦撤销，外部调用会立即拒绝；需要继续使用只能新建。
  */
 export function RevokeTokenDialog({
-  buildId,
+  channelId,
   token,
   open,
   onOpenChange,
 }: {
-  buildId: string
+  channelId: string
   token: DeveloperTokenRow
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -41,7 +41,7 @@ export function RevokeTokenDialog({
       cancelLabel={t("cancel")}
       variant="destructive"
       successToast={t("success")}
-      action={() => revokeTokenAction({ buildId, tokenId: token.id })}
+      action={() => revokeTokenAction({ channelId, tokenId: token.id })}
     />
   )
 }

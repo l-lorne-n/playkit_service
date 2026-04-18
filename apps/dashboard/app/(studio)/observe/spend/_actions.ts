@@ -10,7 +10,7 @@ import {
   writeAudit,
   type ActionResult,
 } from "@playkit/console/server"
-import { assertBuildOwnership } from "../../monetize/_lib/resolve-build"
+import { assertChannelOwnership } from "../../monetize/_lib/resolve-channel"
 import { ExportSpendSchema, type ExportSpendInput } from "./_schemas"
 import { loadSpendForExport, spendByModelToCsv } from "./_loaders"
 
@@ -40,18 +40,18 @@ export async function exportSpendCsvAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
 
   try {
-    const rows = await loadSpendForExport(data.buildId, data.range)
+    const rows = await loadSpendForExport(data.channelId, data.range)
     const csv = spendByModelToCsv(rows)
-    const filename = `playkit-spend-${data.buildId}-${data.range}-${Date.now()}.csv`
+    const filename = `playkit-spend-${data.channelId}-${data.range}-${Date.now()}.csv`
 
     await writeAudit(actor, {
       action: "observe_spend_export_csv",
       targetType: "spend_export",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: { range: data.range, rowCount: rows.length },
     })
 

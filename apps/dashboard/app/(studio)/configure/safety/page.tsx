@@ -2,14 +2,14 @@ import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
 import { loadSafetyView } from "./_loaders"
 import { SafetyPageClient } from "./_components/safety-page-client"
-import { NoBuildState } from "../_lib/no-build"
+import { NoBuildState } from "../_lib/no-channel"
 
 export const metadata: Metadata = {
   title: "Content Safety · PlayKit Studio",
 }
 export const dynamic = "force-dynamic"
 
-type SearchParams = { build?: string }
+type SearchParams = { channel?: string }
 
 export default async function SafetyPage({
   searchParams,
@@ -24,12 +24,12 @@ export default async function SafetyPage({
     "creator",
   ])
 
-  const { build } = await searchParams
-  const view = await loadSafetyView(build ?? null)
+  const { channel } = await searchParams
+  const view = await loadSafetyView(channel ?? null)
 
-  if (view.kind === "no-build") {
+  if (view.kind === "no-channel") {
     return <NoBuildState />
   }
 
-  return <SafetyPageClient bundle={view.bundle} builds={view.builds} />
+  return <SafetyPageClient bundle={view.bundle} channels={view.channels} />
 }

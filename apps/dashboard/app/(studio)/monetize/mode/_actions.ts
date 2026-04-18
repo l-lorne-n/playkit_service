@@ -12,7 +12,7 @@ import {
   writeAudit,
   type ActionResult,
 } from "@playkit/console/server"
-import { assertBuildOwnership } from "../_lib/resolve-build"
+import { assertChannelOwnership } from "../_lib/resolve-channel"
 import { SetBillingModeSchema, type SetBillingModeInput } from "./_schemas"
 
 const ALLOWED_ROLES = [
@@ -24,14 +24,14 @@ const ALLOWED_ROLES = [
 ] as const
 
 /**
- * 设置当前 Build 的付费模式（billing_to + billing_mode）。
- * 权限：登录用户必须是 Build 的 owner。
+ * 设置当前 Channel 的付费模式（billing_to + billing_mode）。
+ * 权限：登录用户必须是 Channel 的 owner。
  */
 export async function setBillingModeAction(
   input: SetBillingModeInput,
 ): Promise<
   ActionResult<{
-    buildId: string
+    channelId: string
     billingTo: "player" | "developer"
     billingMode: "on_demand" | "iap" | "free"
   }>
@@ -43,14 +43,14 @@ export async function setBillingModeAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertBuildOwnership(data.buildId)
-  if (!ownership) return fail("NOT_FOUND", "Build 不存在或无权限")
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
 
-  if (ownership.build.isSuspended) {
-    return fail("FORBIDDEN", "Build 已被暂停，无法修改")
+  if (ownership.channel.isSuspended) {
+    return fail("FORBIDDEN", "Channel 已被暂停，无法修改")
   }
-  if (ownership.build.isHosted) {
-    return fail("FORBIDDEN", "Build 处于托管状态，无法修改")
+  if (ownership.channel.isHosted) {
+    return fail("FORBIDDEN", "Channel 处于托管状态，无法修改")
   }
 
   try {
@@ -61,18 +61,18 @@ export async function setBillingModeAction(
         billing_mode: data.billingMode,
         updated_at: sql`CURRENT_TIMESTAMP`,
       })
-      .where(eq(games.id, data.buildId))
+      .where(eq(games.id, data.channelId))
 
     await writeAudit(actor, {
       action: "billing_mode_set",
       targetType: "game",
-      targetId: data.buildId,
+      targetId: data.channelId,
       details: {
         billingTo: data.billingTo,
         billingMode: data.billingMode,
         from: {
-          billingTo: ownership.build.billingTo,
-          billingMode: ownership.build.billingMode,
+          billingTo: ownership.channel.billingTo,
+          billingMode: ownership.channel.billingMode,
         },
       },
     })
@@ -83,7 +83,7 @@ export async function setBillingModeAction(
     revalidatePath("/monetize/gifts")
 
     return ok({
-      buildId: data.buildId,
+      channelId: data.channelId,
       billingTo: data.billingTo,
       billingMode: data.billingMode,
     })

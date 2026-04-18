@@ -75,7 +75,7 @@ export function NotificationsPageClient({ bundle }: Props) {
         description={t("alerts.dialog.desc")}
         schema={AlertSchema}
         defaultValues={{
-          buildId: bundle.buildId,
+          channelId: bundle.channelId,
           webhookUrl: bundle.alerts.webhookUrl,
           email: bundle.alerts.email,
           spendThresholdUsd: bundle.alerts.spendThresholdUsd,
@@ -239,7 +239,7 @@ function NotificationPrefsCard({
     const optimistic = { ...state, [key]: next }
     setState(optimistic)
     const r = await run({
-      buildId: bundle.buildId,
+      channelId: bundle.channelId,
       devGifts: optimistic.devGifts,
       billing: optimistic.billing,
       modelAvailability: optimistic.modelAvailability,

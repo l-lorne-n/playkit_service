@@ -11,14 +11,14 @@ interface Props {
   temperature: number
   systemPrompt: string
   sampleUserMessage: string
-  currentBuildId: string | null
+  currentChannelId: string | null
 }
 
-export function CodeSnippets({ modelName, temperature, systemPrompt, sampleUserMessage, currentBuildId }: Props) {
+export function CodeSnippets({ modelName, temperature, systemPrompt, sampleUserMessage, currentChannelId }: Props) {
   const t = useTranslations("studio.ai.code")
-  const buildIdSlug = currentBuildId ?? "<BUILD_ID>"
+  const channelIdSlug = currentChannelId ?? "<BUILD_ID>"
 
-  const curl = `curl https://api.playkit.dev/ai/${buildIdSlug}/v2/chat \\
+  const curl = `curl https://api.playkit.dev/ai/${channelIdSlug}/v2/chat \\
   -H "Authorization: Bearer $DEV_TOKEN" \\
   -H "Content-Type: application/json" \\
   -d '{

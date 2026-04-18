@@ -22,7 +22,7 @@ interface Props {
   favorites: Set<string>
   platformDefaults: PlatformDefaultMap
   myDefaults: MyDefaultMap
-  currentBuildId: string | null
+  currentChannelId: string | null
   onSelect: (model: ModelRow) => void
   onCapabilityToggle: (cap: ModelCapability) => void
   onSearch: (value: string) => void
@@ -37,7 +37,7 @@ export function ModelBrowser({
   favorites,
   platformDefaults,
   myDefaults,
-  currentBuildId,
+  currentChannelId,
   onSelect,
   onCapabilityToggle,
   onSearch,
@@ -197,7 +197,7 @@ export function ModelBrowser({
             ))}
           </Section>
 
-          {!currentBuildId && (
+          {!currentChannelId && (
             <p className="mt-3 rounded-md border border-dashed p-2 text-[11px] text-muted-foreground">
               {t("browser.selectBuildHint")}
             </p>

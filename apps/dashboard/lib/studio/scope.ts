@@ -3,22 +3,22 @@
  *
  * The dashboard's `(studio)` shell carries a two-level scope in the URL:
  *
- *   ?project=<titleId>&build=<gameId>
+ *   ?title=<titleId>&channel=<gameId>
  *
  * These keys are stable and used everywhere (ai page, configure pages, etc.).
  * The helpers below are pure, have no framework deps, and are safe to import
  * from server components, client components, and route handlers alike.
  */
 
-export const SCOPE_PROJECT_KEY = "project"
-export const SCOPE_BUILD_KEY = "build"
+export const SCOPE_PROJECT_KEY = "title"
+export const SCOPE_BUILD_KEY = "channel"
 
 /** Fully-resolved scope carried through the dashboard shell. */
 export type StudioScope = {
-  /** `titles.id`. Backed by the `title` schema; surfaced as "Project" in UI. */
-  projectId: string
-  /** `games.id`. May be null when the project has no builds yet. */
-  buildId: string | null
+  /** `titles.id`. Backed by the `title` schema; surfaced as "Title" in UI. */
+  titleId: string
+  /** `games.id`. May be null when the title has no channels yet. */
+  channelId: string | null
 }
 
 /**
@@ -54,11 +54,11 @@ function readKey(source: ScopeSource, key: string): string | undefined {
  * neither key. Empty strings are treated as absent.
  */
 export function parseScope(source: ScopeSource): Partial<StudioScope> {
-  const projectId = readKey(source, SCOPE_PROJECT_KEY)?.trim()
-  const buildId = readKey(source, SCOPE_BUILD_KEY)?.trim()
+  const titleId = readKey(source, SCOPE_PROJECT_KEY)?.trim()
+  const channelId = readKey(source, SCOPE_BUILD_KEY)?.trim()
   const out: Partial<StudioScope> = {}
-  if (projectId) out.projectId = projectId
-  if (buildId) out.buildId = buildId
+  if (titleId) out.titleId = titleId
+  if (channelId) out.channelId = channelId
   return out
 }
 
@@ -76,8 +76,8 @@ export function buildScopeUrl(
   extra?: Record<string, string | null | undefined>,
 ): string {
   const params = new URLSearchParams()
-  if (scope.projectId) params.set(SCOPE_PROJECT_KEY, scope.projectId)
-  if (scope.buildId) params.set(SCOPE_BUILD_KEY, scope.buildId)
+  if (scope.titleId) params.set(SCOPE_PROJECT_KEY, scope.titleId)
+  if (scope.channelId) params.set(SCOPE_BUILD_KEY, scope.channelId)
   if (extra) {
     for (const [key, value] of Object.entries(extra)) {
       if (value === null || value === undefined || value === "") {
@@ -92,39 +92,39 @@ export function buildScopeUrl(
 }
 
 /**
- * Merge a fetched projects-with-builds list with a (potentially stale) scope
+ * Merge a fetched titles-with-channels list with a (potentially stale) scope
  * from the URL, producing the scope that should actually render.
  *
  * Rules:
- *   1. If requested projectId exists → keep it. Otherwise fall back to the
- *      first project in the list.
- *   2. If requested buildId exists under the resolved project → keep it.
- *      Otherwise fall back to the project's first build, or null.
+ *   1. If requested titleId exists → keep it. Otherwise fall back to the
+ *      first title in the list.
+ *   2. If requested channelId exists under the resolved title → keep it.
+ *      Otherwise fall back to the title's first channel, or null.
  *
- * Returns `null` when the owner has no projects at all.
+ * Returns `null` when the owner has no titles at all.
  */
 export function resolveScope(
-  projects: ReadonlyArray<{
+  titles: ReadonlyArray<{
     id: string
-    builds: ReadonlyArray<{ id: string }>
+    channels: ReadonlyArray<{ id: string }>
   }>,
   requested: Partial<StudioScope>,
 ): StudioScope | null {
-  if (projects.length === 0) return null
+  if (titles.length === 0) return null
 
-  const requestedProject = requested.projectId
-    ? projects.find((p) => p.id === requested.projectId)
+  const requestedTitle = requested.titleId
+    ? titles.find((p) => p.id === requested.titleId)
     : undefined
-  const project = requestedProject ?? projects[0]
+  const title = requestedTitle ?? titles[0]
 
-  const requestedBuild = requested.buildId
-    ? project.builds.find((b) => b.id === requested.buildId)
+  const requestedChannel = requested.channelId
+    ? title.channels.find((b) => b.id === requested.channelId)
     : undefined
-  const build =
-    requestedBuild ?? (project.builds.length > 0 ? project.builds[0] : null)
+  const channel =
+    requestedChannel ?? (title.channels.length > 0 ? title.channels[0] : null)
 
   return {
-    projectId: project.id,
-    buildId: build ? build.id : null,
+    titleId: title.id,
+    channelId: channel ? channel.id : null,
   }
 }

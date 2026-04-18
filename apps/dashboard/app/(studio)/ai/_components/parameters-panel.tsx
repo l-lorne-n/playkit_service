@@ -13,10 +13,10 @@ import {
   Textarea,
   cn,
 } from "@playkit/ui"
-import { ApplyToBuildButton } from "./apply-to-build-button"
+import { ApplyToChannelButton } from "./apply-to-channel-button"
 import { CodeSnippets } from "./code-snippets"
 import type {
-  BuildSummary,
+  ChannelSummary,
   ModelCapability,
   ModelRow,
   MyDefaultMap,
@@ -25,8 +25,8 @@ import type {
 interface Props {
   model: ModelRow | null
   capability: ModelCapability
-  currentBuildId: string | null
-  builds: BuildSummary[]
+  currentChannelId: string | null
+  channels: ChannelSummary[]
   myDefaults: MyDefaultMap
   onDefaultsChanged: (next: MyDefaultMap) => void
   temperature: number
@@ -46,8 +46,8 @@ interface Props {
 export function ParametersPanel({
   model,
   capability,
-  currentBuildId,
-  builds,
+  currentChannelId,
+  channels,
   myDefaults,
   onDefaultsChanged,
   temperature,
@@ -64,7 +64,7 @@ export function ParametersPanel({
 }: Props) {
   const t = useTranslations("studio.ai.params")
 
-  const appliedKey = currentBuildId ? (`${currentBuildId}:${capability}` as const) : null
+  const appliedKey = currentChannelId ? (`${currentChannelId}:${capability}` as const) : null
   const applied = appliedKey ? myDefaults[appliedKey] : undefined
   const isApplied = !!applied && !!model && applied.modelName === model.modelName
 
@@ -217,11 +217,11 @@ export function ParametersPanel({
             <Zap className="h-3 w-3" />
             {t("section.apply")}
           </h4>
-          <ApplyToBuildButton
+          <ApplyToChannelButton
             model={model}
             capability={capability}
-            currentBuildId={currentBuildId}
-            builds={builds}
+            currentChannelId={currentChannelId}
+            channels={channels}
             isApplied={isApplied}
             onApplied={(info) => {
               if (!appliedKey) return
@@ -235,7 +235,7 @@ export function ParametersPanel({
               onDefaultsChanged(next)
             }}
           />
-          {!currentBuildId && (
+          {!currentChannelId && (
             <p className="mt-2 text-[10px] text-muted-foreground">{t("apply.noBuild")}</p>
           )}
         </div>
@@ -251,7 +251,7 @@ export function ParametersPanel({
               temperature={temperature}
               systemPrompt={systemPrompt}
               sampleUserMessage={sampleUserMessage}
-              currentBuildId={currentBuildId}
+              currentChannelId={currentChannelId}
             />
           </div>
         )}

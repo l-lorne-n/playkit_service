@@ -42,8 +42,8 @@ export type RechargePromotionRow = {
 
 export type GiftsBundle = {
   ownerId: string
-  buildId: string
-  buildName: string
+  channelId: string
+  channelName: string
   channelType: string
   isStandalone: boolean
   isModifiable: boolean
@@ -55,9 +55,9 @@ export type GiftsBundle = {
 }
 
 export type GiftsView =
-  | { kind: "no-build"; builds: [] }
+  | { kind: "no-channel"; channels: [] }
   | {
       kind: "loaded"
       bundle: GiftsBundle
-      builds: { id: string; name: string; channelType: string | null }[]
+      channels: { id: string; name: string; channelType: string | null }[]
     }
