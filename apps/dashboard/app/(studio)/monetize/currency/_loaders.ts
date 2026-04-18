@@ -39,10 +39,6 @@ export async function loadCurrencyView(
       isModifiable,
       billingMode: scope.current.billingMode,
       usdToDisplayRate: rate,
-      welcomeBonusEnabled: Boolean(config.welcome_bonus_enabled),
-      welcomeBonusUsd: Number(config.welcome_bonus_usd ?? 0),
-      dailyBonusEnabled: Boolean(config.daily_bonus_enabled),
-      dailyBonusUsd: Number(config.daily_bonus_usd ?? 0),
     },
     channels: scope.channels.map((b) => ({
       id: b.id,

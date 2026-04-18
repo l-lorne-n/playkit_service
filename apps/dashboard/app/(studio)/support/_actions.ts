@@ -20,7 +20,6 @@ import {
   writeAudit,
   type ActionResult,
 } from "@playkit/console/server"
-import { hasMinimumRole } from "@playkit/auth/server"
 import {
   CreateTicketSchema,
   ReplySchema,
@@ -101,11 +100,7 @@ export async function replyToTicketAction(
   const ticket = await getTicketById(data.ticketId)
   if (!ticket) return fail("NOT_FOUND", "Ticket not found")
 
-  // Developers can only reply to their own tickets
-  if (
-    actor.role === "developer" &&
-    ticket.submitter_id !== actor.userId
-  ) {
+  if (ticket.submitter_id !== actor.userId) {
     return fail("FORBIDDEN", "No permission")
   }
 
@@ -158,10 +153,7 @@ export async function closeTicketAction(
   const ticket = await getTicketById(data.ticketId)
   if (!ticket) return fail("NOT_FOUND", "Ticket not found")
 
-  if (
-    actor.role === "developer" &&
-    ticket.submitter_id !== actor.userId
-  ) {
+  if (ticket.submitter_id !== actor.userId) {
     return fail("FORBIDDEN", "No permission")
   }
 
@@ -198,10 +190,7 @@ export async function reopenTicketAction(
   const ticket = await getTicketById(data.ticketId)
   if (!ticket) return fail("NOT_FOUND", "Ticket not found")
 
-  if (
-    actor.role === "developer" &&
-    ticket.submitter_id !== actor.userId
-  ) {
+  if (ticket.submitter_id !== actor.userId) {
     return fail("FORBIDDEN", "No permission")
   }
 
@@ -240,14 +229,11 @@ export async function loadTicketDetailAction(
   const ticket = await getTicketById(data.ticketId)
   if (!ticket) return fail("NOT_FOUND", "Ticket not found")
 
-  const isAdmin = await hasMinimumRole("administrator")
-
-  // Developers can only view their own tickets
-  if (!isAdmin && ticket.submitter_id !== actor.userId) {
+  if (ticket.submitter_id !== actor.userId) {
     return fail("FORBIDDEN", "No permission")
   }
 
-  const replies = await getTicketReplies(data.ticketId, isAdmin)
+  const replies = await getTicketReplies(data.ticketId, false)
 
   return ok({ ticket, replies })
 }

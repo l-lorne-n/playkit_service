@@ -240,7 +240,6 @@ export function SupportPageClient({ bundle }: Props) {
       {selectedTicketId ? (
         <TicketDetailSheet
           ticketId={selectedTicketId}
-          isAdmin={bundle.isAdmin}
           onClose={() => setSelectedTicketId(null)}
         />
       ) : null}

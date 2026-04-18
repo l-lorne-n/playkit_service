@@ -44,5 +44,4 @@ export type SupportBundle = {
     byCategory: Record<string, number>
     byPriority: Record<string, number>
   }
-  isAdmin: boolean
 }

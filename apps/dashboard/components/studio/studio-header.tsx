@@ -25,7 +25,7 @@ const PAGE_LABEL_KEY: Record<string, string> = {
   mode: "sidebar.monetize.mode",
   iap: "sidebar.monetize.iap",
   currency: "sidebar.monetize.currency",
-  gifts: "sidebar.monetize.gifts",
+  incentives: "sidebar.monetize.incentives",
   observe: "sidebar.group.observe",
   logs: "sidebar.observe.logs",
   activity: "sidebar.observe.activity",
@@ -35,6 +35,13 @@ const PAGE_LABEL_KEY: Record<string, string> = {
   wallet: "sidebar.account.wallet",
   org: "sidebar.account.org",
   settings: "sidebar.account.settings",
+}
+
+/** Default href for group-level sections (first item in each group). */
+const SECTION_DEFAULT_HREF: Record<string, string> = {
+  configure: "/configure/auth",
+  monetize: "/monetize/mode",
+  observe: "/observe/activity",
 }
 
 /** Thin `/` separator styled to be very subtle (Vercel-style). */
@@ -58,10 +65,12 @@ export function StudioHeader({ titles }: Props) {
   const pathname = usePathname() ?? "/"
   const segments = pathname.split("/").filter(Boolean)
 
-  // Derive current page label from the last URL segment.
-  const lastSegment = segments[segments.length - 1]
-  const pageKey = lastSegment ? PAGE_LABEL_KEY[lastSegment] : undefined
-  const pageLabel = pageKey ? t(pageKey) : undefined
+  const breadcrumbs = segments
+    .map((seg) => {
+      const key = PAGE_LABEL_KEY[seg]
+      return key ? { segment: seg, label: t(key) } : null
+    })
+    .filter((b): b is { segment: string; label: string } => b !== null)
 
   return (
     <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -84,15 +93,24 @@ export function StudioHeader({ titles }: Props) {
         {/* Title / Channel switcher (Vercel-style inline selector) */}
         <TitleChannelSwitcher titles={titles} />
 
-        {/* Current page label — only shown when there's a recognisable page */}
-        {pageLabel ? (
-          <>
+        {/* Breadcrumb labels for recognised URL segments */}
+        {breadcrumbs.map((crumb, i) => (
+          <React.Fragment key={crumb.segment}>
             <Slash />
-            <span className="truncate text-[13px] text-muted-foreground">
-              {pageLabel}
-            </span>
-          </>
-        ) : null}
+            {i < breadcrumbs.length - 1 ? (
+              <Link
+                href={SECTION_DEFAULT_HREF[crumb.segment] ?? `/${crumb.segment}`}
+                className="text-[13px] text-muted-foreground transition-colors hover:text-foreground/80"
+              >
+                {crumb.label}
+              </Link>
+            ) : (
+              <span className="truncate text-[13px] text-muted-foreground">
+                {crumb.label}
+              </span>
+            )}
+          </React.Fragment>
+        ))}
       </div>
 
       {/* Right side: command palette trigger */}

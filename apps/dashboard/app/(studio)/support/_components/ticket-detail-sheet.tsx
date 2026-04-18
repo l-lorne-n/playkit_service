@@ -27,7 +27,6 @@ import type { TicketWithDetails, TicketReply } from "@playkit/db"
 
 type Props = {
   ticketId: string
-  isAdmin: boolean
   onClose: () => void
 }
 
@@ -63,7 +62,7 @@ const ROLE_VARIANTS: Record<
   creator: "default",
 }
 
-export function TicketDetailSheet({ ticketId, isAdmin, onClose }: Props) {
+export function TicketDetailSheet({ ticketId, onClose }: Props) {
   const t = useTranslations("studio.support")
   const [ticket, setTicket] = React.useState<TicketWithDetails | null>(null)
   const [replies, setReplies] = React.useState<TicketReply[]>([])

@@ -4,6 +4,7 @@ import { getTitlesWithGamesByOwner } from "@playkit/db"
 import { ErrorBoundary, SidebarInset, SidebarProvider } from "@playkit/ui"
 import { StudioSidebar } from "@/components/studio/studio-sidebar"
 import { StudioHeader } from "@/components/studio/studio-header"
+import { getOwnerContext } from "@/utils/owner"
 import { CommandPaletteProvider } from "@/components/studio/command-palette"
 import type { TitleOption } from "@/components/studio/title-channel-switcher"
 
@@ -44,9 +45,9 @@ export default async function StudioLayout({
     throw error
   }
 
-  // Owner id convention: the personal workspace uses the Clerk user id as
-  // `titles.owner_id`. Once org support lands this will come from the session.
-  const titles = await getTitlesWithGamesByOwner(userId).catch(() => [])
+  const { ownerId } = await getOwnerContext()
+
+  const titles = await getTitlesWithGamesByOwner(ownerId).catch(() => [])
 
   const titleOptions: TitleOption[] = titles.map((t) => ({
     id: t.id,

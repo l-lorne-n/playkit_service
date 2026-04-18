@@ -23,7 +23,7 @@ const ALLOWED_ROLES = [
 ] as const
 
 /**
- * 设置 Channel 的游戏内货币配置：显示汇率 + 欢迎/每日赠金。
+ * 设置 Channel 的游戏内货币配置：显示汇率。
  */
 export async function setCurrencyAction(
   input: SetCurrencyInput,
@@ -48,10 +48,6 @@ export async function setCurrencyAction(
   try {
     await updateGameCurrencyConfig(data.channelId, {
       usd_to_display_rate: data.usdToDisplayRate,
-      welcome_bonus_enabled: data.welcomeBonusEnabled,
-      welcome_bonus_usd: data.welcomeBonusUsd,
-      daily_bonus_enabled: data.dailyBonusEnabled,
-      daily_bonus_usd: data.dailyBonusUsd,
     })
 
     await writeAudit(actor, {
@@ -60,10 +56,6 @@ export async function setCurrencyAction(
       targetId: data.channelId,
       details: {
         usdToDisplayRate: data.usdToDisplayRate,
-        welcomeBonusEnabled: data.welcomeBonusEnabled,
-        welcomeBonusUsd: data.welcomeBonusUsd,
-        dailyBonusEnabled: data.dailyBonusEnabled,
-        dailyBonusUsd: data.dailyBonusUsd,
       },
     })
 

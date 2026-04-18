@@ -38,6 +38,7 @@
         "mode": "Billing Mode",
         "iap": "IAP Products",
         "currency": "In-Game Currency",
+        "incentives": "Operations & Incentives",
         "gifts": "Gifts & Activities"
       },
       "observe": {

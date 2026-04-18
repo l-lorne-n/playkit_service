@@ -55,7 +55,7 @@ export const STUDIO_NAV: StudioNavGroup[] = [
       { href: "/monetize/mode", titleKey: "sidebar.monetize.mode", icon: PxChart, requiresScope: true },
       { href: "/monetize/iap", titleKey: "sidebar.monetize.iap", icon: PxPackage, requiresScope: true },
       { href: "/monetize/currency", titleKey: "sidebar.monetize.currency", icon: PxScroll, requiresScope: true },
-      { href: "/monetize/gifts", titleKey: "sidebar.monetize.gifts", icon: PxGift, requiresScope: true },
+      { href: "/monetize/incentives", titleKey: "sidebar.monetize.incentives", icon: PxGift, requiresScope: true },
     ],
   },
   {

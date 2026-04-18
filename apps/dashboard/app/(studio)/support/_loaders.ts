@@ -1,7 +1,6 @@
 import "server-only"
 
 import { auth } from "@clerk/nextjs/server"
-import { hasMinimumRole } from "@playkit/auth/server"
 import {
   getTicketCategories,
   getTickets,
@@ -13,12 +12,10 @@ export async function loadSupportBundle(): Promise<SupportBundle> {
   const { userId } = await auth()
   if (!userId) throw new Error("Unauthorized")
 
-  const isAdmin = await hasMinimumRole("administrator")
-
   const [categories, rawTickets, stats] = await Promise.all([
     getTicketCategories(),
-    getTickets(isAdmin ? {} : { submitterId: userId }),
-    getTicketStats(isAdmin ? {} : { submitterId: userId }),
+    getTickets({ submitterId: userId }),
+    getTicketStats({ submitterId: userId }),
   ])
 
   const tickets: TicketRow[] = rawTickets.map((t) => ({
@@ -36,6 +33,5 @@ export async function loadSupportBundle(): Promise<SupportBundle> {
     categories,
     tickets,
     stats,
-    isAdmin,
   }
 }

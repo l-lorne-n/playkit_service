@@ -38,6 +38,7 @@
         "mode": "付費模式",
         "iap": "內購商品",
         "currency": "虛擬幣",
+        "incentives": "營運與激勵",
         "gifts": "贈金與活動"
       },
       "observe": {

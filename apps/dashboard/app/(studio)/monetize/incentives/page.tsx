@@ -1,15 +1,15 @@
 import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
-import { loadGiftsView } from "./_loaders"
-import { GiftsPageClient } from "./_components/gifts-page-client"
+import { loadIncentivesView } from "./_loaders"
+import { IncentivesPageClient } from "./_components/incentives-page-client"
 import { NoBuildState } from "../_lib/no-channel"
 
-export const metadata: Metadata = { title: "Gifts & Activities · PlayKit Studio" }
+export const metadata: Metadata = { title: "Operations & Incentives · PlayKit Studio" }
 export const dynamic = "force-dynamic"
 
 type SearchParams = { channel?: string }
 
-export default async function GiftsPage({
+export default async function IncentivesPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>
@@ -23,11 +23,11 @@ export default async function GiftsPage({
   ])
 
   const { channel } = await searchParams
-  const view = await loadGiftsView(channel ?? null)
+  const view = await loadIncentivesView(channel ?? null)
 
   if (view.kind === "no-channel") {
     return <NoBuildState />
   }
 
-  return <GiftsPageClient bundle={view.bundle} />
+  return <IncentivesPageClient bundle={view.bundle} channels={view.channels} />
 }

@@ -7,10 +7,6 @@ export type CurrencyBundle = {
   isModifiable: boolean
   billingMode: "on_demand" | "iap" | "free"
   usdToDisplayRate: number
-  welcomeBonusEnabled: boolean
-  welcomeBonusUsd: number
-  dailyBonusEnabled: boolean
-  dailyBonusUsd: number
 }
 
 export type CurrencyView =

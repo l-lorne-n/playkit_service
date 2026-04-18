@@ -38,6 +38,7 @@
         "mode": "付费模式",
         "iap": "内购商品",
         "currency": "虚拟币",
+        "incentives": "运营和激励",
         "gifts": "赠金与活动"
       },
       "observe": {

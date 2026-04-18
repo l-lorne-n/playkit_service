@@ -14,10 +14,8 @@ import {
   InlineSpinner,
   Input,
   Label,
-  Separator,
-  Switch,
 } from "@playkit/ui"
-import { ArrowRight, Coins, Gift, Info, Lock } from "lucide-react"
+import { ArrowRight, Coins, Info, Lock } from "lucide-react"
 import { useAction } from "@playkit/console/hooks"
 import { ChannelPicker } from "../../_lib/no-channel"
 import type { CurrencyBundle } from "../_types"
@@ -36,25 +34,9 @@ export function CurrencyPageClient({ bundle, channels }: Props) {
   const [rate, setRate] = React.useState<string>(
     String(bundle.usdToDisplayRate),
   )
-  const [welcomeEnabled, setWelcomeEnabled] = React.useState(
-    bundle.welcomeBonusEnabled,
-  )
-  const [welcomeUsd, setWelcomeUsd] = React.useState<string>(
-    String(bundle.welcomeBonusUsd),
-  )
-  const [dailyEnabled, setDailyEnabled] = React.useState(
-    bundle.dailyBonusEnabled,
-  )
-  const [dailyUsd, setDailyUsd] = React.useState<string>(
-    String(bundle.dailyBonusUsd),
-  )
 
   React.useEffect(() => {
     setRate(String(bundle.usdToDisplayRate))
-    setWelcomeEnabled(bundle.welcomeBonusEnabled)
-    setWelcomeUsd(String(bundle.welcomeBonusUsd))
-    setDailyEnabled(bundle.dailyBonusEnabled)
-    setDailyUsd(String(bundle.dailyBonusUsd))
   }, [bundle])
 
   const { run, isPending } = useAction(setCurrencyAction, {
@@ -63,15 +45,9 @@ export function CurrencyPageClient({ bundle, channels }: Props) {
   })
 
   const numericRate = bundle.isStandalone ? 1 : Number(rate) || 0
-  const numericWelcome = Number(welcomeUsd) || 0
-  const numericDaily = Number(dailyUsd) || 0
 
   const hasChanges =
-    (!bundle.isStandalone && numericRate !== bundle.usdToDisplayRate) ||
-    welcomeEnabled !== bundle.welcomeBonusEnabled ||
-    numericWelcome !== bundle.welcomeBonusUsd ||
-    dailyEnabled !== bundle.dailyBonusEnabled ||
-    numericDaily !== bundle.dailyBonusUsd
+    !bundle.isStandalone && numericRate !== bundle.usdToDisplayRate
 
   const onSave = () => {
     if (!bundle.isModifiable) return
@@ -79,10 +55,6 @@ export function CurrencyPageClient({ bundle, channels }: Props) {
     void run({
       channelId: bundle.channelId,
       usdToDisplayRate: numericRate,
-      welcomeBonusEnabled: welcomeEnabled,
-      welcomeBonusUsd: numericWelcome,
-      dailyBonusEnabled: dailyEnabled,
-      dailyBonusUsd: numericDaily,
     })
   }
 
@@ -156,40 +128,6 @@ export function CurrencyPageClient({ bundle, channels }: Props) {
             </div>
           </section>
 
-          <Separator />
-
-          {/* Welcome bonus */}
-          <BonusField
-            enabled={welcomeEnabled}
-            amount={welcomeUsd}
-            onEnabledChange={setWelcomeEnabled}
-            onAmountChange={setWelcomeUsd}
-            disabled={!bundle.isModifiable || isPending}
-            title={t("welcome.title")}
-            description={t("welcome.description")}
-            previewLabel={t("welcome.preview")}
-            unit={t("rate.unit")}
-            rate={numericRate}
-            billingMode={bundle.billingMode}
-          />
-
-          <Separator />
-
-          {/* Daily bonus */}
-          <BonusField
-            enabled={dailyEnabled}
-            amount={dailyUsd}
-            onEnabledChange={setDailyEnabled}
-            onAmountChange={setDailyUsd}
-            disabled={!bundle.isModifiable || isPending}
-            title={t("daily.title")}
-            description={t("daily.description")}
-            previewLabel={t("daily.preview")}
-            unit={t("rate.unit")}
-            rate={numericRate}
-            billingMode={bundle.billingMode}
-          />
-
           <div className="flex items-center justify-end gap-2">
             <Button
               type="button"
@@ -203,77 +141,5 @@ export function CurrencyPageClient({ bundle, channels }: Props) {
         </CardContent>
       </Card>
     </div>
-  )
-}
-
-function BonusField({
-  enabled,
-  amount,
-  onEnabledChange,
-  onAmountChange,
-  disabled,
-  title,
-  description,
-  previewLabel,
-  unit,
-  rate,
-  billingMode,
-}: {
-  enabled: boolean
-  amount: string
-  onEnabledChange: (v: boolean) => void
-  onAmountChange: (v: string) => void
-  disabled: boolean
-  title: string
-  description: string
-  previewLabel: string
-  unit: string
-  rate: number
-  billingMode: "on_demand" | "iap" | "free"
-}) {
-  const numeric = Number(amount) || 0
-  return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Gift className="h-4 w-4 text-muted-foreground" />
-          <div>
-            <h3 className="text-sm font-semibold">{title}</h3>
-            <p className="text-xs text-muted-foreground">{description}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch
-            checked={enabled}
-            onCheckedChange={onEnabledChange}
-            disabled={disabled}
-            aria-label={title}
-          />
-        </div>
-      </div>
-      {enabled ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border p-3">
-          <span className="text-sm text-muted-foreground">$</span>
-          <Input
-            type="number"
-            min={0}
-            step={0.01}
-            value={amount}
-            onChange={(e) => onAmountChange(e.target.value)}
-            disabled={disabled}
-            className="w-28"
-          />
-          <span className="text-xs text-muted-foreground">USD</span>
-          <span className="ml-auto text-xs text-muted-foreground">
-            {previewLabel}: {Math.round(numeric * rate)} {unit}
-          </span>
-        </div>
-      ) : null}
-      {billingMode === "free" ? (
-        <p className="text-[11px] text-muted-foreground italic">
-          {/* Note that developers still see the bonus field even in 'free' mode; it costs their wallet. */}
-        </p>
-      ) : null}
-    </section>
   )
 }
