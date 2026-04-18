@@ -148,10 +148,10 @@
       },
       "params": {
         "noModel": "尚未选择模型。",
-        "temperature": "Temperature",
+        "temperature": "温度",
         "maxTokens": "最大输出 Token",
         "stream": "流式输出",
-        "systemPrompt": "System Prompt",
+        "systemPrompt": "系统提示词",
         "systemPlaceholder": "你是这个渠道的助手……",
         "section": {
           "parameters": "参数",
@@ -811,6 +811,80 @@
         "ticketClosed": "工单已关闭。",
         "ticketReopened": "工单已重新打开。"
       }
+    },
+    "logs": {
+      "title": "日志",
+      "subtitle": "查看游戏的 API 请求日志",
+      "emptyState": "暂无日志",
+      "emptyDescription": "当你的游戏开始发送 API 请求后，日志将显示在此处。",
+      "columns": {
+        "time": "时间",
+        "action": "操作",
+        "details": "详情"
+      },
+      "actions": {
+        "ai_completion": "AI 补全",
+        "ai_error": "AI 错误",
+        "image_generation": "图像生成",
+        "image_error": "图像错误",
+        "audio_transcription": "音频转写",
+        "audio_transcription_error": "音频转写错误",
+        "3d_generation": "3D 生成",
+        "3d_error": "3D 错误",
+        "ai_tool_completion": "AI 工具调用",
+        "ai_structured_output": "AI 结构化输出",
+        "ai_moderation_blocked": "内容审核拦截"
+      },
+      "viewDetails": "查看详情",
+      "hideDetails": "收起详情",
+      "loading": "加载中…",
+      "loadError": "加载日志失败",
+      "maxRecords": "最多显示最近 5,000 条记录",
+      "filters": {
+        "userId": "用户 ID",
+        "userIdPlaceholder": "按用户 ID 筛选…",
+        "action": "操作",
+        "actionAll": "全部操作",
+        "search": "搜索",
+        "searchPlaceholder": "搜索日志…"
+      },
+      "pagination": {
+        "previous": "上一页",
+        "next": "下一页",
+        "page": "第 {page} 页，共 {total} 页",
+        "showing": "显示第 {from}–{to} 条，共 {total} 条"
+      },
+      "export": {
+        "csv": "导出 CSV",
+        "exporting": "导出中…",
+        "success": "已导出 {count} 行",
+        "error": "导出失败"
+      }
+    },
+    "settings": {
+      "title": "设置",
+      "description": "管理游戏配置",
+      "basicInfo": "基本信息",
+      "basicInfoDesc": "游戏的基本信息",
+      "gameName": "游戏名称",
+      "gameId": "游戏 ID",
+      "gameDescription": "描述",
+      "createdAt": "创建时间",
+      "editInfo": "编辑信息",
+      "featureSettings": "功能设置",
+      "featureSettingsDesc": "配置游戏的可选功能",
+      "enableSteamAuth": "启用 Steam 认证",
+      "steamAuthHelp": "允许玩家通过 Steam 进行认证",
+      "steamAuth": "Steam 认证",
+      "steamDescription": "为游戏配置 Steam 集成",
+      "steamAppId": "Steam App ID",
+      "steamWebApiKey": "Steam Web API Key",
+      "save": "保存",
+      "proxyRequest": "代理请求",
+      "proxyDescription": "配置请求代理",
+      "copied": "已复制！",
+      "copyId": "复制 ID",
+      "noDescription": "无描述"
     }
   },
   "dashboard": {
@@ -1096,6 +1170,7 @@
       "inputTokens": "输入 Token",
       "outputTokens": "输出 Token",
       "totalTokens": "总 Token",
+      "credits": "消耗积分",
       "cost": "费用 (¥)",
       "showing": "显示 {start} - {end} 条，共 {total} 条记录",
       "rowsPerPage": "每页显示",

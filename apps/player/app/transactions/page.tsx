@@ -1,13 +1,14 @@
-import { Suspense } from "react"
+import { currentUser } from "@clerk/nextjs/server"
+import { redirect } from "next/navigation"
+import { TransactionsClient } from "./_components/transactions-client"
 
-export default function TransactionsPage() {
+export default async function TransactionsPage() {
+  const user = await currentUser()
+  if (!user) redirect("/sign-in")
+
   return (
-    <div className="container mx-auto py-8">
-      <h1 className="text-3xl font-bold mb-6">Transaction History</h1>
-      <Suspense fallback={<div>Loading transactions...</div>}>
-        {/* Transaction list component will go here */}
-        <p>Transaction history coming soon</p>
-      </Suspense>
+    <div className="container mx-auto max-w-3xl py-8">
+      <TransactionsClient />
     </div>
   )
 }

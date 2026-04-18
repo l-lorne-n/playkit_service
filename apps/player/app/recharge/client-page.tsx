@@ -150,10 +150,10 @@ export default function RechargePage() {
     fetchBalance()
   }
 
-  const handleGiftCodeRedeemSuccess = (credits: number) => {
+  const handleGiftCodeRedeemSuccess = (amountUsd: number) => {
     // 刷新余额
     fetchBalance()
-    toast.success("兑换成功！", { description: `获得了 ${credits} 积分` })
+    toast.success("兑换成功！", { description: `获得了 $${amountUsd}` })
   }
 
   // 格式化余额显示

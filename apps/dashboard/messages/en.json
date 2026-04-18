@@ -811,6 +811,80 @@
         "ticketClosed": "Ticket closed.",
         "ticketReopened": "Ticket reopened."
       }
+    },
+    "logs": {
+      "title": "Logs",
+      "subtitle": "View API request logs for your game",
+      "emptyState": "No logs yet",
+      "emptyDescription": "Logs will appear here once your game starts making API requests.",
+      "columns": {
+        "time": "Time",
+        "action": "Action",
+        "details": "Details"
+      },
+      "actions": {
+        "ai_completion": "AI Completion",
+        "ai_error": "AI Error",
+        "image_generation": "Image Generation",
+        "image_error": "Image Error",
+        "audio_transcription": "Audio Transcription",
+        "audio_transcription_error": "Audio Transcription Error",
+        "3d_generation": "3D Generation",
+        "3d_error": "3D Error",
+        "ai_tool_completion": "AI Tool Completion",
+        "ai_structured_output": "AI Structured Output",
+        "ai_moderation_blocked": "Moderation Blocked"
+      },
+      "viewDetails": "View Details",
+      "hideDetails": "Hide Details",
+      "loading": "Loading...",
+      "loadError": "Failed to load logs",
+      "maxRecords": "Showing up to 5,000 most recent records",
+      "filters": {
+        "userId": "User ID",
+        "userIdPlaceholder": "Filter by user ID…",
+        "action": "Action",
+        "actionAll": "All Actions",
+        "search": "Search",
+        "searchPlaceholder": "Search logs…"
+      },
+      "pagination": {
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page} of {total}",
+        "showing": "Showing {from}–{to} of {total}"
+      },
+      "export": {
+        "csv": "Export CSV",
+        "exporting": "Exporting…",
+        "success": "Exported {count} rows",
+        "error": "Export failed"
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Manage your game configuration",
+      "basicInfo": "Basic Info",
+      "basicInfoDesc": "General information about your game",
+      "gameName": "Game Name",
+      "gameId": "Game ID",
+      "gameDescription": "Description",
+      "createdAt": "Created At",
+      "editInfo": "Edit Info",
+      "featureSettings": "Feature Settings",
+      "featureSettingsDesc": "Configure optional features for your game",
+      "enableSteamAuth": "Enable Steam Authentication",
+      "steamAuthHelp": "Allow players to authenticate via Steam",
+      "steamAuth": "Steam Auth",
+      "steamDescription": "Configure Steam integration for your game",
+      "steamAppId": "Steam App ID",
+      "steamWebApiKey": "Steam Web API Key",
+      "save": "Save",
+      "proxyRequest": "Proxy Requests",
+      "proxyDescription": "Configure request proxying",
+      "copied": "Copied!",
+      "copyId": "Copy ID",
+      "noDescription": "No description"
     }
   },
   "dashboard": {
