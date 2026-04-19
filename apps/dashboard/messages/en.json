@@ -27,6 +27,7 @@
         "configure": "Configure",
         "monetize": "Monetize",
         "observe": "Observe",
+        "dev": "Dev",
         "account": "Account"
       },
       "configure": {
@@ -45,6 +46,11 @@
         "logs": "Logs",
         "activity": "Activity",
         "spend": "Spend"
+      },
+      "dev": {
+        "workflows": "Workflows",
+        "storage": "Storage",
+        "usage": "Usage"
       },
       "account": {
         "wallet": "My Wallet",
@@ -886,6 +892,78 @@
       "copied": "Copied!",
       "copyId": "Copy ID",
       "noDescription": "No description"
+    },
+    "observe": {
+      "activity": {
+        "rangeLabel": "Range",
+        "ranges": {
+          "1h": "1 h",
+          "24h": "24 h",
+          "7d": "7 d",
+          "30d": "30 d"
+        },
+        "totals": {
+          "activeUsers": "Active Users",
+          "mau": "MAU",
+          "requests": "Requests",
+          "errors": "Errors"
+        },
+        "charts": {
+          "dauTitle": "Daily Active Users",
+          "dauDescription": "Unique users over time",
+          "requestsTitle": "Requests",
+          "requestsDescription": "Request volume over the last {range}",
+          "empty": "No data for this period",
+          "requests": "Requests",
+          "errors": "Errors",
+          "users": "Users"
+        },
+        "top": {
+          "players": "Top Players",
+          "models": "Top Models",
+          "endpoints": "Top Endpoints",
+          "empty": "No data"
+        }
+      },
+      "spend": {
+        "rangeLabel": "Range",
+        "ranges": {
+          "24h": "24 h",
+          "7d": "7 d",
+          "30d": "30 d",
+          "90d": "90 d"
+        },
+        "export": "Export CSV",
+        "totals": {
+          "cost": "Total Cost",
+          "requests": "Total Requests",
+          "tokens": "Tokens",
+          "models": "Models",
+          "providers": "Providers"
+        },
+        "charts": {
+          "dailyTitle": "Daily Spend",
+          "dailyDescription": "Cost trend over time",
+          "costUsd": "Cost (USD)",
+          "requests": "Requests",
+          "empty": "No data for this period"
+        },
+        "byModel": {
+          "title": "By Model",
+          "description": "Breakdown of spend by model",
+          "empty": "No model data"
+        },
+        "byProvider": {
+          "title": "By Provider",
+          "description": "Breakdown of spend by provider"
+        },
+        "table": {
+          "model": "Model",
+          "requests": "Requests",
+          "tokens": "Tokens",
+          "cost": "Cost"
+        }
+      }
     }
   },
   "dashboard": {
@@ -1849,7 +1927,9 @@
       "billingCall": "Per-Call Billing",
       "billingHybrid": "Hybrid Billing",
       "input": "Input",
-      "output": "Output"
+      "output": "Output",
+      "copyModelName": "Copy Model Name",
+      "modelNameCopied": "Model name copied to clipboard"
     },
     "welcome": {
       "title": "Welcome to Developerworks AI!",

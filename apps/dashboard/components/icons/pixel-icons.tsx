@@ -378,6 +378,79 @@ export function PxSettings({ className, ...props }: IconProps) {
   )
 }
 
+// ─── PxWorkflow ── 像素风格流程/分支 ──────────────────────────────
+export function PxWorkflow({ className, ...props }: IconProps) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" fill="currentColor" className={className} {...props}>
+      {/* 起点节点 */}
+      <rect x="1" y="0" width="2" height="2" />
+      {/* 连接线 - 下 */}
+      <rect x="2" y="2" width="1" height="1" />
+      {/* 分支节点 */}
+      <rect x="1" y="3" width="3" height="1" />
+      {/* 左分支线 */}
+      <rect x="1" y="4" width="1" height="1" />
+      {/* 右分支线 */}
+      <rect x="3" y="4" width="1" height="1" />
+      <rect x="4" y="4" width="1" height="1" />
+      {/* 左终点节点 */}
+      <rect x="0" y="5" width="2" height="2" />
+      {/* 右终点节点 */}
+      <rect x="5" y="5" width="2" height="2" />
+      {/* 右连线 */}
+      <rect x="5" y="4" width="1" height="1" />
+    </svg>
+  )
+}
+
+// ─── PxDatabase ── 像素风格数据库/圆柱体 ──────────────────────────
+export function PxDatabase({ className, ...props }: IconProps) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" fill="currentColor" className={className} {...props}>
+      {/* 顶部椭圆 */}
+      <rect x="2" y="0" width="5" height="1" />
+      <rect x="1" y="1" width="7" height="1" />
+      <rect x="2" y="2" width="5" height="1" />
+      {/* 柱体 */}
+      <rect x="1" y="3" width="1" height="3" />
+      <rect x="7" y="3" width="1" height="3" />
+      {/* 中间分隔线 */}
+      <rect x="2" y="4" width="5" height="1" />
+      {/* 底部椭圆 */}
+      <rect x="2" y="6" width="5" height="1" />
+      <rect x="1" y="7" width="7" height="1" />
+      <rect x="2" y="8" width="5" height="1" />
+    </svg>
+  )
+}
+
+// ─── PxGauge ── 像素风格仪表盘 ─────────────────────────────────
+export function PxGauge({ className, ...props }: IconProps) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" fill="currentColor" className={className} {...props}>
+      {/* 外弧顶部 */}
+      <rect x="3" y="0" width="3" height="1" />
+      <rect x="1" y="1" width="2" height="1" />
+      <rect x="6" y="1" width="2" height="1" />
+      {/* 左右弧 */}
+      <rect x="0" y="2" width="1" height="3" />
+      <rect x="8" y="2" width="1" height="3" />
+      {/* 底部 */}
+      <rect x="0" y="5" width="9" height="1" />
+      {/* 指针 */}
+      <rect x="4" y="4" width="1" height="1" />
+      <rect x="5" y="3" width="1" height="1" />
+      <rect x="6" y="2" width="1" height="1" />
+      {/* 中心点 */}
+      <rect x="4" y="5" width="1" height="1" />
+      {/* 刻度 */}
+      <rect x="1" y="4" width="1" height="1" />
+      <rect x="4" y="1" width="1" height="1" />
+      <rect x="7" y="4" width="1" height="1" />
+    </svg>
+  )
+}
+
 // ─── PxGamepad ── 像素风格游戏手柄 ─────────────────────────────
 export function PxGamepad({ className, ...props }: IconProps) {
   return (

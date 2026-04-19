@@ -15,7 +15,8 @@ function mapViewToPath(view: string | undefined): string {
     case "iap-products":
       return "/monetize/iap"
     case "bonus":
-      return "/monetize/gifts"
+    case "gifts":
+      return "/monetize/incentives"
     case "contentSafety":
       return "/configure/safety"
     case "settings":

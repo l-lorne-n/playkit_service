@@ -13,9 +13,8 @@ import { toast } from "sonner"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Bot,
-  Plus,
   Search,
-  Check,
+  Copy,
   Info,
 } from "lucide-react"
 import { cn } from "@playkit/ui"
@@ -55,17 +54,13 @@ interface MarketplacePageClientProps {
 export function MarketplacePageClient({
   gameId,
   gameName,
-  isSuspended,
-  isHosted,
 }: MarketplacePageClientProps) {
   const t = useTranslations("dashboard.marketplace")
   const [templates, setTemplates] = useState<PlatformModelTemplate[]>([])
-  const [gameEndpoints, setGameEndpoints] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedSeries, setSelectedSeries] = useState<string>("all")
   const [selectedModelType, setSelectedModelType] = useState<string>("all")
-  const [addingTemplate, setAddingTemplate] = useState<string | null>(null)
   const [devToken, setDevToken] = useState<string | null>(null)
 
   const { showCnyEstimate, exchangeRate } = useRegion()
@@ -115,11 +110,6 @@ export function MarketplacePageClient({
     }
   }, [devToken])
 
-  // Fetch game endpoints
-  useEffect(() => {
-    fetchGameEndpoints(gameId)
-  }, [gameId])
-
   const fetchTemplates = async () => {
     if (!devToken) {
       setLoading(false)
@@ -162,52 +152,13 @@ export function MarketplacePageClient({
     }
   }
 
-  const fetchGameEndpoints = async (gId: string) => {
+  const handleCopyModelName = async (modelName: string) => {
     try {
-      const response = await fetch(`/api/games/${gId}/endpoints`)
-      if (response.ok) {
-        const data = await response.json()
-        const endpointModels = new Set<string>(
-          data.endpoints
-            .filter((e: any) => e.is_platform_model)
-            .map((e: any) => e.model_name as string)
-        )
-        setGameEndpoints(endpointModels)
-      }
-    } catch (error) {
-      console.error("Failed to fetch game endpoints:", error)
-    }
-  }
-
-  const handleAddToGame = async (template: PlatformModelTemplate) => {
-    if (isSuspended || isHosted) {
-      toast.error(t("cannotAddToSuspended"))
-      return
-    }
-
-    setAddingTemplate(template.id)
-
-    try {
-      const response = await fetch(`/api/games/${gameId}/endpoints`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          templateId: template.id,
-        }),
-      })
-
-      if (response.ok) {
-        toast.success(t("addSuccess", { model: template.model_name, game: gameName }))
-        fetchGameEndpoints(gameId)
-      } else {
-        const error = await response.json()
-        toast.error(error.error?.message || t("addFailed"))
-      }
-    } catch (error) {
-      console.error("Failed to add model:", error)
-      toast.error(t("addFailed"))
-    } finally {
-      setAddingTemplate(null)
+      await navigator.clipboard.writeText(modelName)
+      toast.success(t("modelNameCopied"))
+    } catch {
+      // Fallback for environments where clipboard API is unavailable
+      toast.error("Failed to copy")
     }
   }
 
@@ -226,15 +177,13 @@ export function MarketplacePageClient({
 
   const seriesList = Array.from(new Set(templates.map((t) => t.series).filter(Boolean)))
 
-  const isModelAdded = (modelName: string) => gameEndpoints.has(modelName)
-
   return (
     <>
       {/* Page title */}
       <div>
         <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
         <p className="text-muted-foreground mt-1">
-          {t("subtitleWithGame", { game: gameName })}
+          {t("subtitleBrowse")}
         </p>
       </div>
 
@@ -296,135 +245,107 @@ export function MarketplacePageClient({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <AnimatePresence mode="popLayout">
-            {filteredTemplates.map((template) => {
-              const added = isModelAdded(template.model_name)
-              return (
-                <motion.div
-                  key={template.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <Card className={cn("h-full", added && "border-green-200 bg-green-50/30")}>
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-2">
-                          <ModelIcon
-                            modelName={template.model_name}
-                            icon={template.icon}
-                            className="h-8 w-8"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <CardTitle className="text-base truncate">
-                              {template.model_name}
-                            </CardTitle>
-                            <div className="flex items-center gap-1 mt-1">
-                              {template.model_type && (
-                                <Badge variant="outline" className="text-xs">
-                                  {template.model_type === 'text' ? t("badgeText") : template.model_type === 'image' ? t("badgeImage") : t("badgeTranscription")}
-                                </Badge>
-                              )}
-                              {template.series && (
-                                <Badge variant="secondary" className="text-xs">
-                                  {template.series}
-                                </Badge>
-                              )}
-                              <ModelSpeedIndicator speed={template.speed} />
-                            </div>
+            {filteredTemplates.map((template) => (
+              <motion.div
+                key={template.id}
+                layout
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.2 }}
+              >
+                <Card className="h-full">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-2">
+                        <ModelIcon
+                          modelName={template.model_name}
+                          icon={template.icon}
+                          className="h-8 w-8"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <CardTitle className="text-base truncate">
+                            {template.model_name}
+                          </CardTitle>
+                          <div className="flex items-center gap-1 mt-1">
+                            {template.model_type && (
+                              <Badge variant="outline" className="text-xs">
+                                {template.model_type === 'text' ? t("badgeText") : template.model_type === 'image' ? t("badgeImage") : t("badgeTranscription")}
+                              </Badge>
+                            )}
+                            {template.series && (
+                              <Badge variant="secondary" className="text-xs">
+                                {template.series}
+                              </Badge>
+                            )}
+                            <ModelSpeedIndicator speed={template.speed} />
                           </div>
                         </div>
-                        {added && (
-                          <Badge variant="default" className="bg-green-600">
-                            <Check className="h-3 w-3 mr-1" />
-                            {t("added")}
-                          </Badge>
-                        )}
                       </div>
-                    </CardHeader>
+                    </div>
+                  </CardHeader>
 
-                    <CardContent className="space-y-3">
-                      {template.model_description && (
-                        <p className="text-sm text-muted-foreground line-clamp-2">
-                          {template.model_description}
-                        </p>
+                  <CardContent className="space-y-3">
+                    {template.model_description && (
+                      <p className="text-sm text-muted-foreground line-clamp-2">
+                        {template.model_description}
+                      </p>
+                    )}
+
+                    <div className="space-y-2 text-sm">
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          {t("billingMode")}
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <Info className="h-3 w-3" />
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="text-xs">
+                                  {template.billing_mode === 'token' && t("billingToken")}
+                                  {template.billing_mode === 'call' && t("billingCall")}
+                                  {template.billing_mode === 'hybrid' && t("billingHybrid")}
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </span>
+                        <Badge variant="outline" className="text-xs">
+                          {template.billing_mode}
+                        </Badge>
+                      </div>
+
+                      {template.billing_mode !== 'call' && (
+                        <>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">{t("input")}</span>
+                            <span className="font-mono">
+                              {formatPrice(template.input_cost_usd_per_mtok)}/M tokens
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">{t("output")}</span>
+                            <span className="font-mono">
+                              {formatPrice(template.output_cost_usd_per_mtok)}/M tokens
+                            </span>
+                          </div>
+                        </>
                       )}
+                    </div>
 
-                      <div className="space-y-2 text-sm">
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted-foreground flex items-center gap-1">
-                            {t("billingMode")}
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger>
-                                  <Info className="h-3 w-3" />
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p className="text-xs">
-                                    {template.billing_mode === 'token' && t("billingToken")}
-                                    {template.billing_mode === 'call' && t("billingCall")}
-                                    {template.billing_mode === 'hybrid' && t("billingHybrid")}
-                                  </p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </span>
-                          <Badge variant="outline" className="text-xs">
-                            {template.billing_mode}
-                          </Badge>
-                        </div>
-
-                        {template.billing_mode !== 'call' && (
-                          <>
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="text-muted-foreground">{t("input")}</span>
-                              <span className="font-mono">
-                                {formatPrice(template.input_cost_usd_per_mtok)}/M tokens
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="text-muted-foreground">{t("output")}</span>
-                              <span className="font-mono">
-                                {formatPrice(template.output_cost_usd_per_mtok)}/M tokens
-                              </span>
-                            </div>
-                          </>
-                        )}
-                      </div>
-
-                      <Button
-                        className="w-full mt-4"
-                        onClick={() => handleAddToGame(template)}
-                        disabled={
-                          added ||
-                          addingTemplate === template.id ||
-                          isSuspended ||
-                          isHosted
-                        }
-                      >
-                        {addingTemplate === template.id ? (
-                          <>
-                            <LoadingSpinner className="mr-2 h-4 w-4" />
-                            {t("adding")}
-                          </>
-                        ) : added ? (
-                          <>
-                            <Check className="mr-2 h-4 w-4" />
-                            {t("addedToGame")}
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t("addTo", { game: gameName })}
-                          </>
-                        )}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              )
-            })}
+                    <Button
+                      variant="outline"
+                      className="w-full mt-4"
+                      onClick={() => handleCopyModelName(template.model_name)}
+                    >
+                      <Copy className="mr-2 h-4 w-4" />
+                      {t("copyModelName")}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
           </AnimatePresence>
         </div>
       )}

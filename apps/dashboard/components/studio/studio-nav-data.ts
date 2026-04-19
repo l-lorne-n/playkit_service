@@ -15,6 +15,9 @@ import {
   PxWallet,
   PxBuilding,
   PxSettings,
+  PxWorkflow,
+  PxDatabase,
+  PxGauge,
 } from "@/components/icons/pixel-icons"
 import { PxStore } from "@/components/icons/pixel-icons"
 
@@ -64,6 +67,14 @@ export const STUDIO_NAV: StudioNavGroup[] = [
       { href: "/observe/logs", titleKey: "sidebar.observe.logs", icon: PxScroll, requiresScope: true },
       { href: "/observe/activity", titleKey: "sidebar.observe.activity", icon: PxActivity, requiresScope: true },
       { href: "/observe/spend", titleKey: "sidebar.observe.spend", icon: PxChart, requiresScope: true },
+    ],
+  },
+  {
+    titleKey: "sidebar.group.dev",
+    items: [
+      { href: "/dev/workflows", titleKey: "sidebar.dev.workflows", icon: PxWorkflow, requiresScope: true },
+      { href: "/dev/storage", titleKey: "sidebar.dev.storage", icon: PxDatabase, requiresScope: true },
+      { href: "/dev/usage", titleKey: "sidebar.dev.usage", icon: PxGauge, requiresScope: true },
     ],
   },
   {

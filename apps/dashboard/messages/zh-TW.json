@@ -27,6 +27,7 @@
         "configure": "設定",
         "monetize": "營收",
         "observe": "觀測",
+        "dev": "開發",
         "account": "帳號"
       },
       "configure": {
@@ -45,6 +46,11 @@
         "logs": "日誌",
         "activity": "活躍度",
         "spend": "消費明細"
+      },
+      "dev": {
+        "workflows": "工作流",
+        "storage": "儲存",
+        "usage": "用量"
       },
       "account": {
         "wallet": "我的錢包",
@@ -886,6 +892,78 @@
       "copied": "已複製！",
       "copyId": "複製 ID",
       "noDescription": "無描述"
+    },
+    "observe": {
+      "activity": {
+        "rangeLabel": "時間範圍",
+        "ranges": {
+          "1h": "1 小時",
+          "24h": "24 小時",
+          "7d": "7 天",
+          "30d": "30 天"
+        },
+        "totals": {
+          "activeUsers": "活躍使用者",
+          "mau": "月活躍使用者",
+          "requests": "請求數",
+          "errors": "錯誤數"
+        },
+        "charts": {
+          "dauTitle": "每日活躍使用者",
+          "dauDescription": "隨時間變化的不重複使用者數",
+          "requestsTitle": "請求量",
+          "requestsDescription": "過去 {range} 的請求量",
+          "empty": "此時段暫無資料",
+          "requests": "請求",
+          "errors": "錯誤",
+          "users": "使用者"
+        },
+        "top": {
+          "players": "活躍玩家 Top",
+          "models": "熱門模型 Top",
+          "endpoints": "熱門端點 Top",
+          "empty": "暫無資料"
+        }
+      },
+      "spend": {
+        "rangeLabel": "時間範圍",
+        "ranges": {
+          "24h": "24 小時",
+          "7d": "7 天",
+          "30d": "30 天",
+          "90d": "90 天"
+        },
+        "export": "匯出 CSV",
+        "totals": {
+          "cost": "總費用",
+          "requests": "總請求數",
+          "tokens": "Token 數",
+          "models": "模型數",
+          "providers": "供應商數"
+        },
+        "charts": {
+          "dailyTitle": "每日消費",
+          "dailyDescription": "費用隨時間的變化趨勢",
+          "costUsd": "費用 (USD)",
+          "requests": "請求",
+          "empty": "此時段暫無資料"
+        },
+        "byModel": {
+          "title": "依模型",
+          "description": "各模型消費明細",
+          "empty": "暫無模型資料"
+        },
+        "byProvider": {
+          "title": "依供應商",
+          "description": "各供應商消費明細"
+        },
+        "table": {
+          "model": "模型",
+          "requests": "請求數",
+          "tokens": "Token 數",
+          "cost": "費用"
+        }
+      }
     }
   },
   "dashboard": {
@@ -1960,7 +2038,9 @@
       "billingCall": "呼叫次數計費",
       "billingHybrid": "混合計費",
       "input": "輸入",
-      "output": "輸出"
+      "output": "輸出",
+      "copyModelName": "複製模型名稱",
+      "modelNameCopied": "模型名稱已複製到剪貼簿"
     },
     "welcome": {
       "title": "歡迎來到 Developerworks AI!",

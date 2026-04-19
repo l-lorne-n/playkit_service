@@ -27,6 +27,7 @@
         "configure": "配置",
         "monetize": "变现",
         "observe": "观测",
+        "dev": "开发",
         "account": "账号"
       },
       "configure": {
@@ -45,6 +46,11 @@
         "logs": "日志",
         "activity": "活跃度",
         "spend": "消费明细"
+      },
+      "dev": {
+        "workflows": "工作流",
+        "storage": "存储",
+        "usage": "用量"
       },
       "account": {
         "wallet": "我的钱包",
@@ -886,6 +892,78 @@
       "copied": "已复制！",
       "copyId": "复制 ID",
       "noDescription": "无描述"
+    },
+    "observe": {
+      "activity": {
+        "rangeLabel": "时间范围",
+        "ranges": {
+          "1h": "1 小时",
+          "24h": "24 小时",
+          "7d": "7 天",
+          "30d": "30 天"
+        },
+        "totals": {
+          "activeUsers": "活跃用户",
+          "mau": "月活跃用户",
+          "requests": "请求数",
+          "errors": "错误数"
+        },
+        "charts": {
+          "dauTitle": "日活跃用户",
+          "dauDescription": "随时间变化的独立用户数",
+          "requestsTitle": "请求量",
+          "requestsDescription": "过去 {range} 的请求量",
+          "empty": "该时段暂无数据",
+          "requests": "请求",
+          "errors": "错误",
+          "users": "用户"
+        },
+        "top": {
+          "players": "活跃玩家 Top",
+          "models": "热门模型 Top",
+          "endpoints": "热门接口 Top",
+          "empty": "暂无数据"
+        }
+      },
+      "spend": {
+        "rangeLabel": "时间范围",
+        "ranges": {
+          "24h": "24 小时",
+          "7d": "7 天",
+          "30d": "30 天",
+          "90d": "90 天"
+        },
+        "export": "导出 CSV",
+        "totals": {
+          "cost": "总费用",
+          "requests": "总请求数",
+          "tokens": "Token 数",
+          "models": "模型数",
+          "providers": "供应商数"
+        },
+        "charts": {
+          "dailyTitle": "每日消费",
+          "dailyDescription": "费用随时间的变化趋势",
+          "costUsd": "费用 (USD)",
+          "requests": "请求",
+          "empty": "该时段暂无数据"
+        },
+        "byModel": {
+          "title": "按模型",
+          "description": "各模型消费明细",
+          "empty": "暂无模型数据"
+        },
+        "byProvider": {
+          "title": "按供应商",
+          "description": "各供应商消费明细"
+        },
+        "table": {
+          "model": "模型",
+          "requests": "请求数",
+          "tokens": "Token 数",
+          "cost": "费用"
+        }
+      }
     }
   },
   "dashboard": {
@@ -1849,7 +1927,9 @@
       "billingCall": "调用次数计费",
       "billingHybrid": "混合计费",
       "input": "输入",
-      "output": "输出"
+      "output": "输出",
+      "copyModelName": "复制模型名称",
+      "modelNameCopied": "模型名称已复制到剪贴板"
     },
     "welcome": {
       "title": "欢迎来到 Developerworks AI!",
