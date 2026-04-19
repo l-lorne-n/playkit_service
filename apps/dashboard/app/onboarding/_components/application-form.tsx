@@ -117,8 +117,8 @@ type PartialFormData = {
 }
 
 export function ApplicationForm({ onBack }: ApplicationFormProps) {
-  const t = useTranslations("studio.onboarding.application")
-  const tOptions = useTranslations("studio.onboarding.options")
+  const t = useTranslations("dashboard.onboarding.application")
+  const tOptions = useTranslations("dashboard.onboarding.options")
   const router = useRouter()
 
   const [stepIdx, setStepIdx] = useState(0)

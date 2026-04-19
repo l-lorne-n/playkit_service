@@ -16,7 +16,7 @@ export default async function PlayerWelcomePage() {
     redirect("/sign-in")
   }
 
-  // Developers and above belong on the studio dashboard, not the player home.
+  // Developers and above belong on the dashboard, not the player home.
   if (await canAccessDashboard()) {
     redirect("/")
   }

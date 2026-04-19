@@ -16,7 +16,7 @@ type OnboardingFlowProps = {
 type ClientStage = OnboardingStep | "rejected"
 
 export function OnboardingFlow({ snapshot }: OnboardingFlowProps) {
-  const t = useTranslations("studio.onboarding")
+  const t = useTranslations("dashboard.onboarding")
 
   // Initial stage derived from server state.
   const initialStage = useMemo<ClientStage>(() => {

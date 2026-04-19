@@ -24,7 +24,7 @@ type StepIndicatorProps = {
 }
 
 export function StepIndicator({ current }: StepIndicatorProps) {
-  const t = useTranslations("studio.onboarding")
+  const t = useTranslations("dashboard.onboarding")
   const currentIdx = STEP_ORDER.indexOf(current)
 
   return (

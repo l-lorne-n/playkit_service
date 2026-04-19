@@ -23,7 +23,7 @@ const PERKS = [
 ] as const
 
 export function WelcomeIntro({ onStart }: WelcomeIntroProps) {
-  const t = useTranslations("studio.onboarding.welcomeIntro")
+  const t = useTranslations("dashboard.onboarding.welcomeIntro")
 
   return (
     <Card>

@@ -17,7 +17,7 @@ type RejectedCardProps = {
 }
 
 export function RejectedCard({ reason, onReapply }: RejectedCardProps) {
-  const t = useTranslations("studio.onboarding.rejected")
+  const t = useTranslations("dashboard.onboarding.rejected")
 
   return (
     <Card>

@@ -14,7 +14,7 @@ const isProtectedRoute = createRouteMatcher([
   "/api/survey(.*)",
   "/payment(.*)",
   "/invitationRegister(.*)",
-  // 新 (studio) shell 路径
+  // (dashboard) shell 路径
   "/ai(.*)",
   "/configure(.*)",
   "/monetize(.*)",

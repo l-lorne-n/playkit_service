@@ -44,7 +44,7 @@ type PlayerWelcomeProps = {
 }
 
 export function PlayerWelcome({ user, snapshot }: PlayerWelcomeProps) {
-  const t = useTranslations("studio.playerWelcome")
+  const t = useTranslations("dashboard.playerWelcome")
   const format = useFormatter()
 
   const initials = (user.fullName || user.email || "?")

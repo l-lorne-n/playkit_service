@@ -16,7 +16,7 @@ type PendingCardProps = {
 }
 
 export function PendingCard({ submittedAt, reviewEtaHours }: PendingCardProps) {
-  const t = useTranslations("studio.onboarding.pending")
+  const t = useTranslations("dashboard.onboarding.pending")
   const format = useFormatter()
 
   const submittedAtDate = submittedAt ? new Date(submittedAt) : null
