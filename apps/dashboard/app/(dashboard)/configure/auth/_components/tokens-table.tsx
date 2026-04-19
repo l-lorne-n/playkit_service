@@ -125,7 +125,7 @@ export function TokensTable({ bundle }: { bundle: AuthBundle }) {
               e.stopPropagation()
               setRevokeTarget(row)
             }}
-            aria-label={t("revoke")}
+            aria-label={t("revokeBtn")}
           >
             <Trash2 className="h-4 w-4 text-destructive" />
           </Button>
@@ -155,7 +155,7 @@ export function TokensTable({ bundle }: { bundle: AuthBundle }) {
             onClick={() => setCreateOpen(true)}
           >
             <Plus className="mr-2 h-4 w-4" />
-            {t("create")}
+            {t("createBtn")}
           </Button>
         ) : null}
       </CardHeader>
@@ -170,7 +170,7 @@ export function TokensTable({ bundle }: { bundle: AuthBundle }) {
             bundle.isModifiable && bundle.canCreateToken ? (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
                 <Plus className="mr-2 h-4 w-4" />
-                {t("create")}
+                {t("createBtn")}
               </Button>
             ) : null
           }

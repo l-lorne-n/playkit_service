@@ -199,7 +199,7 @@ export function ModelBrowser({
 
           {!currentChannelId && (
             <p className="mt-3 rounded-md border border-dashed p-2 text-[11px] text-muted-foreground">
-              {t("browser.selectBuildHint")}
+              {t("browser.selectChannelHint")}
             </p>
           )}
         </div>

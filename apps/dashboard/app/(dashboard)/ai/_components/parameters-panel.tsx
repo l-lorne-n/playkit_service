@@ -236,7 +236,7 @@ export function ParametersPanel({
             }}
           />
           {!currentChannelId && (
-            <p className="mt-2 text-[10px] text-muted-foreground">{t("apply.noBuild")}</p>
+            <p className="mt-2 text-[10px] text-muted-foreground">{t("apply.noChannel")}</p>
           )}
         </div>
 

@@ -1211,6 +1211,131 @@
             "error": "錯誤"
           }
         }
+      },
+      "auth": {
+        "basics": {
+          "title": "登入和鑑權",
+          "channelLabel": "頻道",
+          "description": "檢視和編輯此頻道的身分資訊。",
+          "descriptionLabel": "描述",
+          "descriptionPlaceholder": "簡要描述此頻道",
+          "dialog": {
+            "cancel": "取消",
+            "description": "更新此頻道的名稱、短名稱和描述。",
+            "save": "儲存",
+            "success": "身分資訊已更新。",
+            "title": "編輯身分資訊"
+          },
+          "edit": "編輯",
+          "nameLabel": "名稱",
+          "namePlaceholder": "例如：我的遊戲",
+          "shortNameHelp": "小寫識別碼，用於 URL 和 API 呼叫。",
+          "shortNameLabel": "短名稱",
+          "shortNamePlaceholder": "my-game"
+        },
+        "steam": {
+          "title": "登入和鑑權",
+          "alwaysOn": "Steam 頻道始終啟用 Steam 認證。",
+          "apiKeyHelp": "從 Steam Web API 金鑰頁面取得",
+          "apiKeyLabel": "Steam Web API 金鑰",
+          "apiKeyPlaceholder": "輸入您的 Steam Web API 金鑰",
+          "apiKeyPlaceholderUpdate": "輸入新的 API 金鑰以更新…",
+          "appIdHelp": "在 Steamworks 上查詢您的 App ID",
+          "appIdLabel": "Steam App ID",
+          "appIdPlaceholder": "例如：480",
+          "configured": "已設定",
+          "description": "設定 Steam 認證以實現玩家登入。",
+          "dialog": {
+            "cancel": "取消",
+            "description": "更新此頻道的 Steam App ID 和 Web API 金鑰。",
+            "save": "儲存",
+            "success": "Steam 設定已更新。",
+            "title": "編輯 Steam 設定"
+          },
+          "disabledHint": "啟用 Steam 認證後可設定 App ID 和 API 金鑰。",
+          "edit": "編輯",
+          "enableHelp": "允許玩家使用 Steam 帳號登入。",
+          "enableLabel": "啟用 Steam 認證",
+          "notConfigured": "未設定",
+          "toggleSuccess": "Steam 認證狀態已更新。"
+        },
+        "tokens": {
+          "create": {
+            "copy": "複製",
+            "copyFailed": "複製失敗",
+            "create": "建立",
+            "description": "管理您的開發Token",
+            "namePlaceholder": "例如：本地開發、測試環境",
+            "title": "開發Token",
+            "budgetHelp": "此 Token 可消費的最大金額 (USD)。API 呼叫會同時扣除組織錢包和此配額。",
+            "budgetLabel": "消費預算 (USD)",
+            "cancel": "取消",
+            "copied": "已複製到剪貼簿",
+            "done": "完成",
+            "nameLabel": "Token 名稱",
+            "saveNowNotice": "請立即複製此 Token，關閉後將無法再次檢視。",
+            "tokenValue": "Token"
+          },
+          "description": "管理您的開發Token",
+          "never": "從未使用",
+          "revoke": {
+            "description": "管理您的開發Token",
+            "title": "開發Token",
+            "cancel": "取消",
+            "confirm": "撤銷",
+            "success": "Token 已撤銷。",
+            "unnamed": "未命名"
+          },
+          "title": "開發Token",
+          "col": {
+            "balance": "餘額",
+            "createdAt": "建立時間",
+            "expires": "到期時間",
+            "id": "Token ID",
+            "lastUsed": "最近使用",
+            "name": "名稱"
+          },
+          "empty": {
+            "description": "建立您的第一個開發者 Token 以開始使用。",
+            "title": "尚無 Token"
+          },
+          "limitReached": "已達金鑰上限（最多 {limit} 個）",
+          "unnamed": "未命名金鑰",
+          "createBtn": "建立",
+          "revokeBtn": "撤銷"
+        }
+      },
+      "safety": {
+        "saving": "儲存中...",
+        "block": {
+          "description": "完全阻止此頻道的玩家存取 AI 功能。",
+          "title": "禁止玩家使用 AI",
+          "toggle": "阻止所有玩家 AI 請求",
+          "toggleHelp": "啟用後，所有玩家發起的 AI 請求將被拒絕。"
+        },
+        "enableLabel": "啟用內容審核",
+        "input": {
+          "description": "在使用者輸入到達 AI 模型之前進行內容審核。",
+          "enableHelp": "在使用者傳送請求時進行內容審核。",
+          "title": "輸入審核"
+        },
+        "output": {
+          "description": "在 AI 產生的回覆到達玩家之前進行內容審核。",
+          "enableHelp": "在 AI 回傳結果時進行內容審核。",
+          "title": "輸出審核"
+        },
+        "readOnlyNotice": "此頻道目前為唯讀狀態。",
+        "save": "儲存",
+        "saveSuccess": "設定已更新。",
+        "strategy": {
+          "error": "回傳錯誤",
+          "errorHelp": "當內容被標記時回傳錯誤回應。",
+          "pass": "直接放行",
+          "passHelp": "正常回傳回應，附帶審核標記和評分。",
+          "warn": "警告",
+          "warnHelp": "回傳回應並附帶警告標記，由用戶端決定處理方式。"
+        },
+        "strategyLabel": "回應策略"
       }
     },
     "observe": {
@@ -1283,6 +1408,39 @@
           "tokens": "Token 數",
           "cost": "費用"
         }
+      }
+    },
+    "account": {
+      "creditPurchase": {
+        "calculatingDiscount": "正在計算優惠…",
+        "calculatingPromotion": "計算優惠中…",
+        "continuePayment": "繼續支付",
+        "custom": "自訂",
+        "customAmountHint": "支援 10–10000 之間的任意金額",
+        "customAmountPlaceholder": "輸入金額 (10-10000)",
+        "invalidAmount": "請輸入 10–10000 之間的金額",
+        "processing": "處理中…",
+        "rechargeSuccess": "儲值成功！",
+        "save": "省 ¥{amount}",
+        "subtitle": "選擇儲值金額，餘額永不過期",
+        "title": "帳戶儲值"
+      },
+      "paymentForm": {
+        "back": "返回",
+        "cancel": "取消",
+        "createPaymentFailed": "建立支付失敗",
+        "createPaymentFailedRetry": "建立支付失敗，請重試",
+        "creditsReceived": "取得餘額",
+        "formValidationFailed": "表單驗證失敗",
+        "pay": "支付",
+        "paymentAmount": "支付金額",
+        "paymentFailed": "支付失敗，請重試",
+        "paymentSuccess": "支付成功",
+        "paymentSuccessDesc": "已成功儲值 ¥{amount}，取得 ¥{credits} 餘額",
+        "preparingPayment": "正在準備支付…",
+        "processing": "處理中…",
+        "retry": "重試",
+        "securedByStripe": "支付由 Stripe 提供安全保障"
       }
     }
   },

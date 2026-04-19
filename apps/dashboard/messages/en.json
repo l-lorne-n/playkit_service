@@ -1127,6 +1127,131 @@
             "error": "Error"
           }
         }
+      },
+      "auth": {
+        "basics": {
+          "title": "Authentication",
+          "channelLabel": "Channel",
+          "description": "View and edit the identity information for this channel.",
+          "descriptionLabel": "Description",
+          "descriptionPlaceholder": "A short description of this channel",
+          "dialog": {
+            "cancel": "Cancel",
+            "description": "Update the name, short name and description for this channel.",
+            "save": "Save",
+            "success": "Identity info updated.",
+            "title": "Edit Identity"
+          },
+          "edit": "Edit",
+          "nameLabel": "Name",
+          "namePlaceholder": "e.g., My Game",
+          "shortNameHelp": "Lowercase identifier used in URLs and API calls.",
+          "shortNameLabel": "Short Name",
+          "shortNamePlaceholder": "my-game"
+        },
+        "steam": {
+          "title": "Authentication",
+          "alwaysOn": "Steam authentication is always enabled for Steam channels.",
+          "apiKeyHelp": "Get from Steam Web API Key page",
+          "apiKeyLabel": "Steam Web API Key",
+          "apiKeyPlaceholder": "Enter your Steam Web API Key",
+          "apiKeyPlaceholderUpdate": "Enter new API Key to update…",
+          "appIdHelp": "Find your App ID on Steamworks",
+          "appIdLabel": "Steam App ID",
+          "appIdPlaceholder": "e.g., 480",
+          "configured": "Configured",
+          "description": "Configure Steam authentication for player login.",
+          "dialog": {
+            "cancel": "Cancel",
+            "description": "Update Steam App ID and Web API Key for this channel.",
+            "save": "Save",
+            "success": "Steam config updated.",
+            "title": "Edit Steam Config"
+          },
+          "disabledHint": "Enable Steam authentication to configure App ID and API Key.",
+          "edit": "Edit",
+          "enableHelp": "Allow players to log in with their Steam account.",
+          "enableLabel": "Enable Steam Auth",
+          "notConfigured": "Not configured",
+          "toggleSuccess": "Steam authentication updated."
+        },
+        "tokens": {
+          "create": {
+            "copy": "Copy",
+            "copyFailed": "Copy failed",
+            "create": "Create",
+            "description": "Manage your Developer Tokens",
+            "namePlaceholder": "e.g., Local Development, Test Environment",
+            "title": "Developer Tokens",
+            "budgetHelp": "The maximum amount (USD) this token can spend. API calls deduct from both the org wallet and this quota.",
+            "budgetLabel": "Spending budget (USD)",
+            "cancel": "Cancel",
+            "copied": "Copied to clipboard",
+            "done": "Done",
+            "nameLabel": "Token name",
+            "saveNowNotice": "Copy this token now — it will not be shown again.",
+            "tokenValue": "Token"
+          },
+          "description": "Manage your Developer Tokens",
+          "never": "Never used",
+          "revoke": {
+            "description": "Manage your Developer Tokens",
+            "title": "Developer Tokens",
+            "cancel": "Cancel",
+            "confirm": "Revoke",
+            "success": "Token revoked.",
+            "unnamed": "Unnamed"
+          },
+          "title": "Developer Tokens",
+          "col": {
+            "balance": "Balance",
+            "createdAt": "Created",
+            "expires": "Expires",
+            "id": "Token ID",
+            "lastUsed": "Last Used",
+            "name": "Name"
+          },
+          "empty": {
+            "description": "Create your first developer token to get started.",
+            "title": "No tokens yet"
+          },
+          "limitReached": "Token limit reached ({limit} max)",
+          "unnamed": "Unnamed token",
+          "createBtn": "Create",
+          "revokeBtn": "Revoke"
+        }
+      },
+      "safety": {
+        "saving": "Saving...",
+        "block": {
+          "description": "Prevent players from accessing AI features entirely for this channel.",
+          "title": "Block Player AI Access",
+          "toggle": "Block all player AI requests",
+          "toggleHelp": "When enabled, all player-initiated AI requests will be rejected."
+        },
+        "enableLabel": "Enable moderation",
+        "input": {
+          "description": "Moderate user-submitted text before it reaches the AI model.",
+          "enableHelp": "Perform content moderation when users send requests.",
+          "title": "Input Moderation"
+        },
+        "output": {
+          "description": "Moderate AI-generated responses before they reach players.",
+          "enableHelp": "Perform content moderation when AI returns results.",
+          "title": "Output Moderation"
+        },
+        "readOnlyNotice": "This channel is currently read-only.",
+        "save": "Save",
+        "saveSuccess": "Settings updated.",
+        "strategy": {
+          "error": "Return Error",
+          "errorHelp": "Return an error response when content is flagged.",
+          "pass": "Pass Through",
+          "passHelp": "Return the response normally with moderation flags and scores attached.",
+          "warn": "Warn",
+          "warnHelp": "Return the response with a warning flag so the client can decide how to handle it."
+        },
+        "strategyLabel": "Response strategy"
       }
     },
     "support": {
@@ -1266,6 +1391,39 @@
           "tokens": "Tokens",
           "cost": "Cost"
         }
+      }
+    },
+    "account": {
+      "creditPurchase": {
+        "calculatingDiscount": "Calculating discount…",
+        "calculatingPromotion": "Calculating promotion…",
+        "continuePayment": "Continue to Payment",
+        "custom": "Custom",
+        "customAmountHint": "Supports any amount between 10–10,000",
+        "customAmountPlaceholder": "Enter amount (10–10,000)",
+        "invalidAmount": "Please enter an amount between 10 and 10,000",
+        "processing": "Processing…",
+        "rechargeSuccess": "Recharge successful!",
+        "save": "Save ¥{amount}",
+        "subtitle": "Select a recharge amount. Your balance never expires.",
+        "title": "Account Recharge"
+      },
+      "paymentForm": {
+        "back": "Back",
+        "cancel": "Cancel",
+        "createPaymentFailed": "Failed to create payment",
+        "createPaymentFailedRetry": "Failed to create payment, please try again",
+        "creditsReceived": "Credits Received",
+        "formValidationFailed": "Form validation failed",
+        "pay": "Pay",
+        "paymentAmount": "Payment Amount",
+        "paymentFailed": "Payment failed, please try again",
+        "paymentSuccess": "Payment Successful",
+        "paymentSuccessDesc": "Successfully recharged ¥{amount}, received ¥{credits} balance",
+        "preparingPayment": "Preparing payment…",
+        "processing": "Processing…",
+        "retry": "Retry",
+        "securedByStripe": "Secured by Stripe"
       }
     }
   },
