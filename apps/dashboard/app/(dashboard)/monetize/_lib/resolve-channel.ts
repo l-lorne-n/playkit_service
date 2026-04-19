@@ -11,6 +11,7 @@ export type ChannelSummary = {
   isHosted: boolean
   billingTo: "player" | "developer"
   billingMode: "on_demand" | "iap" | "free"
+  blockPlayerAiAccess: boolean
   createdAt: string
 }
 
@@ -36,6 +37,7 @@ function toSummary(g: Game): ChannelSummary {
     isHosted: Boolean(g.is_hosted),
     billingTo,
     billingMode,
+    blockPlayerAiAccess: Boolean(g.block_player_ai_access),
     createdAt: g.created_at,
   }
 }

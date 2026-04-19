@@ -34,6 +34,7 @@ export async function setBillingModeAction(
     channelId: string
     billingTo: "player" | "developer"
     billingMode: "on_demand" | "iap" | "free"
+    blockPlayerAiAccess: boolean
   }>
 > {
   const actor = await requireActorRole([...ALLOWED_ROLES])
@@ -59,6 +60,7 @@ export async function setBillingModeAction(
       .set({
         billing_to: data.billingTo,
         billing_mode: data.billingMode,
+        block_player_ai_access: data.blockPlayerAiAccess,
         updated_at: sql`CURRENT_TIMESTAMP`,
       })
       .where(eq(games.id, data.channelId))
@@ -70,9 +72,11 @@ export async function setBillingModeAction(
       details: {
         billingTo: data.billingTo,
         billingMode: data.billingMode,
+        blockPlayerAiAccess: data.blockPlayerAiAccess,
         from: {
           billingTo: ownership.channel.billingTo,
           billingMode: ownership.channel.billingMode,
+          blockPlayerAiAccess: ownership.channel.blockPlayerAiAccess,
         },
       },
     })
@@ -80,12 +84,13 @@ export async function setBillingModeAction(
     revalidatePath("/monetize/mode")
     revalidatePath("/monetize/iap")
     revalidatePath("/monetize/currency")
-    revalidatePath("/monetize/gifts")
+    revalidatePath("/monetize/incentives")
 
     return ok({
       channelId: data.channelId,
       billingTo: data.billingTo,
       billingMode: data.billingMode,
+      blockPlayerAiAccess: data.blockPlayerAiAccess,
     })
   } catch (err) {
     console.error("[ACTION] setBillingModeAction failed", err)

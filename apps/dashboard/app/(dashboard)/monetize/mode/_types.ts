@@ -10,6 +10,7 @@ export type BillingModeBundle = {
   isModifiable: boolean
   billingTo: BillingTo
   billingMode: BillingMode
+  blockPlayerAiAccess: boolean
 }
 
 export type BillingModeView =

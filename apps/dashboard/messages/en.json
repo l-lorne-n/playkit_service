@@ -489,7 +489,6 @@
         "signOut": "Sign out",
         "overview": "Overview",
         "aiStudio": "AI Studio",
-        "marketplace": "Marketplace",
         "sdk": "SDK",
         "support": "Support",
         "group": {
@@ -514,7 +513,7 @@
         "observe": {
           "logs": "Logs",
           "activity": "Activity",
-          "spend": "Spend"
+          "spend": "Cost"
         },
         "dev": {
           "workflows": "Workflows",
@@ -832,7 +831,19 @@
         },
         "strategy": {
           "title": "Strategy",
-          "description": "Determines how player purchases turn into spendable credits."
+          "description": "Determines how player purchases turn into spendable credits.",
+          "onDemand": {
+            "title": "Pay per use",
+            "description": "Players buy credits via IAP or wallet top-up and spend them on each AI call."
+          },
+          "iap": {
+            "title": "IAP products",
+            "description": "Players buy fixed product bundles mapped to credits. Best for structured pricing."
+          },
+          "free": {
+            "title": "Developer pays",
+            "description": "Your wallet is charged for all AI usage. Players play for free."
+          }
         },
         "next": {
           "title": "What's next?",
@@ -841,7 +852,22 @@
             "iap": "Create IAP products",
             "gifts": "Run gifts & activities",
             "wallet": "Top up wallet"
+          },
+          "on_demand": {
+            "description": "Set up IAP products so players can top up, then optionally configure gifts and promotions."
+          },
+          "iap": {
+            "description": "Create IAP products and set the in-game currency exchange rate."
+          },
+          "free": {
+            "description": "Make sure your wallet has enough balance. You can also set up gifts for players."
           }
+        },
+        "devOnly": {
+          "title": "Developer-only AI access",
+          "description": "When enabled, only developer tokens can call AI endpoints. Players cannot make direct AI requests — use this when you handle AI through your own backend or workflow endpoints.",
+          "toggleLabel": "Block player AI access",
+          "autoDisabled": "Automatically disabled in player-pays mode"
         }
       },
       "currency": {
@@ -1370,7 +1396,7 @@
           "providers": "Providers"
         },
         "charts": {
-          "dailyTitle": "Daily Spend",
+          "dailyTitle": "Daily Cost",
           "dailyDescription": "Cost trend over time",
           "costUsd": "Cost (USD)",
           "requests": "Requests",
@@ -1378,12 +1404,12 @@
         },
         "byModel": {
           "title": "By Model",
-          "description": "Breakdown of spend by model",
+          "description": "Breakdown of cost by model",
           "empty": "No model data"
         },
         "byProvider": {
           "title": "By Provider",
-          "description": "Breakdown of spend by provider"
+          "description": "Breakdown of cost by provider"
         },
         "table": {
           "model": "Model",

@@ -573,7 +573,6 @@
         "signOut": "登出",
         "overview": "總覽",
         "aiStudio": "AI Studio",
-        "marketplace": "模型市場",
         "sdk": "SDK",
         "support": "支援工單",
         "group": {
@@ -598,7 +597,7 @@
         "observe": {
           "logs": "日誌",
           "activity": "活躍度",
-          "spend": "消費明細"
+          "spend": "成本明細"
         },
         "dev": {
           "workflows": "工作流",
@@ -916,7 +915,19 @@
         },
         "strategy": {
           "title": "內購策略",
-          "description": "決定玩家購買如何兌換可消費點數。"
+          "description": "決定玩家購買如何兌換可消費點數。",
+          "onDemand": {
+            "title": "按需計費",
+            "description": "玩家透過內購或錢包儲值購買點數，每次 AI 呼叫自動扣除。"
+          },
+          "iap": {
+            "title": "內購商品",
+            "description": "玩家購買固定商品包並兌換為點數。適合結構化定價。"
+          },
+          "free": {
+            "title": "開發者買單",
+            "description": "所有 AI 使用費用從你的錢包扣除，玩家免費使用。"
+          }
         },
         "next": {
           "title": "接下來",
@@ -925,7 +936,22 @@
             "iap": "建立內購商品",
             "gifts": "運營禮包與活動",
             "wallet": "儲值我的錢包"
+          },
+          "on_demand": {
+            "description": "設定內購商品讓玩家儲值，也可選擇設定禮包與促銷活動。"
+          },
+          "iap": {
+            "description": "建立內購商品並設定遊戲內貨幣匯率。"
+          },
+          "free": {
+            "description": "請確認錢包餘額充足。你也可以為玩家設定禮包。"
           }
+        },
+        "devOnly": {
+          "title": "僅允許開發者呼叫 AI",
+          "description": "啟用後，僅開發者金鑰可呼叫 AI 端點，玩家無法直接請求 AI。適用於透過自建後端或工作流端點處理 AI 呼叫的情境。",
+          "toggleLabel": "禁止玩家直接呼叫 AI",
+          "autoDisabled": "玩家付費模式下自動關閉"
         }
       },
       "currency": {
@@ -1387,7 +1413,7 @@
           "providers": "供應商數"
         },
         "charts": {
-          "dailyTitle": "每日消費",
+          "dailyTitle": "每日成本",
           "dailyDescription": "費用隨時間的變化趨勢",
           "costUsd": "費用 (USD)",
           "requests": "請求",
@@ -1395,12 +1421,12 @@
         },
         "byModel": {
           "title": "依模型",
-          "description": "各模型消費明細",
+          "description": "各模型成本明細",
           "empty": "暫無模型資料"
         },
         "byProvider": {
           "title": "依供應商",
-          "description": "各供應商消費明細"
+          "description": "各供應商成本明細"
         },
         "table": {
           "model": "模型",

@@ -65,7 +65,7 @@ export async function createIapAction(
       description: data.description ?? undefined,
       price_usd: data.priceUsd,
       recharge_rate: data.rechargeRate,
-      platform_product_id: data.platformProductId ?? undefined,
+      platform_product_id: data.platformProductId || `com.playkit.${data.sku}`,
       is_active: data.isActive,
     })
 

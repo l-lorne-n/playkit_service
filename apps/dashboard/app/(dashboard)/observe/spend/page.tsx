@@ -4,7 +4,7 @@ import { loadSpendView, parseSpendRange } from "./_loaders"
 import { SpendPageClient } from "./_components/spend-page-client"
 import { NoBuildState } from "../../monetize/_lib/no-channel"
 
-export const metadata: Metadata = { title: "Spend · PlayKit" }
+export const metadata: Metadata = { title: "Cost · PlayKit" }
 export const dynamic = "force-dynamic"
 
 type SearchParams = { channel?: string; range?: string }

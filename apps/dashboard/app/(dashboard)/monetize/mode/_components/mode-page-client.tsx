@@ -18,12 +18,12 @@ import {
   RadioGroupItem,
   Label,
   Separator,
+  Switch,
 } from "@playkit/ui"
 import {
   AlertTriangle,
   Coins,
   CreditCard,
-  Gift,
   PackageOpen,
   Wallet,
 } from "lucide-react"
@@ -44,24 +44,38 @@ type Props = {
 
 type PayerOption = "player" | "developer"
 
-const BILLING_MODES: BillingMode[] = ["on_demand", "iap", "free"]
+const BILLING_MODES: BillingMode[] = ["on_demand", "iap"]
 
 export function ModePageClient({ bundle, channels }: Props) {
   const t = useTranslations("dashboard.monetize.mode")
   const [payer, setPayer] = React.useState<PayerOption>(bundle.billingTo)
   const [mode, setMode] = React.useState<BillingMode>(bundle.billingMode)
+  const [blockPlayerAi, setBlockPlayerAi] = React.useState(bundle.blockPlayerAiAccess)
 
   React.useEffect(() => {
     setPayer(bundle.billingTo)
     setMode(bundle.billingMode)
-  }, [bundle.billingTo, bundle.billingMode, bundle.channelId])
+    setBlockPlayerAi(bundle.blockPlayerAiAccess)
+  }, [bundle.billingTo, bundle.billingMode, bundle.blockPlayerAiAccess, bundle.channelId])
+
+  // Auto-set side effects when payer changes
+  React.useEffect(() => {
+    if (payer === "developer") {
+      setMode("on_demand")
+    } else {
+      setBlockPlayerAi(false)
+    }
+  }, [payer])
 
   const { run, isPending } = useAction(setBillingModeAction, {
     successToast: t("saveSuccess"),
     errorToast: true,
   })
 
-  const hasChanges = payer !== bundle.billingTo || mode !== bundle.billingMode
+  const hasChanges =
+    payer !== bundle.billingTo ||
+    mode !== bundle.billingMode ||
+    blockPlayerAi !== bundle.blockPlayerAiAccess
 
   const onSave = () => {
     if (!bundle.isModifiable) return
@@ -69,6 +83,7 @@ export function ModePageClient({ bundle, channels }: Props) {
       channelId: bundle.channelId,
       billingTo: payer,
       billingMode: mode,
+      blockPlayerAiAccess: blockPlayerAi,
     })
   }
 
@@ -134,93 +149,125 @@ export function ModePageClient({ bundle, channels }: Props) {
 
           <Separator />
 
-          {/* Step 2: Billing strategy */}
+          {/* Step 2: Billing strategy (only when player pays) */}
+          {payer === "player" ? (
+            <section className="space-y-3">
+              <div>
+                <h3 className="text-sm font-semibold">{t("strategy.title")}</h3>
+                <p className="text-sm text-muted-foreground">
+                  {t("strategy.description")}
+                </p>
+              </div>
+              <RadioGroup
+                value={mode}
+                onValueChange={(v) => setMode(v as BillingMode)}
+                disabled={!bundle.isModifiable || isPending}
+                className="grid gap-3"
+              >
+                {BILLING_MODES.map((m) => {
+                  const keyMap: Record<string, string> = {
+                    on_demand: "onDemand",
+                    iap: "iap",
+                  }
+                  const iconMap: Record<string, typeof CreditCard> = {
+                    on_demand: CreditCard,
+                    iap: Coins,
+                  }
+                  const key = keyMap[m] ?? m
+                  const Icon = iconMap[m] ?? CreditCard
+                  return (
+                    <OptionTile
+                      key={m}
+                      selected={mode === m}
+                      disabled={!bundle.isModifiable}
+                      value={m}
+                      id={`mode-${m}`}
+                      icon={<Icon className="h-4 w-4" />}
+                      title={t(`strategy.${key}.title` as `strategy.onDemand.title`)}
+                      description={t(`strategy.${key}.description` as `strategy.onDemand.description`)}
+                    />
+                  )
+                })}
+              </RadioGroup>
+            </section>
+          ) : null}
+
+          <Separator />
+
+          {/* Developer-only AI access */}
           <section className="space-y-3">
             <div>
-              <h3 className="text-sm font-semibold">{t("strategy.title")}</h3>
-              <p className="text-sm text-muted-foreground">
-                {t("strategy.description")}
-              </p>
+              <h3 className="text-sm font-semibold">{t("devOnly.title")}</h3>
+              <p className="text-sm text-muted-foreground">{t("devOnly.description")}</p>
             </div>
-            <RadioGroup
-              value={mode}
-              onValueChange={(v) => setMode(v as BillingMode)}
-              disabled={!bundle.isModifiable || isPending}
-              className="grid gap-3"
-            >
-              {BILLING_MODES.map((m) => {
-                const key = ({
-                  on_demand: "onDemand",
-                  iap: "iap",
-                  free: "free",
-                } as const)[m]
-                const Icon = ({
-                  on_demand: CreditCard,
-                  iap: Coins,
-                  free: Gift,
-                } as const)[m]
-                return (
-                  <OptionTile
-                    key={m}
-                    selected={mode === m}
-                    disabled={!bundle.isModifiable}
-                    value={m}
-                    id={`mode-${m}`}
-                    icon={<Icon className="h-4 w-4" />}
-                    title={t(`strategy.${key}.title`)}
-                    description={t(`strategy.${key}.description`)}
-                  />
-                )
-              })}
-            </RadioGroup>
+            {payer === "developer" ? (
+              <div className="flex items-center gap-3">
+                <Switch
+                  id="dev-only-ai"
+                  checked={blockPlayerAi}
+                  onCheckedChange={setBlockPlayerAi}
+                  disabled={!bundle.isModifiable || isPending}
+                />
+                <Label htmlFor="dev-only-ai" className="text-sm">
+                  {t("devOnly.toggleLabel")}
+                </Label>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground italic">
+                {t("devOnly.autoDisabled")}
+              </p>
+            )}
           </section>
 
           <Separator />
 
-          {/* Step 3: Progressive guidance */}
+          {/* Next steps guidance */}
           <section className="space-y-3">
             <h3 className="text-sm font-semibold">{t("next.title")}</h3>
-            <p className="text-sm text-muted-foreground">
-              {t(`next.${mode}.description` as `next.on_demand.description`)}
-            </p>
-            <div className="grid gap-2 md:grid-cols-2">
-              {mode === "iap" ? (
-                <>
-                  <NextCard
-                    href={`/monetize/iap?channel=${bundle.channelId}`}
-                    title={t("next.link.iap")}
-                  />
-                  <NextCard
-                    href={`/monetize/currency?channel=${bundle.channelId}`}
-                    title={t("next.link.currency")}
-                  />
-                </>
-              ) : null}
-              {mode === "on_demand" ? (
-                <>
-                  <NextCard
-                    href={`/monetize/iap?channel=${bundle.channelId}`}
-                    title={t("next.link.iap")}
-                  />
-                  <NextCard
-                    href={`/monetize/gifts?channel=${bundle.channelId}`}
-                    title={t("next.link.gifts")}
-                  />
-                </>
-              ) : null}
-              {mode === "free" ? (
-                <>
-                  <NextCard
-                    href={`/wallet`}
-                    title={t("next.link.wallet")}
-                  />
-                  <NextCard
-                    href={`/monetize/gifts?channel=${bundle.channelId}`}
-                    title={t("next.link.gifts")}
-                  />
-                </>
-              ) : null}
-            </div>
+            {payer === "player" ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  {t(`next.${mode}.description` as `next.on_demand.description`)}
+                </p>
+                <div className="grid gap-2 md:grid-cols-2">
+                  {mode === "iap" ? (
+                    <>
+                      <NextCard
+                        href={`/monetize/iap?channel=${bundle.channelId}`}
+                        title={t("next.link.iap")}
+                      />
+                      <NextCard
+                        href={`/monetize/currency?channel=${bundle.channelId}`}
+                        title={t("next.link.currency")}
+                      />
+                    </>
+                  ) : null}
+                  {mode === "on_demand" ? (
+                    <>
+                      <NextCard
+                        href={`/monetize/iap?channel=${bundle.channelId}`}
+                        title={t("next.link.iap")}
+                      />
+                      <NextCard
+                        href={`/monetize/incentives?channel=${bundle.channelId}`}
+                        title={t("next.link.gifts")}
+                      />
+                    </>
+                  ) : null}
+                </div>
+              </>
+            ) : (
+              <div className="grid gap-2 md:grid-cols-2">
+                <NextCard
+                  href={`/wallet`}
+                  title={t("next.link.wallet")}
+                />
+                <NextCard
+                  href={`/monetize/incentives?channel=${bundle.channelId}`}
+                  title={t("next.link.gifts")}
+                />
+              </div>
+            )}
           </section>
 
           <div className="flex items-center justify-end gap-2">

@@ -189,7 +189,6 @@ export function IapPageClient({ bundle, channels }: Props) {
     description: "",
     priceUsd: 0.99,
     rechargeRate: bundle.isStandalone ? 1 : 0.65,
-    platformProductId: "",
     isActive: true,
   }
 
@@ -333,7 +332,6 @@ export function IapPageClient({ bundle, channels }: Props) {
             description: editTarget.description ?? "",
             priceUsd: editTarget.priceUsd,
             rechargeRate: editTarget.rechargeRate,
-            platformProductId: editTarget.platformProductId ?? "",
             isActive: editTarget.isActive,
           }}
           action={updateIapAction}
@@ -456,7 +454,6 @@ type IapFormShape = {
   description?: string | null
   priceUsd: number
   rechargeRate: number
-  platformProductId?: string | null
   isActive: boolean
   productId?: string
 }
@@ -585,24 +582,6 @@ function IapFormFields({
           )}
         />
       ) : null}
-      <FormField
-        control={control}
-        name="platformProductId"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t("platformIdLabel")}</FormLabel>
-            <FormControl>
-              <Input
-                {...field}
-                value={field.value ?? ""}
-                placeholder={t("platformIdPlaceholder")}
-              />
-            </FormControl>
-            <FormDescription>{t("platformIdHelp")}</FormDescription>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
       <FormField
         control={control}
         name="isActive"

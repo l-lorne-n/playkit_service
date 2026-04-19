@@ -17,11 +17,10 @@ import {
   Switch,
 } from "@playkit/ui"
 import { useAction } from "@playkit/console/hooks"
-import { Info, Shield, ShieldAlert, ShieldCheck } from "lucide-react"
+import { Info, Shield, ShieldCheck } from "lucide-react"
 import { ChannelPicker } from "../../_lib/no-channel"
 import type { ModerationStrategy, SafetyBundle } from "../_types"
 import {
-  setBlockPlayerAccessAction,
   updateInputModerationAction,
   updateOutputModerationAction,
 } from "../_actions"
@@ -55,8 +54,6 @@ export function SafetyPageClient({ bundle, channels }: Props) {
         description={t("output.description")}
         icon={<ShieldCheck className="h-5 w-5" />}
       />
-
-      <BlockAccessCard bundle={bundle} />
 
       {!bundle.isModifiable ? (
         <Alert>
@@ -236,72 +233,3 @@ function StrategyOption({
   )
 }
 
-/* -------------------------------------------------------------------------- */
-/* Block player AI access                                                     */
-/* -------------------------------------------------------------------------- */
-
-function BlockAccessCard({ bundle }: { bundle: SafetyBundle }) {
-  const t = useTranslations("dashboard.configure.safety")
-  const tc = useTranslations("common")
-  const [blocked, setBlocked] = React.useState<boolean>(
-    bundle.blockPlayerAiAccess,
-  )
-
-  React.useEffect(() => {
-    setBlocked(bundle.blockPlayerAiAccess)
-  }, [bundle.blockPlayerAiAccess])
-
-  const { run, isPending } = useAction(setBlockPlayerAccessAction, {
-    successToast: t("saveSuccess"),
-    errorToast: true,
-  })
-
-  const dirty = blocked !== bundle.blockPlayerAiAccess
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <ShieldAlert className="h-5 w-5" />
-          {t("block.title")}
-        </CardTitle>
-        <CardDescription>{t("block.description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-start justify-between gap-4 rounded-md border p-3">
-          <div className="space-y-0.5">
-            <Label className="text-sm font-medium">{t("block.toggle")}</Label>
-            <p className="text-xs text-muted-foreground">
-              {t("block.toggleHelp")}
-            </p>
-          </div>
-          <Switch
-            checked={blocked}
-            disabled={!bundle.isModifiable || isPending}
-            onCheckedChange={setBlocked}
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-3">
-          {dirty && (
-            <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-              {tc("unsavedChanges")}
-            </span>
-          )}
-          <Button
-            size="sm"
-            disabled={!bundle.isModifiable || isPending || !dirty}
-            onClick={() =>
-              void run({
-                channelId: bundle.channelId,
-                blocked,
-              })
-            }
-          >
-            {isPending ? t("saving") : t("save")}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}

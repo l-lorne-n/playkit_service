@@ -27,6 +27,7 @@ export async function loadBillingModeView(
       isModifiable,
       billingTo: scope.current.billingTo,
       billingMode: scope.current.billingMode,
+      blockPlayerAiAccess: scope.current.blockPlayerAiAccess,
     },
     channels: scope.channels.map((b) => ({
       id: b.id,

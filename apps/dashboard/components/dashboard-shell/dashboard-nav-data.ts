@@ -19,7 +19,6 @@ import {
   PxDatabase,
   PxGauge,
 } from "@/components/icons/pixel-icons"
-import { PxStore } from "@/components/icons/pixel-icons"
 
 type PixelIcon = (props: SVGProps<SVGSVGElement> & { className?: string }) => React.JSX.Element
 
@@ -41,7 +40,6 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { href: "/", titleKey: "sidebar.overview", icon: PxHome },
       { href: "/ai", titleKey: "sidebar.aiStudio", icon: PxSparkles, requiresScope: true },
-      { href: "/marketplace", titleKey: "sidebar.marketplace", icon: PxStore, requiresScope: true },
     ],
   },
   {
