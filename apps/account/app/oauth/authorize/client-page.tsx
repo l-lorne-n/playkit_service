@@ -42,7 +42,7 @@ export default function OAuthAuthorizePage() {
     const fetchAuthData = async () => {
       try {
         if (isDeviceFlow && sessionId) {
-          const response = await fetch(`/api/internal/device-auth/session-info?session_id=${sessionId}`)
+          const response = await fetch(`/api/device-auth/session-info?session_id=${sessionId}`)
           const data = await response.json()
           if (response.status === 403 && data.requires_developer) {
             setPageData(data as PageData)
