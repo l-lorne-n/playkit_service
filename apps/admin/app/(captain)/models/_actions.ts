@@ -2,31 +2,45 @@
 
 import { revalidatePath, updateTag } from "next/cache"
 import {
+  assignTemplateToGroup,
   createPlatformModelTemplate,
   createProviderGroup,
+  createReroute,
   deletePlatformModelTemplate,
   deleteProviderGroup,
   getProviderGroupById,
   isModelNameAvailable,
+  removeTemplateFromGroup,
+  restoreProviderGroup,
   togglePlatformModelTemplateStatus,
   updatePlatformModelTemplate,
   updateProviderGroup,
   updateTemplateWeight,
 } from "@playkit/db"
 import {
+  AssignTemplateToGroupSchema,
   CreateGroupSchema,
   CreateTemplateSchema,
+  DeactivateGroupSchema,
   DeleteGroupSchema,
   DeleteTemplateSchema,
+  PromoteToGroupSchema,
+  RemoveTemplateFromGroupSchema,
+  RestoreGroupSchema,
   ToggleGroupActiveSchema,
   ToggleTemplateSchema,
   UpdateGroupSchema,
   UpdateTemplateSchema,
   UpdateTemplateWeightSchema,
+  type AssignTemplateToGroupInput,
   type CreateGroupInput,
   type CreateTemplateInput,
+  type DeactivateGroupInput,
   type DeleteGroupInput,
   type DeleteTemplateInput,
+  type PromoteToGroupInput,
+  type RemoveTemplateFromGroupInput,
+  type RestoreGroupInput,
   type ToggleGroupActiveInput,
   type ToggleTemplateInput,
   type UpdateGroupInput,
@@ -76,6 +90,18 @@ export async function createModelGroupAction(
       maxFailoverAttempts: data.maxFailoverAttempts,
       failoverDelayMs: data.failoverDelayMs,
       icon: icon.length > 0 ? icon : undefined,
+      supportsImageInput: data.supportsImageInput,
+      maxInputImages: data.maxInputImages ?? undefined,
+      supportsAudioInput: data.supportsAudioInput,
+      maxInputAudios: data.maxInputAudios ?? undefined,
+      sizeValidationMode: data.sizeValidationMode,
+      sizeValidationMaxWidth: data.sizeValidationMaxWidth ?? undefined,
+      sizeValidationMaxHeight: data.sizeValidationMaxHeight ?? undefined,
+      sizeValidationMultiplier: data.sizeValidationMultiplier ?? undefined,
+      sizeValidationEnum: data.sizeValidationEnum ?? undefined,
+      sizeAspectRatioMap: data.sizeAspectRatioMap ?? undefined,
+      requiresUnlock: data.requiresUnlock,
+      unlockPriceUsd: data.unlockPriceUsd ?? undefined,
     })
 
     await writeAudit(actor, {
@@ -126,8 +152,20 @@ export async function updateModelGroupAction(
       enableFailover: data.enableFailover,
       maxFailoverAttempts: data.maxFailoverAttempts,
       failoverDelayMs: data.failoverDelayMs,
-      isVisible: data.isActive,
+      isVisible: data.isVisible,
       icon: icon.length > 0 ? icon : null,
+      supportsImageInput: data.supportsImageInput,
+      maxInputImages: data.maxInputImages ?? undefined,
+      supportsAudioInput: data.supportsAudioInput,
+      maxInputAudios: data.maxInputAudios ?? undefined,
+      sizeValidationMode: data.sizeValidationMode,
+      sizeValidationMaxWidth: data.sizeValidationMaxWidth ?? undefined,
+      sizeValidationMaxHeight: data.sizeValidationMaxHeight ?? undefined,
+      sizeValidationMultiplier: data.sizeValidationMultiplier ?? undefined,
+      sizeValidationEnum: data.sizeValidationEnum ?? undefined,
+      sizeAspectRatioMap: data.sizeAspectRatioMap ?? undefined,
+      requiresUnlock: data.requiresUnlock,
+      unlockPriceUsd: data.unlockPriceUsd ?? undefined,
     })
 
     await writeAudit(actor, {
@@ -136,7 +174,6 @@ export async function updateModelGroupAction(
       targetId: data.groupId,
       details: {
         modelName: newName,
-        isActive: data.isActive,
         isVisible: data.isVisible,
       },
     })
@@ -177,6 +214,179 @@ export async function toggleModelGroupActiveAction(
   } catch (err) {
     console.error("[ACTION] toggleModelGroupActiveAction 失败", err)
     return fail("INTERNAL", "状态更新失败")
+  }
+}
+
+export async function deactivateGroupAction(
+  input: DeactivateGroupInput,
+): Promise<ActionResult<{ groupId: string }>> {
+  const actor = await requireActorRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(DeactivateGroupSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    const existing = await getProviderGroupById(data.groupId)
+    if (!existing) return fail("NOT_FOUND", "模型组不存在")
+
+    await deleteProviderGroup(data.groupId)
+
+    if (data.createReroute && data.targetModelName) {
+      await createReroute(
+        existing.model_name,
+        data.targetModelName,
+        data.rerouteReason ?? null,
+        actor.userId,
+        true,
+        "temporary",
+      )
+    }
+
+    await writeAudit(actor, {
+      action: "model_group_deactivate",
+      targetType: "model_provider_group",
+      targetId: data.groupId,
+      details: {
+        modelName: existing.model_name,
+        createdReroute: data.createReroute,
+        rerouteTarget: data.targetModelName,
+      },
+    })
+
+    invalidate()
+    revalidatePath("/reroutes")
+    return ok({ groupId: data.groupId })
+  } catch (err) {
+    console.error("[ACTION] deactivateGroupAction 失败", err)
+    return fail("INTERNAL", "停用模型组失败")
+  }
+}
+
+export async function restoreGroupAction(
+  input: RestoreGroupInput,
+): Promise<ActionResult<{ groupId: string }>> {
+  const actor = await requireActorRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(RestoreGroupSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    const restored = await restoreProviderGroup(data.groupId)
+    if (!restored) return fail("NOT_FOUND", "模型组不存在或未被停用")
+
+    await writeAudit(actor, {
+      action: "model_group_restore",
+      targetType: "model_provider_group",
+      targetId: data.groupId,
+      details: { modelName: restored.model_name },
+    })
+
+    invalidate()
+    return ok({ groupId: data.groupId })
+  } catch (err) {
+    console.error("[ACTION] restoreGroupAction 失败", err)
+    return fail("INTERNAL", "恢复模型组失败")
+  }
+}
+
+export async function assignTemplateToGroupAction(
+  input: AssignTemplateToGroupInput,
+): Promise<ActionResult<{ templateId: string }>> {
+  const actor = await requireActorRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(AssignTemplateToGroupSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    await assignTemplateToGroup(data.templateId, data.groupId, data.weight)
+
+    await writeAudit(actor, {
+      action: "template_assign_to_group",
+      targetType: "platform_model_template",
+      targetId: data.templateId,
+      details: { groupId: data.groupId, weight: data.weight },
+    })
+
+    invalidate()
+    return ok({ templateId: data.templateId })
+  } catch (err) {
+    console.error("[ACTION] assignTemplateToGroupAction 失败", err)
+    return fail("INTERNAL", "分配模板到组失败")
+  }
+}
+
+export async function removeTemplateFromGroupAction(
+  input: RemoveTemplateFromGroupInput,
+): Promise<ActionResult<{ templateId: string }>> {
+  const actor = await requireActorRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(RemoveTemplateFromGroupSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    await removeTemplateFromGroup(data.templateId)
+
+    await writeAudit(actor, {
+      action: "template_remove_from_group",
+      targetType: "platform_model_template",
+      targetId: data.templateId,
+    })
+
+    invalidate()
+    return ok({ templateId: data.templateId })
+  } catch (err) {
+    console.error("[ACTION] removeTemplateFromGroupAction 失败", err)
+    return fail("INTERNAL", "从组中移除模板失败")
+  }
+}
+
+export async function promoteToGroupAction(
+  input: PromoteToGroupInput,
+): Promise<ActionResult<{ groupId: string }>> {
+  const actor = await requireActorRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(PromoteToGroupSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    const available = await isModelNameAvailable(data.modelName)
+    if (!available) return fail("CONFLICT", "模型名称已存在")
+
+    const description = data.description.trim()
+
+    const group = await createProviderGroup({
+      modelName: data.modelName.trim(),
+      modelType: data.modelType,
+      description: description.length > 0 ? description : undefined,
+    })
+
+    await assignTemplateToGroup(data.templateId, group.id, 100)
+
+    await writeAudit(actor, {
+      action: "template_promote_to_group",
+      targetType: "model_provider_group",
+      targetId: group.id,
+      details: {
+        modelName: data.modelName,
+        templateId: data.templateId,
+      },
+    })
+
+    invalidate()
+    return ok({ groupId: group.id })
+  } catch (err) {
+    console.error("[ACTION] promoteToGroupAction 失败", err)
+    return fail("INTERNAL", "提升为模型组失败")
   }
 }
 
@@ -342,6 +552,14 @@ export async function createTemplateAction(
       icon: data.icon.trim().length > 0 ? data.icon : undefined,
       groupId: data.groupId.length > 0 ? data.groupId : undefined,
       weight: data.weight,
+      contextWindow: data.contextWindow ?? undefined,
+      maxOutputTokens: data.maxOutputTokens ?? undefined,
+      supportsReasoning: data.supportsReasoning,
+      supportsToolCall: data.supportsToolCall,
+      supportsStructuredOutput: data.supportsStructuredOutput,
+      isMultimodalTextModel: data.isMultimodalTextModel,
+      isRecommended: data.isRecommended,
+      speed: data.speed ?? undefined,
     })
 
     await writeAudit(actor, {
@@ -405,6 +623,14 @@ export async function updateTemplateAction(
       icon: data.icon.trim().length > 0 ? data.icon : undefined,
       groupId: data.groupId.length > 0 ? data.groupId : null,
       weight: data.weight,
+      contextWindow: data.contextWindow ?? undefined,
+      maxOutputTokens: data.maxOutputTokens ?? undefined,
+      supportsReasoning: data.supportsReasoning,
+      supportsToolCall: data.supportsToolCall,
+      supportsStructuredOutput: data.supportsStructuredOutput,
+      isMultimodalTextModel: data.isMultimodalTextModel,
+      isRecommended: data.isRecommended,
+      speed: data.speed ?? undefined,
     })
 
     await writeAudit(actor, {

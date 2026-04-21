@@ -2,6 +2,8 @@
 
 import * as React from "react"
 import {
+  Badge,
+  Button,
   FormControl,
   FormField,
   FormItem,
@@ -15,9 +17,14 @@ import {
   SelectValue,
   Separator,
   Switch,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Textarea,
 } from "@playkit/ui"
 import { FormDialog } from "@playkit/console/components"
+import { Loader2, Search, Sparkles } from "lucide-react"
 import {
   CreateTemplateSchema,
   UpdateTemplateSchema,
@@ -29,6 +36,7 @@ import {
   MODEL_TYPE_LABEL,
   type KeyMeta,
   type ModelGroupRow,
+  type ModelsDevLookupResult,
   type ProviderMeta,
   type TemplateRow,
 } from "../_types"
@@ -40,6 +48,7 @@ type CreateProps = {
   providers: ProviderMeta[]
   groups: ModelGroupRow[]
   keys: KeyMeta[]
+  presetGroupId?: string
 }
 
 type EditProps = {
@@ -59,7 +68,7 @@ export function TemplateFormDialog(props: Props) {
   return <EditForm {...props} />
 }
 
-function CreateForm({ open, onOpenChange, providers, groups, keys }: CreateProps) {
+function CreateForm({ open, onOpenChange, providers, groups, keys, presetGroupId }: CreateProps) {
   return (
     <FormDialog<CreateTemplateInput, { templateId: string }>
       open={open}
@@ -82,10 +91,18 @@ function CreateForm({ open, onOpenChange, providers, groups, keys }: CreateProps
         usdCostPerCall: 0.01,
         inputCostUsdPerMtok: 0.002,
         outputCostUsdPerMtok: 0.01,
-        groupId: "",
+        groupId: presetGroupId ?? "",
         weight: 100,
         modelDescription: "",
         icon: "",
+        contextWindow: null,
+        maxOutputTokens: null,
+        supportsReasoning: false,
+        supportsToolCall: false,
+        supportsStructuredOutput: false,
+        isMultimodalTextModel: false,
+        isRecommended: false,
+        speed: null,
       }}
       action={createTemplateAction}
       successToast="平台模板已创建"
@@ -112,8 +129,7 @@ function EditForm({ open, onOpenChange, providers, groups, initial, keys }: Edit
         provider: initial.provider,
         baseUrl: initial.baseUrl ?? "",
         modelType:
-          (initial.modelType as "text" | "image" | "transcription" | "3d") ??
-          "text",
+          (initial.modelType as "text" | "image" | "transcription" | "3d") ?? "text",
         series: initial.series ?? "",
         keyType: initial.keyType ?? "direct",
         apiKey: "",
@@ -128,6 +144,14 @@ function EditForm({ open, onOpenChange, providers, groups, initial, keys }: Edit
         weight: initial.weight ?? 100,
         modelDescription: initial.modelDescription ?? "",
         icon: initial.icon ?? "",
+        contextWindow: initial.contextWindow,
+        maxOutputTokens: initial.maxOutputTokens,
+        supportsReasoning: initial.supportsReasoning,
+        supportsToolCall: initial.supportsToolCall,
+        supportsStructuredOutput: initial.supportsStructuredOutput,
+        isMultimodalTextModel: initial.isMultimodalTextModel,
+        isRecommended: initial.isRecommended,
+        speed: initial.speed,
       }}
       action={updateTemplateAction}
       successToast="平台模板已更新"
@@ -135,21 +159,13 @@ function EditForm({ open, onOpenChange, providers, groups, initial, keys }: Edit
       className="sm:max-w-3xl"
     >
       {(form) => (
-        <TemplateFormBody
-          form={form}
-          providers={providers}
-          groups={groups}
-          keys={keys}
-          mode="edit"
-        />
+        <TemplateFormBody form={form} providers={providers} groups={groups} keys={keys} mode="edit" />
       )}
     </FormDialog>
   )
 }
 
 type FormBodyProps = {
-  // Using `any` here because react-hook-form typing for polymorphic forms is noisy;
-  // fields accessed by name are validated by the shared Zod schema at runtime.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: any
   providers: ProviderMeta[]
@@ -160,28 +176,56 @@ type FormBodyProps = {
 
 function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBodyProps) {
   const selectedProviderKey = form.watch("provider")
-  const billingOn = form.watch("billingEnabled")
-  const billingMode = form.watch("billingMode")
-  const watchedKeyType = form.watch("keyType")
-  const filteredKeys = keys.filter((k) => !selectedProviderKey || k.provider === selectedProviderKey)
-
   const isNative = providers.find((p: ProviderMeta) => p.key === selectedProviderKey)?.native
 
   React.useEffect(() => {
     const p = providers.find((pr: ProviderMeta) => pr.key === selectedProviderKey)
-    if (p) {
-      form.setValue("baseUrl", p.baseUrl)
-    }
+    if (p) form.setValue("baseUrl", p.baseUrl)
   }, [selectedProviderKey, providers, form])
 
   return (
+    <Tabs defaultValue="basic" className="w-full">
+      <TabsList className="w-full">
+        <TabsTrigger value="basic" className="flex-1">基础信息</TabsTrigger>
+        <TabsTrigger value="spec" className="flex-1">模型规格</TabsTrigger>
+        <TabsTrigger value="connection" className="flex-1">连接密钥</TabsTrigger>
+        <TabsTrigger value="billing" className="flex-1">计费</TabsTrigger>
+        <TabsTrigger value="display" className="flex-1">展示分组</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="basic" className="space-y-4 pt-4">
+        <BasicInfoFields form={form} providers={providers} />
+        <ModelsDevAutoFill form={form} />
+      </TabsContent>
+
+      <TabsContent value="spec" className="space-y-4 pt-4">
+        <ModelSpecFields form={form} />
+      </TabsContent>
+
+      <TabsContent value="connection" className="space-y-4 pt-4">
+        <ConnectionFields form={form} isNative={isNative} keys={keys} selectedProvider={selectedProviderKey} mode={mode} />
+      </TabsContent>
+
+      <TabsContent value="billing" className="space-y-4 pt-4">
+        <BillingFields form={form} />
+      </TabsContent>
+
+      <TabsContent value="display" className="space-y-4 pt-4">
+        <DisplayFields form={form} groups={groups} />
+      </TabsContent>
+    </Tabs>
+  )
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function BasicInfoFields({ form, providers }: { form: any; providers: ProviderMeta[] }) {
+  return (
     <>
-      <h4 className="text-sm font-medium text-muted-foreground">基础信息</h4>
       <div className="grid grid-cols-2 gap-4">
         <FormField
           control={form.control}
           name="modelName"
-          render={({ field }) => (
+          render={({ field }: { field: any }) => (
             <FormItem>
               <FormLabel>模型名称</FormLabel>
               <FormControl>
@@ -194,7 +238,7 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
         <FormField
           control={form.control}
           name="correspondingModelName"
-          render={({ field }) => (
+          render={({ field }: { field: any }) => (
             <FormItem>
               <FormLabel>Provider 实际模型名</FormLabel>
               <FormControl>
@@ -209,7 +253,7 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
         <FormField
           control={form.control}
           name="provider"
-          render={({ field }) => (
+          render={({ field }: { field: any }) => (
             <FormItem>
               <FormLabel>Provider</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
@@ -233,7 +277,7 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
         <FormField
           control={form.control}
           name="modelType"
-          render={({ field }) => (
+          render={({ field }: { field: any }) => (
             <FormItem>
               <FormLabel>模型类型</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
@@ -244,9 +288,7 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
                 </FormControl>
                 <SelectContent>
                   {Object.entries(MODEL_TYPE_LABEL).map(([v, label]) => (
-                    <SelectItem key={v} value={v}>
-                      {label}
-                    </SelectItem>
+                    <SelectItem key={v} value={v}>{label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -255,16 +297,233 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
           )}
         />
       </div>
+    </>
+  )
+}
 
-      <Separator />
-      <h4 className="text-sm font-medium text-muted-foreground">连接与密钥</h4>
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function ModelsDevAutoFill({ form }: { form: any }) {
+  const [status, setStatus] = React.useState<"idle" | "loading" | "found" | "not_found">("idle")
+  const [matchName, setMatchName] = React.useState("")
+  const [result, setResult] = React.useState<ModelsDevLookupResult | null>(null)
+
+  const handleLookup = async () => {
+    const modelName = form.getValues("correspondingModelName")
+    const provider = form.getValues("provider")
+    if (!modelName) return
+
+    setStatus("loading")
+    try {
+      const params = new URLSearchParams({ model: modelName })
+      if (provider) params.set("provider", provider)
+      const res = await fetch(`/api/admin/models-dev/lookup?${params}`)
+      const data: ModelsDevLookupResult = await res.json()
+      setResult(data)
+
+      if (data.found && data.model) {
+        applyLookupResult(form, data)
+        setMatchName(`${data.model.name} (${data.model.id})`)
+        setStatus("found")
+      } else {
+        setStatus("not_found")
+      }
+    } catch {
+      setStatus("not_found")
+    }
+  }
+
+  return (
+    <div className="rounded-md border border-dashed p-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2 text-sm">
+          <Sparkles className="h-4 w-4 text-amber-500" />
+          <span className="font-medium">models.dev 自动填充</span>
+          {status === "found" && (
+            <Badge variant="secondary" className="text-xs">
+              ✓ {matchName}
+            </Badge>
+          )}
+          {status === "not_found" && (
+            <span className="text-xs text-muted-foreground">未找到匹配，请手动填写</span>
+          )}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleLookup}
+          disabled={status === "loading"}
+        >
+          {status === "loading" ? (
+            <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Search className="mr-1 h-3.5 w-3.5" />
+          )}
+          查询并填充
+        </Button>
+      </div>
+      {result && result.matches.length > 1 && (
+        <div className="mt-2">
+          <Select
+            onValueChange={(id) => {
+              const match = result.matches.find((m) => m.id === id)
+              if (match) {
+                form.setValue("correspondingModelName", match.id)
+                handleLookup()
+              }
+            }}
+          >
+            <SelectTrigger className="h-8 text-xs">
+              <SelectValue placeholder={`${result.matches.length} 个匹配结果`} />
+            </SelectTrigger>
+            <SelectContent>
+              {result.matches.map((m) => (
+                <SelectItem key={m.id} value={m.id} className="text-xs">
+                  {m.name} ({m.providerName})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function applyLookupResult(form: any, data: ModelsDevLookupResult) {
+  if (!data.model) return
+  const m = data.model
+  form.setValue("contextWindow", m.contextWindow)
+  form.setValue("maxOutputTokens", m.maxOutputTokens)
+  form.setValue("supportsReasoning", m.supportsReasoning)
+  form.setValue("supportsToolCall", m.supportsToolCall)
+  form.setValue("supportsStructuredOutput", m.supportsStructuredOutput)
+
+  if (form.getValues("billingEnabled")) {
+    if (m.inputCostPerMtok) form.setValue("inputCostUsdPerMtok", m.inputCostPerMtok)
+    if (m.outputCostPerMtok) form.setValue("outputCostUsdPerMtok", m.outputCostPerMtok)
+  }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function ModelSpecFields({ form }: { form: any }) {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-4">
+        <FormField
+          control={form.control}
+          name="contextWindow"
+          render={({ field }: { field: any }) => (
+            <FormItem>
+              <FormLabel>上下文窗口 (tokens)</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={0}
+                  placeholder="128000"
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="maxOutputTokens"
+          render={({ field }: { field: any }) => (
+            <FormItem>
+              <FormLabel>最大输出 tokens</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={0}
+                  placeholder="16384"
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
+
+      <div className="space-y-3">
+        <FormField
+          control={form.control}
+          name="supportsReasoning"
+          render={({ field }: { field: any }) => (
+            <FormItem className="flex items-center gap-2">
+              <FormControl>
+                <Switch checked={field.value} onCheckedChange={field.onChange} />
+              </FormControl>
+              <FormLabel className="!mt-0">支持推理</FormLabel>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="supportsToolCall"
+          render={({ field }: { field: any }) => (
+            <FormItem className="flex items-center gap-2">
+              <FormControl>
+                <Switch checked={field.value} onCheckedChange={field.onChange} />
+              </FormControl>
+              <FormLabel className="!mt-0">支持工具调用</FormLabel>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="supportsStructuredOutput"
+          render={({ field }: { field: any }) => (
+            <FormItem className="flex items-center gap-2">
+              <FormControl>
+                <Switch checked={field.value} onCheckedChange={field.onChange} />
+              </FormControl>
+              <FormLabel className="!mt-0">支持结构化输出</FormLabel>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="isMultimodalTextModel"
+          render={({ field }: { field: any }) => (
+            <FormItem className="flex items-center gap-2">
+              <FormControl>
+                <Switch checked={field.value} onCheckedChange={field.onChange} />
+              </FormControl>
+              <div>
+                <FormLabel className="!mt-0">多模态文本模型</FormLabel>
+                <p className="text-xs text-muted-foreground">
+                  使用文本 API 但可输出图像，如 GPT-4o
+                </p>
+              </div>
+            </FormItem>
+          )}
+        />
+      </div>
+    </>
+  )
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function ConnectionFields({ form, isNative, keys, selectedProvider, mode }: { form: any; isNative?: boolean; keys: KeyMeta[]; selectedProvider: string; mode: string }) {
+  const watchedKeyType = form.watch("keyType")
+  const filteredKeys = keys.filter((k) => !selectedProvider || k.provider === selectedProvider)
+
+  return (
+    <>
       <div className="grid grid-cols-2 gap-4">
         <FormField
           control={form.control}
           name="baseUrl"
-          render={({ field }) => (
+          render={({ field }: { field: any }) => (
             <FormItem>
-              <FormLabel>Base URL{isNative ? "（Native Provider，通常无需修改）" : ""}</FormLabel>
+              <FormLabel>Base URL{isNative ? "（Native Provider）" : ""}</FormLabel>
               <FormControl>
                 <Input placeholder="https://api.example.com/v1/" {...field} />
               </FormControl>
@@ -275,11 +534,11 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
         <FormField
           control={form.control}
           name="series"
-          render={({ field }) => (
+          render={({ field }: { field: any }) => (
             <FormItem>
               <FormLabel>系列</FormLabel>
               <FormControl>
-                <Input placeholder="gpt-4o / glm-4.5 / claude-3-5-sonnet" {...field} />
+                <Input placeholder="gpt-4o / glm-4.5" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -289,7 +548,7 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
       <FormField
         control={form.control}
         name="keyType"
-        render={({ field }) => (
+        render={({ field }: { field: any }) => (
           <FormItem>
             <FormLabel>密钥方式</FormLabel>
             <Select value={field.value} onValueChange={field.onChange}>
@@ -311,11 +570,9 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
         <FormField
           control={form.control}
           name="apiKey"
-          render={({ field }) => (
+          render={({ field }: { field: any }) => (
             <FormItem>
-              <FormLabel>
-                API Key {mode === "edit" ? "（留空保持不变）" : ""}
-              </FormLabel>
+              <FormLabel>API Key {mode === "edit" ? "（留空保持不变）" : ""}</FormLabel>
               <FormControl>
                 <Input type="password" placeholder="sk-…" {...field} />
               </FormControl>
@@ -328,7 +585,7 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
         <FormField
           control={form.control}
           name="keyReference"
-          render={({ field }) => (
+          render={({ field }: { field: any }) => (
             <FormItem>
               <FormLabel>引用密钥库</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
@@ -350,32 +607,35 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
           )}
         />
       )}
+    </>
+  )
+}
 
-      <Separator />
-      <h4 className="text-sm font-medium text-muted-foreground">计费配置</h4>
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function BillingFields({ form }: { form: any }) {
+  const billingOn = form.watch("billingEnabled")
+  const billingMode = form.watch("billingMode")
+
+  return (
+    <>
       <FormField
         control={form.control}
         name="billingEnabled"
-        render={({ field }) => (
+        render={({ field }: { field: any }) => (
           <FormItem className="flex items-center gap-2">
             <FormControl>
-              <Switch
-                checked={field.value}
-                onCheckedChange={field.onChange}
-              />
+              <Switch checked={field.value} onCheckedChange={field.onChange} />
             </FormControl>
             <FormLabel className="!mt-0">启用计费</FormLabel>
-            <FormMessage />
           </FormItem>
         )}
       />
-
       {billingOn && (
         <>
           <FormField
             control={form.control}
             name="billingMode"
-            render={({ field }) => (
+            render={({ field }: { field: any }) => (
               <FormItem>
                 <FormLabel>计费模式</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
@@ -390,23 +650,20 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
                     <SelectItem value="hybrid">混合</SelectItem>
                   </SelectContent>
                 </Select>
-                <FormMessage />
               </FormItem>
             )}
           />
-
           <div className="grid grid-cols-3 gap-4">
             {(billingMode === "call" || billingMode === "hybrid") && (
               <FormField
                 control={form.control}
                 name="usdCostPerCall"
-                render={({ field }) => (
+                render={({ field }: { field: any }) => (
                   <FormItem>
                     <FormLabel>每次调用 USD</FormLabel>
                     <FormControl>
                       <Input type="number" step="0.0001" min={0} {...field} />
                     </FormControl>
-                    <FormMessage />
                   </FormItem>
                 )}
               />
@@ -416,26 +673,24 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
                 <FormField
                   control={form.control}
                   name="inputCostUsdPerMtok"
-                  render={({ field }) => (
+                  render={({ field }: { field: any }) => (
                     <FormItem>
                       <FormLabel>输入 USD/Mtok</FormLabel>
                       <FormControl>
                         <Input type="number" step="0.0001" min={0} {...field} />
                       </FormControl>
-                      <FormMessage />
                     </FormItem>
                   )}
                 />
                 <FormField
                   control={form.control}
                   name="outputCostUsdPerMtok"
-                  render={({ field }) => (
+                  render={({ field }: { field: any }) => (
                     <FormItem>
                       <FormLabel>输出 USD/Mtok</FormLabel>
                       <FormControl>
                         <Input type="number" step="0.0001" min={0} {...field} />
                       </FormControl>
-                      <FormMessage />
                     </FormItem>
                   )}
                 />
@@ -444,17 +699,66 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
           </div>
         </>
       )}
+    </>
+  )
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function DisplayFields({ form, groups }: { form: any; groups?: ModelGroupRow[] }) {
+  return (
+    <>
+      <div className="space-y-3">
+        <FormField
+          control={form.control}
+          name="isRecommended"
+          render={({ field }: { field: any }) => (
+            <FormItem className="flex items-center gap-2">
+              <FormControl>
+                <Switch checked={field.value} onCheckedChange={field.onChange} />
+              </FormControl>
+              <FormLabel className="!mt-0">推荐模型</FormLabel>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="speed"
+          render={({ field }: { field: any }) => (
+            <FormItem>
+              <FormLabel>速度评级（1–5，留空表示未评级）</FormLabel>
+              <Select
+                value={field.value != null ? String(field.value) : "__none__"}
+                onValueChange={(v) => field.onChange(v === "__none__" ? null : Number(v))}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="未评级" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="__none__">未评级</SelectItem>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <SelectItem key={n} value={String(n)}>
+                      {"★".repeat(n)}{"☆".repeat(5 - n)} ({n})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormItem>
+          )}
+        />
+      </div>
 
       <Separator />
-      <h4 className="text-sm font-medium text-muted-foreground">分组与描述</h4>
+
       {groups ? (
         <div className="grid grid-cols-2 gap-4">
           <FormField
             control={form.control}
             name="groupId"
-            render={({ field }) => (
+            render={({ field }: { field: any }) => (
               <FormItem>
-                <FormLabel>{mode === "create" ? "加入模型组（可选）" : "所属模型组"}</FormLabel>
+                <FormLabel>所属模型组</FormLabel>
                 <Select
                   value={field.value === "" ? "__none__" : field.value}
                   onValueChange={(v) => field.onChange(v === "__none__" ? "" : v)}
@@ -465,7 +769,7 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="__none__">不加入模型组（独立模板）</SelectItem>
+                    <SelectItem value="__none__">独立模板</SelectItem>
                     {groups.map((g) => (
                       <SelectItem key={g.groupId} value={g.groupId}>
                         {g.modelName}（{g.modelType}）
@@ -473,20 +777,18 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
                     ))}
                   </SelectContent>
                 </Select>
-                <FormMessage />
               </FormItem>
             )}
           />
           <FormField
             control={form.control}
             name="weight"
-            render={({ field }) => (
+            render={({ field }: { field: any }) => (
               <FormItem>
-                <FormLabel>组内权重（0–100）</FormLabel>
+                <FormLabel>组内权重（0–1000）</FormLabel>
                 <FormControl>
-                  <Input type="number" min={0} max={100} {...field} />
+                  <Input type="number" min={0} max={1000} {...field} />
                 </FormControl>
-                <FormMessage />
               </FormItem>
             )}
           />
@@ -496,27 +798,24 @@ function TemplateFormBody({ form, providers, groups, keys = [], mode }: FormBody
       <FormField
         control={form.control}
         name="icon"
-        render={({ field }) => (
+        render={({ field }: { field: any }) => (
           <FormItem>
             <FormLabel>图标 URL（可选）</FormLabel>
             <FormControl>
               <Input {...field} />
             </FormControl>
-            <FormMessage />
           </FormItem>
         )}
       />
-
       <FormField
         control={form.control}
         name="modelDescription"
-        render={({ field }) => (
+        render={({ field }: { field: any }) => (
           <FormItem>
             <FormLabel>模型描述</FormLabel>
             <FormControl>
               <Textarea rows={2} {...field} />
             </FormControl>
-            <FormMessage />
           </FormItem>
         )}
       />

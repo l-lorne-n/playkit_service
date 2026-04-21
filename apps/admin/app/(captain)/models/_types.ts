@@ -1,5 +1,18 @@
 export type ModelType = "text" | "image" | "transcription" | "3d"
 
+export type SizeValidationMode =
+  | "free"
+  | "max"
+  | "multiplier"
+  | "enum"
+  | "aspectRatio"
+
+export type TemplateSizeValidationMode =
+  | "free"
+  | "multiplier"
+  | "enum"
+  | "aspectRatio"
+
 export type ProviderInfoRow = {
   id: string
   provider: string
@@ -28,6 +41,23 @@ export type ModelGroupRow = {
   deletedAt: string | null
   createdAt: string
   updatedAt: string
+  // Input capabilities
+  supportsImageInput: boolean
+  maxInputImages: number | null
+  supportsAudioInput: boolean
+  maxInputAudios: number | null
+  // Image output size validation
+  sizeValidationMode: SizeValidationMode | null
+  sizeValidationMaxWidth: number | null
+  sizeValidationMaxHeight: number | null
+  sizeValidationMultiplier: number | null
+  sizeValidationEnum: string[] | null
+  sizeAspectRatioMap: Record<string, string> | null
+  // Unlock & pricing
+  requiresUnlock: boolean
+  unlockPriceUsd: string | null
+  // Fallback
+  fallbackTemplateId: string | null
 }
 
 export type TemplateRow = {
@@ -52,6 +82,17 @@ export type TemplateRow = {
   outputCostUsdPerMtok: number
   createdAt: string | null
   updatedAt: string | null
+  // models.dev spec fields
+  contextWindow: number | null
+  maxOutputTokens: number | null
+  supportsReasoning: boolean
+  supportsToolCall: boolean
+  supportsStructuredOutput: boolean
+  // Multimodal
+  isMultimodalTextModel: boolean
+  // Display
+  isRecommended: boolean
+  speed: number | null
 }
 
 export type ProviderMeta = {
@@ -69,9 +110,41 @@ export type KeyMeta = {
   isActive: boolean
 }
 
+export type ProviderHealthInfo = {
+  templateId: string
+  failures: number
+  lastFailure: number | null
+  latency: number | null
+  isHealthy: boolean
+}
+
+export type ModelsDevLookupResult = {
+  found: boolean
+  model: {
+    id: string
+    name: string
+    family: string
+    contextWindow: number | null
+    maxOutputTokens: number | null
+    modalities: { input: string[]; output: string[] }
+    supportsReasoning: boolean
+    supportsToolCall: boolean
+    supportsStructuredOutput: boolean
+    inputCostPerMtok: number
+    outputCostPerMtok: number
+  } | null
+  matches: Array<{
+    id: string
+    name: string
+    providerId: string
+    providerName: string
+  }>
+}
+
 export type ModelsPageData = {
-  groups: ModelGroupRow[]
-  templates: TemplateRow[]
+  activatedGroups: ModelGroupRow[]
+  deactivatedGroups: ModelGroupRow[]
+  standaloneTemplates: TemplateRow[]
   providers: ProviderMeta[]
   keys: KeyMeta[]
 }

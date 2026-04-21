@@ -4,6 +4,7 @@ import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import type { Roles } from "@playkit/auth"
 import {
+  Badge,
   Card,
   CardContent,
   CardHeader,
@@ -19,13 +20,18 @@ import type {
   ProviderMeta,
   TemplateRow,
 } from "../_types"
-import { ModelGroupsTab } from "./model-groups-tab"
-import { TemplatesTab } from "./templates-tab"
-import { ProvidersTab } from "./providers-tab"
+import { ModelGroupsTable } from "./model-groups-table"
+import { DeactivatedGroupsTable } from "./deactivated-groups-table"
+import { StandaloneTemplatesSection } from "./standalone-templates-section"
+import { ModelGroupFormDialog } from "./model-group-form-dialog"
+import { ModelProvidersDialog } from "./model-providers-dialog"
+import { DeactivateGroupDialog } from "./deactivate-group-dialog"
+import { TemplateFormDialog } from "./template-form-dialog"
 
 type Props = {
-  groups: ModelGroupRow[]
-  templates: TemplateRow[]
+  activatedGroups: ModelGroupRow[]
+  deactivatedGroups: ModelGroupRow[]
+  standaloneTemplates: TemplateRow[]
   providers: ProviderMeta[]
   keys: KeyMeta[]
   tab: string
@@ -33,8 +39,9 @@ type Props = {
 }
 
 export function ModelsPageClient({
-  groups,
-  templates,
+  activatedGroups,
+  deactivatedGroups,
+  standaloneTemplates,
   providers,
   keys,
   tab,
@@ -43,7 +50,11 @@ export function ModelsPageClient({
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const [groupFilterForTemplates, setGroupFilterForTemplates] = React.useState<string | undefined>(undefined)
+  const [createGroupOpen, setCreateGroupOpen] = React.useState(false)
+  const [editGroup, setEditGroup] = React.useState<ModelGroupRow | null>(null)
+  const [providersGroup, setProvidersGroup] = React.useState<ModelGroupRow | null>(null)
+  const [deactivateGroup, setDeactivateGroup] = React.useState<ModelGroupRow | null>(null)
+  const [editTemplate, setEditTemplate] = React.useState<TemplateRow | null>(null)
 
   const changeTab = React.useCallback(
     (nextTab: string) => {
@@ -54,46 +65,106 @@ export function ModelsPageClient({
     [router, searchParams],
   )
 
-  const navigateToTemplates = React.useCallback(
-    (groupId: string) => {
-      setGroupFilterForTemplates(groupId)
-      changeTab("templates")
-    },
-    [changeTab],
-  )
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>平台模型管理</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Tabs value={tab} onValueChange={changeTab}>
-          <TabsList>
-            <TabsTrigger value="groups">模型组 ({groups.length})</TabsTrigger>
-            <TabsTrigger value="templates">
-              平台模板 ({templates.length})
-            </TabsTrigger>
-            <TabsTrigger value="providers">供应商</TabsTrigger>
-          </TabsList>
-          <TabsContent value="groups" className="mt-4">
-            <ModelGroupsTab groups={groups} viewerRole={viewerRole} onNavigateToTemplates={navigateToTemplates} />
-          </TabsContent>
-          <TabsContent value="templates" className="mt-4">
-            <TemplatesTab
-              templates={templates}
-              groups={groups}
-              providers={providers}
-              keys={keys}
-              viewerRole={viewerRole}
-              initialGroupFilter={groupFilterForTemplates}
-            />
-          </TabsContent>
-          <TabsContent value="providers" className="mt-4">
-            <ProvidersTab templates={templates} providers={providers} />
-          </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>平台模型管理</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Tabs value={tab} onValueChange={changeTab}>
+            <TabsList>
+              <TabsTrigger value="activated">
+                已激活
+                <Badge variant="secondary" className="ml-1.5">
+                  {activatedGroups.length}
+                </Badge>
+              </TabsTrigger>
+              <TabsTrigger value="deactivated">
+                已停用
+                {deactivatedGroups.length > 0 && (
+                  <Badge variant="outline" className="ml-1.5">
+                    {deactivatedGroups.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="activated" className="mt-6 space-y-6">
+              <ModelGroupsTable
+                groups={activatedGroups}
+                viewerRole={viewerRole}
+                onManageProviders={setProvidersGroup}
+                onEditGroup={setEditGroup}
+                onDeactivateGroup={setDeactivateGroup}
+                onCreateGroup={() => setCreateGroupOpen(true)}
+              />
+              <StandaloneTemplatesSection
+                templates={standaloneTemplates}
+                groups={activatedGroups}
+                providers={providers}
+                keys={keys}
+                viewerRole={viewerRole}
+                onEditTemplate={setEditTemplate}
+              />
+            </TabsContent>
+
+            <TabsContent value="deactivated" className="mt-6">
+              <DeactivatedGroupsTable
+                groups={deactivatedGroups}
+                viewerRole={viewerRole}
+              />
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+
+      <ModelGroupFormDialog
+        open={createGroupOpen}
+        onOpenChange={setCreateGroupOpen}
+        mode="create"
+      />
+
+      {editGroup && (
+        <ModelGroupFormDialog
+          open={!!editGroup}
+          onOpenChange={(o) => !o && setEditGroup(null)}
+          mode="edit"
+          initial={editGroup}
+        />
+      )}
+
+      {providersGroup && (
+        <ModelProvidersDialog
+          open={!!providersGroup}
+          onOpenChange={(o) => !o && setProvidersGroup(null)}
+          group={providersGroup}
+          allTemplates={standaloneTemplates}
+          providers={providers}
+          keys={keys}
+        />
+      )}
+
+      {deactivateGroup && (
+        <DeactivateGroupDialog
+          open={!!deactivateGroup}
+          onOpenChange={(o) => !o && setDeactivateGroup(null)}
+          group={deactivateGroup}
+          allGroups={activatedGroups}
+        />
+      )}
+
+      {editTemplate && (
+        <TemplateFormDialog
+          open={!!editTemplate}
+          onOpenChange={(o) => !o && setEditTemplate(null)}
+          mode="edit"
+          providers={providers}
+          groups={activatedGroups}
+          initial={editTemplate}
+          keys={keys}
+        />
+      )}
+    </>
   )
 }
