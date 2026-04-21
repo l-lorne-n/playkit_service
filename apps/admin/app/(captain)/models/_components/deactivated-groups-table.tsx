@@ -11,7 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from "@playkit/ui"
-import { Bot, RotateCcw, Trash2 } from "lucide-react"
+import { RotateCcw, Trash2 } from "lucide-react"
+import { ModelIcon } from "@/components/shared/model-icon"
 import { toast } from "sonner"
 import {
   MODEL_TYPE_LABEL,
@@ -52,11 +53,11 @@ export function DeactivatedGroupsTable({ groups, viewerRole }: Props) {
   }
 
   return (
-    <div className="rounded-md border">
-      <Table>
+    <div className="rounded-md border overflow-hidden">
+      <Table className="table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead>模型</TableHead>
+            <TableHead className="w-[36%]">模型</TableHead>
             <TableHead className="w-24">类型</TableHead>
             <TableHead className="w-32">停用时间</TableHead>
             <TableHead className="w-24">Providers</TableHead>
@@ -68,12 +69,12 @@ export function DeactivatedGroupsTable({ groups, viewerRole }: Props) {
             <TableRow key={g.groupId} className="opacity-70">
               <TableCell>
                 <div className="flex items-center gap-2">
-                  {g.icon ? (
-                    <img src={g.icon} alt="" className="h-6 w-6 rounded" />
-                  ) : (
-                    <Bot className="h-5 w-5 text-muted-foreground" />
-                  )}
-                  <span className="font-medium">{g.modelName}</span>
+                  <ModelIcon
+                    icon={g.icon}
+                    modelName={g.modelName}
+                    className="h-6 w-6"
+                  />
+                  <span className="truncate font-medium">{g.modelName}</span>
                 </div>
               </TableCell>
               <TableCell>

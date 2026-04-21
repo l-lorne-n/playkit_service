@@ -25,10 +25,6 @@ import {
   TableRow,
 } from "@playkit/ui"
 import {
-  Bot,
-  ChevronDown,
-  Eye,
-  EyeOff,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -43,6 +39,7 @@ import {
   HealthDistributionBar,
   HealthStatusBadge,
 } from "./health-indicators"
+import { ModelIcon } from "@/components/shared/model-icon"
 
 type Props = {
   groups: ModelGroupRow[]
@@ -125,17 +122,17 @@ export function ModelGroupsTable({
         </Button>
       </div>
 
-      <div className="rounded-md border">
-        <Table>
+      <div className="rounded-md border overflow-hidden">
+        <Table className="table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead>模型</TableHead>
-              <TableHead className="w-24">类型</TableHead>
-              <TableHead className="w-36">Providers</TableHead>
-              <TableHead className="w-20">健康度</TableHead>
-              <TableHead className="w-28">故障转移</TableHead>
-              <TableHead className="w-20">可见</TableHead>
-              <TableHead className="w-16" />
+              <TableHead className="w-[40%]">模型</TableHead>
+              <TableHead className="w-[10%]">类型</TableHead>
+              <TableHead className="w-[14%]">Providers</TableHead>
+              <TableHead className="w-[8%]">健康度</TableHead>
+              <TableHead className="w-[12%]">故障转移</TableHead>
+              <TableHead className="w-[8%]">可见</TableHead>
+              <TableHead className="w-[8%]" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -148,16 +145,16 @@ export function ModelGroupsTable({
             ) : (
               filtered.map((g) => (
                 <TableRow key={g.groupId}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {g.icon ? (
-                        <img src={g.icon} alt="" className="h-6 w-6 rounded" />
-                      ) : (
-                        <Bot className="h-5 w-5 text-muted-foreground" />
-                      )}
-                      <div className="min-w-0">
+                  <TableCell className="overflow-hidden">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ModelIcon
+                        icon={g.icon}
+                        modelName={g.modelName}
+                        className="h-6 w-6 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-medium">{g.modelName}</span>
+                          <span className="truncate font-medium">{g.modelName}</span>
                           {g.requiresUnlock && (
                             <Badge variant="outline" className="text-xs">
                               付费

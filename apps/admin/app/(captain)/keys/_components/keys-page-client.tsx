@@ -406,19 +406,19 @@ export function KeysPageClient({
           <DialogBody>
             <div className="space-y-4">
               <div className="max-h-48 overflow-y-auto rounded-md border">
-                <table className="w-full text-sm">
+                <table className="w-full table-fixed text-sm">
                   <thead className="bg-muted text-xs">
                     <tr>
-                      <th className="px-3 py-2 text-left">模型</th>
-                      <th className="px-3 py-2 text-left">实际模型</th>
-                      <th className="px-3 py-2 text-left">状态</th>
+                      <th className="w-[40%] px-3 py-2 text-left">模型</th>
+                      <th className="w-[40%] px-3 py-2 text-left">实际模型</th>
+                      <th className="w-[20%] px-3 py-2 text-left">状态</th>
                     </tr>
                   </thead>
                   <tbody>
                     {migrateState?.templates.map((t) => (
                       <tr key={t.id} className="border-t">
-                        <td className="px-3 py-2 font-medium">{t.modelName}</td>
-                        <td className="px-3 py-2 text-muted-foreground">
+                        <td className="truncate px-3 py-2 font-medium">{t.modelName}</td>
+                        <td className="truncate px-3 py-2 text-muted-foreground">
                           {t.correspondingModelName}
                         </td>
                         <td className="px-3 py-2">

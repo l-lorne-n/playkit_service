@@ -282,13 +282,13 @@ export function LogsPageClient({ result }: Props) {
           ) : (
             <>
               <div className="rounded-md border">
-                <table className="w-full caption-bottom text-sm">
+                <table className="w-full table-fixed caption-bottom text-sm">
                   <thead className="border-b bg-muted/50">
                     <tr>
-                      <th className="h-10 px-4 text-left font-medium text-muted-foreground w-[180px]">
+                      <th className="h-10 w-[180px] px-4 text-left font-medium text-muted-foreground">
                         {t("columns.time")}
                       </th>
-                      <th className="h-10 px-4 text-left font-medium text-muted-foreground w-[150px]">
+                      <th className="h-10 w-[150px] px-4 text-left font-medium text-muted-foreground">
                         {t("columns.action")}
                       </th>
                       <th className="h-10 px-4 text-left font-medium text-muted-foreground">
