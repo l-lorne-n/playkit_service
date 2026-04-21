@@ -453,7 +453,19 @@ export function filterValidMessages(messages: any[], autoFix: boolean = true): {
               }
             }
 
-            // Keep other valid parts as-is (text, image, file, audio, etc.)
+            // Transform OpenAI input_audio format to Vercel AI SDK audio format
+            // OpenAI: {type: "input_audio", input_audio: {data: "...", format: "wav"}}
+            // Vercel: {type: "audio", audio: "...", mimeType: "audio/wav"}
+            if (part.type === "input_audio" && part.input_audio?.data) {
+              messageTransformed = true
+              const fmt = part.input_audio.format || "wav"
+              return {
+                type: "audio",
+                audio: part.input_audio.data,
+                mimeType: `audio/${fmt}`,
+              }
+            }
+
             return part
           })
 
@@ -475,6 +487,7 @@ export function filterValidMessages(messages: any[], autoFix: boolean = true): {
           if (part.type === "image_url" && part.image_url) return true
           if (part.type === "file" && part.data) return true
           if (part.type === "audio" && part.data) return true
+          if (part.type === "input_audio" && part.input_audio) return true
           return false
         })
 
