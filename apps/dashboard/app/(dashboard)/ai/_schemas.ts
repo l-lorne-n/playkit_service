@@ -4,20 +4,6 @@ import { z } from "zod"
 
 export const CapabilityEnum = z.enum(["text", "image", "voice", "3d"])
 
-export const SetChannelDefaultModelSchema = z.object({
-  channelId: z.string().uuid("Invalid Channel ID"),
-  capability: CapabilityEnum,
-  modelGroupId: z.string().uuid("Invalid model group ID"),
-  modelName: z.string().min(1).max(255),
-})
-export type SetChannelDefaultModelInput = z.infer<typeof SetChannelDefaultModelSchema>
-
-export const UnsetChannelDefaultModelSchema = z.object({
-  channelId: z.string().uuid("Invalid Channel ID"),
-  capability: CapabilityEnum,
-})
-export type UnsetChannelDefaultModelInput = z.infer<typeof UnsetChannelDefaultModelSchema>
-
 export const ToggleFavoriteSchema = z.object({
   modelName: z.string().min(1).max(255),
 })

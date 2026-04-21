@@ -3,12 +3,12 @@
 import * as React from "react"
 import { useTranslations, useLocale } from "next-intl"
 import {
-  Download,
+  ExternalLink,
   Package,
-  AlertTriangle,
-  FileText,
   Copy,
   Check,
+  FolderCode,
+  Loader2,
 } from "lucide-react"
 import {
   Badge,
@@ -18,33 +18,38 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Separator,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@playkit/ui"
-import { DataTable, type DataTableColumn, EmptyState } from "@playkit/console/components"
-import { formatDbDate } from "@/lib/date-utils"
-import type { SdkBundle, SdkVersionRow } from "../_types"
+import Image from "next/image"
 
 /* ------------------------------------------------------------------ */
-/*  Constants                                                          */
+/*  Platform config                                                    */
 /* ------------------------------------------------------------------ */
 
-const PLATFORMS = [
-  { id: "javascript", icon: "/JS_Logo.svg" },
-  { id: "unity", icon: "/Unity_logo.svg" },
-  { id: "godot", icon: "/Godot_icon.svg" },
-  { id: "unreal", icon: "/UE-Icon-2023-Black.svg" },
-] as const
-
-const CHANNELS = ["stable", "beta", "canary"] as const
-
-const CHANNEL_COLORS: Record<string, string> = {
-  stable: "bg-green-500",
-  beta: "bg-blue-500",
-  canary: "bg-orange-500",
+interface PlatformDef {
+  id: string
+  name: string
+  description: string
+  icon: string
+  available: boolean
 }
+
+const PLATFORMS: PlatformDef[] = [
+  { id: "javascript", name: "JavaScript", description: "Web", icon: "/JS_Logo.svg", available: true },
+  { id: "unity", name: "Unity", description: "C#", icon: "/Unity_logo.svg", available: true },
+  { id: "godot", name: "Godot", description: "GDScript", icon: "/Godot_icon.svg", available: false },
+  { id: "unreal", name: "Unreal Engine", description: "Blueprint", icon: "/UE-Icon-2023-Black.svg", available: true },
+]
 
 const CODE_SNIPPETS: Record<string, string> = {
   javascript: `import PlayKit from "./playkit-sdk"
@@ -92,371 +97,133 @@ Client->SendChat(Request, FOnChatResponse::CreateLambda(
 }
 
 /* ------------------------------------------------------------------ */
-/*  Helpers                                                            */
+/*  Shared helpers                                                     */
 /* ------------------------------------------------------------------ */
 
-function parseI18nJson(raw: string | null, locale: string): string {
-  if (!raw) return ""
-  try {
-    const parsed = JSON.parse(raw)
-    if (typeof parsed === "object" && parsed !== null) {
-      return (
-        parsed[locale] ||
-        parsed[locale.split("-")[0]] ||
-        parsed["en"] ||
-        (Object.values(parsed)[0] as string) ||
-        ""
-      )
-    }
-    return raw
-  } catch {
-    return raw
+function CopyableUrl({ url }: { url: string }) {
+  const [copied, setCopied] = React.useState(false)
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch { /* ignore */ }
   }
+
+  return (
+    <div
+      className="bg-muted/50 rounded-lg p-3 flex items-center gap-2 cursor-pointer hover:bg-muted transition-colors group"
+      onClick={handleCopy}
+    >
+      <p className="text-sm font-mono break-all select-all flex-1">{url}</p>
+      <button className="flex-shrink-0 p-1 rounded hover:bg-background/50">
+        {copied ? (
+          <Check className="w-4 h-4 text-green-600" />
+        ) : (
+          <Copy className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+        )}
+      </button>
+    </div>
+  )
+}
+
+function PlatformIcon({ icon, name, size = 24, grayscale = false }: { icon: string; name: string; size?: number; grayscale?: boolean }) {
+  return (
+    <Image
+      src={icon}
+      alt={`${name} logo`}
+      width={size}
+      height={size}
+      className={grayscale ? "grayscale" : ""}
+    />
+  )
 }
 
 /* ------------------------------------------------------------------ */
-/*  Root component                                                     */
+/*  Examples section                                                   */
 /* ------------------------------------------------------------------ */
 
-type Props = { bundle: SdkBundle }
+interface SDKExample {
+  id: string
+  title: string
+  description: string | { zh?: string; en?: string }
+  github_url: string
+}
 
-export function SdkPageClient({ bundle }: Props) {
+function parseI18nText(text: string | { zh?: string; en?: string } | undefined, locale: string): string {
+  if (!text) return ""
+  if (typeof text === "string") return text
+  return text[locale as keyof typeof text] || text["en"] || Object.values(text)[0] || ""
+}
+
+function ExamplesSection({ platform }: { platform: string }) {
   const t = useTranslations("dashboard.sdk")
+  const locale = useLocale()
+  const [examples, setExamples] = React.useState<SDKExample[]>([])
+  const [loading, setLoading] = React.useState(true)
+
+  React.useEffect(() => {
+    const fetchExamples = async () => {
+      setLoading(true)
+      try {
+        const response = await fetch("/sdk-examples.json")
+        if (response.ok) {
+          const data = await response.json()
+          setExamples(data[platform] || [])
+        }
+      } catch {
+        setExamples([])
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchExamples()
+  }, [platform])
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 text-sm text-muted-foreground py-4">
+        <Loader2 className="w-4 h-4 animate-spin" />
+      </div>
+    )
+  }
+
+  if (examples.length === 0) return null
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-lg font-semibold">{t("title")}</h1>
-        <p className="text-[13px] text-muted-foreground">{t("subtitle")}</p>
+      <div className="space-y-1">
+        <h4 className="font-semibold text-sm flex items-center gap-2">
+          <FolderCode className="w-4 h-4" />
+          {t("exampleProjects")}
+        </h4>
+        <p className="text-sm text-muted-foreground">{t("exampleProjectsDesc")}</p>
       </div>
-
-      <Tabs defaultValue="javascript">
-        <TabsList>
-          {PLATFORMS.map((p) => (
-            <TabsTrigger key={p.id} value={p.id} className="gap-1.5">
-              <img
-                src={p.icon}
-                alt=""
-                className="h-4 w-4 dark:invert"
-                aria-hidden
-              />
-              {t(`platform.${p.id}`)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        {PLATFORMS.map((p) => (
-          <TabsContent key={p.id} value={p.id}>
-            <PlatformPanel
-              platformId={p.id}
-              data={bundle[p.id] ?? { latest: null, versions: [] }}
-            />
-          </TabsContent>
-        ))}
-      </Tabs>
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/*  Per-platform panel                                                 */
-/* ------------------------------------------------------------------ */
-
-function PlatformPanel({
-  platformId,
-  data,
-}: {
-  platformId: string
-  data: { latest: SdkVersionRow | null; versions: SdkVersionRow[] }
-}) {
-  const t = useTranslations("dashboard.sdk")
-  const [channel, setChannel] = React.useState<string>("stable")
-
-  const filtered = React.useMemo(
-    () => data.versions.filter((v) => v.channel === channel),
-    [data.versions, channel],
-  )
-
-  // Pick a hero version: the latest for the selected channel, or overall latest
-  const hero = React.useMemo(() => {
-    const channelLatest = filtered.find((v) => v.status === "published")
-    return channelLatest ?? data.latest
-  }, [filtered, data.latest])
-
-  return (
-    <div className="space-y-3 pt-3">
-      {/* Channel selector */}
-      <div className="flex items-center gap-1.5">
-        <span className="text-[13px] text-muted-foreground mr-1">
-          {t("channelLabel")}
-        </span>
-        {CHANNELS.map((ch) => (
-          <Badge
-            key={ch}
-            variant={channel === ch ? "default" : "outline"}
-            className="cursor-pointer select-none"
-            onClick={() => setChannel(ch)}
+      <div className="grid gap-3">
+        {examples.map((example) => (
+          <div
+            key={example.id}
+            className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
           >
-            <span
-              className={`mr-1.5 inline-block h-2 w-2 rounded-full ${CHANNEL_COLORS[ch] ?? "bg-gray-500"}`}
-            />
-            {t(`channel.${ch}`)}
-          </Badge>
+            <div className="space-y-0.5">
+              <div className="font-medium text-sm">{example.title}</div>
+              <div className="text-xs text-muted-foreground">
+                {parseI18nText(example.description, locale)}
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.open(example.github_url, "_blank")}
+            >
+              <ExternalLink className="w-3 h-3 mr-1" />
+              GitHub
+            </Button>
+          </div>
         ))}
       </div>
-
-      {/* Hero card */}
-      {hero ? (
-        <LatestCard version={hero} />
-      ) : (
-        <EmptyState
-          title={t("noVersions")}
-          description={t("noVersionsDesc")}
-        />
-      )}
-
-      {/* Changelog */}
-      {hero?.changelog && <ChangelogCard changelog={hero.changelog} />}
-
-      {/* Version history table */}
-      <VersionHistoryTable rows={filtered} />
-
-      {/* Code snippet */}
-      <CodeSnippetCard platformId={platformId} />
     </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/*  Latest version hero card                                           */
-/* ------------------------------------------------------------------ */
-
-function LatestCard({ version }: { version: SdkVersionRow }) {
-  const t = useTranslations("dashboard.sdk")
-  const locale = useLocale()
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Package className="h-4 w-4" />
-              {t("latestVersion")}
-            </CardTitle>
-            <CardDescription className="text-[13px]">
-              {t("latestVersionDesc")}
-            </CardDescription>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {version.isRecommended && (
-              <Badge variant="default">{t("recommended")}</Badge>
-            )}
-            <Badge variant="outline">
-              <span
-                className={`mr-1.5 inline-block h-2 w-2 rounded-full ${CHANNEL_COLORS[version.channel] ?? "bg-gray-500"}`}
-              />
-              {version.channel}
-            </Badge>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex flex-wrap items-end gap-6">
-          <div>
-            <div className="text-xs text-muted-foreground">{t("version")}</div>
-            <div className="text-2xl font-semibold tabular-nums">
-              {version.version}
-            </div>
-          </div>
-          <div>
-            <div className="text-xs text-muted-foreground">
-              {t("platformLabel")}
-            </div>
-            <div className="text-sm capitalize">{version.platform}</div>
-          </div>
-          {version.minEngineVersion && (
-            <div>
-              <div className="text-xs text-muted-foreground">
-                {t("minEngine")}
-              </div>
-              <div className="text-sm tabular-nums">
-                {version.minEngineVersion}
-              </div>
-            </div>
-          )}
-          <div>
-            <div className="text-xs text-muted-foreground">
-              {t("published")}
-            </div>
-            <div className="text-sm tabular-nums">
-              {version.publishedAt
-                ? formatDbDate(version.publishedAt, locale)
-                : "-"}
-            </div>
-          </div>
-        </div>
-
-        {version.downloadUrl && (
-          <Button asChild size="sm">
-            <a
-              href={version.downloadUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Download className="mr-1.5 h-4 w-4" />
-              {t("download")}
-            </a>
-          </Button>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/*  Changelog card                                                     */
-/* ------------------------------------------------------------------ */
-
-function ChangelogCard({ changelog }: { changelog: string }) {
-  const t = useTranslations("dashboard.sdk")
-  const locale = useLocale()
-  const content = parseI18nJson(changelog, locale)
-  if (!content) return null
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <FileText className="h-4 w-4" />
-          {t("changelog")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="whitespace-pre-wrap text-[13px] text-muted-foreground">
-          {content}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/*  Version history DataTable                                          */
-/* ------------------------------------------------------------------ */
-
-function VersionHistoryTable({ rows }: { rows: SdkVersionRow[] }) {
-  const t = useTranslations("dashboard.sdk")
-  const locale = useLocale()
-
-  const columns: DataTableColumn<SdkVersionRow>[] = React.useMemo(
-    () => [
-      {
-        key: "version",
-        header: t("col.version"),
-        width: "140px",
-        cell: (row: SdkVersionRow) => (
-          <div className="flex items-center gap-1.5">
-            <span className="font-mono text-[13px] font-medium tabular-nums">
-              {row.version}
-            </span>
-            {row.isRecommended && (
-              <Badge variant="default" className="text-[10px] px-1 py-0">
-                {t("recommended")}
-              </Badge>
-            )}
-          </div>
-        ),
-      },
-      {
-        key: "channel",
-        header: t("col.channel"),
-        width: "100px",
-        cell: (row: SdkVersionRow) => (
-          <Badge variant="outline" className="text-xs">
-            <span
-              className={`mr-1.5 inline-block h-2 w-2 rounded-full ${CHANNEL_COLORS[row.channel] ?? "bg-gray-500"}`}
-            />
-            {row.channel}
-          </Badge>
-        ),
-      },
-      {
-        key: "status",
-        header: t("col.status"),
-        width: "120px",
-        cell: (row: SdkVersionRow) =>
-          row.status === "deprecated" ? (
-            <Badge variant="secondary" className="gap-1 text-yellow-600">
-              <AlertTriangle className="h-3 w-3" />
-              {t("deprecated")}
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="text-green-600">
-              {t("statusPublished")}
-            </Badge>
-          ),
-      },
-      {
-        key: "publishedAt",
-        header: t("col.publishedAt"),
-        width: "140px",
-        cell: (row: SdkVersionRow) => (
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {row.publishedAt ? formatDbDate(row.publishedAt, locale) : "-"}
-          </span>
-        ),
-      },
-      {
-        key: "deprecation",
-        header: t("col.note"),
-        cell: (row: SdkVersionRow) => {
-          if (row.status !== "deprecated" || !row.deprecationReason) return null
-          const reason = parseI18nJson(row.deprecationReason, locale)
-          return (
-            <span className="text-xs text-yellow-600 line-clamp-1">
-              {reason}
-            </span>
-          )
-        },
-      },
-      {
-        key: "download",
-        header: "",
-        width: "60px",
-        align: "right" as const,
-        cell: (row: SdkVersionRow) =>
-          row.downloadUrl ? (
-            <Button variant="ghost" size="sm" asChild>
-              <a
-                href={row.downloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Download className="h-4 w-4" />
-              </a>
-            </Button>
-          ) : null,
-      },
-    ],
-    [t, locale],
-  )
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base">{t("versionHistory")}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <DataTable<SdkVersionRow>
-          columns={columns}
-          rows={rows}
-          rowKey={(r) => r.id}
-          emptyTitle={t("noVersions")}
-          emptyDescription={t("noVersionsDesc")}
-        />
-      </CardContent>
-    </Card>
   )
 }
 
@@ -475,18 +242,14 @@ function CodeSnippetCard({ platformId }: { platformId: string }) {
       await navigator.clipboard.writeText(snippet)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-    } catch {
-      /* ignore */
-    }
+    } catch { /* ignore */ }
   }
 
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-base">{t("quickStart")}</CardTitle>
-        <CardDescription className="text-[13px]">
-          {t("quickStartDesc")}
-        </CardDescription>
+        <CardDescription className="text-[13px]">{t("quickStartDesc")}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="relative">
@@ -507,5 +270,221 @@ function CodeSnippetCard({ platformId }: { platformId: string }) {
         </div>
       </CardContent>
     </Card>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/*  Root component                                                     */
+/* ------------------------------------------------------------------ */
+
+export function SdkPageClient() {
+  const t = useTranslations("dashboard.sdk")
+
+  const available = PLATFORMS.filter((p) => p.available)
+  const comingSoon = PLATFORMS.filter((p) => !p.available)
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-lg font-semibold">{t("title")}</h1>
+        <p className="text-[13px] text-muted-foreground">{t("subtitle")}</p>
+      </div>
+
+      <Tabs defaultValue="javascript">
+        <TabsList className="w-full justify-start">
+          {available.map((p) => (
+            <TabsTrigger key={p.id} value={p.id} className="gap-2">
+              <PlatformIcon icon={p.icon} name={p.name} size={16} />
+              <span className="hidden sm:inline">{p.name}</span>
+            </TabsTrigger>
+          ))}
+          {comingSoon.map((p) => (
+            <TabsTrigger key={p.id} value={p.id} disabled className="gap-2 opacity-50">
+              <PlatformIcon icon={p.icon} name={p.name} size={16} grayscale />
+              <span className="hidden sm:inline">{p.name}</span>
+              <Badge variant="outline" className="text-[10px] px-1 py-0">
+                {t("comingSoon")}
+              </Badge>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        {available.map((p) => (
+          <TabsContent key={p.id} value={p.id} className="mt-4">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <PlatformIcon icon={p.icon} name={p.name} size={40} />
+                  <div>
+                    <CardTitle className="text-xl">{p.name} SDK</CardTitle>
+                    <CardDescription>{p.description}</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {p.id === "javascript" && <JavaScriptContent />}
+                {p.id === "unity" && <UnityContent />}
+                {p.id === "unreal" && <UnrealContent />}
+              </CardContent>
+            </Card>
+
+            <div className="mt-3">
+              <CodeSnippetCard platformId={p.id} />
+            </div>
+          </TabsContent>
+        ))}
+      </Tabs>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/*  JavaScript                                                         */
+/* ------------------------------------------------------------------ */
+
+function JavaScriptContent() {
+  const t = useTranslations("dashboard.sdk")
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <div className="text-center space-y-2">
+          <h4 className="font-semibold text-base">{t("jsChoiceTitle")}</h4>
+          <p className="text-sm text-muted-foreground">{t("jsChoiceDesc")}</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Button
+            variant="outline"
+            size="lg"
+            className="h-auto py-6 flex flex-col items-center gap-2"
+            onClick={() => window.open("https://www.npmjs.com/package/playkit-sdk", "_blank")}
+          >
+            <span className="text-lg font-semibold">{t("matureDev")}</span>
+            <span className="text-xs text-muted-foreground">{t("matureDevDesc")}</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="h-auto py-6 flex flex-col items-center gap-2"
+            onClick={() => window.open("https://docs.playkit.ai/zh/docs/javascript/vibe-coding", "_blank")}
+          >
+            <span className="text-lg font-semibold">{t("vibeCoding")}</span>
+            <span className="text-xs text-muted-foreground">{t("vibeDesc")}</span>
+          </Button>
+        </div>
+      </div>
+      <Separator />
+      <ExamplesSection platform="javascript" />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/*  Unity                                                              */
+/* ------------------------------------------------------------------ */
+
+function UnityContent() {
+  const t = useTranslations("dashboard.sdk")
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <h4 className="font-semibold text-sm">PlayKit SDK</h4>
+          <p className="text-xs text-muted-foreground">Git URL ({t("installInstructions")})</p>
+          <CopyableUrl url="https://gitlab.com/playkit-ai/playkit-unitysdk.git?path=Packages/ai.playkit.sdk" />
+        </div>
+
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="w-full justify-start gap-3 h-auto py-3">
+              <Package className="w-5 h-5 text-muted-foreground" />
+              <div className="text-left">
+                <div className="font-semibold text-sm">{t("steamAddon")}</div>
+                <div className="text-xs text-muted-foreground">{t("steamAddonDesc")}</div>
+              </div>
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("steamAddon")}</DialogTitle>
+              <DialogDescription>{t("steamAddonDesc")}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">Git URL</p>
+              <CopyableUrl url="https://gitlab.com/playkit-ai/playkit-unitysdk.git?path=Packages/ai.playkit.sdk.steam" />
+              <p className="text-xs text-muted-foreground">{t("unityStep3")}</p>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Separator />
+
+      <div className="space-y-3">
+        <h4 className="font-semibold text-sm flex items-center gap-2">
+          <Package className="w-4 h-4" />
+          {t("installInstructions")}
+        </h4>
+        <ol className="space-y-3">
+          {[t("unityStep1"), t("unityStep2"), t("unityStep3")].map((instruction, index) => (
+            <li key={index} className="flex gap-3">
+              <span className="flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-semibold">
+                {index + 1}
+              </span>
+              <span className="text-sm text-muted-foreground pt-0.5">{instruction}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="bg-muted rounded-lg p-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h4 className="font-semibold text-sm">{t("needHelp")}</h4>
+            <p className="text-sm text-muted-foreground">{t("helpDesc")}</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => window.open("https://docs.playkit.ai", "_blank")}>
+            <ExternalLink className="w-3 h-3 mr-1" />
+            {t("viewDocs")}
+          </Button>
+        </div>
+      </div>
+
+      <Separator />
+      <ExamplesSection platform="unity" />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/*  Unreal                                                             */
+/* ------------------------------------------------------------------ */
+
+function UnrealContent() {
+  const t = useTranslations("dashboard.sdk")
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <div className="text-center space-y-2">
+          <h4 className="font-semibold text-base">{t("ueGithubTitle")}</h4>
+          <p className="text-sm text-muted-foreground">{t("ueGithubDesc")}</p>
+        </div>
+        <div className="flex justify-center">
+          <Button
+            variant="default"
+            size="lg"
+            className="h-auto py-4 px-8"
+            onClick={() => window.open("https://github.com/PlayKit-ai/PlayKit-UnrealSDK", "_blank")}
+          >
+            <ExternalLink className="w-4 h-4 mr-2" />
+            {t("viewOnGithub")}
+          </Button>
+        </div>
+      </div>
+      <Separator />
+      <ExamplesSection platform="unreal" />
+    </div>
   )
 }

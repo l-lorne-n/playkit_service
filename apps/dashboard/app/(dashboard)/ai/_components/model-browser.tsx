@@ -10,7 +10,6 @@ import {
   ALL_CAPABILITIES,
   type ModelCapability,
   type ModelRow,
-  type MyDefaultMap,
   type PlatformDefaultMap,
 } from "../_types"
 
@@ -21,8 +20,6 @@ interface Props {
   search: string
   favorites: Set<string>
   platformDefaults: PlatformDefaultMap
-  myDefaults: MyDefaultMap
-  currentChannelId: string | null
   onSelect: (model: ModelRow) => void
   onCapabilityToggle: (cap: ModelCapability) => void
   onSearch: (value: string) => void
@@ -36,8 +33,6 @@ export function ModelBrowser({
   search,
   favorites,
   platformDefaults,
-  myDefaults,
-  currentChannelId,
   onSelect,
   onCapabilityToggle,
   onSearch,
@@ -53,14 +48,6 @@ export function ModelBrowser({
     [platformDefaults],
   )
 
-  const myDefaultModelNames = React.useMemo(() => {
-    const s = new Set<string>()
-    for (const k of Object.keys(myDefaults)) {
-      s.add(myDefaults[k as keyof typeof myDefaults].modelName)
-    }
-    return s
-  }, [myDefaults])
-
   const filtered = React.useMemo(() => {
     const lower = search.trim().toLowerCase()
     return models.filter((m) => {
@@ -75,16 +62,10 @@ export function ModelBrowser({
   }, [models, capabilityFilter, search])
 
   const groups = React.useMemo(() => {
-    const mine = filtered.filter((m) => myDefaultModelNames.has(m.modelName))
-    const platform = filtered.filter(
-      (m) => platformDefaultModelNames.has(m.modelName) && !myDefaultModelNames.has(m.modelName),
-    )
-    const rest = filtered.filter(
-      (m) =>
-        !platformDefaultModelNames.has(m.modelName) && !myDefaultModelNames.has(m.modelName),
-    )
-    return { mine, platform, rest }
-  }, [filtered, platformDefaultModelNames, myDefaultModelNames])
+    const platform = filtered.filter((m) => platformDefaultModelNames.has(m.modelName))
+    const rest = filtered.filter((m) => !platformDefaultModelNames.has(m.modelName))
+    return { platform, rest }
+  }, [filtered, platformDefaultModelNames])
 
   return (
     <div className="flex h-full w-full flex-col">
@@ -125,30 +106,6 @@ export function ModelBrowser({
 
       <ScrollArea className="flex-1">
         <div className="px-2 py-2">
-          {groups.mine.length > 0 && (
-            <Section
-              title={t("browser.myDefaults", { count: groups.mine.length })}
-              icon={<Star className="h-3 w-3 fill-amber-400 stroke-amber-500" />}
-            >
-              {groups.mine.map((m) => (
-                <ModelRowItem
-                  key={m.id}
-                  model={m}
-                  selected={selectedModel === m.modelName}
-                  isFavorite={favorites.has(m.modelName)}
-                  isMyDefault={myDefaultModelNames.has(m.modelName)}
-                  isPlatformDefault={platformDefaultModelNames.has(m.modelName)}
-                  onSelect={() => onSelect(m)}
-                  onToggleFav={() =>
-                    favorites.has(m.modelName)
-                      ? removeFav.run({ modelName: m.modelName })
-                      : addFav.run({ modelName: m.modelName })
-                  }
-                />
-              ))}
-            </Section>
-          )}
-
           {groups.platform.length > 0 && (
             <Section
               title={t("browser.platformDefaults", { count: groups.platform.length })}
@@ -160,8 +117,7 @@ export function ModelBrowser({
                   model={m}
                   selected={selectedModel === m.modelName}
                   isFavorite={favorites.has(m.modelName)}
-                  isMyDefault={myDefaultModelNames.has(m.modelName)}
-                  isPlatformDefault={platformDefaultModelNames.has(m.modelName)}
+                  isPlatformDefault
                   onSelect={() => onSelect(m)}
                   onToggleFav={() =>
                     favorites.has(m.modelName)
@@ -185,8 +141,7 @@ export function ModelBrowser({
                 model={m}
                 selected={selectedModel === m.modelName}
                 isFavorite={favorites.has(m.modelName)}
-                isMyDefault={myDefaultModelNames.has(m.modelName)}
-                isPlatformDefault={platformDefaultModelNames.has(m.modelName)}
+                isPlatformDefault={false}
                 onSelect={() => onSelect(m)}
                 onToggleFav={() =>
                   favorites.has(m.modelName)
@@ -196,12 +151,6 @@ export function ModelBrowser({
               />
             ))}
           </Section>
-
-          {!currentChannelId && (
-            <p className="mt-3 rounded-md border border-dashed p-2 text-[11px] text-muted-foreground">
-              {t("browser.selectChannelHint")}
-            </p>
-          )}
         </div>
       </ScrollArea>
     </div>
@@ -232,7 +181,6 @@ function ModelRowItem({
   model,
   selected,
   isFavorite,
-  isMyDefault,
   isPlatformDefault,
   onSelect,
   onToggleFav,
@@ -240,7 +188,6 @@ function ModelRowItem({
   model: ModelRow
   selected: boolean
   isFavorite: boolean
-  isMyDefault: boolean
   isPlatformDefault: boolean
   onSelect: () => void
   onToggleFav: () => void
@@ -266,8 +213,7 @@ function ModelRowItem({
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center gap-1 truncate font-medium">
           <span className="truncate">{model.modelName}</span>
-          {isMyDefault && <span className="text-[9px] text-amber-500">●</span>}
-          {isPlatformDefault && !isMyDefault && (
+          {isPlatformDefault && (
             <span className="text-[9px] text-primary">●</span>
           )}
         </div>

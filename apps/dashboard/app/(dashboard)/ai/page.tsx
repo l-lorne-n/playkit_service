@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic"
 type SearchParams = {
   model?: string
   mode?: string
+  compare?: string
   channel?: string
   title?: string
   capability?: string
@@ -53,18 +54,22 @@ export default async function AIStudioPage({
     if (needsRedirect) {
       const extras: Record<string, string> = {}
       if (params.model) extras.model = params.model
-      if (params.mode) extras.mode = params.mode
+      // Backward compat: old ?mode=compare -> ?compare=1
+      if (params.compare === "1" || params.mode === "compare") extras.compare = "1"
       if (params.capability) extras.capability = params.capability
       redirect(buildScopeUrl("/ai", resolved, extras))
     }
   }
+
+  // Backward compat: old ?mode=compare maps to compare=true
+  const isCompare = params.compare === "1" || params.mode === "compare"
 
   const bootstrap = await loadStudioBootstrap({
     userId,
     role: userRole,
     searchChannelId: params.channel ?? resolved?.channelId ?? null,
     searchModel: params.model ?? null,
-    searchMode: params.mode ?? null,
+    searchCompare: isCompare,
   })
 
   return <AiStudioClient bootstrap={bootstrap} />

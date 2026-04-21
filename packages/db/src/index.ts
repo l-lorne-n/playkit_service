@@ -447,7 +447,7 @@ export * from "./operations/organizations"
 // Export registered clients functions (admin management)
 export * from "./operations/registered-clients"
 
-// Export build-scoped default models + user favorites (Studio AI)
+// Export user model favorites (Studio AI)
 export * from "./operations/channel-default-models"
 
 // Export custom types utilities

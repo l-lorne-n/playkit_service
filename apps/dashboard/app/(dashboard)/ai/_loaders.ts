@@ -5,7 +5,6 @@ import {
   getDefaultModelMappings,
   getModelsWithProvidersForAdmin,
   getGamesByOwner,
-  getChannelDefaults,
   listFavorites,
   type PlatformModelTemplate,
 } from "@playkit/db"
@@ -14,10 +13,8 @@ import type {
   ChannelSummary,
   ModelCapability,
   ModelRow,
-  MyDefaultMap,
   PlatformDefaultMap,
   StudioBootstrap,
-  AiStudioMode,
 } from "./_types"
 
 /** Map DB row -> UI ModelRow.  Collapses model_type to our 4 capabilities. */
@@ -65,7 +62,7 @@ export async function loadStudioBootstrap(params: {
   role: Roles
   searchChannelId: string | null
   searchModel: string | null
-  searchMode: string | null
+  searchCompare: boolean
 }): Promise<StudioBootstrap> {
   // Run independent fetches in parallel.
   const [activeTemplates, groups, defaultMappings, channels, favorites] = await Promise.all([
@@ -98,9 +95,6 @@ export async function loadStudioBootstrap(params: {
       bestByName.set(m.modelName, m)
     }
   }
-  // Also include groups that don't yet have any active template — useful when
-  // the model browser shows "configured but disabled" slots.  We leave them out
-  // here to keep the list tight.
   const models = Array.from(bestByName.values()).sort((a, b) => {
     if (a.isRecommended !== b.isRecommended) return a.isRecommended ? -1 : 1
     return a.modelName.localeCompare(b.modelName)
@@ -119,17 +113,6 @@ export async function loadStudioBootstrap(params: {
     currentChannelId = channels[0].id
   }
 
-  let myDefaults: MyDefaultMap = {}
-  if (currentChannelId) {
-    const rows = await getChannelDefaults(currentChannelId)
-    for (const r of rows) {
-      myDefaults[`${r.channelId}:${r.capability}`] = {
-        modelName: r.modelName,
-        modelGroupId: r.modelGroupId,
-      }
-    }
-  }
-
   const channelSummaries: ChannelSummary[] = channels.map((g) => ({
     id: g.id,
     name: g.name ?? g.id,
@@ -142,22 +125,8 @@ export async function loadStudioBootstrap(params: {
     currentChannelId,
     models,
     platformDefaults,
-    myDefaults,
     favorites: favorites.map((f) => f.modelName),
     initialModel: params.searchModel ?? null,
-    initialMode: normaliseMode(params.searchMode),
-  }
-}
-
-function normaliseMode(raw: string | null): AiStudioMode {
-  switch (raw) {
-    case "chat":
-    case "image":
-    case "voice":
-    case "3d":
-    case "compare":
-      return raw
-    default:
-      return "chat"
+    initialCompare: params.searchCompare,
   }
 }

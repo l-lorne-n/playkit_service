@@ -1562,48 +1562,13 @@ export const registered_clients = pgTable("registered_clients", {
 ]);
 
 // ============================================================================
-// Studio per-Channel defaults & user favorites (NEW, 2026-04 forward compat)
+// Studio user favorites (NEW, 2026-04 forward compat)
 // ----------------------------------------------------------------------------
-// 新增两个独立的表用于 dashboard 的 AI Studio：
+// user_model_favorites — user-starred models (global per-user, independent of Channel).
 //
-// 1. channel_default_models —— 把"某能力默认用哪个模型"从平台级扩展到 Channel 级。
-//    与现有 model_reroutes(reroute_type='default_models') 保持完全独立：
-//    平台级默认仍由 default_model_mappings / model_reroutes 保留（不触碰）。
-//    调用方在找不到 Channel 级默认时可以回落到平台级，向后兼容。
-//
-// 2. user_model_favorites —— 用户星标的模型（全局维度，不依赖 Channel）。
-//
-// Forward-compat 约束：
-//   * 这两张表都是*新增*，现有外部调用（API/microbackend/admin）完全不需要改动。
-//   * 仅由 dashboard `(studio)/ai` 路由读写，旧的 platform 级 ops 保持不变。
-//   * 任何未来迁移只能扩列、不允许删改既有列。
+// Forward-compat: this table is additive — existing external callsites are unaffected.
+// Only read/written by the dashboard `(studio)/ai` route.
 // ============================================================================
-
-export const channel_default_models = pgTable("channel_default_models", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	channel_id: uuid().notNull(),
-	capability: varchar({ length: 32 }).notNull(),
-	model_group_id: uuid().notNull(),
-	model_name: varchar({ length: 255 }).notNull(),
-	set_by: varchar({ length: 255 }).notNull(),
-	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
-	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
-}, (table) => [
-	uniqueIndex("uq_channel_default_models_channel_cap").using("btree", table.channel_id.asc().nullsLast().op("uuid_ops"), table.capability.asc().nullsLast().op("text_ops")),
-	index("idx_channel_default_models_channel").using("btree", table.channel_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_channel_default_models_group").using("btree", table.model_group_id.asc().nullsLast().op("uuid_ops")),
-	foreignKey({
-		columns: [table.channel_id],
-		foreignColumns: [games.id],
-		name: "channel_default_models_channel_id_fkey",
-	}).onDelete("cascade"),
-	foreignKey({
-		columns: [table.model_group_id],
-		foreignColumns: [model_provider_groups.id],
-		name: "channel_default_models_model_group_id_fkey",
-	}).onDelete("cascade"),
-	check("channel_default_models_capability_check", sql`(capability)::text = ANY ((ARRAY['text'::character varying, 'image'::character varying, 'voice'::character varying, '3d'::character varying])::text[])`),
-]);
 
 export const user_model_favorites = pgTable("user_model_favorites", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

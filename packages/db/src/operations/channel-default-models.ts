@@ -1,145 +1,17 @@
 /**
- * Channel-scoped default model operations.
+ * User model favorites operations.
  *
  * Purpose
  * -------
- * The dashboard (Studio) needs *per-Channel* default-model selections (e.g.
- * Channel X uses `gpt-4o` as its text default, Channel Y uses `claude-3-5`).
- * The existing `default_model_mappings` / `model_reroutes` feature is *platform*
- * level — we leave it untouched for forward compatibility with the SDK +
- * microbackend resolution path.
+ * The dashboard (Studio) uses per-user model favorites (star models).
+ * These are global per-user, independent of Channel scope.
  *
- * This module only reads/writes `channel_default_models` and `user_model_favorites`.
- * All other existing call-sites keep working as before.
+ * This module only reads/writes `user_model_favorites`.
  */
 
-import { and, eq, inArray, sql as drizzleSql } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { db } from "../drizzle"
-import { channel_default_models, user_model_favorites } from "../schema/schema"
-
-export type Capability = "text" | "image" | "voice" | "3d"
-
-export type ChannelDefaultRow = {
-  id: string
-  channelId: string
-  capability: Capability
-  modelGroupId: string
-  modelName: string
-  setBy: string
-  createdAt: string
-  updatedAt: string
-}
-
-function mapDefaultRow(r: typeof channel_default_models.$inferSelect): ChannelDefaultRow {
-  return {
-    id: r.id,
-    channelId: r.channel_id,
-    capability: r.capability as Capability,
-    modelGroupId: r.model_group_id,
-    modelName: r.model_name,
-    setBy: r.set_by,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-  }
-}
-
-export async function getChannelDefaults(channelId: string): Promise<ChannelDefaultRow[]> {
-  const rows = await db
-    .select()
-    .from(channel_default_models)
-    .where(eq(channel_default_models.channel_id, channelId))
-  return rows.map(mapDefaultRow)
-}
-
-export async function getChannelDefaultsForChannels(
-  channelIds: string[],
-): Promise<ChannelDefaultRow[]> {
-  if (channelIds.length === 0) return []
-  const rows = await db
-    .select()
-    .from(channel_default_models)
-    .where(inArray(channel_default_models.channel_id, channelIds))
-  return rows.map(mapDefaultRow)
-}
-
-export async function getChannelDefault(
-  channelId: string,
-  capability: Capability,
-): Promise<ChannelDefaultRow | null> {
-  const rows = await db
-    .select()
-    .from(channel_default_models)
-    .where(
-      and(
-        eq(channel_default_models.channel_id, channelId),
-        eq(channel_default_models.capability, capability),
-      ),
-    )
-    .limit(1)
-  return rows.length ? mapDefaultRow(rows[0]) : null
-}
-
-export async function setChannelDefault(input: {
-  channelId: string
-  capability: Capability
-  modelGroupId: string
-  modelName: string
-  setBy: string
-}): Promise<ChannelDefaultRow> {
-  const now = drizzleSql`CURRENT_TIMESTAMP`
-  const existing = await db
-    .select({ id: channel_default_models.id })
-    .from(channel_default_models)
-    .where(
-      and(
-        eq(channel_default_models.channel_id, input.channelId),
-        eq(channel_default_models.capability, input.capability),
-      ),
-    )
-    .limit(1)
-
-  if (existing.length > 0) {
-    const [row] = await db
-      .update(channel_default_models)
-      .set({
-        model_group_id: input.modelGroupId,
-        model_name: input.modelName,
-        set_by: input.setBy,
-        updated_at: now,
-      })
-      .where(eq(channel_default_models.id, existing[0].id))
-      .returning()
-    return mapDefaultRow(row)
-  }
-
-  const [row] = await db
-    .insert(channel_default_models)
-    .values({
-      channel_id: input.channelId,
-      capability: input.capability,
-      model_group_id: input.modelGroupId,
-      model_name: input.modelName,
-      set_by: input.setBy,
-    })
-    .returning()
-  return mapDefaultRow(row)
-}
-
-export async function unsetChannelDefault(
-  channelId: string,
-  capability: Capability,
-): Promise<boolean> {
-  const result = await db
-    .delete(channel_default_models)
-    .where(
-      and(
-        eq(channel_default_models.channel_id, channelId),
-        eq(channel_default_models.capability, capability),
-      ),
-    )
-    .returning({ id: channel_default_models.id })
-  return result.length > 0
-}
+import { user_model_favorites } from "../schema/schema"
 
 // ----------------------------------------------------------------------------
 // User favorites (star models).  Global per-user; independent of Channel.

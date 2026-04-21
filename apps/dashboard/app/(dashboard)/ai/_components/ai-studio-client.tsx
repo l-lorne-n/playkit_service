@@ -28,24 +28,14 @@ import {
   type PaletteItem,
 } from "@/components/dashboard-shell/command-palette"
 import {
-  MAX_COMPARE_MODELS,
   type ModelCapability,
   type ModelRow,
-  type MyDefaultMap,
   type StudioBootstrap,
-  type AiStudioMode,
+  type Workspace,
 } from "../_types"
 
 interface Props {
   bootstrap: StudioBootstrap
-}
-
-const MODE_CAPABILITY: Record<AiStudioMode, ModelCapability> = {
-  chat: "text",
-  image: "image",
-  voice: "voice",
-  "3d": "3d",
-  compare: "text",
 }
 
 export function AiStudioClient({ bootstrap }: Props) {
@@ -56,18 +46,21 @@ export function AiStudioClient({ bootstrap }: Props) {
 
   const initialModel =
     bootstrap.models.find((m) => m.modelName === bootstrap.initialModel) ??
-    bootstrap.models.find((m) => m.modelType === MODE_CAPABILITY[bootstrap.initialMode]) ??
     bootstrap.models[0] ??
     null
 
-  const [mode, setMode] = React.useState<AiStudioMode>(bootstrap.initialMode)
   const [selected, setSelected] = React.useState<ModelRow | null>(initialModel)
+  const [workspace, setWorkspace] = React.useState<Workspace>(
+    bootstrap.initialCompare ? "compare" : "single",
+  )
   const [capabilityFilter, setCapabilityFilter] = React.useState<ModelCapability[]>([])
   const [search, setSearch] = React.useState("")
   const [favorites, setFavorites] = React.useState<Set<string>>(
     () => new Set(bootstrap.favorites),
   )
-  const [myDefaults, setMyDefaults] = React.useState<MyDefaultMap>(bootstrap.myDefaults)
+
+  // Derived capability from the selected model.
+  const capability: ModelCapability = selected?.modelType ?? "text"
 
   const [temperature, setTemperature] = React.useState(0.7)
   const [maxTokens, setMaxTokens] = React.useState(2048)
@@ -75,13 +68,11 @@ export function AiStudioClient({ bootstrap }: Props) {
   const [systemPrompt, setSystemPrompt] = React.useState("")
   const [inputTokens, setInputTokens] = React.useState(0)
   const [outputTokens, setOutputTokens] = React.useState(0)
-  const [sampleUserMessage, setSampleUserMessage] = React.useState("Hello")
 
   const chatInputRef = React.useRef<HTMLTextAreaElement>(null)
   const searchInputRef = React.useRef<HTMLInputElement>(null)
 
-  // Register models + mode switches into the global Cmd+K palette.
-  const tModeRaw = useTranslations("dashboard.aiStudio.mode")
+  // Register models + compare toggle into the global Cmd+K palette.
   const paletteItems = React.useMemo<PaletteItem[]>(() => {
     const items: PaletteItem[] = []
     for (const m of bootstrap.models) {
@@ -93,17 +84,13 @@ export function AiStudioClient({ bootstrap }: Props) {
         onSelect: () => handleSelect(m),
       })
     }
-    const modes: AiStudioMode[] = ["chat", "image", "voice", "3d", "compare"]
-    for (const mm of modes) {
-      const key = mm === "3d" ? "threeD" : mm
-      items.push({
-        id: `mode:${mm}`,
-        label: tModeRaw(key),
-        hint: t("palette.modeHint"),
-        group: t("palette.modesGroup"),
-        onSelect: () => handleModeChange(mm),
-      })
-    }
+    items.push({
+      id: "toggle-compare",
+      label: t("palette.toggleCompare"),
+      hint: t("palette.modeHint"),
+      group: t("palette.modesGroup"),
+      onSelect: () => setWorkspace((prev) => (prev === "compare" ? "single" : "compare")),
+    })
     return items
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootstrap.models])
@@ -127,13 +114,18 @@ export function AiStudioClient({ bootstrap }: Props) {
 
   // Deep-link: sync state back to URL.
   const syncUrl = React.useCallback(
-    (opts: { model?: string | null; mode?: AiStudioMode; channel?: string | null }) => {
+    (opts: { model?: string | null; compare?: boolean; channel?: string | null }) => {
       const params = new URLSearchParams(searchParams?.toString() ?? "")
       if (opts.model !== undefined) {
         if (opts.model) params.set("model", opts.model)
         else params.delete("model")
       }
-      if (opts.mode !== undefined) params.set("mode", opts.mode)
+      if (opts.compare !== undefined) {
+        if (opts.compare) params.set("compare", "1")
+        else params.delete("compare")
+      }
+      // Clean up legacy mode param
+      params.delete("mode")
       if (opts.channel !== undefined) {
         if (opts.channel) params.set("channel", opts.channel)
         else params.delete("channel")
@@ -145,29 +137,22 @@ export function AiStudioClient({ bootstrap }: Props) {
 
   const handleSelect = (model: ModelRow) => {
     setSelected(model)
-    // Jump into the matching mode automatically (chat if text).
-    if (mode === "compare") {
-      // Keep compare mode.
-    } else {
-      const targetMode: AiStudioMode =
-        model.modelType === "image"
-          ? "image"
-          : model.modelType === "voice"
-            ? "voice"
-            : model.modelType === "3d"
-              ? "3d"
-              : "chat"
-      if (targetMode !== mode) setMode(targetMode)
-      syncUrl({ model: model.modelName, mode: targetMode })
-    }
+    // Capability auto-derives; workspace stays as-is.
+    syncUrl({ model: model.modelName })
     setInputTokens(0)
     setOutputTokens(0)
   }
 
-  const handleModeChange = (next: AiStudioMode) => {
-    setMode(next)
-    syncUrl({ mode: next })
-  }
+  // Sync workspace to URL when it changes (skip initial mount).
+  const isFirstWorkspaceRender = React.useRef(true)
+  React.useEffect(() => {
+    if (isFirstWorkspaceRender.current) {
+      isFirstWorkspaceRender.current = false
+      return
+    }
+    syncUrl({ compare: workspace === "compare" })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspace])
 
   const toggleCapability = (cap: ModelCapability) => {
     setCapabilityFilter((prev) =>
@@ -188,8 +173,6 @@ export function AiStudioClient({ bootstrap }: Props) {
       search={search}
       favorites={favorites}
       platformDefaults={bootstrap.platformDefaults}
-      myDefaults={myDefaults}
-      currentChannelId={bootstrap.currentChannelId}
       onSelect={handleSelect}
       onCapabilityToggle={toggleCapability}
       onSearch={setSearch}
@@ -197,14 +180,25 @@ export function AiStudioClient({ bootstrap }: Props) {
     />
   )
 
+  const playground = (
+    <Playground
+      capability={capability}
+      workspace={workspace}
+      primaryModel={selected}
+      allModels={bootstrap.models}
+      temperature={temperature}
+      maxTokens={maxTokens}
+      systemPrompt={systemPrompt}
+      onTokensUsed={handleTokensUsed}
+      chatInputRef={chatInputRef}
+      onWorkspaceChange={setWorkspace}
+    />
+  )
+
   const params = (
     <ParametersPanel
       model={selected}
-      capability={MODE_CAPABILITY[mode]}
-      currentChannelId={bootstrap.currentChannelId}
-      channels={bootstrap.channels}
-      myDefaults={myDefaults}
-      onDefaultsChanged={setMyDefaults}
+      capability={capability}
       temperature={temperature}
       onTemperatureChange={setTemperature}
       maxTokens={maxTokens}
@@ -215,18 +209,13 @@ export function AiStudioClient({ bootstrap }: Props) {
       onSystemPromptChange={setSystemPrompt}
       inputTokens={inputTokens}
       outputTokens={outputTokens}
-      sampleUserMessage={sampleUserMessage}
     />
   )
 
   // Update favorites in sync with server (re-read from bootstrap after revalidate).
-  // Client-side optimism:
   React.useEffect(() => {
     setFavorites(new Set(bootstrap.favorites))
   }, [bootstrap.favorites])
-  React.useEffect(() => {
-    setMyDefaults(bootstrap.myDefaults)
-  }, [bootstrap.myDefaults])
 
   // Absorb the parent layout's padding so we get full-bleed three columns.
   return (
@@ -250,6 +239,14 @@ export function AiStudioClient({ bootstrap }: Props) {
           <div className="text-[12px] text-muted-foreground">
             {selected?.modelName ?? t("noModelMobile")}
           </div>
+          <Button
+            variant={workspace === "compare" ? "default" : "outline"}
+            size="sm"
+            className="h-7 gap-1 text-[11px]"
+            onClick={() => setWorkspace((prev) => (prev === "compare" ? "single" : "compare"))}
+          >
+            <Layers className="h-3 w-3" />
+          </Button>
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="outline" size="sm" className="ml-auto h-7 gap-1 text-[11px]">
@@ -269,42 +266,28 @@ export function AiStudioClient({ bootstrap }: Props) {
 
       <div className="flex min-h-0 flex-1">
         {isMobile ? (
-          <Playground
-            mode={mode}
-            onModeChange={handleModeChange}
-            primaryModel={selected}
-            allModels={bootstrap.models}
-            temperature={temperature}
-            maxTokens={maxTokens}
-            systemPrompt={systemPrompt}
-            onTokensUsed={handleTokensUsed}
-            chatInputRef={chatInputRef}
-            onSampleUserMessageChange={setSampleUserMessage}
-          />
+          playground
         ) : (
-          <ResizablePanelGroup direction="horizontal" className="flex-1">
-            <ResizablePanel defaultSize={18} minSize={12} maxSize={30} className="!overflow-hidden">
+          <ResizablePanelGroup key={workspace} direction="horizontal" className="flex-1">
+            <ResizablePanel defaultSize={18} minSize={12} maxSize={30}>
               {browser}
             </ResizablePanel>
             <ResizableHandle withHandle />
-            <ResizablePanel defaultSize={58} minSize={30}>
-              <Playground
-                mode={mode}
-                onModeChange={handleModeChange}
-                primaryModel={selected}
-                allModels={bootstrap.models}
-                temperature={temperature}
-                maxTokens={maxTokens}
-                systemPrompt={systemPrompt}
-                onTokensUsed={handleTokensUsed}
-                chatInputRef={chatInputRef}
-                onSampleUserMessageChange={setSampleUserMessage}
-              />
-            </ResizablePanel>
-            <ResizableHandle withHandle />
-            <ResizablePanel defaultSize={24} minSize={16} maxSize={40} className="!overflow-hidden">
-              {params}
-            </ResizablePanel>
+            {workspace === "compare" ? (
+              <ResizablePanel defaultSize={82} minSize={50}>
+                {playground}
+              </ResizablePanel>
+            ) : (
+              <>
+                <ResizablePanel defaultSize={58} minSize={30}>
+                  {playground}
+                </ResizablePanel>
+                <ResizableHandle withHandle />
+                <ResizablePanel defaultSize={24} minSize={18} maxSize={40}>
+                  {params}
+                </ResizablePanel>
+              </>
+            )}
           </ResizablePanelGroup>
         )}
       </div>

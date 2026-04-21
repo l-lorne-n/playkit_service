@@ -4,9 +4,20 @@ import * as React from "react"
 import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport, type UIMessage } from "ai"
 import { useTranslations } from "next-intl"
-import { Bot, Send, Trash2, User } from "lucide-react"
-import { Button, ScrollArea, Textarea, cn } from "@playkit/ui"
+import { Bot, Code, Send, Trash2, User } from "lucide-react"
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  ScrollArea,
+  Textarea,
+  cn,
+} from "@playkit/ui"
 import { StreamStatus } from "./stream-status"
+import { CodeSnippets } from "./code-snippets"
 import type { ModelRow } from "../_types"
 
 interface Props {
@@ -16,7 +27,6 @@ interface Props {
   systemPrompt: string
   onTokensUsed: (input: number, output: number) => void
   inputRef: React.RefObject<HTMLTextAreaElement | null>
-  onSampleUserMessageChange: (msg: string) => void
 }
 
 function messageText(m: UIMessage): string {
@@ -35,7 +45,6 @@ export function ChatPanel({
   systemPrompt,
   onTokensUsed,
   inputRef,
-  onSampleUserMessageChange,
 }: Props) {
   const t = useTranslations("dashboard.aiStudio.chat")
   const [input, setInput] = React.useState("")
@@ -113,7 +122,6 @@ export function ChatPanel({
 
   const send = () => {
     if (!input.trim() || !model || chat.status === "streaming") return
-    onSampleUserMessageChange(input.trim())
     chat.sendMessage({ text: input.trim() })
     setInput("")
   }
@@ -136,20 +144,38 @@ export function ChatPanel({
         <div className="text-[12px] font-medium">
           {model ? model.modelName : t("noModelHeader")}
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 gap-1 text-[11px]"
-          onClick={() => {
-            chat.setMessages([])
-            setOutputTokens(0)
-            setTokensPerSecond(null)
-          }}
-          disabled={chat.messages.length === 0}
-        >
-          <Trash2 className="h-3 w-3" />
-          {t("clear")}
-        </Button>
+        <div className="flex items-center gap-1">
+          {model && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-7 gap-1 text-[11px]">
+                  <Code className="h-3 w-3" />
+                  SDK
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle className="text-sm">SDK Code Snippets</DialogTitle>
+                </DialogHeader>
+                <CodeSnippets modelName={model.modelName} temperature={temperature} />
+              </DialogContent>
+            </Dialog>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 text-[11px]"
+            onClick={() => {
+              chat.setMessages([])
+              setOutputTokens(0)
+              setTokensPerSecond(null)
+            }}
+            disabled={chat.messages.length === 0}
+          >
+            <Trash2 className="h-3 w-3" />
+            {t("clear")}
+          </Button>
+        </div>
       </div>
 
       <ScrollArea className="flex-1">
@@ -233,7 +259,7 @@ function ChatBubble({ role, text }: { role: string; text: string }) {
             : "bg-muted text-foreground",
         )}
       >
-        {text || <span className="opacity-60">…</span>}
+        {text || <span className="opacity-60">...</span>}
       </div>
       {isUser && (
         <div className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted">

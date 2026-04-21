@@ -1,25 +1,18 @@
 "use client"
 
 import * as React from "react"
-import { useTranslations } from "next-intl"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@playkit/ui"
-import {
-  Cuboid,
-  Image as ImageIcon,
-  MessageSquare,
-  Scale,
-  Volume2,
-} from "lucide-react"
+import { Layers } from "lucide-react"
+import { Button } from "@playkit/ui"
 import { ChatPanel } from "./chat-panel"
 import { ImagePanel } from "./image-panel"
 import { VoicePanel } from "./voice-panel"
 import { ThreeDPanel } from "./three-d-panel"
 import { ComparePanel } from "./compare-panel"
-import type { ModelRow, AiStudioMode } from "../_types"
+import type { ModelCapability, ModelRow, Workspace } from "../_types"
 
 interface Props {
-  mode: AiStudioMode
-  onModeChange: (mode: AiStudioMode) => void
+  capability: ModelCapability
+  workspace: Workspace
   primaryModel: ModelRow | null
   allModels: ModelRow[]
   temperature: number
@@ -27,12 +20,12 @@ interface Props {
   systemPrompt: string
   onTokensUsed: (input: number, output: number) => void
   chatInputRef: React.RefObject<HTMLTextAreaElement | null>
-  onSampleUserMessageChange: (msg: string) => void
+  onWorkspaceChange: (ws: Workspace) => void
 }
 
 export function Playground({
-  mode,
-  onModeChange,
+  capability,
+  workspace,
   primaryModel,
   allModels,
   temperature,
@@ -40,75 +33,75 @@ export function Playground({
   systemPrompt,
   onTokensUsed,
   chatInputRef,
-  onSampleUserMessageChange,
+  onWorkspaceChange,
 }: Props) {
-  const t = useTranslations("dashboard.aiStudio.mode")
-
   const textModels = React.useMemo(
     () => allModels.filter((m) => m.modelType === "text"),
     [allModels],
   )
 
-  return (
-    <Tabs
-      value={mode}
-      onValueChange={(v) => onModeChange(v as AiStudioMode)}
-      className="flex h-full flex-col"
-    >
-      <div className="flex h-10 items-center border-b px-3">
-        <TabsList className="h-8">
-          <TabsTrigger value="chat" className="h-7 gap-1 text-[11px]">
-            <MessageSquare className="h-3 w-3" />
-            {t("chat")}
-          </TabsTrigger>
-          <TabsTrigger value="image" className="h-7 gap-1 text-[11px]">
-            <ImageIcon className="h-3 w-3" />
-            {t("image")}
-          </TabsTrigger>
-          <TabsTrigger value="voice" className="h-7 gap-1 text-[11px]">
-            <Volume2 className="h-3 w-3" />
-            {t("voice")}
-          </TabsTrigger>
-          <TabsTrigger value="3d" className="h-7 gap-1 text-[11px]">
-            <Cuboid className="h-3 w-3" />
-            {t("threeD")}
-          </TabsTrigger>
-          <TabsTrigger value="compare" className="h-7 gap-1 text-[11px]">
-            <Scale className="h-3 w-3" />
-            {t("compare")}
-          </TabsTrigger>
-        </TabsList>
-      </div>
+  // Show the compare toggle when text capability or already in compare mode
+  // (so users can exit compare even with a non-text model selected).
+  const showCompareToggle = capability === "text" || workspace === "compare"
 
-      <TabsContent value="chat" className="m-0 flex-1 data-[state=inactive]:hidden">
-        <ChatPanel
-          model={primaryModel}
-          temperature={temperature}
-          maxTokens={maxTokens}
-          systemPrompt={systemPrompt}
-          onTokensUsed={onTokensUsed}
-          inputRef={chatInputRef}
-          onSampleUserMessageChange={onSampleUserMessageChange}
-        />
-      </TabsContent>
-      <TabsContent value="image" className="m-0 flex-1 data-[state=inactive]:hidden">
-        <ImagePanel model={primaryModel} />
-      </TabsContent>
-      <TabsContent value="voice" className="m-0 flex-1 data-[state=inactive]:hidden">
-        <VoicePanel model={primaryModel} />
-      </TabsContent>
-      <TabsContent value="3d" className="m-0 flex-1 data-[state=inactive]:hidden">
-        <ThreeDPanel model={primaryModel} />
-      </TabsContent>
-      <TabsContent value="compare" className="m-0 flex-1 data-[state=inactive]:hidden">
-        <ComparePanel
-          primaryModel={primaryModel}
-          allTextModels={textModels}
-          temperature={temperature}
-          maxTokens={maxTokens}
-          systemPrompt={systemPrompt}
-        />
-      </TabsContent>
-    </Tabs>
+  const compareToggle = showCompareToggle ? (
+    <div className="flex h-10 items-center justify-end border-b px-3">
+      <Button
+        variant={workspace === "compare" ? "default" : "outline"}
+        size="sm"
+        className="h-7 gap-1 text-[11px]"
+        onClick={() => onWorkspaceChange(workspace === "compare" ? "single" : "compare")}
+      >
+        <Layers className="h-3 w-3" />
+        {workspace === "compare" ? "Exit Compare" : "Compare"}
+      </Button>
+    </div>
+  ) : null
+
+  if (workspace === "compare") {
+    return (
+      <div className="flex h-full flex-col">
+        {compareToggle}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <ComparePanel
+            primaryModel={primaryModel}
+            allTextModels={textModels}
+            temperature={temperature}
+            maxTokens={maxTokens}
+            systemPrompt={systemPrompt}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      {compareToggle}
+      <div className="flex min-h-0 flex-1 flex-col">
+        {(() => {
+          switch (capability) {
+            case "image":
+              return <ImagePanel model={primaryModel} />
+            case "voice":
+              return <VoicePanel model={primaryModel} />
+            case "3d":
+              return <ThreeDPanel model={primaryModel} />
+            case "text":
+            default:
+              return (
+                <ChatPanel
+                  model={primaryModel}
+                  temperature={temperature}
+                  maxTokens={maxTokens}
+                  systemPrompt={systemPrompt}
+                  onTokensUsed={onTokensUsed}
+                  inputRef={chatInputRef}
+                />
+              )
+          }
+        })()}
+      </div>
+    </div>
   )
 }

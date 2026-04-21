@@ -5,7 +5,7 @@
 
 export type ModelCapability = "text" | "image" | "voice" | "3d"
 
-export type AiStudioMode = "chat" | "image" | "voice" | "3d" | "compare"
+export type Workspace = "single" | "compare"
 
 export type ModelRow = {
   /** Stable id for lists — template id. */
@@ -54,14 +54,6 @@ export type PlatformDefaultMap = {
   [virtualName: string]: string
 }
 
-export type MyDefaultMap = {
-  /** (build_id, capability) pair represented as `${channelId}:${capability}`. */
-  [key: `${string}:${ModelCapability}`]: {
-    modelName: string
-    modelGroupId: string
-  }
-}
-
 export type ChannelSummary = {
   id: string
   name: string
@@ -75,20 +67,10 @@ export type StudioBootstrap = {
   currentChannelId: string | null
   models: ModelRow[]
   platformDefaults: PlatformDefaultMap
-  myDefaults: MyDefaultMap
   favorites: string[]
   /** Initial query-param derived state. */
   initialModel: string | null
-  initialMode: AiStudioMode
-}
-
-export type StudioState = {
-  mode: AiStudioMode
-  selectedModel: string | null
-  /** For compare mode: ordered list of model names, max 3. */
-  compareModels: string[]
-  capabilityFilter: ModelCapability[]
-  search: string
+  initialCompare: boolean
 }
 
 export const ALL_CAPABILITIES: ModelCapability[] = ["text", "image", "voice", "3d"]
