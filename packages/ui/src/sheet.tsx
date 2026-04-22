@@ -93,10 +93,7 @@ const SheetBody = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn(
-      "min-h-0 flex-1 overflow-y-auto -mx-6 px-6",
-      className
-    )}
+    className={cn("min-h-0 flex-1 overflow-y-auto", className)}
     {...props}
   />
 )

@@ -239,11 +239,35 @@ type BodyProps = {
 function TemplateSheetBody({ form, providers, groups, keys = [], mode, templateId }: BodyProps) {
   const selectedProviderKey = form.watch("provider")
   const isNative = providers.find((p: ProviderMeta) => p.key === selectedProviderKey)?.native
+  const modelType = form.watch("modelType") as string
+  const isLLM = modelType === "text"
 
   React.useEffect(() => {
     const p = providers.find((pr: ProviderMeta) => pr.key === selectedProviderKey)
     if (p) form.setValue("baseUrl", p.baseUrl)
   }, [selectedProviderKey, providers, form])
+
+  // Clear LLM-only fields and demote billingMode when switching away from text.
+  // Direction-gated on text → non-text so that flipping back doesn't mark unrelated
+  // false toggles dirty.
+  const prevModelType = React.useRef(modelType)
+  React.useEffect(() => {
+    if (prevModelType.current === "text" && modelType !== "text") {
+      form.setValue("contextWindow", null, { shouldDirty: true })
+      form.setValue("maxOutputTokens", null, { shouldDirty: true })
+      form.setValue("supportsReasoning", false, { shouldDirty: true })
+      form.setValue("supportsToolCall", false, { shouldDirty: true })
+      form.setValue("supportsStructuredOutput", false, { shouldDirty: true })
+      form.setValue("isMultimodalTextModel", false, { shouldDirty: true })
+      form.setValue("modelsDevProviderId", null, { shouldDirty: true })
+      form.setValue("modelsDevModelId", null, { shouldDirty: true })
+      const bm = form.getValues("billingMode")
+      if (bm === "token" || bm === "hybrid") {
+        form.setValue("billingMode", "call", { shouldDirty: true })
+      }
+    }
+    prevModelType.current = modelType
+  }, [modelType, form])
 
   // Upstream lookup state (models.dev). See plan §B (i)-(iii).
   const [upstreamState, setUpstreamState] = React.useState<UpstreamState>({ kind: "idle" })
@@ -252,6 +276,10 @@ function TemplateSheetBody({ form, providers, groups, keys = [], mode, templateI
   const pinnedModelId = form.watch("modelsDevModelId") as string | null | undefined
 
   const fireLookup = React.useCallback(async () => {
+    if (!isLLM) {
+      setUpstreamState({ kind: "idle" })
+      return
+    }
     if (pinnedProviderId && pinnedModelId) {
       setUpstreamState({ kind: "querying" })
       try {
@@ -302,7 +330,7 @@ function TemplateSheetBody({ form, providers, groups, keys = [], mode, templateI
       setUpstreamState({ kind: "error", message: "models.dev 查询失败" })
       console.error("[models.dev] lookup failed", err)
     }
-  }, [pinnedProviderId, pinnedModelId, correspondingModelName, selectedProviderKey])
+  }, [isLLM, pinnedProviderId, pinnedModelId, correspondingModelName, selectedProviderKey])
 
   // Debounced auto-trigger on the watched inputs.
   React.useEffect(() => {
@@ -451,6 +479,7 @@ function TemplateSheetBody({ form, providers, groups, keys = [], mode, templateI
         </div>
       </Section>
 
+      {isLLM && (
       <Section title="模型规格">
         <ModelsDevSummary
           state={upstreamState}
@@ -557,13 +586,14 @@ function TemplateSheetBody({ form, providers, groups, keys = [], mode, templateI
           />
         </div>
       </Section>
+      )}
 
       <Section title="连接密钥">
         <ConnectionFields form={form} isNative={isNative} keys={keys} selectedProvider={selectedProviderKey} mode={mode} />
       </Section>
 
       <Section title="计费">
-        <BillingFields form={form} upstream={upstream} />
+        <BillingFields form={form} upstream={upstream} isLLM={isLLM} />
       </Section>
 
       <Section title="展示与分组">
@@ -922,7 +952,15 @@ function ConnectionFields({
   )
 }
 
-function BillingFields({ form, upstream }: { form: FormApi; upstream: MappedUpstreamModel | null }) {
+function BillingFields({
+  form,
+  upstream,
+  isLLM,
+}: {
+  form: FormApi
+  upstream: MappedUpstreamModel | null
+  isLLM: boolean
+}) {
   const billingOn = form.watch("billingEnabled")
   const billingMode = form.watch("billingMode")
   return (
@@ -954,9 +992,9 @@ function BillingFields({ form, upstream }: { form: FormApi; upstream: MappedUpst
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="token">按 token</SelectItem>
+                    {isLLM && <SelectItem value="token">按 token</SelectItem>}
                     <SelectItem value="call">按调用</SelectItem>
-                    <SelectItem value="hybrid">混合</SelectItem>
+                    {isLLM && <SelectItem value="hybrid">混合</SelectItem>}
                   </SelectContent>
                 </Select>
               </FormItem>
