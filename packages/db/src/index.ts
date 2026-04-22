@@ -117,6 +117,7 @@ export {
 // Export platform model functions
 export {
   getPlatformModelTemplates,
+  getPlatformModelTemplateById,
   getActivePlatformModelTemplates,
   getActiveTemplates,
   getActiveTemplateByModel,

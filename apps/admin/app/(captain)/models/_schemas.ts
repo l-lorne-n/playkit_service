@@ -16,7 +16,7 @@ export const CreateGroupSchema = z.object({
     .min(1, "模型名称不能为空")
     .max(128, "名称过长"),
   modelType: ModelTypeEnum,
-  description: z.string().max(2000),
+  description: z.string().max(5000),
   enableFailover: z.boolean(),
   maxFailoverAttempts: z.coerce.number().int().min(1).max(10),
   failoverDelayMs: z.coerce.number().int().min(0).max(5000),
@@ -39,7 +39,7 @@ export const UpdateGroupSchema = z.object({
   groupId: z.string().uuid("无效的模型组 ID"),
   modelName: z.string().min(1).max(128),
   modelType: ModelTypeEnum,
-  description: z.string().max(2000),
+  description: z.string().max(5000),
   enableFailover: z.boolean(),
   maxFailoverAttempts: z.coerce.number().int().min(1).max(10),
   failoverDelayMs: z.coerce.number().int().min(0).max(5000),
@@ -132,7 +132,7 @@ export const CreateTemplateSchema = z.object({
   outputCostUsdPerMtok: z.coerce.number().min(0).max(100000),
   groupId: z.string(),
   weight: z.coerce.number().int().min(0).max(1000),
-  modelDescription: z.string().max(2000),
+  modelDescription: z.string().max(5000),
   icon: z.string().max(500),
   contextWindow: z.coerce.number().int().min(0).nullable(),
   maxOutputTokens: z.coerce.number().int().min(0).nullable(),
@@ -142,6 +142,8 @@ export const CreateTemplateSchema = z.object({
   isMultimodalTextModel: z.boolean(),
   isRecommended: z.boolean(),
   speed: z.coerce.number().int().min(1).max(5).nullable(),
+  modelsDevProviderId: z.string().max(100).nullable().optional(),
+  modelsDevModelId: z.string().max(200).nullable().optional(),
 })
 
 export const UpdateTemplateSchema = z.object({
@@ -162,7 +164,7 @@ export const UpdateTemplateSchema = z.object({
   outputCostUsdPerMtok: z.coerce.number().min(0).max(100000),
   groupId: z.string(),
   weight: z.coerce.number().int().min(0).max(1000),
-  modelDescription: z.string().max(2000),
+  modelDescription: z.string().max(5000),
   icon: z.string().max(500),
   contextWindow: z.coerce.number().int().min(0).nullable(),
   maxOutputTokens: z.coerce.number().int().min(0).nullable(),
@@ -172,6 +174,15 @@ export const UpdateTemplateSchema = z.object({
   isMultimodalTextModel: z.boolean(),
   isRecommended: z.boolean(),
   speed: z.coerce.number().int().min(1).max(5).nullable(),
+  modelsDevProviderId: z.string().max(100).nullable().optional(),
+  modelsDevModelId: z.string().max(200).nullable().optional(),
+})
+
+// Refresh the models.dev snapshot stored on a template. Requires the template to have both
+// anchor columns set (modelsDevProviderId + modelsDevModelId). Server-side action fetches
+// upstream and writes models_dev_snapshot.
+export const RefreshModelsDevSnapshotSchema = z.object({
+  templateId: z.string().uuid("无效的模板 ID"),
 })
 
 export type CreateGroupInput = z.infer<typeof CreateGroupSchema>
@@ -188,3 +199,4 @@ export type DeleteTemplateInput = z.infer<typeof DeleteTemplateSchema>
 export type UpdateTemplateWeightInput = z.infer<typeof UpdateTemplateWeightSchema>
 export type CreateTemplateInput = z.infer<typeof CreateTemplateSchema>
 export type UpdateTemplateInput = z.infer<typeof UpdateTemplateSchema>
+export type RefreshModelsDevSnapshotInput = z.infer<typeof RefreshModelsDevSnapshotSchema>

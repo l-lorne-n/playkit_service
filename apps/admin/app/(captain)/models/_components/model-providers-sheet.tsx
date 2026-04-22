@@ -6,16 +6,10 @@ import {
   Button,
   Card,
   CardContent,
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Input,
   Label,
   Select,
   SelectContent,
@@ -23,13 +17,17 @@ import {
   SelectTrigger,
   SelectValue,
   Separator,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
   Slider,
   Switch,
 } from "@playkit/ui"
 import {
   AlertTriangle,
   ChevronDown,
-  Link2,
   Minus,
   Pencil,
   Plus,
@@ -52,6 +50,7 @@ import {
   updateTemplateWeightAction,
 } from "../_actions"
 import { ProviderHealthIndicator } from "./health-indicators"
+import { TemplateSheet } from "./template-sheet"
 
 type Props = {
   open: boolean
@@ -63,7 +62,7 @@ type Props = {
   onEditTemplate?: (template: TemplateRow) => void
 }
 
-export function ModelProvidersDialog({
+export function ModelProvidersSheet({
   open,
   onOpenChange,
   group,
@@ -72,10 +71,12 @@ export function ModelProvidersDialog({
   keys,
   onEditTemplate,
 }: Props) {
-  const [healthMap, setHealthMap] = React.useState<
-    Record<string, ProviderHealthInfo>
-  >({})
+  const [healthMap, setHealthMap] = React.useState<Record<string, ProviderHealthInfo>>({})
   const [loadingHealth, setLoadingHealth] = React.useState(false)
+
+  // Inline "create new template" flow.
+  const [createOpen, setCreateOpen] = React.useState(false)
+  const [createPresetGroupId, setCreatePresetGroupId] = React.useState<string | undefined>(undefined)
 
   const standaloneTemplates = allTemplates.filter((t) => t.groupId == null)
   const totalWeight = group.providers.reduce(
@@ -86,9 +87,7 @@ export function ModelProvidersDialog({
   const fetchHealth = React.useCallback(async () => {
     setLoadingHealth(true)
     try {
-      const res = await fetch(
-        `/api/admin/provider-health?groupId=${group.groupId}`,
-      )
+      const res = await fetch(`/api/admin/provider-health?groupId=${group.groupId}`)
       if (res.ok) {
         const data = await res.json()
         const map: Record<string, ProviderHealthInfo> = {}
@@ -98,21 +97,16 @@ export function ModelProvidersDialog({
         setHealthMap(map)
       }
     } catch {
-      // silently fail — health is optional
+      // health is optional
     }
     setLoadingHealth(false)
   }, [group.groupId])
 
   React.useEffect(() => {
-    if (open) {
-      fetchHealth()
-    }
+    if (open) fetchHealth()
   }, [open, fetchHealth])
 
-  const handleSimulate = async (
-    templateId: string,
-    mode: string | "stop",
-  ) => {
+  const handleSimulate = async (templateId: string, mode: string | "stop") => {
     try {
       if (mode === "stop") {
         await fetch(`/api/admin/simulation/${templateId}`, { method: "DELETE" })
@@ -133,9 +127,7 @@ export function ModelProvidersDialog({
 
   const handleResetHealth = async (templateId: string) => {
     try {
-      await fetch(`/api/admin/provider-health/${templateId}`, {
-        method: "DELETE",
-      })
+      await fetch(`/api/admin/provider-health/${templateId}`, { method: "DELETE" })
       toast.success("健康状态已重置")
       fetchHealth()
     } catch {
@@ -162,8 +154,7 @@ export function ModelProvidersDialog({
   }
 
   const handleRemoveFromGroup = async (p: ProviderInfoRow) => {
-    if (!confirm(`确定将「${p.correspondingModelName}」从组中移除？模板将被删除（模板必须归属于模型组）。`))
-      return
+    if (!confirm(`确定将「${p.correspondingModelName}」从组中移除？模板将被删除（模板必须归属于模型组）。`)) return
     const r = await removeTemplateFromGroupAction({ templateId: p.id })
     if (r.ok) toast.success("已从组中移除")
     else toast.error(r.message ?? "操作失败")
@@ -180,17 +171,18 @@ export function ModelProvidersDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>
-            管理 Providers — {group.modelName}
-          </DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <div className="space-y-4">
+    <>
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent
+          side="right"
+          className="flex w-[min(840px,90vw)] flex-col gap-0 p-0 sm:max-w-none"
+        >
+          <SheetHeader className="shrink-0 space-y-0.5 border-b px-5 py-3">
+            <SheetTitle>管理 Providers — {group.modelName}</SheetTitle>
+          </SheetHeader>
+          <SheetBody className="space-y-4 px-5 py-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {group.providers.length} 个 Provider
                 {loadingHealth && "  加载健康数据中…"}
               </span>
@@ -208,9 +200,8 @@ export function ModelProvidersDialog({
               group.providers.map((p) => {
                 const health = healthMap[p.id]
                 const pct =
-                  totalWeight > 0 && p.isActive
-                    ? Math.round((p.weight / totalWeight) * 100)
-                    : 0
+                  totalWeight > 0 && p.isActive ? Math.round((p.weight / totalWeight) * 100) : 0
+                const drift = p.driftCount ?? 0
                 return (
                   <Card key={p.id}>
                     <CardContent className="space-y-3 p-4">
@@ -218,13 +209,18 @@ export function ModelProvidersDialog({
                         <div>
                           <div className="flex items-center gap-2">
                             <Badge variant="outline">{p.provider}</Badge>
-                            <span className="font-medium">
-                              {p.correspondingModelName}
-                            </span>
+                            <span className="font-medium text-sm">{p.correspondingModelName}</span>
+                            {drift > 0 && (
+                              <Badge
+                                variant="outline"
+                                className="gap-1 border-amber-400 text-amber-900 dark:text-amber-200"
+                              >
+                                <AlertTriangle className="h-3 w-3" />
+                                {drift} 处漂移
+                              </Badge>
+                            )}
                           </div>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {p.baseUrl}
-                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">{p.baseUrl}</p>
                         </div>
                         <Switch
                           checked={p.isActive}
@@ -241,17 +237,13 @@ export function ModelProvidersDialog({
                       )}
 
                       <div className="flex items-center gap-3">
-                        <Label className="w-12 shrink-0 text-xs">
-                          权重
-                        </Label>
+                        <Label className="w-12 shrink-0 text-xs">权重</Label>
                         <Slider
                           value={[p.weight]}
                           min={0}
                           max={1000}
                           step={10}
-                          onValueCommit={([v]) =>
-                            handleWeightChange(p.id, v)
-                          }
+                          onValueCommit={([v]) => handleWeightChange(p.id, v)}
                           className="flex-1"
                         />
                         <span className="w-20 text-right text-xs text-muted-foreground">
@@ -269,39 +261,25 @@ export function ModelProvidersDialog({
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent>
-                            <DropdownMenuItem
-                              onClick={() => handleSimulate(p.id, "once")}
-                            >
+                            <DropdownMenuItem onClick={() => handleSimulate(p.id, "once")}>
                               模拟一次
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleSimulate(p.id, "5min")}
-                            >
+                            <DropdownMenuItem onClick={() => handleSimulate(p.id, "5min")}>
                               模拟 5 分钟
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleSimulate(p.id, "10min")}
-                            >
+                            <DropdownMenuItem onClick={() => handleSimulate(p.id, "10min")}>
                               模拟 10 分钟
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleSimulate(p.id, "60min")}
-                            >
+                            <DropdownMenuItem onClick={() => handleSimulate(p.id, "60min")}>
                               模拟 60 分钟
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleSimulate(p.id, "stop")}
-                            >
+                            <DropdownMenuItem onClick={() => handleSimulate(p.id, "stop")}>
                               停止模拟
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
 
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleResetHealth(p.id)}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => handleResetHealth(p.id)}>
                           <RefreshCw className="mr-1 h-3.5 w-3.5" />
                           重置
                         </Button>
@@ -338,17 +316,38 @@ export function ModelProvidersDialog({
 
             <Separator />
 
-            <div className="space-y-2">
+            <div className="space-y-3">
               <h4 className="text-sm font-medium">添加 Provider</h4>
-              {standaloneTemplates.length > 0 ? (
-                <div className="flex items-center gap-2">
-                  <Select
-                    onValueChange={(templateId) =>
-                      handleLinkExisting(templateId)
-                    }
-                  >
-                    <SelectTrigger className="flex-1">
-                      <SelectValue placeholder="关联已有独立模板…" />
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setCreatePresetGroupId(group.groupId)
+                    setCreateOpen(true)
+                  }}
+                >
+                  <Plus className="mr-1 h-3.5 w-3.5" />
+                  创建新 Provider 模板
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setCreatePresetGroupId(undefined)
+                    setCreateOpen(true)
+                  }}
+                >
+                  创建独立模板
+                </Button>
+              </div>
+              {standaloneTemplates.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs text-muted-foreground">或从已有独立模板关联：</p>
+                  <Select onValueChange={(templateId) => handleLinkExisting(templateId)}>
+                    <SelectTrigger className="h-8">
+                      <SelectValue placeholder="选择已有独立模板…" />
                     </SelectTrigger>
                     <SelectContent>
                       {standaloneTemplates.map((t) => (
@@ -359,15 +358,28 @@ export function ModelProvidersDialog({
                     </SelectContent>
                   </Select>
                 </div>
-              ) : (
+              )}
+              {standaloneTemplates.length === 0 && (
                 <p className="text-xs text-muted-foreground">
-                  无可用的独立模板。请先创建新模板，或从其他组中移除模板。
+                  无可用的独立模板。使用上方按钮创建一个新模板。
                 </p>
               )}
             </div>
-          </div>
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+          </SheetBody>
+        </SheetContent>
+      </Sheet>
+
+      {createOpen && (
+        <TemplateSheet
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          mode="create"
+          providers={providerMetas}
+          groups={[group]}
+          keys={keys}
+          presetGroupId={createPresetGroupId}
+        />
+      )}
+    </>
   )
 }

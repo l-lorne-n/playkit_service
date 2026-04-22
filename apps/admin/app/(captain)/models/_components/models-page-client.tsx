@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import type { Roles } from "@playkit/auth"
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -14,6 +15,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@playkit/ui"
+import { Plus } from "lucide-react"
 import type {
   KeyMeta,
   ModelGroupRow,
@@ -23,10 +25,10 @@ import type {
 import { ModelGroupsTable } from "./model-groups-table"
 import { DeactivatedGroupsTable } from "./deactivated-groups-table"
 import { StandaloneTemplatesSection } from "./standalone-templates-section"
-import { ModelGroupFormDialog } from "./model-group-form-dialog"
-import { ModelProvidersDialog } from "./model-providers-dialog"
+import { ModelGroupSheet } from "./model-group-sheet"
+import { ModelProvidersSheet } from "./model-providers-sheet"
 import { DeactivateGroupDialog } from "./deactivate-group-dialog"
-import { TemplateFormDialog } from "./template-form-dialog"
+import { TemplateSheet } from "./template-sheet"
 
 type Props = {
   activatedGroups: ModelGroupRow[]
@@ -53,10 +55,20 @@ export function ModelsPageClient({
   const searchParams = useSearchParams()
 
   const [createGroupOpen, setCreateGroupOpen] = React.useState(false)
+  const [createTemplateOpen, setCreateTemplateOpen] = React.useState(false)
   const [editGroup, setEditGroup] = React.useState<ModelGroupRow | null>(null)
   const [providersGroup, setProvidersGroup] = React.useState<ModelGroupRow | null>(null)
   const [deactivateGroup, setDeactivateGroup] = React.useState<ModelGroupRow | null>(null)
   const [editTemplate, setEditTemplate] = React.useState<TemplateRow | null>(null)
+
+  // After a template is created/updated/removed, `activatedGroups` is re-fetched by the server
+  // component. But `providersGroup` is a snapshot captured when the row was clicked and will go
+  // stale. Re-project it from the refreshed list whenever that list changes.
+  React.useEffect(() => {
+    if (!providersGroup) return
+    const fresh = activatedGroups.find((g) => g.groupId === providersGroup.groupId)
+    if (fresh && fresh !== providersGroup) setProvidersGroup(fresh)
+  }, [activatedGroups, providersGroup])
 
   const changeTab = React.useCallback(
     (nextTab: string) => {
@@ -71,7 +83,19 @@ export function ModelsPageClient({
     <>
       <Card>
         <CardHeader>
-          <CardTitle>平台模型管理</CardTitle>
+          <div className="flex items-center justify-between gap-4">
+            <CardTitle>平台模型管理</CardTitle>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => setCreateTemplateOpen(true)}>
+                <Plus className="mr-1 h-4 w-4" />
+                创建模板
+              </Button>
+              <Button size="sm" onClick={() => setCreateGroupOpen(true)}>
+                <Plus className="mr-1 h-4 w-4" />
+                创建模型组
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <Tabs value={tab} onValueChange={changeTab}>
@@ -108,6 +132,7 @@ export function ModelsPageClient({
                 keys={keys}
                 viewerRole={viewerRole}
                 onEditTemplate={setEditTemplate}
+                onCreateTemplate={() => setCreateTemplateOpen(true)}
               />
             </TabsContent>
 
@@ -121,14 +146,14 @@ export function ModelsPageClient({
         </CardContent>
       </Card>
 
-      <ModelGroupFormDialog
+      <ModelGroupSheet
         open={createGroupOpen}
         onOpenChange={setCreateGroupOpen}
         mode="create"
       />
 
       {editGroup && (
-        <ModelGroupFormDialog
+        <ModelGroupSheet
           open={!!editGroup}
           onOpenChange={(o) => !o && setEditGroup(null)}
           mode="edit"
@@ -136,8 +161,19 @@ export function ModelsPageClient({
         />
       )}
 
+      {createTemplateOpen && (
+        <TemplateSheet
+          open={createTemplateOpen}
+          onOpenChange={setCreateTemplateOpen}
+          mode="create"
+          providers={providers}
+          groups={activatedGroups}
+          keys={keys}
+        />
+      )}
+
       {providersGroup && (
-        <ModelProvidersDialog
+        <ModelProvidersSheet
           open={!!providersGroup}
           onOpenChange={(o) => !o && setProvidersGroup(null)}
           group={providersGroup}
@@ -158,7 +194,7 @@ export function ModelsPageClient({
       )}
 
       {editTemplate && (
-        <TemplateFormDialog
+        <TemplateSheet
           open={!!editTemplate}
           onOpenChange={(o) => !o && setEditTemplate(null)}
           mode="edit"

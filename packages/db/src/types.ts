@@ -386,6 +386,12 @@ export interface PlatformModelTemplate {
   supports_reasoning?: boolean
   supports_tool_call?: boolean
   supports_structured_output?: boolean
+
+  // models.dev persistent anchor — providerId/modelId pinned by admin; enables O(1) lookup
+  models_dev_provider_id?: string | null
+  models_dev_model_id?: string | null
+  // Snapshot of upstream values at last sync time (shape: { fetchedAt, providerId, modelId, data: {...} })
+  models_dev_snapshot?: Record<string, unknown> | null
 }
 
 // Provider selection result

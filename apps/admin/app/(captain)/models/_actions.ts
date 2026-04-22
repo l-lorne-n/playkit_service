@@ -8,6 +8,7 @@ import {
   createReroute,
   deletePlatformModelTemplate,
   deleteProviderGroup,
+  getPlatformModelTemplateById,
   getProviderGroupById,
   isModelNameAvailable,
   permanentlyDeleteProviderGroup,
@@ -26,6 +27,7 @@ import {
   DeleteGroupSchema,
   DeleteTemplateSchema,
   PromoteToGroupSchema,
+  RefreshModelsDevSnapshotSchema,
   RemoveTemplateFromGroupSchema,
   RestoreGroupSchema,
   ToggleGroupActiveSchema,
@@ -40,6 +42,7 @@ import {
   type DeleteGroupInput,
   type DeleteTemplateInput,
   type PromoteToGroupInput,
+  type RefreshModelsDevSnapshotInput,
   type RemoveTemplateFromGroupInput,
   type RestoreGroupInput,
   type ToggleGroupActiveInput,
@@ -564,6 +567,8 @@ export async function createTemplateAction(
       isMultimodalTextModel: data.isMultimodalTextModel,
       isRecommended: data.isRecommended,
       speed: data.speed ?? undefined,
+      modelsDevProviderId: data.modelsDevProviderId ?? null,
+      modelsDevModelId: data.modelsDevModelId ?? null,
     })
 
     await writeAudit(actor, {
@@ -635,6 +640,8 @@ export async function updateTemplateAction(
       isMultimodalTextModel: data.isMultimodalTextModel,
       isRecommended: data.isRecommended,
       speed: data.speed ?? undefined,
+      modelsDevProviderId: data.modelsDevProviderId ?? null,
+      modelsDevModelId: data.modelsDevModelId ?? null,
     })
 
     await writeAudit(actor, {
@@ -655,5 +662,156 @@ export async function updateTemplateAction(
       return fail("VALIDATION", "密钥引用无效或已禁用")
     console.error("[ACTION] updateTemplateAction 失败", err)
     return fail("INTERNAL", "更新模板失败")
+  }
+}
+
+// Matches the `primary` field from /api/admin/models-dev/lookup response (see route.ts).
+// Keeps a narrow shape — we don't need the whole MappedModel here.
+type UpstreamPrimary = {
+  id: string
+  providerId: string
+  contextWindow: number | null
+  maxOutputTokens: number | null
+  inputCostPerMtok: number
+  outputCostPerMtok: number
+  supportsReasoning: boolean
+  supportsToolCall: boolean
+  supportsStructuredOutput: boolean
+  family: string | null
+  modalities: { input: string[]; output: string[] }
+  knowledge: string | null
+  releaseDate: string | null
+  lastUpdated: string | null
+  attachment: boolean
+  temperature: boolean
+  openWeights: boolean
+}
+
+async function fetchUpstreamByAnchor(
+  providerId: string,
+  modelId: string,
+): Promise<UpstreamPrimary | null> {
+  const res = await fetch("https://models.dev/api.json")
+  if (!res.ok) throw new Error(`models.dev fetch failed: ${res.status}`)
+  const all = (await res.json()) as Record<string, {
+    name?: string
+    models?: Record<string, {
+      id?: string
+      family?: string
+      modalities?: { input?: string[]; output?: string[] }
+      cost?: { input?: number; output?: number }
+      limit?: { context?: number; output?: number }
+      reasoning?: boolean
+      tool_call?: boolean
+      structured_output?: boolean
+      attachment?: boolean
+      temperature?: boolean
+      open_weights?: boolean
+      knowledge?: string
+      release_date?: string
+      last_updated?: string
+    }>
+  }>
+  const provider = all[providerId]
+  const model = provider?.models?.[modelId]
+  if (!provider || !model) return null
+  return {
+    id: model.id ?? modelId,
+    providerId,
+    contextWindow: model.limit?.context ?? null,
+    maxOutputTokens: model.limit?.output ?? null,
+    inputCostPerMtok: model.cost?.input ?? 0,
+    outputCostPerMtok: model.cost?.output ?? 0,
+    supportsReasoning: model.reasoning ?? false,
+    supportsToolCall: model.tool_call ?? false,
+    supportsStructuredOutput: model.structured_output ?? false,
+    family: model.family ?? null,
+    modalities: {
+      input: model.modalities?.input ?? ["text"],
+      output: model.modalities?.output ?? ["text"],
+    },
+    knowledge: model.knowledge ?? null,
+    releaseDate: model.release_date ?? null,
+    lastUpdated: model.last_updated ?? null,
+    attachment: model.attachment ?? false,
+    temperature: model.temperature ?? false,
+    openWeights: model.open_weights ?? false,
+  }
+}
+
+export async function refreshModelsDevSnapshotAction(
+  input: RefreshModelsDevSnapshotInput,
+): Promise<ActionResult<{ templateId: string }>> {
+  const actor = await requireActorRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(RefreshModelsDevSnapshotSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    const template = await getPlatformModelTemplateById(data.templateId)
+    if (!template) return fail("NOT_FOUND", "模板不存在")
+
+    const providerId = template.models_dev_provider_id
+    const modelId = template.models_dev_model_id
+    if (!providerId || !modelId) {
+      return fail("VALIDATION", "模板未锚定到 models.dev，请先在编辑页中选择一个上游模型")
+    }
+
+    const upstream = await fetchUpstreamByAnchor(providerId, modelId)
+    if (!upstream) {
+      return fail("NOT_FOUND", `锚定的 models.dev 模型 ${providerId}/${modelId} 已不存在`)
+    }
+
+    const snapshot = {
+      fetchedAt: new Date().toISOString(),
+      providerId,
+      modelId,
+      data: {
+        contextWindow: upstream.contextWindow,
+        maxOutputTokens: upstream.maxOutputTokens,
+        inputCostPerMtok: upstream.inputCostPerMtok,
+        outputCostPerMtok: upstream.outputCostPerMtok,
+        supportsReasoning: upstream.supportsReasoning,
+        supportsToolCall: upstream.supportsToolCall,
+        supportsStructuredOutput: upstream.supportsStructuredOutput,
+        family: upstream.family,
+        modalities: upstream.modalities,
+        knowledge: upstream.knowledge,
+        releaseDate: upstream.releaseDate,
+        lastUpdated: upstream.lastUpdated,
+        attachment: upstream.attachment,
+        temperature: upstream.temperature,
+        openWeights: upstream.openWeights,
+      },
+    }
+
+    await updatePlatformModelTemplate(data.templateId, {
+      // updatePlatformModelTemplate requires these mirror fields; read from current row.
+      modelName: template.model_name,
+      correspondingModelName: template.corresponding_model_name,
+      provider: template.provider,
+      baseUrl: template.base_url,
+      usdCostPerCall: Number(template.usd_cost_per_call),
+      inputCostUsdPerMtok: Number(template.input_cost_usd_per_mtok),
+      outputCostUsdPerMtok: Number(template.output_cost_usd_per_mtok),
+      billingEnabled: template.billing_enabled,
+      billingMode: template.billing_mode ?? "token",
+      modelsDevSnapshot: snapshot,
+    })
+
+    await writeAudit(actor, {
+      action: "template_refresh_models_dev_snapshot",
+      targetType: "platform_model_template",
+      targetId: data.templateId,
+      details: { providerId, modelId },
+    })
+
+    invalidate()
+    return ok({ templateId: data.templateId })
+  } catch (err) {
+    console.error("[ACTION] refreshModelsDevSnapshotAction 失败", err)
+    return fail("INTERNAL", "刷新 models.dev 快照失败")
   }
 }

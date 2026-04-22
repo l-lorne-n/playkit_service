@@ -143,6 +143,9 @@ export async function getPlatformModelTemplates(): Promise<Partial<PlatformModel
       supports_reasoning: platform_model_templates.supports_reasoning,
       supports_tool_call: platform_model_templates.supports_tool_call,
       supports_structured_output: platform_model_templates.supports_structured_output,
+      models_dev_provider_id: platform_model_templates.models_dev_provider_id,
+      models_dev_model_id: platform_model_templates.models_dev_model_id,
+      models_dev_snapshot: platform_model_templates.models_dev_snapshot,
     })
     .from(platform_model_templates)
     .where(isNull(platform_model_templates.deleted_at))
@@ -154,6 +157,27 @@ export async function getPlatformModelTemplates(): Promise<Partial<PlatformModel
     input_cost_usd_per_mtok: Number(t.input_cost_usd_per_mtok || 0),
     output_cost_usd_per_mtok: Number(t.output_cost_usd_per_mtok || 0),
   })) as Partial<PlatformModelTemplate>[]
+}
+
+/**
+ * Fetch a single template by id including admin-only fields (models.dev anchor + snapshot + i18n).
+ * Returns null if not found. Does NOT decrypt apiKey — use getActiveTemplateByModel if you need runtime keys.
+ */
+export async function getPlatformModelTemplateById(id: string): Promise<PlatformModelTemplate | null> {
+  const rows = await db
+    .select()
+    .from(platform_model_templates)
+    .where(eq(platform_model_templates.id, id))
+    .limit(1)
+  if (rows.length === 0) return null
+  const r = rows[0]
+  return {
+    ...r,
+    usd_cost_per_call: Number(r.usd_cost_per_call || 0),
+    input_cost_usd_per_mtok: Number(r.input_cost_usd_per_mtok || 0),
+    output_cost_usd_per_mtok: Number(r.output_cost_usd_per_mtok || 0),
+    api_key: generateApiKeyPlaceholder(),
+  } as PlatformModelTemplate
 }
 
 export async function getActivePlatformModelTemplates(): Promise<PlatformModelTemplate[]> {
@@ -258,6 +282,10 @@ export async function createPlatformModelTemplate(data: {
   supportsReasoning?: boolean
   supportsToolCall?: boolean
   supportsStructuredOutput?: boolean
+  // models.dev persistent anchor + snapshot
+  modelsDevProviderId?: string | null
+  modelsDevModelId?: string | null
+  modelsDevSnapshot?: Record<string, unknown> | null
 }): Promise<PlatformModelTemplate> {
   try {
     // 验证：必须提供apiKey或keyReference中的一个
@@ -328,6 +356,9 @@ export async function createPlatformModelTemplate(data: {
         supports_reasoning: data.supportsReasoning ?? false,
         supports_tool_call: data.supportsToolCall ?? false,
         supports_structured_output: data.supportsStructuredOutput ?? false,
+        models_dev_provider_id: data.modelsDevProviderId ?? null,
+        models_dev_model_id: data.modelsDevModelId ?? null,
+        models_dev_snapshot: data.modelsDevSnapshot ?? null,
       })
       .returning()
 
@@ -395,6 +426,10 @@ export async function updatePlatformModelTemplate(
     supportsReasoning?: boolean
     supportsToolCall?: boolean
     supportsStructuredOutput?: boolean
+    // models.dev persistent anchor + snapshot
+    modelsDevProviderId?: string | null
+    modelsDevModelId?: string | null
+    modelsDevSnapshot?: Record<string, unknown> | null
     groupId?: string | null
     weight?: number
   },
@@ -467,6 +502,9 @@ export async function updatePlatformModelTemplate(
       ...(data.supportsReasoning !== undefined && { supports_reasoning: data.supportsReasoning }),
       ...(data.supportsToolCall !== undefined && { supports_tool_call: data.supportsToolCall }),
       ...(data.supportsStructuredOutput !== undefined && { supports_structured_output: data.supportsStructuredOutput }),
+      ...(data.modelsDevProviderId !== undefined && { models_dev_provider_id: data.modelsDevProviderId }),
+      ...(data.modelsDevModelId !== undefined && { models_dev_model_id: data.modelsDevModelId }),
+      ...(data.modelsDevSnapshot !== undefined && { models_dev_snapshot: data.modelsDevSnapshot }),
       ...(data.groupId !== undefined && { group_id: data.groupId }),
       ...(data.weight !== undefined && { weight: data.weight }),
       updated_at: drizzleSql`CURRENT_TIMESTAMP`,

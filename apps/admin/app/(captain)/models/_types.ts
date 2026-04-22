@@ -20,6 +20,8 @@ export type ProviderInfoRow = {
   baseUrl: string
   weight: number
   isActive: boolean
+  // Count of fields that differ between local template and its models.dev snapshot (0 if unanchored).
+  driftCount?: number
 }
 
 export type ModelGroupRow = {
@@ -58,6 +60,8 @@ export type ModelGroupRow = {
   unlockPriceUsd: string | null
   // Fallback
   fallbackTemplateId: string | null
+  // Aggregate drift across all providers in this group.
+  groupDriftCount?: number
 }
 
 export type TemplateRow = {
@@ -93,6 +97,11 @@ export type TemplateRow = {
   // Display
   isRecommended: boolean
   speed: number | null
+  // models.dev persistent anchor (pinned by admin)
+  modelsDevProviderId: string | null
+  modelsDevModelId: string | null
+  // Last-known upstream snapshot. Parsed from JSONB column; use _lib/drift.ts parseSnapshot for type safety at runtime.
+  modelsDevSnapshot: Record<string, unknown> | null
 }
 
 export type ProviderMeta = {

@@ -14,6 +14,7 @@ import type {
   SizeValidationMode,
   TemplateRow,
 } from "./_types"
+import { computeDrift, parseSnapshot, type DriftableTemplate } from "./_lib/drift"
 
 const VALID_SIZE_MODES = new Set(["free", "max", "multiplier", "enum", "aspectRatio"])
 
@@ -29,48 +30,74 @@ export async function loadModelsPage(): Promise<ModelsPageData> {
     getAllProviderKeys(),
   ])
 
-  const allGroups: ModelGroupRow[] = groupsRaw.map((g) => ({
-    groupId: g.group_id,
-    modelName: g.model_name,
-    modelType: g.model_type,
-    description: g.description,
-    icon: g.icon,
-    isActive: g.deleted_at == null,
-    isVisible: g.is_visible,
-    enableFailover: g.enable_failover,
-    maxFailoverAttempts: g.max_failover_attempts,
-    failoverDelayMs: g.failover_delay_ms,
-    providerCount: g.provider_count,
-    healthyCount: g.healthy_count,
-    unhealthyCount: g.unhealthy_count,
-    totalWeight: g.total_weight,
-    providers: (g.providers || []).map(
-      (p): ProviderInfoRow => ({
-        id: p.id,
-        provider: p.provider,
-        correspondingModelName: p.corresponding_model_name,
-        baseUrl: p.base_url,
-        weight: p.weight,
-        isActive: p.is_active,
-      }),
-    ),
-    deletedAt: g.deleted_at,
-    createdAt: g.created_at,
-    updatedAt: g.updated_at,
-    supportsImageInput: g.supports_image_input ?? false,
-    maxInputImages: g.max_input_images ?? null,
-    supportsAudioInput: g.supports_audio_input ?? false,
-    maxInputAudios: g.max_input_audios ?? null,
-    sizeValidationMode: toSizeValidationMode(g.size_validation_mode),
-    sizeValidationMaxWidth: g.size_validation_max_width ?? null,
-    sizeValidationMaxHeight: g.size_validation_max_height ?? null,
-    sizeValidationMultiplier: g.size_validation_multiplier ?? null,
-    sizeValidationEnum: g.size_validation_enum ?? null,
-    sizeAspectRatioMap: g.size_aspect_ratio_map ?? null,
-    requiresUnlock: false,
-    unlockPriceUsd: null,
-    fallbackTemplateId: null,
-  }))
+  // Build a lookup templateId → drift count. The admin list-view shows the per-template
+  // and per-group drift badges; actual snapshot objects live on TemplateRow for the sheets.
+  const driftByTemplateId = new Map<string, number>()
+  for (const t of templatesRaw) {
+    const raw = t as Record<string, unknown>
+    const snapshot = parseSnapshot(raw.models_dev_snapshot)
+    if (!snapshot) continue
+    const driftable: DriftableTemplate = {
+      contextWindow: (raw.context_window as number | null) ?? null,
+      maxOutputTokens: (raw.max_output_tokens as number | null) ?? null,
+      inputCostUsdPerMtok: Number(raw.input_cost_usd_per_mtok ?? 0),
+      outputCostUsdPerMtok: Number(raw.output_cost_usd_per_mtok ?? 0),
+      supportsReasoning: Boolean(raw.supports_reasoning),
+      supportsToolCall: Boolean(raw.supports_tool_call),
+      supportsStructuredOutput: Boolean(raw.supports_structured_output),
+      series: (raw.series as string | null) ?? null,
+      billingEnabled: Boolean(raw.billing_enabled),
+    }
+    const { count } = computeDrift(driftable, snapshot)
+    if (count > 0) driftByTemplateId.set(String(t.id), count)
+  }
+
+  const allGroups: ModelGroupRow[] = groupsRaw.map((g) => {
+    const providers = (g.providers || []).map((p): ProviderInfoRow => ({
+      id: p.id,
+      provider: p.provider,
+      correspondingModelName: p.corresponding_model_name,
+      baseUrl: p.base_url,
+      weight: p.weight,
+      isActive: p.is_active,
+      driftCount: driftByTemplateId.get(p.id) ?? 0,
+    }))
+    const groupDriftCount = providers.reduce((acc, p) => acc + (p.driftCount ?? 0), 0)
+    return {
+      groupId: g.group_id,
+      modelName: g.model_name,
+      modelType: g.model_type,
+      description: g.description,
+      icon: g.icon,
+      isActive: g.deleted_at == null,
+      isVisible: g.is_visible,
+      enableFailover: g.enable_failover,
+      maxFailoverAttempts: g.max_failover_attempts,
+      failoverDelayMs: g.failover_delay_ms,
+      providerCount: g.provider_count,
+      healthyCount: g.healthy_count,
+      unhealthyCount: g.unhealthy_count,
+      totalWeight: g.total_weight,
+      providers,
+      deletedAt: g.deleted_at,
+      createdAt: g.created_at,
+      updatedAt: g.updated_at,
+      supportsImageInput: g.supports_image_input ?? false,
+      maxInputImages: g.max_input_images ?? null,
+      supportsAudioInput: g.supports_audio_input ?? false,
+      maxInputAudios: g.max_input_audios ?? null,
+      sizeValidationMode: toSizeValidationMode(g.size_validation_mode),
+      sizeValidationMaxWidth: g.size_validation_max_width ?? null,
+      sizeValidationMaxHeight: g.size_validation_max_height ?? null,
+      sizeValidationMultiplier: g.size_validation_multiplier ?? null,
+      sizeValidationEnum: g.size_validation_enum ?? null,
+      sizeAspectRatioMap: g.size_aspect_ratio_map ?? null,
+      requiresUnlock: false,
+      unlockPriceUsd: null,
+      fallbackTemplateId: null,
+      groupDriftCount,
+    }
+  })
 
   const activatedGroups = allGroups.filter((g) => g.deletedAt == null)
   const deactivatedGroups = allGroups.filter((g) => g.deletedAt != null)
@@ -107,6 +134,9 @@ export async function loadModelsPage(): Promise<ModelsPageData> {
       isMultimodalTextModel: Boolean(raw.is_multimodal_text_model),
       isRecommended: Boolean(raw.is_recommended),
       speed: (raw.speed as number | null) ?? null,
+      modelsDevProviderId: (raw.models_dev_provider_id as string | null) ?? null,
+      modelsDevModelId: (raw.models_dev_model_id as string | null) ?? null,
+      modelsDevSnapshot: (raw.models_dev_snapshot as Record<string, unknown> | null) ?? null,
     }
   })
 

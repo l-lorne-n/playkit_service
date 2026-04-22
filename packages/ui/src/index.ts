@@ -29,6 +29,22 @@ export * from "./error-boundary"
 export * from "./form"
 export * from "./hover-card"
 export { I18nInput } from "./i18n-input"
+export {
+  DEFAULT_LOCALE,
+  DEFAULT_LOCALES,
+  createEmptyI18nValue,
+  getFilledLocales,
+  getLocaleName,
+  getLocalizedText,
+  hasLocaleValue,
+  isI18nValue,
+  localeNames,
+  mergeI18nValue,
+  migrateToI18n,
+  parseI18nValue,
+  stringifyI18nValue,
+  type I18nValue,
+} from "./i18n-utils"
 export * from "./input"
 export * from "./input-otp"
 export * from "./item"

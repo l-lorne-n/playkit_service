@@ -51,6 +51,7 @@ type Props = {
   keys: KeyMeta[]
   viewerRole: Roles
   onEditTemplate: (template: TemplateRow) => void
+  onCreateTemplate?: () => void
 }
 
 export function StandaloneTemplatesSection({
@@ -60,11 +61,10 @@ export function StandaloneTemplatesSection({
   keys,
   viewerRole,
   onEditTemplate,
+  onCreateTemplate,
 }: Props) {
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = React.useState(templates.length > 0)
   const [promoteTarget, setPromoteTarget] = React.useState<TemplateRow | null>(null)
-
-  if (templates.length === 0) return null
 
   return (
     <>
@@ -84,29 +84,40 @@ export function StandaloneTemplatesSection({
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="mt-2 rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>名称</TableHead>
-                  <TableHead className="w-28">Provider</TableHead>
-                  <TableHead className="w-24">类型</TableHead>
-                  <TableHead className="w-20">状态</TableHead>
-                  <TableHead className="w-40" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {templates.map((t) => (
-                  <TemplateRowItem
-                    key={t.id}
-                    template={t}
-                    onPromote={() => setPromoteTarget(t)}
-                    onEdit={() => onEditTemplate(t)}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          {templates.length === 0 ? (
+            <div className="mt-2 flex items-center justify-between rounded-md border border-dashed px-4 py-3 text-sm text-muted-foreground">
+              <span>暂无独立模板</span>
+              {onCreateTemplate && (
+                <Button size="sm" variant="outline" onClick={onCreateTemplate}>
+                  创建模板
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="mt-2 rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>名称</TableHead>
+                    <TableHead className="w-28">Provider</TableHead>
+                    <TableHead className="w-24">类型</TableHead>
+                    <TableHead className="w-20">状态</TableHead>
+                    <TableHead className="w-40" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {templates.map((t) => (
+                    <TemplateRowItem
+                      key={t.id}
+                      template={t}
+                      onPromote={() => setPromoteTarget(t)}
+                      onEdit={() => onEditTemplate(t)}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CollapsibleContent>
       </Collapsible>
 

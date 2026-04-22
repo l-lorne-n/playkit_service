@@ -1396,6 +1396,11 @@ export const platform_model_templates = pgTable("platform_model_templates", {
 	supports_reasoning: boolean().default(false),
 	supports_tool_call: boolean().default(false),
 	supports_structured_output: boolean().default(false),
+	// models.dev persistent anchor: providerId + modelId pair. Enables O(1) lookup and correct per-field sync when correspondingModelName drifts from upstream id.
+	models_dev_provider_id: varchar({ length: 100 }),
+	models_dev_model_id: varchar({ length: 200 }),
+	// Snapshot of upstream models.dev values at last sync. Shape: { fetchedAt, providerId, modelId, data: {...} }
+	models_dev_snapshot: jsonb(),
 }, (table) => [
 	index("idx_platform_model_templates_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
 	index("idx_platform_model_templates_deleted_at").using("btree", table.deleted_at.asc().nullsLast().op("timestamptz_ops")).where(sql`(deleted_at IS NULL)`),

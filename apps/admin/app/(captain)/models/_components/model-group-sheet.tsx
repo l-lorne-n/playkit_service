@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Controller } from "react-hook-form"
 import {
   Badge,
   Button,
@@ -9,6 +10,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  I18nInput,
   Input,
   Select,
   SelectContent,
@@ -17,14 +19,10 @@ import {
   SelectValue,
   Separator,
   Switch,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  Textarea,
+  stringifyI18nValue,
 } from "@playkit/ui"
-import { FormDialog } from "@playkit/console/components"
 import { X } from "lucide-react"
+import { FormSheet } from "./form-sheet"
 import {
   CreateGroupSchema,
   UpdateGroupSchema,
@@ -52,14 +50,14 @@ type EditProps = {
 
 type Props = CreateProps | EditProps
 
-export function ModelGroupFormDialog(props: Props) {
+export function ModelGroupSheet(props: Props) {
   if (props.mode === "create") return <CreateForm {...props} />
   return <EditForm {...props} />
 }
 
 function CreateForm({ open, onOpenChange }: CreateProps) {
   return (
-    <FormDialog<CreateGroupInput, { groupId: string }>
+    <FormSheet<CreateGroupInput, { groupId: string }>
       open={open}
       onOpenChange={onOpenChange}
       title="新建模型组"
@@ -89,16 +87,15 @@ function CreateForm({ open, onOpenChange }: CreateProps) {
       action={createModelGroupAction}
       successToast="模型组已创建"
       submitLabel="创建"
-      className="sm:max-w-2xl"
     >
       {(form) => <GroupFormBody form={form} mode="create" />}
-    </FormDialog>
+    </FormSheet>
   )
 }
 
 function EditForm({ open, onOpenChange, initial }: EditProps) {
   return (
-    <FormDialog<UpdateGroupInput, { groupId: string }>
+    <FormSheet<UpdateGroupInput, { groupId: string }>
       open={open}
       onOpenChange={onOpenChange}
       title="编辑模型组"
@@ -132,10 +129,9 @@ function EditForm({ open, onOpenChange, initial }: EditProps) {
       action={updateModelGroupAction}
       successToast="模型组已更新"
       submitLabel="保存"
-      className="sm:max-w-2xl"
     >
       {(form) => <GroupFormBody form={form} mode="edit" initial={initial} />}
-    </FormDialog>
+    </FormSheet>
   )
 }
 
@@ -147,131 +143,153 @@ function GroupFormBody({ form, mode, initial }: { form: any; mode: "create" | "e
   const sizeMode = form.watch("sizeValidationMode")
 
   return (
-    <Tabs defaultValue="basic" className="w-full">
-      <TabsList className="w-full">
-        <TabsTrigger value="basic" className="flex-1">基础信息</TabsTrigger>
-        <TabsTrigger value="failover" className="flex-1">故障转移</TabsTrigger>
-        {showInputCaps && <TabsTrigger value="input" className="flex-1">输入能力</TabsTrigger>}
-        {showSizeValidation && <TabsTrigger value="size" className="flex-1">尺寸验证</TabsTrigger>}
-        <TabsTrigger value="unlock" className="flex-1">解锁定价</TabsTrigger>
-        {mode === "edit" && <TabsTrigger value="visibility" className="flex-1">可见性</TabsTrigger>}
-      </TabsList>
-
-      <TabsContent value="basic" className="space-y-4 pt-4">
-        <FormField
-          control={form.control}
-          name="modelName"
-          render={({ field }: { field: any }) => (
-            <FormItem>
-              <FormLabel>模型名称</FormLabel>
-              <FormControl>
-                <Input placeholder="例如：GPT-4o" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="modelType"
-          render={({ field }: { field: any }) => (
-            <FormItem>
-              <FormLabel>类型</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
+    <div className="space-y-5">
+      {/* 基础信息 */}
+      <section>
+        <h3 className="text-sm font-semibold">基础信息</h3>
+        <Separator className="my-3" />
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+          <FormField
+            control={form.control}
+            name="modelName"
+            render={({ field }: { field: any }) => (
+              <FormItem>
+                <FormLabel className="text-xs font-medium text-muted-foreground">模型名称</FormLabel>
                 <FormControl>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
+                  <Input className="h-8 text-sm" placeholder="例如：GPT-4o" {...field} />
                 </FormControl>
-                <SelectContent>
-                  {Object.entries(MODEL_TYPE_LABEL).map(([v, label]) => (
-                    <SelectItem key={v} value={v}>{label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }: { field: any }) => (
-            <FormItem>
-              <FormLabel>描述（可选）</FormLabel>
-              <FormControl>
-                <Textarea rows={2} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="icon"
-          render={({ field }: { field: any }) => (
-            <FormItem>
-              <FormLabel>图标 URL（可选）</FormLabel>
-              <FormControl>
-                <Input {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </TabsContent>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="modelType"
+            render={({ field }: { field: any }) => (
+              <FormItem>
+                <FormLabel className="text-xs font-medium text-muted-foreground">类型</FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger className="h-8 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {Object.entries(MODEL_TYPE_LABEL).map(([v, label]) => (
+                      <SelectItem key={v} value={v}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="col-span-2">
+            <Controller
+              name="description"
+              control={form.control}
+              render={({ field }) => (
+                <I18nInput
+                  label="描述（可选）"
+                  value={field.value ?? ""}
+                  onChange={(v) => {
+                    const hasContent = Object.values(v).some(
+                      (s) => typeof s === "string" && s.trim(),
+                    )
+                    field.onChange(hasContent ? stringifyI18nValue(v) : "")
+                  }}
+                  multiline
+                  rows={2}
+                />
+              )}
+            />
+          </div>
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="icon"
+              render={({ field }: { field: any }) => (
+                <FormItem>
+                  <FormLabel className="text-xs font-medium text-muted-foreground">图标 URL（可选）</FormLabel>
+                  <FormControl>
+                    <Input className="h-8 text-sm" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
+      </section>
 
-      <TabsContent value="failover" className="space-y-4 pt-4">
+      {/* 故障转移 */}
+      <section>
+        <h3 className="text-sm font-semibold">故障转移</h3>
+        <Separator className="my-3" />
         <FailoverFields form={form} initial={initial} />
-      </TabsContent>
+      </section>
 
+      {/* 输入能力 */}
       {showInputCaps && (
-        <TabsContent value="input" className="space-y-4 pt-4">
+        <section>
+          <h3 className="text-sm font-semibold">输入能力</h3>
+          <Separator className="my-3" />
           <InputCapabilityFields form={form} modelType={modelType} />
-        </TabsContent>
+        </section>
       )}
 
+      {/* 尺寸验证 */}
       {showSizeValidation && (
-        <TabsContent value="size" className="space-y-4 pt-4">
+        <section>
+          <h3 className="text-sm font-semibold">尺寸验证</h3>
+          <Separator className="my-3" />
           <SizeValidationFields form={form} sizeMode={sizeMode} />
-        </TabsContent>
+        </section>
       )}
 
-      <TabsContent value="unlock" className="space-y-4 pt-4">
+      {/* 解锁定价 */}
+      <section>
+        <h3 className="text-sm font-semibold">解锁定价</h3>
+        <Separator className="my-3" />
         <UnlockFields form={form} />
-      </TabsContent>
+      </section>
 
+      {/* 可见性（编辑模式） */}
       {mode === "edit" && (
-        <TabsContent value="visibility" className="space-y-4 pt-4">
-          <FormField
-            control={form.control}
-            name="isVisible"
-            render={({ field }: { field: any }) => (
-              <FormItem className="flex items-center gap-2">
-                <FormControl>
-                  <Switch checked={field.value} onCheckedChange={field.onChange} />
-                </FormControl>
-                <FormLabel className="!mt-0">对开发者可见</FormLabel>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="isActive"
-            render={({ field }: { field: any }) => (
-              <FormItem className="flex items-center gap-2">
-                <FormControl>
-                  <Switch checked={field.value} onCheckedChange={field.onChange} />
-                </FormControl>
-                <FormLabel className="!mt-0">启用</FormLabel>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </TabsContent>
+        <section>
+          <h3 className="text-sm font-semibold">可见性</h3>
+          <Separator className="my-3" />
+          <div className="space-y-2">
+            <FormField
+              control={form.control}
+              name="isVisible"
+              render={({ field }: { field: any }) => (
+                <FormItem className="flex items-center gap-2">
+                  <FormControl>
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  </FormControl>
+                  <FormLabel className="!mt-0 text-xs font-medium text-muted-foreground">对开发者可见</FormLabel>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="isActive"
+              render={({ field }: { field: any }) => (
+                <FormItem className="flex items-center gap-2">
+                  <FormControl>
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  </FormControl>
+                  <FormLabel className="!mt-0 text-xs font-medium text-muted-foreground">启用</FormLabel>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </section>
       )}
-    </Tabs>
+    </div>
   )
 }
 
@@ -279,7 +297,7 @@ function GroupFormBody({ form, mode, initial }: { form: any; mode: "create" | "e
 function FailoverFields({ form, initial }: { form: any; initial?: ModelGroupRow }) {
   const enabled = form.watch("enableFailover")
   return (
-    <>
+    <div className="space-y-3">
       <FormField
         control={form.control}
         name="enableFailover"
@@ -288,20 +306,20 @@ function FailoverFields({ form, initial }: { form: any; initial?: ModelGroupRow 
             <FormControl>
               <Switch checked={field.value} onCheckedChange={field.onChange} />
             </FormControl>
-            <FormLabel className="!mt-0">启用故障转移</FormLabel>
+            <FormLabel className="!mt-0 text-xs font-medium text-muted-foreground">启用故障转移</FormLabel>
           </FormItem>
         )}
       />
       {enabled && (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           <FormField
             control={form.control}
             name="maxFailoverAttempts"
             render={({ field }: { field: any }) => (
               <FormItem>
-                <FormLabel>最大重试次数（1–10）</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">最大重试次数（1–10）</FormLabel>
                 <FormControl>
-                  <Input type="number" min={1} max={10} {...field} />
+                  <Input className="h-8 text-sm" type="number" min={1} max={10} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -312,9 +330,9 @@ function FailoverFields({ form, initial }: { form: any; initial?: ModelGroupRow 
             name="failoverDelayMs"
             render={({ field }: { field: any }) => (
               <FormItem>
-                <FormLabel>重试延迟（毫秒 0–5000）</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">重试延迟（毫秒 0–5000）</FormLabel>
                 <FormControl>
-                  <Input type="number" min={0} max={5000} {...field} />
+                  <Input className="h-8 text-sm" type="number" min={0} max={5000} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -328,13 +346,13 @@ function FailoverFields({ form, initial }: { form: any; initial?: ModelGroupRow 
           name="fallbackTemplateId"
           render={({ field }: { field: any }) => (
             <FormItem>
-              <FormLabel>回退模板（可选）</FormLabel>
+              <FormLabel className="text-xs font-medium text-muted-foreground">回退模板（可选）</FormLabel>
               <Select
                 value={field.value ?? "__none__"}
                 onValueChange={(v) => field.onChange(v === "__none__" ? null : v)}
               >
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-8 text-sm">
                     <SelectValue placeholder="无回退" />
                   </SelectTrigger>
                 </FormControl>
@@ -357,7 +375,7 @@ function FailoverFields({ form, initial }: { form: any; initial?: ModelGroupRow 
           先添加 Provider 后可配置回退模板
         </p>
       )}
-    </>
+    </div>
   )
 }
 
@@ -366,43 +384,46 @@ function InputCapabilityFields({ form, modelType }: { form: any; modelType: stri
   const imgOn = form.watch("supportsImageInput")
   const audioOn = form.watch("supportsAudioInput")
   return (
-    <>
-      <FormField
-        control={form.control}
-        name="supportsImageInput"
-        render={({ field }: { field: any }) => (
-          <FormItem className="flex items-center gap-2">
-            <FormControl>
-              <Switch checked={field.value} onCheckedChange={field.onChange} />
-            </FormControl>
-            <FormLabel className="!mt-0">支持图像输入</FormLabel>
-          </FormItem>
-        )}
-      />
-      {imgOn && (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-end">
         <FormField
           control={form.control}
-          name="maxInputImages"
+          name="supportsImageInput"
           render={({ field }: { field: any }) => (
-            <FormItem>
-              <FormLabel>最大输入图像数</FormLabel>
+            <FormItem className="flex items-center gap-2">
               <FormControl>
-                <Input
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={field.value ?? ""}
-                  onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
-                />
+                <Switch checked={field.value} onCheckedChange={field.onChange} />
               </FormControl>
-              <FormMessage />
+              <FormLabel className="!mt-0 text-xs font-medium text-muted-foreground">支持图像输入</FormLabel>
             </FormItem>
           )}
         />
-      )}
+        {imgOn && (
+          <FormField
+            control={form.control}
+            name="maxInputImages"
+            render={({ field }: { field: any }) => (
+              <FormItem>
+                <FormLabel className="text-xs font-medium text-muted-foreground">最大输入图像数</FormLabel>
+                <FormControl>
+                  <Input
+                    className="h-8 text-sm"
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : null)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+      </div>
 
       {modelType === "text" && (
-        <>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-end">
           <FormField
             control={form.control}
             name="supportsAudioInput"
@@ -411,7 +432,7 @@ function InputCapabilityFields({ form, modelType }: { form: any; modelType: stri
                 <FormControl>
                   <Switch checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
-                <FormLabel className="!mt-0">支持音频输入</FormLabel>
+                <FormLabel className="!mt-0 text-xs font-medium text-muted-foreground">支持音频输入</FormLabel>
               </FormItem>
             )}
           />
@@ -421,9 +442,10 @@ function InputCapabilityFields({ form, modelType }: { form: any; modelType: stri
               name="maxInputAudios"
               render={({ field }: { field: any }) => (
                 <FormItem>
-                  <FormLabel>最大输入音频数</FormLabel>
+                  <FormLabel className="text-xs font-medium text-muted-foreground">最大输入音频数</FormLabel>
                   <FormControl>
                     <Input
+                      className="h-8 text-sm"
                       type="number"
                       min={1}
                       max={50}
@@ -436,9 +458,9 @@ function InputCapabilityFields({ form, modelType }: { form: any; modelType: stri
               )}
             />
           )}
-        </>
+        </div>
       )}
-    </>
+    </div>
   )
 }
 
@@ -451,16 +473,16 @@ function SizeValidationFields({ form, sizeMode }: { form: any; sizeMode: string 
   const arMap: Record<string, string> = form.watch("sizeAspectRatioMap") ?? {}
 
   return (
-    <>
+    <div className="space-y-3">
       <FormField
         control={form.control}
         name="sizeValidationMode"
         render={({ field }: { field: any }) => (
           <FormItem>
-            <FormLabel>验证模式</FormLabel>
+            <FormLabel className="text-xs font-medium text-muted-foreground">验证模式</FormLabel>
             <Select value={field.value} onValueChange={field.onChange}>
               <FormControl>
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-sm">
                   <SelectValue />
                 </SelectTrigger>
               </FormControl>
@@ -477,15 +499,16 @@ function SizeValidationFields({ form, sizeMode }: { form: any; sizeMode: string 
       />
 
       {sizeMode === "max" && (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           <FormField
             control={form.control}
             name="sizeValidationMaxWidth"
             render={({ field }: { field: any }) => (
               <FormItem>
-                <FormLabel>最大宽度</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">最大宽度</FormLabel>
                 <FormControl>
                   <Input
+                    className="h-8 text-sm"
                     type="number"
                     min={1}
                     value={field.value ?? ""}
@@ -500,9 +523,10 @@ function SizeValidationFields({ form, sizeMode }: { form: any; sizeMode: string 
             name="sizeValidationMaxHeight"
             render={({ field }: { field: any }) => (
               <FormItem>
-                <FormLabel>最大高度</FormLabel>
+                <FormLabel className="text-xs font-medium text-muted-foreground">最大高度</FormLabel>
                 <FormControl>
                   <Input
+                    className="h-8 text-sm"
                     type="number"
                     min={1}
                     value={field.value ?? ""}
@@ -521,9 +545,10 @@ function SizeValidationFields({ form, sizeMode }: { form: any; sizeMode: string 
           name="sizeValidationMultiplier"
           render={({ field }: { field: any }) => (
             <FormItem>
-              <FormLabel>乘数值</FormLabel>
+              <FormLabel className="text-xs font-medium text-muted-foreground">乘数值</FormLabel>
               <FormControl>
                 <Input
+                  className="h-8 text-sm"
                   type="number"
                   min={1}
                   value={field.value ?? ""}
@@ -537,9 +562,10 @@ function SizeValidationFields({ form, sizeMode }: { form: any; sizeMode: string 
 
       {sizeMode === "enum" && (
         <div className="space-y-2">
-          <FormLabel>固定尺寸列表</FormLabel>
+          <FormLabel className="text-xs font-medium text-muted-foreground">固定尺寸列表</FormLabel>
           <div className="flex items-center gap-2">
             <Input
+              className="h-8 text-sm"
               placeholder="1024x1024"
               value={enumInput}
               onChange={(e) => setEnumInput(e.target.value)}
@@ -585,20 +611,20 @@ function SizeValidationFields({ form, sizeMode }: { form: any; sizeMode: string 
 
       {sizeMode === "aspectRatio" && (
         <div className="space-y-2">
-          <FormLabel>宽高比映射</FormLabel>
+          <FormLabel className="text-xs font-medium text-muted-foreground">宽高比映射</FormLabel>
           <div className="flex items-center gap-2">
             <Input
+              className="h-8 text-sm flex-1"
               placeholder="尺寸 (1024x1024)"
               value={arKey}
               onChange={(e) => setArKey(e.target.value)}
-              className="flex-1"
             />
             <span className="text-muted-foreground">→</span>
             <Input
+              className="h-8 text-sm flex-1"
               placeholder="比例 (1:1)"
               value={arVal}
               onChange={(e) => setArVal(e.target.value)}
-              className="flex-1"
             />
             <Button
               type="button"
@@ -634,7 +660,7 @@ function SizeValidationFields({ form, sizeMode }: { form: any; sizeMode: string 
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }
 
@@ -642,7 +668,7 @@ function SizeValidationFields({ form, sizeMode }: { form: any; sizeMode: string 
 function UnlockFields({ form }: { form: any }) {
   const requiresUnlock = form.watch("requiresUnlock")
   return (
-    <>
+    <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-end">
       <FormField
         control={form.control}
         name="requiresUnlock"
@@ -651,7 +677,7 @@ function UnlockFields({ form }: { form: any }) {
             <FormControl>
               <Switch checked={field.value} onCheckedChange={field.onChange} />
             </FormControl>
-            <FormLabel className="!mt-0">需要解锁</FormLabel>
+            <FormLabel className="!mt-0 text-xs font-medium text-muted-foreground">需要解锁</FormLabel>
           </FormItem>
         )}
       />
@@ -661,9 +687,10 @@ function UnlockFields({ form }: { form: any }) {
           name="unlockPriceUsd"
           render={({ field }: { field: any }) => (
             <FormItem>
-              <FormLabel>解锁价格（USD）</FormLabel>
+              <FormLabel className="text-xs font-medium text-muted-foreground">解锁价格（USD）</FormLabel>
               <FormControl>
                 <Input
+                  className="h-8 text-sm"
                   type="number"
                   step="0.01"
                   min={0}
@@ -676,6 +703,6 @@ function UnlockFields({ form }: { form: any }) {
           )}
         />
       )}
-    </>
+    </div>
   )
 }
