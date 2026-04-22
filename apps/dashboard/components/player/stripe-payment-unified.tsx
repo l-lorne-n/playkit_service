@@ -1,10 +1,10 @@
 "use client"
 
 /**
- * 统一钱包 Stripe Elements 支付组件
+ * Unified Wallet Stripe Elements payment component
  *
- * 使用 PaymentIntent + Stripe Elements 嵌入式支付
- * 支持信用卡、支付宝、微信支付（中国用户）
+ * Uses PaymentIntent + Stripe Elements embedded payment
+ * Supports credit card, Alipay, WeChat Pay (for China users)
  */
 
 import { useState, useEffect, useRef } from "react"
@@ -18,8 +18,9 @@ import { loadStripe, type StripeElementsOptions } from "@stripe/stripe-js"
 import { Button } from "@playkit/ui/button"
 import { Alert, AlertDescription } from "@playkit/ui/alert"
 import { Loader2, CheckCircle, AlertCircle } from "lucide-react"
+import { useTranslations } from "next-intl"
 
-// 延迟初始化 Stripe - 只在客户端加载
+// Lazy-init Stripe — only on the client
 let stripePromise: Promise<import("@stripe/stripe-js").Stripe | null> | null = null
 const getStripe = () => {
   if (!stripePromise && typeof window !== 'undefined') {
@@ -48,6 +49,7 @@ function PaymentFormContent({
   const [isProcessing, setIsProcessing] = useState(false)
   const [paymentStatus, setPaymentStatus] = useState<'idle' | 'processing' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const t = useTranslations("common.payment")
 
   // Track mounted state to prevent updates after unmount
   const isMountedRef = useRef(true)
@@ -69,11 +71,11 @@ function PaymentFormContent({
     setPaymentStatus('processing')
     setErrorMessage(null)
 
-    // 先提交表单以验证
+    // Submit the form for validation first
     const { error: submitError } = await elements.submit()
     if (!isMountedRef.current) return
     if (submitError) {
-      setErrorMessage(submitError.message || "表单验证失败")
+      setErrorMessage(submitError.message || t("formValidationFailed"))
       setPaymentStatus('error')
       setIsProcessing(false)
       return
@@ -82,7 +84,6 @@ function PaymentFormContent({
     const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       confirmParams: {
-        // 对于需要重定向的支付方式（支付宝、微信），跳转到成功页面
         return_url: `${window.location.origin}/payment/success`,
       },
       redirect: "if_required",
@@ -91,7 +92,7 @@ function PaymentFormContent({
     if (!isMountedRef.current) return
 
     if (error) {
-      setErrorMessage(error.message || "支付失败")
+      setErrorMessage(error.message || t("paymentFailed"))
       setPaymentStatus('error')
       setIsProcessing(false)
     } else if (paymentIntent) {
@@ -101,14 +102,13 @@ function PaymentFormContent({
           if (isMountedRef.current) onSuccess()
         }, 1500)
       } else if (paymentIntent.status === "processing") {
-        // 异步支付方式处理中
         setPaymentStatus('success')
         setErrorMessage(null)
         setTimeout(() => {
           if (isMountedRef.current) onSuccess()
         }, 1500)
       } else if (paymentIntent.status === "requires_action") {
-        // 需要额外操作（如3D安全验证），Stripe会自动处理
+        // Stripe handles 3D Secure automatically
         setIsProcessing(false)
       } else {
         setIsProcessing(false)
@@ -120,9 +120,9 @@ function PaymentFormContent({
     return (
       <div className="text-center py-8 space-y-4">
         <CheckCircle className="w-16 h-16 text-green-500 mx-auto" />
-        <h3 className="text-xl font-semibold text-green-600">支付成功</h3>
+        <h3 className="text-xl font-semibold text-green-600">{t("paymentSuccess")}</h3>
         <p className="text-muted-foreground">
-          已成功充值 ${amountUsd.toFixed(2)} 到您的账户
+          {t("rechargedDescription", { amount: amountUsd.toFixed(2) })}
         </p>
       </div>
     )
@@ -132,18 +132,18 @@ function PaymentFormContent({
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="bg-muted/50 rounded-lg p-4 mb-4">
         <div className="flex justify-between items-center">
-          <span className="text-muted-foreground">支付金额</span>
+          <span className="text-muted-foreground">{t("paymentAmount")}</span>
           <div className="text-right">
             <span className="text-2xl font-bold">${amountUsd.toFixed(2)}</span>
             {showCnyEstimate && exchangeRate && (
               <p className="text-sm text-muted-foreground">
-                约¥{(amountUsd * exchangeRate).toFixed(2)}
+                {t("estimateCny", { cny: `¥${(amountUsd * exchangeRate).toFixed(2)}` })}
               </p>
             )}
           </div>
         </div>
         <div className="flex justify-between items-center mt-2 text-sm">
-          <span className="text-muted-foreground">到账余额</span>
+          <span className="text-muted-foreground">{t("creditsReceived")}</span>
           <span className="text-green-600 font-medium">+${amountUsd.toFixed(2)}</span>
         </div>
       </div>
@@ -172,7 +172,7 @@ function PaymentFormContent({
           disabled={isProcessing}
           className="flex-1"
         >
-          返回
+          {t("back")}
         </Button>
         <Button
           type="submit"
@@ -182,16 +182,16 @@ function PaymentFormContent({
           {isProcessing ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              处理中...
+              {t("processing")}
             </>
           ) : (
-            `支付 $${amountUsd.toFixed(2)}`
+            t("pay", { amount: amountUsd.toFixed(2) })
           )}
         </Button>
       </div>
 
       <p className="text-xs text-center text-muted-foreground">
-        由 Stripe 安全处理支付
+        {t("securedByStripe")}
       </p>
     </form>
   )
@@ -227,7 +227,7 @@ function StripePaymentFormWrapper({
         borderRadius: "8px",
       },
     },
-    locale: "zh",
+    locale: "auto",
   }
 
   return (
@@ -266,6 +266,7 @@ export function StripePaymentUnified({
   const [paymentInfo, setPaymentInfo] = useState<{ amountUsd: number } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const t = useTranslations("common.payment")
 
   useEffect(() => {
     const createPaymentIntent = async () => {
@@ -290,7 +291,7 @@ export function StripePaymentUnified({
 
         if (!response.ok) {
           const data = await response.json()
-          throw new Error(data.error || "创建支付失败")
+          throw new Error(data.error || t("createPaymentFailed"))
         }
 
         const data = await response.json()
@@ -299,20 +300,20 @@ export function StripePaymentUnified({
           amountUsd: data.amountUsd,
         })
       } catch (err) {
-        setError(err instanceof Error ? err.message : "创建支付失败，请重试")
+        setError(err instanceof Error ? err.message : t("createPaymentFailedRetry"))
       } finally {
         setLoading(false)
       }
     }
 
     createPaymentIntent()
-  }, [packageId, customAmount, playerToken, showCnyEstimate])
+  }, [packageId, customAmount, playerToken, showCnyEstimate, t])
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-12 space-y-4">
         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-        <p className="text-muted-foreground">准备支付...</p>
+        <p className="text-muted-foreground">{t("preparingPayment")}</p>
       </div>
     )
   }
@@ -326,10 +327,10 @@ export function StripePaymentUnified({
         </Alert>
         <div className="flex gap-3">
           <Button variant="outline" onClick={onCancel} className="flex-1">
-            返回
+            {t("back")}
           </Button>
           <Button onClick={() => window.location.reload()} className="flex-1">
-            重试
+            {t("retry")}
           </Button>
         </div>
       </div>

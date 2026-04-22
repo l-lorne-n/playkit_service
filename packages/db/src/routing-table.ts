@@ -26,13 +26,26 @@ import type { ModelProviderGroup, PlatformModelTemplate } from "./types"
 // Types
 // ============================================================================
 
+export interface DecryptedKeyEntry {
+  apiKey: string
+  keyId: string
+}
+
+export interface PoolKeyEntry {
+  keyId: string
+  apiKey: string
+  consecutive_errors: number
+  usage_count: number
+}
+
 export interface RoutingTableData {
-  rerouteMap: Map<string, string>                      // source_model → final_target (pre-expanded)
-  groupMap: Map<string, ModelProviderGroup>             // model_name → group
-  templatesMap: Map<string, PlatformModelTemplate[]>   // group_id → templates[]
-  singleTemplateMap: Map<string, PlatformModelTemplate> // model_name → template (no group)
-  decryptedKeysMap: Map<string, string>                // key_reference → decrypted_key
-  loadedAt: number                                      // timestamp for TTL check
+  rerouteMap: Map<string, string>                              // source_model → final_target (pre-expanded)
+  groupMap: Map<string, ModelProviderGroup>                    // model_name → group
+  templatesMap: Map<string, PlatformModelTemplate[]>           // group_id → templates[]
+  singleTemplateMap: Map<string, PlatformModelTemplate>        // model_name → template (no group)
+  decryptedKeysMap: Map<string, DecryptedKeyEntry>             // "provider:key_name" → {apiKey, keyId}
+  poolMap: Map<string, PoolKeyEntry[]>                         // provider → sorted active keys (lowest consecutive_errors first)
+  loadedAt: number                                              // timestamp for TTL check
 }
 
 interface SerializedTableData {
@@ -40,7 +53,8 @@ interface SerializedTableData {
   groups: [string, ModelProviderGroup][]
   templates: [string, PlatformModelTemplate[]][]
   singleTemplates: [string, PlatformModelTemplate][]
-  keys: [string, string][]
+  keys: [string, DecryptedKeyEntry][]
+  pools: [string, PoolKeyEntry[]][]
   loadedAt: number
 }
 
@@ -49,7 +63,9 @@ interface SerializedTableData {
 // ============================================================================
 
 const L1_TTL_MS = 60_000          // Memory cache: 60 seconds
-const L2_REDIS_KEY = "routing:table:v1"
+// v2: shape of decryptedKeysMap changed to carry keyId + added poolMap. Bumping the key
+// forces all instances to re-load from DB on deploy; otherwise deserialize would crash.
+const L2_REDIS_KEY = "routing:table:v2"
 const L2_TTL_S = 1800             // Redis cache: 30 minutes (admin CRUD triggers invalidation)
 const MAX_CONSECUTIVE_FAILURES = 5
 
@@ -170,9 +186,23 @@ export function getSingleTemplate(data: RoutingTableData, modelName: string): Pl
   return data.singleTemplateMap.get(modelName) ?? null
 }
 
-/** Get pre-decrypted API key by key_reference */
-export function getDecryptedKey(data: RoutingTableData, keyRef: string): string | null {
+/** Get pre-decrypted API key + keyId by exact key_reference (e.g. "openai:primary").
+ *  Returns null for pool references ("provider:*") — use getPoolKeyForProvider instead. */
+export function getDecryptedKey(data: RoutingTableData, keyRef: string): DecryptedKeyEntry | null {
   return data.decryptedKeysMap.get(keyRef) ?? null
+}
+
+/** Pool mode: pick next lowest-consecutive_errors active key for a provider, skipping ids in excluded.
+ *  Snapshot can lag up to L1_TTL_MS (60s) behind DB truth; acceptable for advisory rotation. */
+export function getPoolKeyForProvider(
+  data: RoutingTableData,
+  provider: string,
+  excludedKeyIds: string[] = []
+): PoolKeyEntry | null {
+  const pool = data.poolMap.get(provider)
+  if (!pool || pool.length === 0) return null
+  const picked = pool.find(k => !excludedKeyIds.includes(k.keyId))
+  return picked ?? null
 }
 
 /** Weighted random provider selection (pure in-memory) */
@@ -282,9 +312,12 @@ async function loadFromDBAndCache(): Promise<RoutingTableData | null> {
       ),
 
       db.select({
+        id: provider_keys.id,
         provider: provider_keys.provider,
         key_name: provider_keys.key_name,
         encrypted_api_key: provider_keys.encrypted_api_key,
+        consecutive_errors: provider_keys.consecutive_errors,
+        usage_count: provider_keys.usage_count,
       }).from(provider_keys).where(eq(provider_keys.is_active, true)),
     ])
     console.log(`[ROUTING-TABLE] 4 parallel DB queries completed (${Date.now() - queryStart}ms): ${reroutes.length} reroutes, ${groups.length} groups, ${templates.length} templates, ${keys.length} keys`)
@@ -316,22 +349,41 @@ async function loadFromDBAndCache(): Promise<RoutingTableData | null> {
       }
     }
 
-    // Bulk decrypt API keys
+    // Bulk decrypt API keys + build pool index
     const decryptStart = Date.now()
     console.log(`[ROUTING-TABLE] Decrypting ${keys.length} API keys...`)
-    const decryptedKeysMap = new Map<string, string>()
+    const decryptedKeysMap = new Map<string, DecryptedKeyEntry>()
+    const poolBuckets = new Map<string, PoolKeyEntry[]>()
     await Promise.all(
-      keys.map(async (k: { provider: string; key_name: string; encrypted_api_key: string }) => {
+      keys.map(async (k: { id: string; provider: string; key_name: string; encrypted_api_key: string; consecutive_errors: number | null; usage_count: number | null }) => {
         try {
           const ref = `${k.provider}:${k.key_name}`
-          const decrypted = await decryptApiKey(k.encrypted_api_key)
-          decryptedKeysMap.set(ref, decrypted)
+          const apiKey = await decryptApiKey(k.encrypted_api_key)
+          decryptedKeysMap.set(ref, { apiKey, keyId: k.id })
+          const entry: PoolKeyEntry = {
+            keyId: k.id,
+            apiKey,
+            consecutive_errors: k.consecutive_errors ?? 0,
+            usage_count: k.usage_count ?? 0,
+          }
+          const bucket = poolBuckets.get(k.provider) ?? []
+          bucket.push(entry)
+          poolBuckets.set(k.provider, bucket)
         } catch (err: unknown) {
           console.error(`[ROUTING-TABLE] Failed to decrypt key ${k.provider}:${k.key_name}:`, err)
         }
       })
     )
-    console.log(`[ROUTING-TABLE] Key decryption completed (${Date.now() - decryptStart}ms): ${decryptedKeysMap.size}/${keys.length} succeeded`)
+    // Sort each provider's pool by (consecutive_errors ASC, usage_count ASC) — mirrors getActiveProviderKeys ordering
+    const poolMap = new Map<string, PoolKeyEntry[]>()
+    for (const [provider, bucket] of poolBuckets) {
+      bucket.sort((a, b) => {
+        if (a.consecutive_errors !== b.consecutive_errors) return a.consecutive_errors - b.consecutive_errors
+        return a.usage_count - b.usage_count
+      })
+      poolMap.set(provider, bucket)
+    }
+    console.log(`[ROUTING-TABLE] Key decryption completed (${Date.now() - decryptStart}ms): ${decryptedKeysMap.size}/${keys.length} succeeded, ${poolMap.size} provider pools`)
 
     // Sync health state from Redis
     try {
@@ -353,7 +405,7 @@ async function loadFromDBAndCache(): Promise<RoutingTableData | null> {
     }
 
     const data: RoutingTableData = {
-      rerouteMap, groupMap, templatesMap, singleTemplateMap, decryptedKeysMap,
+      rerouteMap, groupMap, templatesMap, singleTemplateMap, decryptedKeysMap, poolMap,
       loadedAt: Date.now(),
     }
 
@@ -409,6 +461,7 @@ function serializeTableData(data: RoutingTableData): SerializedTableData {
     templates: Array.from(data.templatesMap.entries()),
     singleTemplates: Array.from(data.singleTemplateMap.entries()),
     keys: Array.from(data.decryptedKeysMap.entries()),
+    pools: Array.from(data.poolMap.entries()),
     loadedAt: data.loadedAt,
   }
 }
@@ -420,6 +473,7 @@ function deserializeTableData(obj: SerializedTableData): RoutingTableData {
     templatesMap: new Map(obj.templates),
     singleTemplateMap: new Map(obj.singleTemplates),
     decryptedKeysMap: new Map(obj.keys),
+    poolMap: new Map(obj.pools ?? []),
     loadedAt: Date.now(), // Reset TTL on deserialization
   }
 }

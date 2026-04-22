@@ -31,11 +31,15 @@ import {
   type FailoverEventType,
 } from "@playkit/db"
 import { classifyAIError } from "@/lib/ai/error-classifier"
-import { recordProviderSuccess, recordProviderFailure, resolveTemplateApiKey } from "@playkit/db"
+import { recordProviderSuccess, recordProviderFailure, resolveTemplateApiKey, recordKeySuccess, recordKeyFailure, selectNextPoolKey } from "@playkit/db"
+import { ERROR_CODES } from "@playkit/common/errors"
 import { checkSimulatedFailure } from "@/lib/ai/simulation"
 import { isRequestTimedOut } from "@/lib/constants/timeout"
 import { createTimeoutController, isTimeoutError } from "@/lib/utils/timeout-controller"
 import type { PlatformModelTemplate, Token, Game } from "@playkit/db"
+
+// Upper bound on same-provider key rotations per template attempt (pool mode only)
+const MAX_POOL_ATTEMPTS = 3
 
 // ============================================================================
 // Types
@@ -188,6 +192,10 @@ export async function executeWithFailoverWrapper<T>(
     // Create timeout controller for this attempt
     const timeout = createTimeoutController(ctx.startTime, `failover attempt #${attempt + 1}`)
 
+    // Track which key was actually used for this attempt — non-pool path uses this for
+    // outer-catch key failure attribution. Pool path does its own in-loop recording.
+    let resolvedTemplate: PlatformModelTemplate = template
+
     try {
       // Check for simulated failure (testing mode)
       const simulation = await checkSimulatedFailure(template.id)
@@ -200,13 +208,62 @@ export async function executeWithFailoverWrapper<T>(
         throw simulation.error
       }
 
-      // Resolve API key on demand if not yet resolved (lazy resolution for alternatives)
-      let resolvedTemplate = template
-      if (!template.api_key) {
-        resolvedTemplate = await resolveTemplateApiKey(template)
+      // Resolve + execute. Two paths:
+      //   - Pool mode (template.api_key_pool === true): rotate through keys of the same provider
+      //     on auth/rate_limit failures, up to MAX_POOL_ATTEMPTS, before giving up this template.
+      //   - Exact ref: existing lazy-resolve + single executor call.
+      // Pool branch assigns via break, non-pool branch assigns straight-line; if neither
+      // assigns, control exits via throw. TS can't trace that, so use definite-assignment.
+      let result!: Awaited<ReturnType<typeof executor>>
+
+      if (template.api_key_pool === true) {
+        const triedKeyIds: string[] = []
+        let poolError: unknown = null
+        let poolSucceeded = false
+
+        for (let poolAttempt = 0; poolAttempt < MAX_POOL_ATTEMPTS; poolAttempt++) {
+          const pick = await selectNextPoolKey(template.provider, triedKeyIds)
+          if (!pick) break
+          triedKeyIds.push(pick.keyId)
+          const attemptTemplate: PlatformModelTemplate = {
+            ...template,
+            api_key: pick.apiKey,
+            api_key_id: pick.keyId,
+          }
+          try {
+            result = await executor(attemptTemplate, timeout.signal)
+            resolvedTemplate = attemptTemplate
+            poolSucceeded = true
+            await recordKeySuccess(pick.keyId)
+            break
+          } catch (innerErr) {
+            const innerClassified = classifyAIError(innerErr)
+            await recordKeyFailure(pick.keyId, innerClassified.code)
+            const isKeyAttributable =
+              innerClassified.code === ERROR_CODES.PROVIDER_AUTH_ERROR ||
+              innerClassified.code === ERROR_CODES.PROVIDER_RATE_LIMIT
+            if (!isKeyAttributable) {
+              // Not a key problem (provider 5xx / user 400 / moderation / etc.) — stop rotating,
+              // bubble to the outer catch so template-level failover picks up.
+              throw innerErr
+            }
+            poolError = innerErr
+          }
+        }
+
+        if (!poolSucceeded) {
+          throw poolError ?? new Error(`Pool exhausted for provider ${template.provider}`)
+        }
+      } else {
+        if (!template.api_key) {
+          resolvedTemplate = await resolveTemplateApiKey(template)
+        }
+        result = await executor(resolvedTemplate, timeout.signal)
+        if (resolvedTemplate.api_key_id) {
+          await recordKeySuccess(resolvedTemplate.api_key_id)
+        }
       }
 
-      const result = await executor(resolvedTemplate, timeout.signal)
       timeout.cleanup()
       const latencyMs = Date.now() - attemptStartTime
 
@@ -278,6 +335,12 @@ export async function executeWithFailoverWrapper<T>(
       })
 
       await recordProviderFailure(template.id)
+
+      // Non-pool path: if we know which key was used (lazy-resolved above), record the key failure
+      // too (pool path already recorded per-attempt inside its inner catch, so skip here).
+      if (template.api_key_pool !== true && resolvedTemplate.api_key_id) {
+        await recordKeyFailure(resolvedTemplate.api_key_id, classified.code)
+      }
 
       failedAttempts.push({
         templateId: template.id,
@@ -419,6 +482,9 @@ async function tryGlobalLastResort<T>(
     const latencyMs = Date.now() - attemptStartTime
 
     await recordProviderSuccess(fallbackTemplate.id, latencyMs)
+    if (fallbackTemplate.api_key_id) {
+      await recordKeySuccess(fallbackTemplate.api_key_id)
+    }
 
     await recordFailoverEvent({
       requestId: ctx.requestId,
@@ -468,6 +534,9 @@ async function tryGlobalLastResort<T>(
     })
 
     await recordProviderFailure(fallbackTemplate.id)
+    if (fallbackTemplate.api_key_id) {
+      await recordKeyFailure(fallbackTemplate.api_key_id, classified.code)
+    }
 
     const allFailures: FailedProviderAttempt[] = [
       ...previousFailures,
@@ -631,6 +700,12 @@ export function createStreamErrorHandler(
 
     await recordProviderFailure(template.id)
 
+    // Per-key attribution: streaming path picks one key up front (no mid-stream rotation).
+    // Auth / rate-limit errors generally fire before first byte flushes, so attribution is safe.
+    if (template.api_key_id) {
+      await recordKeyFailure(template.api_key_id, classified.code)
+    }
+
     failedAttempts.push({
       templateId: template.id,
       provider: template.provider,
@@ -667,6 +742,10 @@ export function createStreamSuccessHandler(
 ) {
   return async (latencyMs: number) => {
     await recordProviderSuccess(template.id, latencyMs)
+
+    if (template.api_key_id) {
+      await recordKeySuccess(template.api_key_id)
+    }
 
     if (failedAttempts.length > 0) {
       await recordFailoverEvent({

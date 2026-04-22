@@ -19,9 +19,14 @@ import { getRedis } from "@/lib/redis"
 
 export type SimulationMode = "once" | "5min" | "10min" | "60min"
 
+// What kind of error the simulation emits. Defaults to "server" for backward compatibility.
+// "auth" / "rate_limit" are key-attributable and will increment provider_keys.consecutive_errors.
+export type SimulatedErrorType = "server" | "auth" | "rate_limit"
+
 export interface ProviderSimulationConfig {
   templateId: string
   mode: SimulationMode
+  errorType: SimulatedErrorType
   createdAt: number
   expiresAt: number | null // null for "once" mode
   remainingCount: number | null // for "once" mode, starts at 1
@@ -30,7 +35,7 @@ export interface ProviderSimulationConfig {
 
 export interface SimulatedError extends Error {
   isSimulated: true
-  simulatedType: "server_error"
+  simulatedType: SimulatedErrorType
 }
 
 // ============================================================================
@@ -77,10 +82,11 @@ export async function getSimulationConfig(
 ): Promise<ProviderSimulationConfig | null> {
   const redis = getRedis()
 
-  const [enabled, mode, createdAt, expiresAt, remainingCount, createdBy] =
+  const [enabled, mode, errorType, createdAt, expiresAt, remainingCount, createdBy] =
     await Promise.all([
       redis.get(getSimulationKey(templateId, "enabled")),
       redis.get(getSimulationKey(templateId, "mode")),
+      redis.get(getSimulationKey(templateId, "error_type")),
       redis.get(getSimulationKey(templateId, "created_at")),
       redis.get(getSimulationKey(templateId, "expires_at")),
       redis.get(getSimulationKey(templateId, "remaining_count")),
@@ -94,6 +100,7 @@ export async function getSimulationConfig(
   return {
     templateId,
     mode: (mode as SimulationMode) || "once",
+    errorType: (errorType as SimulatedErrorType) || "server",
     createdAt: parseInt(createdAt || "0", 10),
     expiresAt: expiresAt ? parseInt(expiresAt, 10) : null,
     remainingCount: remainingCount ? parseInt(remainingCount, 10) : null,
@@ -107,7 +114,8 @@ export async function getSimulationConfig(
 export async function enableSimulation(
   templateId: string,
   mode: SimulationMode,
-  createdBy?: string
+  createdBy?: string,
+  errorType: SimulatedErrorType = "server"
 ): Promise<ProviderSimulationConfig> {
   const redis = getRedis()
   const now = Date.now()
@@ -121,6 +129,7 @@ export async function enableSimulation(
 
     pipeline.set(getSimulationKey(templateId, "enabled"), "1", "EX", ttlSeconds)
     pipeline.set(getSimulationKey(templateId, "mode"), mode, "EX", ttlSeconds)
+    pipeline.set(getSimulationKey(templateId, "error_type"), errorType, "EX", ttlSeconds)
     pipeline.set(
       getSimulationKey(templateId, "created_at"),
       now.toString(),
@@ -154,6 +163,7 @@ export async function enableSimulation(
       safetyTtl
     )
     pipeline.set(getSimulationKey(templateId, "mode"), mode, "EX", safetyTtl)
+    pipeline.set(getSimulationKey(templateId, "error_type"), errorType, "EX", safetyTtl)
     pipeline.set(
       getSimulationKey(templateId, "created_at"),
       now.toString(),
@@ -184,6 +194,7 @@ export async function enableSimulation(
 
   console.log(`[SIMULATION] Enabled for template ${templateId}`, {
     mode,
+    errorType,
     ttlSeconds,
     createdBy,
   })
@@ -191,6 +202,7 @@ export async function enableSimulation(
   return {
     templateId,
     mode,
+    errorType,
     createdAt: now,
     expiresAt: ttlSeconds ? now + ttlSeconds * 1000 : null,
     remainingCount: mode === "once" ? 1 : null,
@@ -207,6 +219,7 @@ export async function disableSimulation(templateId: string): Promise<void> {
   const pipeline = redis.pipeline()
   pipeline.del(getSimulationKey(templateId, "enabled"))
   pipeline.del(getSimulationKey(templateId, "mode"))
+  pipeline.del(getSimulationKey(templateId, "error_type"))
   pipeline.del(getSimulationKey(templateId, "created_at"))
   pipeline.del(getSimulationKey(templateId, "expires_at"))
   pipeline.del(getSimulationKey(templateId, "remaining_count"))
@@ -330,11 +343,12 @@ export async function checkSimulatedFailure(templateId: string): Promise<{
   }
 
   // Generate simulated error
-  const error = createSimulatedError()
+  const error = createSimulatedError(config.errorType)
 
   console.log(`[SIMULATION] Triggering simulated failure`, {
     templateId,
     mode: config.mode,
+    errorType: config.errorType,
   })
 
   return { shouldFail: true, error, config }
@@ -344,13 +358,24 @@ export async function checkSimulatedFailure(templateId: string): Promise<{
 // Error Factory
 // ============================================================================
 
-function createSimulatedError(): SimulatedError {
-  const error = new Error(
-    "[SIMULATED] 502 Bad Gateway - Provider unavailable (simulation test)"
-  ) as SimulatedError
+function createSimulatedError(errorType: SimulatedErrorType = "server"): SimulatedError {
+  let message: string
+  switch (errorType) {
+    case "auth":
+      message = "[SIMULATED] 401 Unauthorized - invalid api key (simulation test)"
+      break
+    case "rate_limit":
+      message = "[SIMULATED] 429 Too Many Requests - rate limit exceeded (simulation test)"
+      break
+    case "server":
+    default:
+      message = "[SIMULATED] 502 Bad Gateway - Provider unavailable (simulation test)"
+      break
+  }
+  const error = new Error(message) as SimulatedError
   error.name = "SimulatedProviderError"
   error.isSimulated = true
-  error.simulatedType = "server_error"
+  error.simulatedType = errorType
 
   return error
 }

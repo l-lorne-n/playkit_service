@@ -368,41 +368,6 @@
       "moderationFailedDesc": "The game name or description contains inappropriate content. Please modify and try again.",
       "understood": "Got it"
     },
-    "profile": {
-      "title": "Complete Your Profile",
-      "description": "Help us understand your needs to provide a better experience",
-      "occupationTitle": "What is your occupation?",
-      "aiPurposeTitle": "How do you plan to use AI?",
-      "engineTitle": "Which game engine do you prefer?",
-      "experienceTitle": "What is your development experience?",
-      "referralTitle": "How did you hear about us?",
-      "options": {
-        "student": "Student",
-        "indieDeveloper": "Indie Game Developer",
-        "developer": "Developer",
-        "enterprise": "Enterprise Employee",
-        "planner": "Game Designer",
-        "embedAI": "Embed AI in games",
-        "newGameplay": "Create new gameplay with AI",
-        "other": "Other",
-        "unity": "Unity",
-        "javascript": "JavaScript",
-        "experienced": "Experienced",
-        "noExperience": "No development experience",
-        "xiaohongshu": "Xiaohongshu",
-        "friend": "Friend referral",
-        "class": "Course/Class",
-        "otherReferral": "Other"
-      },
-      "back": "Back",
-      "next": "Next",
-      "complete": "Complete",
-      "skipForNow": "Skip for now",
-      "skipped": "You can complete your profile later in settings",
-      "saveSuccess": "Profile saved",
-      "saveFailed": "Failed to save, please try again",
-      "editProfile": "Edit Profile"
-    },
     "preferences": {
       "title": "Preferences",
       "engineLabel": "Preferred Game Engine",
@@ -424,19 +389,6 @@
       "networkError": "Network error, please try again later",
       "redeeming": "Redeeming...",
       "redeem": "Redeem"
-    },
-    "eduUpgrade": {
-      "title": "Educational Email Verification",
-      "description": "We detected you are using an educational email <email></email>. Please enter your school name to complete developer verification.",
-      "schoolNameLabel": "School Name",
-      "schoolNamePlaceholder": "e.g., MIT",
-      "schoolNameRequired": "Please enter your school name",
-      "submitFailed": "Submission failed",
-      "submitFailedRetry": "Submission failed, please try again later",
-      "upgradeSuccess": "Congratulations! You have been upgraded to Developer",
-      "cancel": "Cancel",
-      "submitting": "Submitting...",
-      "submit": "Submit"
     },
     "iconSelector": {
       "label": "Model Icon",
@@ -681,93 +633,8 @@
         "modeHint": "mode"
       }
     },
-    "onboarding": {
-      "heading": "Become a Developer",
-      "subheading": "Apply to upgrade your PlayKit account from Player to Developer and unlock the full studio.",
-      "steps": {
-        "welcome": "Welcome",
-        "application": "Application",
-        "pending": "Pending Review",
-        "approved": "Approved"
-      },
-      "welcomeIntro": {
-        "title": "Unlock the Developer Studio",
-        "description": "As a Developer you can create projects, configure AI models, call the PlayKit API, and monetize with in-app purchases.",
-        "cta": "Start application",
-        "perks": {
-          "projects": {
-            "title": "Create Titles",
-            "description": "Spin up titles and channels, invite teammates, and ship to any platform."
-          },
-          "ai": {
-            "title": "Configure AI Models",
-            "description": "Wire up OpenAI, Claude, DeepSeek and on-device models per channel."
-          },
-          "api": {
-            "title": "Call the PlayKit API",
-            "description": "Issue API keys, embed SDKs, and integrate AI features into your game."
-          },
-          "iap": {
-            "title": "Monetize with IAP",
-            "description": "Configure in-game currency, products, and gifts to turn play into revenue."
-          }
-        }
-      },
-      "application": {
-        "title": "Developer Application",
-        "description": "Answer a few quick questions so we can tailor PlayKit to your work.",
-        "occupationTitle": "What best describes you?",
-        "occupationDescription": "Pick the role that matches how you plan to use PlayKit.",
-        "aiPurposeTitle": "How will you use AI?",
-        "aiPurposeDescription": "Tell us what you want AI to power in your games.",
-        "engineTitle": "Which engine do you prefer?",
-        "engineDescription": "We will prioritize SDK guidance for your stack.",
-        "experienceTitle": "How much game dev experience do you have?",
-        "experienceDescription": "This helps us surface the right docs and templates.",
-        "referralTitle": "How did you hear about PlayKit?",
-        "referralDescription": "This helps us understand which channels are working.",
-        "back": "Back",
-        "next": "Next",
-        "submit": "Submit application",
-        "submitSuccess": "Application submitted. We'll be in touch shortly."
-      },
-      "options": {
-        "student": "Student",
-        "indieDeveloper": "Indie Developer",
-        "developer": "Professional Developer",
-        "enterprise": "Enterprise Team",
-        "planner": "Game Designer / Producer",
-        "embedAI": "Embed AI NPCs in my game",
-        "newGameplay": "Invent new AI-driven gameplay",
-        "other": "Something else",
-        "unity": "Unity",
-        "javascript": "JavaScript / Web",
-        "experienced": "I've shipped games before",
-        "noExperience": "I'm just getting started",
-        "xiaohongshu": "Xiaohongshu / RedNote",
-        "friend": "Recommended by a friend",
-        "class": "A class or workshop",
-        "otherReferral": "Other"
-      },
-      "pending": {
-        "title": "Application Under Review",
-        "description": "Thanks for applying! A teammate will review your application shortly.",
-        "submittedAt": "Submitted at",
-        "eta": "Estimated review time",
-        "etaValue": "Within {hours, plural, one {# hour} other {# hours}}",
-        "unknown": "Unknown",
-        "hint": "You'll receive an email once the review is complete. Until then you can keep playing as a Player."
-      },
-      "rejected": {
-        "title": "Application Not Approved",
-        "description": "Your developer application wasn't approved this time. You can update your answers and re-apply.",
-        "reasonLabel": "Reviewer notes",
-        "noReason": "No additional reason was provided.",
-        "reapply": "Re-apply"
-      }
-    },
     "playerWelcome": {
-      "greeting": "Welcome, {name}",
+      "greeting": "Welcome back, {name}",
       "fallbackName": "player",
       "roleLabel": "Player",
       "roleExplain": "You're currently a Player on PlayKit. Players can jump into any published game, manage their wallet, and collect gifts.",
@@ -785,21 +652,25 @@
           "description": "Redeem in-game gifts, event rewards, and creator bonuses."
         }
       },
-      "pending": {
-        "title": "Developer Application Under Review",
-        "description": "We're reviewing your developer application.",
-        "descriptionWithTime": "Submitted {when}. We're reviewing your developer application.",
-        "viewStatus": "View status"
+      "wallet": {
+        "title": "Wallet",
+        "balance": "Balance",
+        "recharge": "Recharge",
+        "dailyGift": "Daily gift available",
+        "noDailyGift": "Daily gift already claimed",
+        "recharged": "Successfully recharged ${amount}",
+        "selectAmount": "Select amount",
+        "customAmount": "Custom amount"
       },
-      "rejected": {
-        "title": "Developer Application Not Approved",
-        "description": "You can update your answers and re-apply at any time.",
-        "cta": "Re-apply now"
+      "games": {
+        "title": "My Games",
+        "empty": "You haven't played any games yet.",
+        "lastPlayed": "Last played",
+        "nickname": "Nickname"
       },
-      "upgrade": {
-        "title": "Want to build games on PlayKit?",
-        "description": "Upgrade to a Developer account to create projects, configure AI, and monetize your work.",
-        "cta": "Upgrade to Developer"
+      "transactions": {
+        "title": "Recent Activity",
+        "empty": "No recent activity."
       }
     },
     "monetize": {
@@ -1636,7 +1507,25 @@
       "cancelDescription": "You have cancelled the payment. You can try again if you wish to recharge.",
       "redirectCountdown": "Redirecting to dashboard in {seconds} seconds...",
       "backToDashboard": "Back to Dashboard",
-      "rechargeAgain": "Recharge Again"
+      "rechargeAgain": "Recharge Again",
+      "formValidationFailed": "Form validation failed",
+      "paymentFailed": "Payment failed",
+      "paymentSuccess": "Payment successful",
+      "rechargedDescription": "Successfully recharged ${amount} to your account",
+      "paymentAmount": "Payment amount",
+      "creditsReceived": "Credits received",
+      "back": "Back",
+      "processing": "Processing...",
+      "preparingPayment": "Preparing payment...",
+      "retry": "Retry",
+      "pay": "Pay ${amount}",
+      "securedByStripe": "Secured by Stripe",
+      "createPaymentFailed": "Failed to create payment",
+      "createPaymentFailedRetry": "Failed to create payment. Please try again.",
+      "estimateCny": "approx. {cny}",
+      "rechargeTitle": "Recharge Wallet",
+      "customAmount": "Custom amount",
+      "selectAmount": "Select amount"
     },
     "auth": {
       "signInMeta": {

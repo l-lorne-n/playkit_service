@@ -6,8 +6,9 @@ import { UserNav } from "@/components/user-nav"
 /**
  * Minimal shell for Player-facing pages.
  *
- * No sidebar, no app chrome — just a branded header and the page content.
- * Used by `/welcome` and any future player-only landing pages.
+ * No sidebar, no app chrome — just a branded header, centered content,
+ * and a minimal footer.  Used by `/welcome` and any future player-only
+ * landing pages.
  */
 export default function PlayerLayout({
   children,
@@ -15,16 +16,24 @@ export default function PlayerLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b bg-card/80 backdrop-blur-sm">
-        <div className="container mx-auto flex items-center justify-between px-4 py-4">
-          <Link href="/" className="flex items-center">
+    <div className="flex min-h-screen flex-col bg-background">
+      {/* ── Header ── */}
+      <header className="sticky top-0 z-30 border-b bg-card/80 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
+          <Link href="/welcome" className="flex items-center">
             <Image
               src="/logo-full-dark.png"
               alt="PlayKit.ai"
               width={200}
               height={23}
-              className="hidden h-8 w-auto md:block"
+              className="hidden h-7 w-auto dark:hidden md:block"
+            />
+            <Image
+              src="/logo-full-light.png"
+              alt="PlayKit.ai"
+              width={200}
+              height={23}
+              className="hidden h-7 w-auto md:dark:block"
             />
             <Image
               src="/logo-icon.png"
@@ -38,7 +47,19 @@ export default function PlayerLayout({
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-10">{children}</main>
+      {/* ── Content ── */}
+      <main className="flex-1">
+        <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+          {children}
+        </div>
+      </main>
+
+      {/* ── Footer ── */}
+      <footer className="border-t py-6">
+        <p className="text-center text-xs text-muted-foreground">
+          &copy; 2026 PlayKit.ai
+        </p>
+      </footer>
     </div>
   )
 }

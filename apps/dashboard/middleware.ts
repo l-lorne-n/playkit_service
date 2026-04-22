@@ -23,9 +23,8 @@ const isProtectedRoute = createRouteMatcher([
   "/wallet(.*)",
   "/org(.*)",
   "/settings(.*)",
-  // Player onboarding flow
+  // Player portal
   "/welcome(.*)",
-  "/onboarding(.*)",
 ])
 
 export default clerkMiddleware(async (auth, req) => {

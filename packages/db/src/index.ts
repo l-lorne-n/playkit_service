@@ -220,6 +220,7 @@ export {
   setGamePlayerNickname,
   deleteGamePlayerNickname,
   getAllPlayerNicknames,
+  getPlayerGamesWithNames,
 } from "./operations/player-nicknames"
 
 // Export SDK version management functions

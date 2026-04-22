@@ -12,8 +12,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Input,
-  Label,
   Tabs,
   TabsContent,
   TabsList,
@@ -23,21 +21,16 @@ import {
   ConfirmDialog,
   DataTable,
   type DataTableColumn,
-  EmptyState,
 } from "@playkit/console/components"
-import { useAction } from "@playkit/console/hooks"
-import { toast } from "sonner"
 import { formatDbTimestamp } from "@/lib/date-utils"
+import { RechargeDialog } from "@/components/player/recharge-dialog"
 import type {
   AvailableGift,
   ConsumptionRow,
   RechargeRow,
   WalletBundle,
 } from "../_types"
-import {
-  createStripeCheckoutAction,
-  redeemDeveloperGiftAction,
-} from "../_actions"
+import { redeemDeveloperGiftAction } from "../_actions"
 
 type Props = {
   bundle: WalletBundle
@@ -63,19 +56,8 @@ function BalanceCard({
 }) {
   const { summary, dailyAvgUsd, estimatedDaysLeft } = bundle
   const cnyDisplay = summary.balanceUsd * USD_TO_CNY_DISPLAY_RATE
-  const [amount, setAmount] = React.useState("20")
-  const { run, isPending } = useAction(createStripeCheckoutAction, {
-    errorToast: true,
-  })
-  async function recharge() {
-    const n = Number(amount)
-    if (!Number.isFinite(n) || n <= 0) {
-      toast.error(t("invalidAmount"))
-      return
-    }
-    const r = await run({ amountUsd: n })
-    if (r.ok) window.location.href = r.data.url
-  }
+  const [rechargeOpen, setRechargeOpen] = React.useState(false)
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -130,28 +112,16 @@ function BalanceCard({
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="recharge-amount" className="text-xs text-muted-foreground">
-              {t("balance.rechargeAmount")}
-            </Label>
-            <Input
-              id="recharge-amount"
-              type="number"
-              step="0.01"
-              min="1"
-              max="10000"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-28"
-            />
-          </div>
-          <Button onClick={recharge} disabled={isPending}>
-            <CreditCard className="mr-1 h-4 w-4" />
-            {isPending ? t("balance.redirecting") : t("balance.rechargeCta")}
-          </Button>
-        </div>
+        <Button onClick={() => setRechargeOpen(true)}>
+          <CreditCard className="mr-1 h-4 w-4" />
+          {t("balance.rechargeCta")}
+        </Button>
       </CardContent>
+      <RechargeDialog
+        open={rechargeOpen}
+        onOpenChange={setRechargeOpen}
+        defaultAmount={20}
+      />
     </Card>
   )
 }

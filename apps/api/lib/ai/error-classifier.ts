@@ -34,8 +34,31 @@ export function classifyAIError(error: unknown): ClassifiedError {
     }
   }
 
-  // 0. Simulated errors (for testing) - always retryable
+  // 0. Simulated errors (for testing) - always retryable. Route to the right code so the
+  // downstream key-failure classifier treats auth / rate_limit simulations as key-attributable.
   if (isSimulatedError(error)) {
+    if (error.simulatedType === "auth") {
+      return {
+        code: ERROR_CODES.PROVIDER_AUTH_ERROR,
+        message: error.message,
+        statusCode: 502,
+        isRetryable: true,
+        isProviderError: true,
+        isSimulated: true,
+        originalError: error,
+      }
+    }
+    if (error.simulatedType === "rate_limit") {
+      return {
+        code: ERROR_CODES.PROVIDER_RATE_LIMIT,
+        message: error.message,
+        statusCode: 429,
+        isRetryable: true,
+        isProviderError: true,
+        isSimulated: true,
+        originalError: error,
+      }
+    }
     return {
       code: "SIMULATED_PROVIDER_ERROR",
       message: error.message,
@@ -74,7 +97,7 @@ export function classifyAIError(error: unknown): ClassifiedError {
   // 3. Authentication errors - retryable (API key might be invalid for this provider)
   if (isAuthError(error)) {
     return {
-      code: "PROVIDER_AUTH_ERROR",
+      code: ERROR_CODES.PROVIDER_AUTH_ERROR,
       message: "Provider authentication failed",
       statusCode: 502,
       isRetryable: true,

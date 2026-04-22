@@ -343,6 +343,8 @@ export interface PlatformModelTemplate {
   provider: string
   base_url: string
   api_key: string | null
+  api_key_id?: string | null
+  api_key_pool?: boolean
   key_reference: string | null // 密钥引用字段
   usd_cost_per_call: number | string  // Drizzle returns numeric as string
   input_cost_usd_per_mtok: number | string

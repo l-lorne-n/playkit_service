@@ -1,7 +1,7 @@
 // 玩家昵称管理相关功能
 import { eq, and, desc, sql as drizzleSql } from "drizzle-orm"
 import { db } from "../drizzle"
-import { game_player_nicknames } from "../schema/schema"
+import { game_player_nicknames, games } from "../schema/schema"
 
 export interface GamePlayerNickname {
   id: string
@@ -130,4 +130,37 @@ export async function getAllPlayerNicknames(
     .from(game_player_nicknames)
     .where(eq(game_player_nicknames.user_id, userId))
     .orderBy(desc(game_player_nicknames.updated_at)) as GamePlayerNickname[]
+}
+
+export interface PlayerGameInfo {
+  game_id: string
+  game_name: string
+  nickname: string
+  last_played: string
+}
+
+/**
+ * 获取玩家游玩过的所有游戏（含游戏名称）
+ */
+export async function getPlayerGamesWithNames(
+  userId: string
+): Promise<PlayerGameInfo[]> {
+  const rows = await db
+    .select({
+      game_id: game_player_nicknames.game_id,
+      game_name: games.name,
+      nickname: game_player_nicknames.nickname,
+      last_played: game_player_nicknames.updated_at,
+    })
+    .from(game_player_nicknames)
+    .innerJoin(games, eq(game_player_nicknames.game_id, games.id))
+    .where(eq(game_player_nicknames.user_id, userId))
+    .orderBy(desc(game_player_nicknames.updated_at))
+
+  return rows.map((r) => ({
+    game_id: r.game_id,
+    game_name: r.game_name,
+    nickname: r.nickname,
+    last_played: r.last_played ?? "",
+  }))
 }

@@ -566,10 +566,16 @@ export async function resolveModelWithProviderSelection(
       console.log(`[MODEL-RESOLVE] Result: FAILED - not found in routing table`)
       return null
     }
-    const apiKey = rtGetDecryptedKey(table, single.key_reference ?? "")
+    const isPool = (single.key_reference ?? "").endsWith(":*")
+    const keyEntry = isPool ? null : rtGetDecryptedKey(table, single.key_reference ?? "")
     console.log(`[MODEL-RESOLVE] Result: SUCCESS - direct/legacy mode (in-memory, ${Date.now() - resolveStart}ms total)`)
     return {
-      template: { ...single, api_key: apiKey ?? single.api_key },
+      template: {
+        ...single,
+        api_key: keyEntry?.apiKey ?? (isPool ? null : single.api_key),
+        api_key_id: keyEntry?.keyId ?? null,
+        api_key_pool: isPool,
+      },
       group: null,
       alternatives: [],
       selectionReason: "direct",
@@ -585,16 +591,29 @@ export async function resolveModelWithProviderSelection(
     return null
   }
 
-  // 5. API key: pre-decrypted in memory
-  const apiKey = rtGetDecryptedKey(table, selected.key_reference ?? "")
-  const template = { ...selected, api_key: apiKey ?? selected.api_key }
+  // 5. API key: pre-decrypted in memory for exact refs; pool refs ("provider:*") stay unresolved
+  //    and will be resolved per-attempt by failover-wrapper.
+  const selectedIsPool = (selected.key_reference ?? "").endsWith(":*")
+  const selectedKeyEntry = selectedIsPool ? null : rtGetDecryptedKey(table, selected.key_reference ?? "")
+  const template = {
+    ...selected,
+    api_key: selectedKeyEntry?.apiKey ?? (selectedIsPool ? null : selected.api_key),
+    api_key_id: selectedKeyEntry?.keyId ?? null,
+    api_key_pool: selectedIsPool,
+  }
 
   const selectionReason = excludeIds.length > 0 ? "failover" : "weighted"
   const alternativeTemplates = route.templates
     .filter(t => t.id !== selected.id)
     .map(t => {
-      const altKey = rtGetDecryptedKey(table, t.key_reference ?? "")
-      return { ...t, api_key: altKey ?? t.api_key }
+      const altIsPool = (t.key_reference ?? "").endsWith(":*")
+      const altKeyEntry = altIsPool ? null : rtGetDecryptedKey(table, t.key_reference ?? "")
+      return {
+        ...t,
+        api_key: altKeyEntry?.apiKey ?? (altIsPool ? null : t.api_key),
+        api_key_id: altKeyEntry?.keyId ?? null,
+        api_key_pool: altIsPool,
+      }
     })
 
   console.log(`[MODEL-RESOLVE] Selected: provider=${template.provider}, reason=${selectionReason} (in-memory, ${Date.now() - resolveStart}ms total, 0 network calls)`)
@@ -802,15 +821,24 @@ async function getSingleTemplate(modelName: string): Promise<PlatformModelTempla
 }
 
 /**
- * Resolve API key for a template
+ * Resolve API key for a template.
+ * 精确引用：返回 template 带上 api_key / api_key_id。
+ * 池引用 "provider:*"：此函数当场挑 consecutive_errors 最小的 key 作为 initial-pick，
+ * 但 failover-wrapper 看见 api_key_pool=true 会忽略这个 initial-pick，自己走池循环、
+ * per-attempt 重新挑。initial-pick 仅对"不走 failover-wrapper 的路径"生效。
  */
 export async function resolveTemplateApiKey(
   template: PlatformModelTemplate
 ): Promise<PlatformModelTemplate> {
   try {
     if (template.key_reference) {
-      const resolvedKey = await resolveKeyReference(template.key_reference)
-      return { ...template, api_key: resolvedKey }
+      const resolved = await resolveKeyReference(template.key_reference)
+      return {
+        ...template,
+        api_key: resolved.apiKey,
+        api_key_id: resolved.keyId,
+        api_key_pool: resolved.pool,
+      }
     } else if (template.api_key) {
       const decryptedKey = await decryptApiKey(template.api_key)
       return { ...template, api_key: decryptedKey }

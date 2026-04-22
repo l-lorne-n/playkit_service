@@ -28,6 +28,7 @@ export const ERROR_CODES = {
   PROVIDER_RATE_LIMIT: "PROVIDER_RATE_LIMIT",
   PROVIDER_PAYMENT_REQUIRED: "PROVIDER_PAYMENT_REQUIRED",
   PROVIDER_UNAVAILABLE: "PROVIDER_UNAVAILABLE",
+  PROVIDER_AUTH_ERROR: "PROVIDER_AUTH_ERROR",
 
   // Gateway errors
   GATEWAY_AUTH_FAILED: "GATEWAY_AUTH_FAILED",
@@ -305,6 +306,7 @@ export function getErrorMessage(code: ErrorCode): string {
     [ERROR_CODES.PROVIDER_RATE_LIMIT]: "AI provider rate limit.AI提供商频率限制。",
     [ERROR_CODES.PROVIDER_PAYMENT_REQUIRED]: "AI provider payment required.AI提供商需要付费。",
     [ERROR_CODES.PROVIDER_UNAVAILABLE]: "AI provider unavailable.AI提供商不可用。",
+    [ERROR_CODES.PROVIDER_AUTH_ERROR]: "AI provider authentication failed.AI提供商认证失败。",
     [ERROR_CODES.CONFIGURATION_ERROR]: "Configuration error.配置错误。",
     [ERROR_CODES.INVALID_REQUEST]: "Invalid request.无效请求。",
     [ERROR_CODES.MISSING_PARAMETERS]: "Missing required parameters.缺少必需参数。",

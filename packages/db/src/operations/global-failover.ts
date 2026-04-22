@@ -203,8 +203,10 @@ export async function getGlobalLastResort(
 
     // Decrypt API key
     if (template.key_reference) {
-      const resolvedKey = await resolveKeyReference(template.key_reference)
-      template.api_key = resolvedKey
+      const resolved = await resolveKeyReference(template.key_reference)
+      template.api_key = resolved.apiKey
+      template.api_key_id = resolved.keyId
+      template.api_key_pool = resolved.pool
     } else if (template.api_key) {
       template.api_key = await decryptApiKey(template.api_key)
     }
@@ -504,8 +506,10 @@ export async function getModelSpecificFallback(
 
     // Decrypt API key
     if (template.key_reference) {
-      const resolvedKey = await resolveKeyReference(template.key_reference)
-      template.api_key = resolvedKey
+      const resolved = await resolveKeyReference(template.key_reference)
+      template.api_key = resolved.apiKey
+      template.api_key_id = resolved.keyId
+      template.api_key_pool = resolved.pool
     } else if (template.api_key) {
       template.api_key = await decryptApiKey(template.api_key)
     }

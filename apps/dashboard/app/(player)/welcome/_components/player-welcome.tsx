@@ -1,38 +1,50 @@
 "use client"
 
-import Link from "next/link"
+import { useState } from "react"
 import Image from "next/image"
-import { useFormatter, useTranslations } from "next-intl"
+import { useTranslations } from "next-intl"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@playkit/ui/card"
-import { Button } from "@playkit/ui/button"
 import { Badge } from "@playkit/ui/badge"
+import { Button } from "@playkit/ui/button"
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from "@playkit/ui/avatar"
 import {
-  ArrowRight,
-  Clock,
-  Gamepad2,
-  Gift,
-  Sparkles,
   Wallet,
-  XCircle,
+  Gamepad2,
+  History,
+  Gift,
+  CreditCard,
+  TrendingUp,
+  TrendingDown,
 } from "lucide-react"
-import type { OnboardingSnapshot } from "@/app/onboarding/_types"
+import { RechargeDialog } from "@/components/player/recharge-dialog"
 
-const PLAYER_PERKS = [
-  { key: "play", icon: Gamepad2 },
-  { key: "wallet", icon: Wallet },
-  { key: "gifts", icon: Gift },
-] as const
+/* ------------------------------------------------------------------ */
+/*  Types                                                              */
+/* ------------------------------------------------------------------ */
+
+interface PlayerGame {
+  gameId: string
+  gameName: string
+  nickname: string
+  lastPlayed: string
+}
+
+interface PlayerTransaction {
+  id: string
+  type: string
+  amountUsd: number
+  description: string | null
+  createdAt: string
+}
 
 type PlayerWelcomeProps = {
   user: {
@@ -40,12 +52,49 @@ type PlayerWelcomeProps = {
     email: string | null
     imageUrl: string | null
   }
-  snapshot: OnboardingSnapshot
+  balance: number
+  dailyGiftAvailable: boolean
+  games: PlayerGame[]
+  transactions: PlayerTransaction[]
 }
 
-export function PlayerWelcome({ user, snapshot }: PlayerWelcomeProps) {
+/* ------------------------------------------------------------------ */
+/*  Helpers                                                            */
+/* ------------------------------------------------------------------ */
+
+function formatBalance(amount: number): string {
+  const abs = Math.abs(amount)
+  if (abs >= 1) return `$${abs.toFixed(2)}`
+  if (abs >= 0.01) return `$${abs.toFixed(4)}`
+  if (abs === 0) return "$0.00"
+  return `$${abs.toFixed(6)}`
+}
+
+function formatRelativeDate(iso: string): string {
+  if (!iso) return ""
+  const date = new Date(iso)
+  const now = new Date()
+  const diffMs = now.getTime() - date.getTime()
+  const diffDays = Math.floor(diffMs / 86_400_000)
+  if (diffDays === 0) return "Today"
+  if (diffDays === 1) return "Yesterday"
+  if (diffDays < 30) return `${diffDays}d ago`
+  return date.toLocaleDateString()
+}
+
+/* ------------------------------------------------------------------ */
+/*  Component                                                          */
+/* ------------------------------------------------------------------ */
+
+export function PlayerWelcome({
+  user,
+  balance,
+  dailyGiftAvailable,
+  games,
+  transactions,
+}: PlayerWelcomeProps) {
   const t = useTranslations("dashboard.playerWelcome")
-  const format = useFormatter()
+  const [rechargeOpen, setRechargeOpen] = useState(false)
 
   const initials = (user.fullName || user.email || "?")
     .split(" ")
@@ -57,140 +106,159 @@ export function PlayerWelcome({ user, snapshot }: PlayerWelcomeProps) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <Card>
-        <CardHeader className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-          <Avatar className="h-16 w-16">
-            {user.imageUrl ? (
-              <AvatarImage asChild src={user.imageUrl} alt={user.fullName ?? ""}>
-                <Image
-                  src={user.imageUrl}
-                  alt={user.fullName ?? ""}
-                  width={64}
-                  height={64}
-                />
-              </AvatarImage>
+      {/* Welcome greeting */}
+      <div className="flex items-center gap-4">
+        <Avatar className="h-14 w-14">
+          {user.imageUrl ? (
+            <AvatarImage asChild src={user.imageUrl} alt={user.fullName ?? ""}>
+              <Image
+                src={user.imageUrl}
+                alt={user.fullName ?? ""}
+                width={56}
+                height={56}
+              />
+            </AvatarImage>
+          ) : null}
+          <AvatarFallback>{initials || "?"}</AvatarFallback>
+        </Avatar>
+        <div>
+          <h1 className="text-2xl font-semibold">
+            {t("greeting", { name: user.fullName ?? t("fallbackName") })}
+          </h1>
+          <div className="flex items-center gap-2 mt-1">
+            <Badge variant="secondary" className="font-medium">
+              {t("roleLabel")}
+            </Badge>
+            {user.email ? (
+              <span className="text-sm text-muted-foreground">
+                {user.email}
+              </span>
             ) : null}
-            <AvatarFallback>{initials || "?"}</AvatarFallback>
-          </Avatar>
-          <div className="flex-1 space-y-1">
-            <CardTitle className="text-2xl">
-              {t("greeting", { name: user.fullName ?? t("fallbackName") })}
-            </CardTitle>
-            <CardDescription className="flex flex-col items-center gap-2 sm:flex-row sm:items-center">
-              <Badge variant="secondary" className="font-medium">
-                {t("roleLabel")}
-              </Badge>
-              {user.email ? (
-                <span className="text-sm text-muted-foreground">
-                  {user.email}
-                </span>
-              ) : null}
-            </CardDescription>
           </div>
+        </div>
+      </div>
+
+      {/* Wallet card */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Wallet className="h-4 w-4" aria-hidden />
+            {t("wallet.title")}
+          </CardTitle>
+          <Button size="sm" onClick={() => setRechargeOpen(true)}>
+            <CreditCard className="mr-2 h-4 w-4" aria-hidden />
+            {t("wallet.recharge")}
+          </Button>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">{t("roleExplain")}</p>
-          <ul className="grid gap-3 sm:grid-cols-3">
-            {PLAYER_PERKS.map(({ key, icon: Icon }) => (
-              <li
-                key={key}
-                className="flex flex-col gap-2 rounded-lg border bg-card p-4"
-              >
-                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-muted">
-                  <Icon className="h-4 w-4" aria-hidden />
-                </div>
-                <div className="space-y-1 text-sm">
-                  <div className="font-medium">{t(`perks.${key}.title`)}</div>
-                  <div className="text-muted-foreground">
-                    {t(`perks.${key}.description`)}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+        <CardContent className="space-y-3">
+          <div>
+            <p className="text-sm text-muted-foreground">{t("wallet.balance")}</p>
+            <p className="text-3xl font-bold tabular-nums">
+              {formatBalance(balance)}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-sm">
+            <Gift className="h-4 w-4 text-muted-foreground" aria-hidden />
+            <span className={dailyGiftAvailable ? "text-green-600 font-medium" : "text-muted-foreground"}>
+              {dailyGiftAvailable ? t("wallet.dailyGift") : t("wallet.noDailyGift")}
+            </span>
+          </div>
         </CardContent>
       </Card>
 
-      {snapshot.status === "pending" ? (
-        <Card>
-          <CardHeader className="flex flex-row items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-              <Clock className="h-5 w-5" aria-hidden />
-            </div>
-            <div className="flex-1 space-y-1">
-              <CardTitle className="text-lg">
-                {t("pending.title")}
-              </CardTitle>
-              <CardDescription>
-                {snapshot.submittedAt
-                  ? t("pending.descriptionWithTime", {
-                      when: format.dateTime(new Date(snapshot.submittedAt), {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                      }),
-                    })
-                  : t("pending.description")}
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Button asChild variant="outline">
-              <Link href="/onboarding">
-                {t("pending.viewStatus")}
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      ) : snapshot.status === "rejected" ? (
-        <Card>
-          <CardHeader className="flex flex-row items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-600">
-              <XCircle className="h-5 w-5" aria-hidden />
-            </div>
-            <div className="flex-1 space-y-1">
-              <CardTitle className="text-lg">{t("rejected.title")}</CardTitle>
-              <CardDescription>{t("rejected.description")}</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {snapshot.rejectionReason ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
-                {snapshot.rejectionReason}
-              </div>
-            ) : null}
-            <Button asChild>
-              <Link href="/onboarding">
-                {t("rejected.cta")}
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="border-blue-200 bg-blue-50/40">
-          <CardHeader className="flex flex-row items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-              <Sparkles className="h-5 w-5" aria-hidden />
-            </div>
-            <div className="flex-1 space-y-1">
-              <CardTitle className="text-lg">{t("upgrade.title")}</CardTitle>
-              <CardDescription>{t("upgrade.description")}</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Button asChild size="lg">
-              <Link href="/onboarding">
-                {t("upgrade.cta")}
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+      {/* My Games */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Gamepad2 className="h-4 w-4" aria-hidden />
+            {t("games.title")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {games.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-4 text-center">
+              {t("games.empty")}
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {games.map((game) => (
+                <li
+                  key={game.gameId}
+                  className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium">{game.gameName}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t("games.nickname")}: {game.nickname}
+                    </p>
+                  </div>
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+                    {t("games.lastPlayed")}: {formatRelativeDate(game.lastPlayed)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Recent Transactions */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <History className="h-4 w-4" aria-hidden />
+            {t("transactions.title")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {transactions.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-4 text-center">
+              {t("transactions.empty")}
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {transactions.map((tx) => {
+                const isPositive = tx.amountUsd >= 0
+                return (
+                  <li
+                    key={tx.id}
+                    className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="flex items-center gap-2">
+                      {isPositive ? (
+                        <TrendingUp className="h-4 w-4 text-green-500 shrink-0" />
+                      ) : (
+                        <TrendingDown className="h-4 w-4 text-red-500 shrink-0" />
+                      )}
+                      <div className="space-y-0.5">
+                        <p className="text-sm">{tx.description || tx.type}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatRelativeDate(tx.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-sm font-medium tabular-nums ${
+                        isPositive ? "text-green-600" : "text-red-600"
+                      }`}
+                    >
+                      {isPositive ? "+" : ""}
+                      {formatBalance(tx.amountUsd)}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Recharge dialog */}
+      <RechargeDialog
+        open={rechargeOpen}
+        onOpenChange={setRechargeOpen}
+        defaultAmount={5}
+      />
     </div>
   )
 }

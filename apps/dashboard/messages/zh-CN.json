@@ -368,41 +368,6 @@
       "moderationFailedDesc": "游戏名称或描述包含不当内容，请修改后重试。",
       "understood": "知道了"
     },
-    "profile": {
-      "title": "完善您的资料",
-      "description": "帮助我们更好地了解您的需求，提供更好的服务体验",
-      "occupationTitle": "您的职业是？",
-      "aiPurposeTitle": "您打算如何使用 AI？",
-      "engineTitle": "您偏好使用的游戏引擎是？",
-      "experienceTitle": "您的开发经验如何？",
-      "referralTitle": "您是如何了解到我们的？",
-      "options": {
-        "student": "学生",
-        "indieDeveloper": "独立游戏开发者",
-        "developer": "开发者",
-        "enterprise": "企业员工",
-        "planner": "策划",
-        "embedAI": "在游戏里嵌入 AI",
-        "newGameplay": "用 AI 做新玩法",
-        "other": "其他",
-        "unity": "Unity",
-        "javascript": "JavaScript",
-        "experienced": "熟练",
-        "noExperience": "没有开发经验",
-        "xiaohongshu": "小红书",
-        "friend": "朋友介绍",
-        "class": "上课",
-        "otherReferral": "其他"
-      },
-      "back": "上一步",
-      "next": "下一步",
-      "complete": "完成",
-      "skipForNow": "稍后填写",
-      "skipped": "您可以稍后在设置中完成资料填写",
-      "saveSuccess": "资料已保存",
-      "saveFailed": "保存失败，请重试",
-      "editProfile": "编辑个人资料"
-    },
     "preferences": {
       "title": "偏好设置",
       "engineLabel": "偏好游戏引擎",
@@ -424,19 +389,6 @@
       "networkError": "网络错误，请稍后重试",
       "redeeming": "兑换中...",
       "redeem": "兑换"
-    },
-    "eduUpgrade": {
-      "title": "教育邮箱认证",
-      "description": "检测到您使用了教育邮箱 <email></email>，请填写您的学校名称以完成开发者认证。",
-      "schoolNameLabel": "学校名称",
-      "schoolNamePlaceholder": "例如：清华大学",
-      "schoolNameRequired": "请输入学校名称",
-      "submitFailed": "提交失败",
-      "submitFailedRetry": "提交失败，请稍后重试",
-      "upgradeSuccess": "恭喜！您已成功升级为开发者",
-      "cancel": "取消",
-      "submitting": "提交中...",
-      "submit": "提交"
     },
     "iconSelector": {
       "label": "模型图标",
@@ -681,93 +633,8 @@
         "modeHint": "模式"
       }
     },
-    "onboarding": {
-      "heading": "升级为开发者",
-      "subheading": "申请将 PlayKit 账号从玩家升级为开发者，解锁完整的 Studio 功能。",
-      "steps": {
-        "welcome": "欢迎",
-        "application": "填写申请",
-        "pending": "审核中",
-        "approved": "已通过"
-      },
-      "welcomeIntro": {
-        "title": "解锁开发者 Studio",
-        "description": "成为开发者后，你可以创建项目、配置 AI 模型、调用 PlayKit API，并通过内购实现商业化。",
-        "cta": "开始申请",
-        "perks": {
-          "projects": {
-            "title": "创建项目",
-            "description": "新建作品与渠道，邀请团队成员，并发布到任意平台。"
-          },
-          "ai": {
-            "title": "配置 AI 模型",
-            "description": "为每个渠道接入 OpenAI、Claude、DeepSeek 以及端侧模型。"
-          },
-          "api": {
-            "title": "调用 PlayKit API",
-            "description": "签发 API Key、嵌入 SDK，把 AI 能力带进你的游戏。"
-          },
-          "iap": {
-            "title": "内购变现",
-            "description": "配置游戏货币、商品与礼包，把玩法变成可持续的收入。"
-          }
-        }
-      },
-      "application": {
-        "title": "开发者申请",
-        "description": "回答几个简短的问题，便于我们为你定制 PlayKit 体验。",
-        "occupationTitle": "你目前主要做什么？",
-        "occupationDescription": "选择一个最符合你使用 PlayKit 场景的身份。",
-        "aiPurposeTitle": "你打算如何使用 AI？",
-        "aiPurposeDescription": "告诉我们你希望 AI 为你的游戏提供什么能力。",
-        "engineTitle": "你偏好哪种游戏引擎？",
-        "engineDescription": "我们会优先提供对应技术栈的 SDK 指南。",
-        "experienceTitle": "你有多少游戏开发经验？",
-        "experienceDescription": "我们会据此推荐合适的文档与模板。",
-        "referralTitle": "你是如何了解到 PlayKit 的？",
-        "referralDescription": "这能帮助我们了解哪些渠道对开发者真正有效。",
-        "back": "上一步",
-        "next": "下一步",
-        "submit": "提交申请",
-        "submitSuccess": "申请已提交，我们会尽快与你联系。"
-      },
-      "options": {
-        "student": "学生",
-        "indieDeveloper": "独立开发者",
-        "developer": "职业开发者",
-        "enterprise": "企业团队",
-        "planner": "策划 / 制作人",
-        "embedAI": "在游戏中嵌入 AI NPC",
-        "newGameplay": "设计 AI 驱动的新玩法",
-        "other": "其他",
-        "unity": "Unity",
-        "javascript": "JavaScript / Web",
-        "experienced": "我已经发布过游戏",
-        "noExperience": "我刚刚起步",
-        "xiaohongshu": "小红书",
-        "friend": "朋友推荐",
-        "class": "课程或工作坊",
-        "otherReferral": "其他"
-      },
-      "pending": {
-        "title": "申请审核中",
-        "description": "感谢申请！团队成员会尽快审核你的资料。",
-        "submittedAt": "提交时间",
-        "eta": "预计审核周期",
-        "etaValue": "{hours} 小时内",
-        "unknown": "未知",
-        "hint": "审核完成后你会收到邮件通知。在此之前，你仍可以作为玩家使用 PlayKit。"
-      },
-      "rejected": {
-        "title": "申请未通过",
-        "description": "本次申请未通过审核。你可以更新答复后重新申请。",
-        "reasonLabel": "审核意见",
-        "noReason": "暂未提供具体原因。",
-        "reapply": "重新申请"
-      }
-    },
     "playerWelcome": {
-      "greeting": "欢迎你，{name}",
+      "greeting": "欢迎回来，{name}",
       "fallbackName": "玩家",
       "roleLabel": "玩家",
       "roleExplain": "你当前在 PlayKit 的身份是玩家。玩家可以畅玩所有已发布的游戏、管理自己的钱包并领取礼包。",
@@ -785,21 +652,25 @@
           "description": "兑换游戏内礼包、活动奖励与创作者福利。"
         }
       },
-      "pending": {
-        "title": "开发者申请审核中",
-        "description": "我们正在审核你的开发者申请。",
-        "descriptionWithTime": "已于 {when} 提交，我们正在审核你的开发者申请。",
-        "viewStatus": "查看状态"
+      "wallet": {
+        "title": "钱包",
+        "balance": "余额",
+        "recharge": "充值",
+        "dailyGift": "每日赠金可领取",
+        "noDailyGift": "今日赠金已领取",
+        "recharged": "成功充值 ${amount}",
+        "selectAmount": "选择金额",
+        "customAmount": "自定义金额"
       },
-      "rejected": {
-        "title": "开发者申请未通过",
-        "description": "你可以更新答复后随时重新申请。",
-        "cta": "重新申请"
+      "games": {
+        "title": "我的游戏",
+        "empty": "你还没有玩过任何游戏。",
+        "lastPlayed": "上次游玩",
+        "nickname": "昵称"
       },
-      "upgrade": {
-        "title": "想在 PlayKit 上做游戏？",
-        "description": "升级为开发者账号，即可创建项目、配置 AI，并让你的作品实现商业化。",
-        "cta": "升级为开发者"
+      "transactions": {
+        "title": "最近动态",
+        "empty": "暂无最近动态。"
       }
     },
     "monetize": {
@@ -1636,7 +1507,25 @@
       "cancelDescription": "您已取消支付，如需充值请重新操作。",
       "redirectCountdown": "将在 {seconds} 秒后返回仪表盘...",
       "backToDashboard": "返回仪表盘",
-      "rechargeAgain": "重新充值"
+      "rechargeAgain": "重新充值",
+      "formValidationFailed": "表单验证失败",
+      "paymentFailed": "支付失败",
+      "paymentSuccess": "支付成功",
+      "rechargedDescription": "已成功充值 ${amount} 到您的账户",
+      "paymentAmount": "支付金额",
+      "creditsReceived": "到账余额",
+      "back": "返回",
+      "processing": "处理中...",
+      "preparingPayment": "准备支付...",
+      "retry": "重试",
+      "pay": "支付 ${amount}",
+      "securedByStripe": "由 Stripe 安全处理支付",
+      "createPaymentFailed": "创建支付失败",
+      "createPaymentFailedRetry": "创建支付失败，请重试",
+      "estimateCny": "约¥{cny}",
+      "rechargeTitle": "充值钱包",
+      "customAmount": "自定义金额",
+      "selectAmount": "选择金额"
     },
     "auth": {
       "signInMeta": {

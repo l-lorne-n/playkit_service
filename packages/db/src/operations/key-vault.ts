@@ -306,20 +306,35 @@ export async function deleteProviderKey(keyId: string, adminUserId: string): Pro
 }
 
 /**
- * 根据密钥引用解密API密钥
- * 格式：provider:key_name
+ * 根据密钥引用解析并解密API密钥
+ * 支持两种 grammar：
+ *   - "provider:key_name"  精确引用一个 key
+ *   - "provider:*"         池模式：返回当前 consecutive_errors 最小的 active key
+ *
+ * 注意：此函数只负责"解密并返回"，不再 fire-and-forget 更新 usage/error 统计——
+ * 调用方应在拿到真正执行结果后，调用 recordKeySuccess / recordKeyFailure。
  */
-export async function resolveKeyReference(keyReference: string, operation: string = "decrypt"): Promise<string> {
+export async function resolveKeyReference(
+  keyReference: string,
+  operation: string = "decrypt"
+): Promise<{ apiKey: string; keyId: string; pool: boolean }> {
   try {
     const [provider, keyName] = keyReference.split(':')
 
     if (!provider || !keyName) {
-      throw new Error(`Invalid key reference format: ${keyReference}. Expected format: provider:key_name`)
+      throw new Error(`Invalid key reference format: ${keyReference}. Expected format: provider:key_name or provider:*`)
     }
 
-    const startTime = Date.now()
+    if (keyName === "*") {
+      const activeKeys = await getActiveProviderKeys(provider)
+      if (activeKeys.length === 0) {
+        throw new Error(`No active keys in pool: ${keyReference}`)
+      }
+      const picked = activeKeys[0]
+      const apiKey = await decryptApiKey(picked.encrypted_api_key)
+      return { apiKey, keyId: picked.id, pool: true }
+    }
 
-    // 查找密钥
     const keyResult = await db
       .select()
       .from(provider_keys)
@@ -338,21 +353,9 @@ export async function resolveKeyReference(keyReference: string, operation: strin
       throw new Error(`密钥已禁用: ${keyReference}`)
     }
 
-    // 解密API密钥
-    const decryptedKey = await decryptApiKey(providerKey.encrypted_api_key)
+    const apiKey = await decryptApiKey(providerKey.encrypted_api_key)
 
-    // 更新使用统计 (fire-and-forget, 不阻塞关键路径)
-    db.update(provider_keys)
-      .set({
-        usage_count: sql`${provider_keys.usage_count} + 1`,
-        consecutive_errors: 0,
-        last_used_at: new Date().toISOString(),
-        last_success_at: new Date().toISOString()
-      })
-      .where(eq(provider_keys.id, providerKey.id))
-      .catch(err => console.error("[KEY-VAULT] Failed to update usage stats:", err))
-
-    return decryptedKey
+    return { apiKey, keyId: providerKey.id, pool: false }
 
   } catch (error) {
     console.error("Failed to resolve key reference:", error)
@@ -362,6 +365,110 @@ export async function resolveKeyReference(keyReference: string, operation: strin
     })
     throw error
   }
+}
+
+/**
+ * 校验 key_reference 是否合法（admin 写路径使用，不改统计）。
+ * 支持 provider:key_name 精确引用 和 provider:* 池引用。
+ */
+export async function validateKeyReference(keyReference: string): Promise<void> {
+  const [provider, keyName] = keyReference.split(':')
+  if (!provider || !keyName) {
+    throw new Error(`Invalid key reference format: ${keyReference}. Expected format: provider:key_name or provider:*`)
+  }
+
+  if (keyName === "*") {
+    const activeKeys = await getActiveProviderKeys(provider)
+    if (activeKeys.length === 0) {
+      throw new Error(`No active keys in pool for provider: ${provider}`)
+    }
+    return
+  }
+
+  const keyResult = await db
+    .select({ id: provider_keys.id, is_active: provider_keys.is_active })
+    .from(provider_keys)
+    .where(and(
+      eq(provider_keys.provider, provider),
+      eq(provider_keys.key_name, keyName)
+    ))
+
+  if (keyResult.length === 0) {
+    throw new Error(`密钥引用未找到: ${keyReference}`)
+  }
+  if (!keyResult[0].is_active) {
+    throw new Error(`密钥已禁用: ${keyReference}`)
+  }
+}
+
+/**
+ * 只对 key 归因错误（认证 / 限流）increment consecutive_errors。
+ * 其它错误（provider 5xx、用户 400、moderation 等）不动计数，只更新 last_error_at。
+ * 这个集合是故意窄的 —— 后续要收窄/放宽都改这里。
+ */
+const KEY_ATTRIBUTABLE_ERROR_CODES = new Set<string>([
+  ERROR_CODES.PROVIDER_AUTH_ERROR,
+  ERROR_CODES.PROVIDER_RATE_LIMIT,
+])
+
+export async function recordKeySuccess(keyId: string): Promise<void> {
+  try {
+    const now = new Date().toISOString()
+    await db.update(provider_keys)
+      .set({
+        consecutive_errors: 0,
+        usage_count: sql`COALESCE(${provider_keys.usage_count}, 0) + 1`,
+        last_used_at: now,
+        last_success_at: now,
+      })
+      .where(eq(provider_keys.id, keyId))
+  } catch (err) {
+    console.error("[KEY-VAULT] recordKeySuccess failed:", err)
+  }
+}
+
+export async function recordKeyFailure(
+  keyId: string,
+  errorCode: string
+): Promise<{ incremented: boolean }> {
+  const incremented = KEY_ATTRIBUTABLE_ERROR_CODES.has(errorCode)
+  try {
+    const now = new Date().toISOString()
+    if (incremented) {
+      await db.update(provider_keys)
+        .set({
+          consecutive_errors: sql`COALESCE(${provider_keys.consecutive_errors}, 0) + 1`,
+          last_error_at: now,
+          last_used_at: now,
+        })
+        .where(eq(provider_keys.id, keyId))
+    } else {
+      await db.update(provider_keys)
+        .set({
+          last_error_at: now,
+          last_used_at: now,
+        })
+        .where(eq(provider_keys.id, keyId))
+    }
+  } catch (err) {
+    console.error("[KEY-VAULT] recordKeyFailure failed:", err)
+  }
+  return { incremented }
+}
+
+/**
+ * 池模式：从 provider 的 active key 里挑一个尚未尝试过的（按 consecutive_errors 升序）。
+ * 耗尽时返回 null，调用方应据此冒泡到外层 template failover。
+ */
+export async function selectNextPoolKey(
+  provider: string,
+  excludedKeyIds: string[]
+): Promise<{ keyId: string; apiKey: string } | null> {
+  const activeKeys = await getActiveProviderKeys(provider)
+  const picked = activeKeys.find(k => !excludedKeyIds.includes(k.id))
+  if (!picked) return null
+  const apiKey = await decryptApiKey(picked.encrypted_api_key)
+  return { keyId: picked.id, apiKey }
 }
 
 /**

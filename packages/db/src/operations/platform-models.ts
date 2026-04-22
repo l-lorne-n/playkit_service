@@ -6,7 +6,7 @@ import { generateApiKeyPlaceholder } from "./utils"
 import { PlatformModelTemplate } from "../types"
 import { encryptApiKey, decryptApiKey } from "../encryption"
 import { createAdminAction } from "./admin"
-import { resolveKeyReference } from "./key-vault"
+import { resolveKeyReference, validateKeyReference } from "./key-vault"
 import { resolveModelWithLoopDetection } from "./model-reroutes"
 import { toNumericString, NUMERIC_PRECISION } from "../schema/custom-types"
 import { invalidateGroupCache } from "./model-groups"
@@ -55,8 +55,10 @@ export async function getActiveTemplateByModel(
     } as PlatformModelTemplate
 
     if (template.key_reference) {
-      const resolvedKey = await resolveKeyReference(template.key_reference)
-      template.api_key = resolvedKey
+      const resolved = await resolveKeyReference(template.key_reference)
+      template.api_key = resolved.apiKey
+      template.api_key_id = resolved.keyId
+      template.api_key_pool = resolved.pool
     } else if (template.api_key) {
       template.api_key = await decryptApiKey(template.api_key)
     }
@@ -271,9 +273,9 @@ export async function createPlatformModelTemplate(data: {
     let keyReference: string | null = null
 
     if (data.keyReference) {
-      // 使用密钥引用 - 验证引用的有效性
+      // 使用密钥引用 - 验证引用的有效性（含 "provider:*" 池引用）
       try {
-        await resolveKeyReference(data.keyReference, "validate")
+        await validateKeyReference(data.keyReference)
         keyReference = data.keyReference
       } catch (error) {
         throw new Error(`Invalid key reference: ${error instanceof Error ? error.message : 'Unknown error'}`)
@@ -413,9 +415,9 @@ export async function updatePlatformModelTemplate(
       if (!data.keyReference) {
         throw new Error("Using reference key type but keyReference is missing")
       }
-      // 验证密钥引用的有效性
+      // 验证密钥引用的有效性（含 "provider:*" 池引用）
       try {
-        await resolveKeyReference(data.keyReference, "validate")
+        await validateKeyReference(data.keyReference)
       } catch (error) {
         throw new Error(`Invalid key reference: ${error instanceof Error ? error.message : 'Unknown error'}`)
       }
@@ -596,8 +598,9 @@ export async function deletePlatformModelTemplate(templateId: string): Promise<v
 export async function resolvePlatformTemplateApiKey(template: PlatformModelTemplate): Promise<string> {
   try {
     if (template.key_reference) {
-      // 使用密钥引用
-      return await resolveKeyReference(template.key_reference, "template_resolve")
+      // 使用密钥引用（池与精确引用此处统一抽出 apiKey；此函数仅保留向后兼容签名供 dashboard 测试链路使用）
+      const resolved = await resolveKeyReference(template.key_reference, "template_resolve")
+      return resolved.apiKey
     } else if (template.api_key) {
       // 使用直接存储的加密密钥
       return await decryptApiKey(template.api_key)

@@ -71,9 +71,10 @@ export async function POST(request: NextRequest) {
     await requireRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const body = await request.json()
-    const { templateId, mode } = body as {
+    const { templateId, mode, errorType } = body as {
       templateId: string
       mode: SimulationMode
+      errorType?: "server" | "auth" | "rate_limit"
     }
 
     if (!templateId) {
@@ -92,7 +93,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const config = await enableSimulation(templateId, mode, userId)
+    const validErrorTypes = ["server", "auth", "rate_limit"] as const
+    const resolvedErrorType = errorType && (validErrorTypes as readonly string[]).includes(errorType)
+      ? errorType
+      : "server"
+
+    const config = await enableSimulation(templateId, mode, userId, resolvedErrorType)
 
     return NextResponse.json({
       success: true,
