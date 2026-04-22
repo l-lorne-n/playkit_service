@@ -22,25 +22,26 @@ import {
   type CreateDefaultModelInput,
 } from "../_schemas"
 import { createDefaultModelAction } from "../_actions"
-import type { TemplateOption } from "../_types"
+import type { GroupOption } from "../_types"
+import { getModelTypeLabel } from "../_types"
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  templates: TemplateOption[]
+  groups: GroupOption[]
 }
 
 export function CreateDefaultModelDialog({
   open,
   onOpenChange,
-  templates,
+  groups,
 }: Props) {
   return (
     <FormDialog<CreateDefaultModelInput, { rerouteId: string }>
       open={open}
       onOpenChange={onOpenChange}
       title="创建默认模型映射"
-      description="设置 SDK 使用的虚拟模型名称，并绑定到一个现有模板。"
+      description="设置 SDK 使用的虚拟模型名称，并绑定到一个模型组。"
       schema={CreateDefaultModelSchema}
       defaultValues={{
         virtualName: "",
@@ -77,30 +78,24 @@ export function CreateDefaultModelDialog({
             name="templateName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>指向的模型</FormLabel>
+                <FormLabel>指向的模型组</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="选择模型……" />
+                      <SelectValue placeholder="选择模型组……" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {templates.map((t) => (
-                      <SelectItem key={t.id} value={t.modelName}>
+                    {groups.map((g) => (
+                      <SelectItem key={g.id} value={g.modelName}>
                         <div className="flex items-center gap-2">
-                          <span>{t.modelName}（{t.provider}）</span>
-                          {t.hasGroup ? (
-                            <Badge className="bg-green-600 text-xs">
-                              <Layers className="mr-1 h-3 w-3" />
-                              模型组
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-xs">
-                              {t.provider}
-                            </Badge>
-                          )}
+                          <Badge className="bg-green-600 text-xs">
+                            <Layers className="mr-1 h-3 w-3" />
+                            模型组
+                          </Badge>
+                          <span>{g.modelName}</span>
                           <span className="text-xs text-muted-foreground">
-                            → {t.correspondingModelName}
+                            {getModelTypeLabel(g.modelType)}
                           </span>
                         </div>
                       </SelectItem>
@@ -108,7 +103,7 @@ export function CreateDefaultModelDialog({
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  带有「模型组」标记的模型支持多 Provider 故障转移。
+                  选择模型组后，路由将通过组的多 Provider 负载均衡与故障转移机制解析。
                 </p>
                 <FormMessage />
               </FormItem>

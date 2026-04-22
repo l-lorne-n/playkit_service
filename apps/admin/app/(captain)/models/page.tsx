@@ -24,7 +24,7 @@ export default async function ModelsPage({
   const params = await searchParams
   const tab = params.tab ?? "activated"
 
-  const { activatedGroups, deactivatedGroups, standaloneTemplates, providers, keys } =
+  const { activatedGroups, deactivatedGroups, standaloneTemplates, allTemplates, providers, keys } =
     await loadModelsPage()
 
   return (
@@ -32,6 +32,7 @@ export default async function ModelsPage({
       activatedGroups={activatedGroups}
       deactivatedGroups={deactivatedGroups}
       standaloneTemplates={standaloneTemplates}
+      allTemplates={allTemplates}
       providers={providers}
       keys={keys}
       tab={tab}

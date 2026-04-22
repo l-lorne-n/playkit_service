@@ -40,6 +40,7 @@ import { Button } from "@/components/ui/button"
 import { Save, Play, ArrowLeft, Undo2, Redo2 } from "lucide-react"
 import type { NodeType } from "@/lib/microbackend/types"
 import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 
 // Register all node types as the same component
 const nodeTypes: NodeTypes = {
@@ -75,6 +76,7 @@ interface WorkflowEditorProps {
 }
 
 function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack }: WorkflowEditorProps) {
+  const t = useTranslations("dashboard.workflowEditor")
   const [nodes, setNodes] = useAtom(nodesAtom)
   const [edges, setEdges] = useAtom(edgesAtom)
   const [selectedNodeId, setSelectedNodeId] = useAtom(selectedNodeIdAtom)
@@ -122,7 +124,7 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
       if (c.type === 'remove') {
         const node = nodes.find((n: any) => n.id === c.id)
         if (node?.type === 'start') {
-          toast.error('Cannot delete Start node')
+          toast.error(t('cannotDeleteStart'))
           return false
         }
       }
@@ -177,7 +179,7 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
       while (stack.length > 0) {
         const id = stack.pop()!
         if (id === connection.source) {
-          toast.error('Cannot connect — this would create a cycle')
+          toast.error(t('cycleError'))
           return
         }
         if (visited.has(id)) continue
@@ -412,7 +414,7 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
   const handleTest = useCallback(async () => {
     const issues = validateWorkflow()
     if (issues.length > 0) {
-      toast.error('Workflow has issues', {
+      toast.error(t('hasIssues'), {
         description: issues.join('\n'),
         duration: 5000,
       })
@@ -430,21 +432,21 @@ function WorkflowEditorInner({ workflowId, workflowName, onSave, onTest, onBack 
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <span className="font-medium">{workflowName}</span>
-          {isDirty && <span className="text-xs text-muted-foreground">(unsaved)</span>}
+          {isDirty && <span className="text-xs text-muted-foreground">{t('unsaved')}</span>}
         </div>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => undo()} disabled={!canUndo} title="Undo (Ctrl+Z)">
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => undo()} disabled={!canUndo} title={t('undoTooltip')}>
             <Undo2 className="h-3.5 w-3.5" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => redo()} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => redo()} disabled={!canRedo} title={t('redoTooltip')}>
             <Redo2 className="h-3.5 w-3.5" />
           </Button>
           <div className="w-px h-5 bg-border mx-1" />
           <Button variant="outline" size="sm" onClick={handleSave} disabled={!isDirty}>
-            <Save className="h-3.5 w-3.5 mr-1" /> Save
+            <Save className="h-3.5 w-3.5 mr-1" /> {t('save')}
           </Button>
           <Button variant="default" size="sm" onClick={handleTest}>
-            <Play className="h-3.5 w-3.5 mr-1" /> Test
+            <Play className="h-3.5 w-3.5 mr-1" /> {t('test')}
           </Button>
         </div>
       </div>

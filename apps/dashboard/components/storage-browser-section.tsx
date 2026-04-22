@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
@@ -29,13 +30,14 @@ interface BlobItem {
 }
 
 export function StorageBrowserSection({ gameId }: { gameId: string }) {
+  const t = useTranslations("dashboard.storageBrowser")
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold">Storage Browser</h2>
+      <h2 className="text-lg font-semibold">{t("title")}</h2>
       <Tabs defaultValue="documents">
         <TabsList>
-          <TabsTrigger value="documents"><FileText className="h-3.5 w-3.5 mr-1" /> Documents</TabsTrigger>
-          <TabsTrigger value="blobs"><Image className="h-3.5 w-3.5 mr-1" /> Blobs</TabsTrigger>
+          <TabsTrigger value="documents"><FileText className="h-3.5 w-3.5 mr-1" /> {t("documents")}</TabsTrigger>
+          <TabsTrigger value="blobs"><Image className="h-3.5 w-3.5 mr-1" /> {t("blobs")}</TabsTrigger>
         </TabsList>
         <TabsContent value="documents">
           <DocumentBrowser gameId={gameId} />
@@ -49,6 +51,7 @@ export function StorageBrowserSection({ gameId }: { gameId: string }) {
 }
 
 function DocumentBrowser({ gameId }: { gameId: string }) {
+  const t = useTranslations("dashboard.storageBrowser")
   const [collection, setCollection] = useState('')
   const [documents, setDocuments] = useState<Document[]>([])
   const [loading, setLoading] = useState(false)
@@ -72,7 +75,7 @@ function DocumentBrowser({ gameId }: { gameId: string }) {
   const handleDelete = async (docId: string) => {
     const res = await fetch(`/mb-api/storage/${gameId}/documents/${docId}`, { method: 'DELETE' })
     if (res.ok) {
-      toast.success('Document deleted')
+      toast.success(t("documentDeleted"))
       search()
     }
   }
@@ -83,25 +86,25 @@ function DocumentBrowser({ gameId }: { gameId: string }) {
         <Input
           value={collection}
           onChange={(e) => setCollection(e.target.value)}
-          placeholder="Collection name"
+          placeholder={t("collectionPlaceholder")}
           className="max-w-xs"
         />
         <Button onClick={search} disabled={!collection || loading} size="sm">
-          <Search className="h-3.5 w-3.5 mr-1" /> Search
+          <Search className="h-3.5 w-3.5 mr-1" /> {t("search")}
         </Button>
       </div>
 
-      {count > 0 && <p className="text-xs text-muted-foreground">{count} documents found</p>}
+      {count > 0 && <p className="text-xs text-muted-foreground">{t("documentsFound", { count })}</p>}
 
       {documents.length > 0 && (
         <ScrollArea className="max-h-[500px]">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[200px]">ID</TableHead>
-                <TableHead>Key</TableHead>
-                <TableHead>User</TableHead>
-                <TableHead>Document</TableHead>
+                <TableHead className="w-[200px]">{t("colId")}</TableHead>
+                <TableHead>{t("colKey")}</TableHead>
+                <TableHead>{t("colUser")}</TableHead>
+                <TableHead>{t("colDocument")}</TableHead>
                 <TableHead className="w-[60px]" />
               </TableRow>
             </TableHeader>
@@ -130,6 +133,7 @@ function DocumentBrowser({ gameId }: { gameId: string }) {
 }
 
 function BlobBrowser({ gameId }: { gameId: string }) {
+  const t = useTranslations("dashboard.storageBrowser")
   const [blobs, setBlobs] = useState<BlobItem[]>([])
   const [loading, setLoading] = useState(false)
   const [prefix, setPrefix] = useState('')
@@ -154,7 +158,7 @@ function BlobBrowser({ gameId }: { gameId: string }) {
   const handleDelete = async (blobId: string) => {
     const res = await fetch(`/mb-api/storage/${gameId}/blobs/${blobId}`, { method: 'DELETE' })
     if (res.ok) {
-      toast.success('Blob deleted')
+      toast.success(t("blobDeleted"))
       fetchBlobs()
     }
   }
@@ -172,11 +176,11 @@ function BlobBrowser({ gameId }: { gameId: string }) {
         <Input
           value={prefix}
           onChange={(e) => setPrefix(e.target.value)}
-          placeholder="Path prefix (optional)"
+          placeholder={t("pathPrefixPlaceholder")}
           className="max-w-xs"
         />
         <Button onClick={fetchBlobs} disabled={loading} size="sm" variant="outline">
-          <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh
+          <RefreshCw className="h-3.5 w-3.5 mr-1" /> {t("refresh")}
         </Button>
       </div>
 
@@ -185,9 +189,9 @@ function BlobBrowser({ gameId }: { gameId: string }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Path</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Size</TableHead>
+                <TableHead>{t("colPath")}</TableHead>
+                <TableHead>{t("colType")}</TableHead>
+                <TableHead>{t("colSize")}</TableHead>
                 <TableHead className="w-[60px]" />
               </TableRow>
             </TableHeader>
@@ -212,7 +216,7 @@ function BlobBrowser({ gameId }: { gameId: string }) {
       ) : (
         <Card>
           <CardContent className="py-6 text-center text-muted-foreground text-sm">
-            {loading ? 'Loading...' : 'No blobs found'}
+            {loading ? t("loading") : t("noBlobs")}
           </CardContent>
         </Card>
       )}

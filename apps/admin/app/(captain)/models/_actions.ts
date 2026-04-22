@@ -10,6 +10,7 @@ import {
   deleteProviderGroup,
   getProviderGroupById,
   isModelNameAvailable,
+  permanentlyDeleteProviderGroup,
   removeTemplateFromGroup,
   restoreProviderGroup,
   togglePlatformModelTemplateStatus,
@@ -316,6 +317,9 @@ export async function assignTemplateToGroupAction(
     invalidate()
     return ok({ templateId: data.templateId })
   } catch (err) {
+    const msg = err instanceof Error ? err.message : ""
+    if (msg.includes("不存在") || msg.includes("已被停用"))
+      return fail("VALIDATION", msg)
     console.error("[ACTION] assignTemplateToGroupAction 失败", err)
     return fail("INTERNAL", "分配模板到组失败")
   }
@@ -401,21 +405,21 @@ export async function deleteModelGroupAction(
   const data = parsed.data
 
   try {
-    const existing = await getProviderGroupById(data.groupId)
-    if (!existing) return fail("NOT_FOUND", "模型组不存在")
-
-    await deleteProviderGroup(data.groupId)
+    const deleted = await permanentlyDeleteProviderGroup(data.groupId)
+    if (!deleted) return fail("NOT_FOUND", "模型组不存在")
 
     await writeAudit(actor, {
       action: "model_group_delete",
       targetType: "model_provider_group",
       targetId: data.groupId,
-      details: { modelName: existing.model_name },
     })
 
     invalidate()
     return ok({ groupId: data.groupId })
   } catch (err) {
+    const msg = err instanceof Error ? err.message : ""
+    if (msg.includes("需要先停用"))
+      return fail("VALIDATION", msg)
     console.error("[ACTION] deleteModelGroupAction 失败", err)
     return fail("INTERNAL", "删除模型组失败")
   }

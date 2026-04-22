@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useCallback } from "react"
+import { useTranslations } from "next-intl"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Database, HardDrive, Cpu, Sparkles, RefreshCw, Workflow } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -23,6 +24,7 @@ interface UsageData {
 }
 
 export function MicrobackendUsageSection({ gameId }: { gameId: string }) {
+  const t = useTranslations("dashboard.microbackendUsage")
   const [data, setData] = useState<UsageData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +52,7 @@ export function MicrobackendUsageSection({ gameId }: { gameId: string }) {
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Microbackend Usage</h2>
+          <h2 className="text-lg font-semibold">{t("title")}</h2>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
@@ -72,12 +74,12 @@ export function MicrobackendUsageSection({ gameId }: { gameId: string }) {
   if (error) {
     return (
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold">Microbackend Usage</h2>
+        <h2 className="text-lg font-semibold">{t("title")}</h2>
         <Card>
           <CardContent className="py-6 text-center">
             <p className="text-sm text-destructive mb-2">{error}</p>
             <Button variant="outline" size="sm" onClick={fetchUsage}>
-              <RefreshCw className="h-3.5 w-3.5 mr-1" /> Retry
+              <RefreshCw className="h-3.5 w-3.5 mr-1" /> {t("retry")}
             </Button>
           </CardContent>
         </Card>
@@ -88,7 +90,7 @@ export function MicrobackendUsageSection({ gameId }: { gameId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Microbackend Usage</h2>
+        <h2 className="text-lg font-semibold">{t("title")}</h2>
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={fetchUsage}>
           <RefreshCw className="h-3.5 w-3.5" />
         </Button>
@@ -97,27 +99,27 @@ export function MicrobackendUsageSection({ gameId }: { gameId: string }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <UsageCard
           icon={Database}
-          title="Documents"
+          title={t("documents")}
           value={data?.documents.count.toLocaleString() ?? "0"}
-          subtitle="Pay-per-use"
+          subtitle={t("payPerUse")}
         />
         <UsageCard
           icon={HardDrive}
-          title="Blob Storage"
+          title={t("blobStorage")}
           value={data?.blobs.formattedSize ?? "0 B"}
-          subtitle="Pay-per-use"
+          subtitle={t("payPerUse")}
         />
         <UsageCard
           icon={Cpu}
-          title="Executions (30d)"
+          title={t("executions30d")}
           value={data?.executions.count30d.toLocaleString() ?? "0"}
-          subtitle="Pay-per-use"
+          subtitle={t("payPerUse")}
         />
         <UsageCard
           icon={Workflow}
-          title="Published Workflows"
+          title={t("publishedWorkflows")}
           value={String(data?.workflows.published ?? 0)}
-          subtitle="Active endpoints"
+          subtitle={t("activeEndpoints")}
         />
       </div>
 
@@ -127,18 +129,18 @@ export function MicrobackendUsageSection({ gameId }: { gameId: string }) {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-muted-foreground" />
-              Cost Summary (Last 7 Days)
+              {t("costSummary")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-              <CostItem label="Documents" value={data.costs.last7d.storage_document ?? 0} />
-              <CostItem label="Blob Storage" value={data.costs.last7d.storage_blob ?? 0} />
-              <CostItem label="Executions" value={data.costs.last7d.workflow_execution ?? 0} />
-              <CostItem label="AI Calls" value={data.costs.last7d.ai_call ?? 0} />
+              <CostItem label={t("costDocuments")} value={data.costs.last7d.storage_document ?? 0} />
+              <CostItem label={t("costBlobStorage")} value={data.costs.last7d.storage_blob ?? 0} />
+              <CostItem label={t("costExecutions")} value={data.costs.last7d.workflow_execution ?? 0} />
+              <CostItem label={t("costAiCalls")} value={data.costs.last7d.ai_call ?? 0} />
             </div>
             <div className="mt-3 pt-3 border-t flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Total (7d)</span>
+              <span className="text-sm text-muted-foreground">{t("total7d")}</span>
               <span className="font-semibold">${data.costs.totalLast7d.toFixed(4)}</span>
             </div>
           </CardContent>
@@ -146,7 +148,7 @@ export function MicrobackendUsageSection({ gameId }: { gameId: string }) {
       ) : (
         <Card>
           <CardContent className="py-6 text-center text-sm text-muted-foreground">
-            No usage charges recorded yet. Costs will appear here once workflows are executed.
+            {t("noUsageCharges")}
           </CardContent>
         </Card>
       )}

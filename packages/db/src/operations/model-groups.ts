@@ -989,13 +989,61 @@ export async function deleteProviderGroup(groupId: string): Promise<void> {
     .set({ deleted_at: sql`NOW()` })
     .where(eq(model_provider_groups.id, groupId))
 
-  // Deactivate all associated templates
+  // Soft-delete all associated templates
   await db
     .update(platform_model_templates)
-    .set({ is_active: false, updated_at: sql`NOW()` })
+    .set({ is_active: false, deleted_at: sql`NOW()`, updated_at: sql`NOW()` })
     .where(eq(platform_model_templates.group_id, groupId))
 
   await invalidateGroupCache(groupId, current[0].model_name)
+}
+
+/**
+ * Permanently delete a provider group (hard delete)
+ * The group must already be deactivated (deleted_at set) before permanent deletion.
+ * Also permanently deletes all associated templates.
+ */
+export async function permanentlyDeleteProviderGroup(groupId: string): Promise<boolean> {
+  // Check that the group exists
+  const current = await db
+    .select({
+      id: model_provider_groups.id,
+      model_name: model_provider_groups.model_name,
+      deleted_at: model_provider_groups.deleted_at,
+    })
+    .from(model_provider_groups)
+    .where(eq(model_provider_groups.id, groupId))
+    .limit(1)
+
+  if (current.length === 0) return false
+
+  // Must be deactivated first (deleted_at must be set)
+  if (current[0].deleted_at == null) {
+    throw new Error("需要先停用模型组，才能永久删除")
+  }
+
+  try {
+    // Permanently delete all associated templates (CASCADE will handle model_usage)
+    await db
+      .delete(platform_model_templates)
+      .where(eq(platform_model_templates.group_id, groupId))
+
+    // Permanently delete the group (CASCADE will handle title_model_unlocks, pending_model_unlocks)
+    await db
+      .delete(model_provider_groups)
+      .where(eq(model_provider_groups.id, groupId))
+  } catch (error) {
+    // FK constraint violation (e.g. generation_tasks still referencing templates)
+    const msg = error instanceof Error ? error.message : String(error)
+    if (msg.includes("violates foreign key constraint")) {
+      throw new Error("无法永久删除：仍有关联的任务记录引用此组的模板，请等待任务完成后重试")
+    }
+    throw error
+  }
+
+  await invalidateGroupCache(groupId, current[0].model_name)
+
+  return true
 }
 
 /**
@@ -1010,10 +1058,10 @@ export async function restoreProviderGroup(groupId: string): Promise<ModelProvid
     .returning()
 
   if (result.length > 0) {
-    // Reactivate all associated templates
+    // Reactivate all associated templates (clear soft-delete and re-enable)
     await db
       .update(platform_model_templates)
-      .set({ is_active: true, updated_at: sql`NOW()` })
+      .set({ is_active: true, deleted_at: null, updated_at: sql`NOW()` })
       .where(eq(platform_model_templates.group_id, groupId))
 
     await invalidateGroupCache(groupId, result[0].model_name)
@@ -1061,15 +1109,29 @@ export async function assignTemplateToGroup(
   groupId: string,
   weight: number = 100
 ): Promise<void> {
+  // Validate that the target group exists and is not deleted
+  const group = await db
+    .select({ id: model_provider_groups.id, deleted_at: model_provider_groups.deleted_at })
+    .from(model_provider_groups)
+    .where(eq(model_provider_groups.id, groupId))
+    .limit(1)
+
+  if (group.length === 0) {
+    throw new Error("目标模型组不存在")
+  }
+  if (group[0].deleted_at != null) {
+    throw new Error("目标模型组已被停用，无法分配模板")
+  }
+
   await db
     .update(platform_model_templates)
     .set({ group_id: groupId, weight, updated_at: sql`NOW()` })
     .where(eq(platform_model_templates.id, templateId))
 
   // Invalidate template cache
-  const group = await getProviderGroupById(groupId)
-  if (group) {
-    await invalidateGroupCache(groupId, group.model_name)
+  const fullGroup = await getProviderGroupById(groupId)
+  if (fullGroup) {
+    await invalidateGroupCache(groupId, fullGroup.model_name)
   }
 }
 

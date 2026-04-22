@@ -1,18 +1,18 @@
 import "server-only"
 import {
+  getAllProviderGroups,
   getDefaultModelMappings,
-  getPlatformModelTemplates,
 } from "@playkit/db"
 import type {
   DefaultModelRow,
   DefaultModelsLoadResult,
-  TemplateOption,
+  GroupOption,
 } from "./_types"
 
 export async function loadDefaultModelsPage(): Promise<DefaultModelsLoadResult> {
-  const [mappings, templates] = await Promise.all([
+  const [mappings, groups] = await Promise.all([
     getDefaultModelMappings(),
-    getPlatformModelTemplates(),
+    getAllProviderGroups(),
   ])
 
   const rows: DefaultModelRow[] = mappings.map((m) => ({
@@ -26,19 +26,13 @@ export async function loadDefaultModelsPage(): Promise<DefaultModelsLoadResult> 
     icon: m.template.icon ?? null,
   }))
 
-  const options: TemplateOption[] = templates
-    .filter((t) => t.is_active !== false)
-    .map((t) => ({
-      id: String(t.id),
-      modelName: String(t.model_name ?? ""),
-      correspondingModelName: String(t.corresponding_model_name ?? ""),
-      provider: String(t.provider ?? ""),
-      modelType: t.model_type ?? null,
-      hasGroup: Boolean((t as { group_id?: string | null }).group_id),
-      isActive: Boolean(t.is_active),
-      icon: t.icon ?? null,
-    }))
-    .filter((o) => o.modelName.length > 0)
+  const groupOptions: GroupOption[] = groups.map((g) => ({
+    id: g.id,
+    modelName: g.model_name,
+    modelType: g.model_type ?? null,
+    description: g.description ?? null,
+    icon: g.icon ?? null,
+  }))
 
-  return { rows, templates: options }
+  return { rows, groups: groupOptions }
 }

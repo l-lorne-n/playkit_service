@@ -127,6 +127,8 @@ export async function getPlatformModelTemplates(): Promise<Partial<PlatformModel
       input_cost_usd_per_mtok: platform_model_templates.input_cost_usd_per_mtok,
       output_cost_usd_per_mtok: platform_model_templates.output_cost_usd_per_mtok,
       is_recommended: platform_model_templates.is_recommended,
+      group_id: platform_model_templates.group_id,
+      weight: platform_model_templates.weight,
       is_active: platform_model_templates.is_active,
       created_at: platform_model_templates.created_at,
       updated_at: platform_model_templates.updated_at,

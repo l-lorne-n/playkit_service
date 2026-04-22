@@ -32,6 +32,7 @@ type Props = {
   activatedGroups: ModelGroupRow[]
   deactivatedGroups: ModelGroupRow[]
   standaloneTemplates: TemplateRow[]
+  allTemplates: TemplateRow[]
   providers: ProviderMeta[]
   keys: KeyMeta[]
   tab: string
@@ -42,6 +43,7 @@ export function ModelsPageClient({
   activatedGroups,
   deactivatedGroups,
   standaloneTemplates,
+  allTemplates,
   providers,
   keys,
   tab,
@@ -139,9 +141,10 @@ export function ModelsPageClient({
           open={!!providersGroup}
           onOpenChange={(o) => !o && setProvidersGroup(null)}
           group={providersGroup}
-          allTemplates={standaloneTemplates}
+          allTemplates={allTemplates}
           providers={providers}
           keys={keys}
+          onEditTemplate={setEditTemplate}
         />
       )}
 

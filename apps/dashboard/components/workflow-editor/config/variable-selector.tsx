@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState, useCallback } from "react"
+import { useTranslations } from "next-intl"
 import { useAtomValue } from "jotai"
 import { nodesAtom, edgesAtom } from "@/lib/microbackend/editor/atoms"
 import { NODE_DEFINITIONS } from "@/lib/microbackend/plugins/registry"
@@ -210,6 +211,7 @@ export function VariableSelector({
   allowLiteral = false,
   literalPlaceholder = "Type a value...",
 }: VariableSelectorProps) {
+  const t = useTranslations("dashboard.workflowEditor")
   const nodes = useAtomValue(nodesAtom)
   const edges = useAtomValue(edgesAtom)
   const [open, setOpen] = useState(false)
@@ -276,7 +278,7 @@ export function VariableSelector({
           <PopoverTrigger asChild>
             <button
               type="button"
-              title="Select from variable"
+              title={t('selectFromVariable')}
               className="flex items-center justify-center h-8 w-8 shrink-0 rounded-md border border-input bg-background hover:bg-accent transition-colors"
             >
               <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -369,6 +371,7 @@ function VariableList({
   allowLiteral?: boolean
   onSwitchToLiteral?: () => void
 }) {
+  const t = useTranslations("dashboard.workflowEditor")
   return (
     <>
       {/* Search */}
@@ -377,7 +380,7 @@ function VariableList({
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search variables..."
+          placeholder={t('searchVariables')}
           className="h-8 border-0 focus-visible:ring-0 text-xs"
         />
       </div>
@@ -389,14 +392,14 @@ function VariableList({
             className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-accent transition-colors border-b"
             onClick={onSwitchToLiteral}
           >
-            <span className="text-muted-foreground">Type a value instead...</span>
+            <span className="text-muted-foreground">{t('typeValueInstead')}</span>
           </button>
         )}
         {grouped.size === 0 ? (
           <div className="p-3 text-center text-xs text-muted-foreground">
             {available.length === 0
-              ? "No upstream variables available"
-              : "No matching variables"}
+              ? t('noUpstreamVariables')
+              : t('noMatchingVariables')}
           </div>
         ) : (
           <div className="p-1">

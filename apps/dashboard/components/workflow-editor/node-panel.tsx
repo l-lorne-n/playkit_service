@@ -13,11 +13,13 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 import { X, Plus, Trash2 } from "lucide-react"
 import { useCallback } from "react"
+import { useTranslations } from "next-intl"
 import { VariableSelector } from "./config/variable-selector"
 import { TemplateTextEditor } from "./config/template-text-editor"
 import { ModelSelector } from "./config/model-selector"
 
 export function NodePanel() {
+  const t = useTranslations("dashboard.workflowEditor")
   const selectedNode = useAtomValue(selectedNodeAtom)
   const [, setSelectedNodeId] = useAtom(selectedNodeIdAtom)
   const [nodes, setNodes] = useAtom(nodesAtom)
@@ -41,7 +43,7 @@ export function NodePanel() {
   if (!selectedNode) {
     return (
       <div className="w-80 border-l bg-card p-4 flex items-center justify-center text-muted-foreground text-sm">
-        Select a node to configure
+        {t('selectNode')}
       </div>
     )
   }
@@ -75,7 +77,7 @@ export function NodePanel() {
         <div className="p-3 space-y-4">
           {/* Node label */}
           <div>
-            <Label className="text-xs">Label</Label>
+            <Label className="text-xs">{t('label')}</Label>
             <Input
               value={(selectedNode.data.label as string) ?? ''}
               onChange={(e) => {
@@ -109,12 +111,12 @@ export function NodePanel() {
 
           {/* Per-node error handling — for action nodes only */}
           {nodeType !== 'start' && nodeType !== 'end' && nodeType !== 'condition' && (
-            <ConfigField label="On Error">
+            <ConfigField label={t('onError')}>
               <Select value={(config.onError as string) ?? 'fail'} onValueChange={(v) => updateNodeConfig('onError', v)}>
                 <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="fail">Fail workflow</SelectItem>
-                  <SelectItem value="continue">Continue (skip node)</SelectItem>
+                  <SelectItem value="fail">{t('failWorkflow')}</SelectItem>
+                  <SelectItem value="continue">{t('continueSkip')}</SelectItem>
                 </SelectContent>
               </Select>
             </ConfigField>
@@ -123,7 +125,7 @@ export function NodePanel() {
           {/* Output variables */}
           {def && def.outputs.length > 0 && (
             <div>
-              <Label className="text-xs text-muted-foreground">Outputs</Label>
+              <Label className="text-xs text-muted-foreground">{t('outputs')}</Label>
               <div className="mt-1 space-y-1">
                 {def.outputs.map(o => (
                   <div key={o.variable} className="flex items-center gap-2 text-xs">
@@ -168,6 +170,7 @@ const SYSTEM_VARIABLES = [
 ] as const
 
 function StartNodeConfig({ config, onChange }: ConfigProps) {
+  const t = useTranslations("dashboard.workflowEditor")
   const variables = (config.variables as InputField[]) ?? []
 
   const addVariable = () => {
@@ -192,7 +195,7 @@ function StartNodeConfig({ config, onChange }: ConfigProps) {
     <div className="space-y-4">
       {/* System variables (auto-injected, read-only) */}
       <div className="space-y-2">
-        <Label className="text-xs text-muted-foreground">System Variables (auto-injected)</Label>
+        <Label className="text-xs text-muted-foreground">{t('systemVariables')}</Label>
         <div className="space-y-1">
           {SYSTEM_VARIABLES.map(v => (
             <div key={v.variable} className="flex items-center gap-2 px-2 py-1 rounded bg-muted/50 text-xs">
@@ -208,9 +211,9 @@ function StartNodeConfig({ config, onChange }: ConfigProps) {
       {/* Custom input variables */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label className="text-xs">Custom Input Variables</Label>
+          <Label className="text-xs">{t('customInputVars')}</Label>
           <Button variant="outline" size="sm" className="h-6 text-xs" onClick={addVariable}>
-            <Plus className="w-3 h-3 mr-1" /> Add
+            <Plus className="w-3 h-3 mr-1" /> {t('add')}
           </Button>
         </div>
         {variables.map((v, idx) => (
@@ -228,7 +231,7 @@ function StartNodeConfig({ config, onChange }: ConfigProps) {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label className="text-[10px]">Type</Label>
+                <Label className="text-[10px]">{t('type')}</Label>
                 <Select value={v.type} onValueChange={(val) => updateVariable(idx, { type: val as InputField['type'] })}>
                   <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -248,7 +251,7 @@ function StartNodeConfig({ config, onChange }: ConfigProps) {
                     onCheckedChange={(val) => updateVariable(idx, { required: val })}
                     className="scale-75"
                   />
-                  <Label className="text-[10px]">Required</Label>
+                  <Label className="text-[10px]">{t('required')}</Label>
                 </div>
               </div>
             </div>
@@ -266,6 +269,7 @@ function StartNodeConfig({ config, onChange }: ConfigProps) {
 }
 
 function EndNodeConfig({ config, onChange, nodeId }: ConfigProps) {
+  const t = useTranslations("dashboard.workflowEditor")
   const outputs = (config.outputs as Array<{ variable: string; source: ValueSelector | null }>) ?? []
 
   const addOutput = () => {
@@ -278,7 +282,7 @@ function EndNodeConfig({ config, onChange, nodeId }: ConfigProps) {
 
   return (
     <div className="space-y-3">
-      <ConfigField label="Status Code">
+      <ConfigField label={t('statusCode')}>
         <Input
           type="number"
           value={(config.statusCode as number) ?? 200}
@@ -287,9 +291,9 @@ function EndNodeConfig({ config, onChange, nodeId }: ConfigProps) {
         />
       </ConfigField>
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Response Variables</Label>
+        <Label className="text-xs">{t('responseVars')}</Label>
         <Button variant="outline" size="sm" className="h-6 text-xs" onClick={addOutput}>
-          <Plus className="w-3 h-3 mr-1" /> Add
+          <Plus className="w-3 h-3 mr-1" /> {t('add')}
         </Button>
       </div>
       {outputs.map((o, idx) => (
@@ -324,12 +328,13 @@ function EndNodeConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function DocumentQueryConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   return (
     <div className="space-y-3">
-      <ConfigField label="Collection">
+      <ConfigField label={tc('collection')}>
         <Input value={(config.collection as string) ?? ''} onChange={(e) => onChange('collection', e.target.value)} className="h-8 text-sm" placeholder="e.g. player_saves" />
       </ConfigField>
-      <ConfigField label="User ID (optional)">
+      <ConfigField label={tc('userIdOptional')}>
         <VariableSelector
           value={config.userId as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('userId', sel)}
@@ -340,7 +345,7 @@ function DocumentQueryConfig({ config, onChange, nodeId }: ConfigProps) {
           literalPlaceholder="Type user ID..."
         />
       </ConfigField>
-      <ConfigField label="Mode">
+      <ConfigField label={tc('mode')}>
         <Select value={(config.mode as string) ?? 'query'} onValueChange={(v) => onChange('mode', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -349,10 +354,10 @@ function DocumentQueryConfig({ config, onChange, nodeId }: ConfigProps) {
           </SelectContent>
         </Select>
       </ConfigField>
-      <ConfigField label="Limit">
+      <ConfigField label={tc('limit')}>
         <Input type="number" value={(config.limit as number) ?? 50} onChange={(e) => onChange('limit', Number(e.target.value))} className="h-8 text-sm" />
       </ConfigField>
-      <ConfigField label="Sort By">
+      <ConfigField label={tc('sortBy')}>
         <Select value={(config.sortBy as string) ?? 'newest'} onValueChange={(v) => onChange('sortBy', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -367,9 +372,10 @@ function DocumentQueryConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function DocumentWriteConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   return (
     <div className="space-y-3">
-      <ConfigField label="Operation">
+      <ConfigField label={tc('operation')}>
         <Select value={(config.operation as string) ?? 'insert'} onValueChange={(v) => onChange('operation', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -380,10 +386,10 @@ function DocumentWriteConfig({ config, onChange, nodeId }: ConfigProps) {
           </SelectContent>
         </Select>
       </ConfigField>
-      <ConfigField label="Collection">
+      <ConfigField label={tc('collection')}>
         <Input value={(config.collection as string) ?? ''} onChange={(e) => onChange('collection', e.target.value)} className="h-8 text-sm" placeholder="e.g. player_saves" />
       </ConfigField>
-      <ConfigField label="Document ID (update/delete)">
+      <ConfigField label={tc('docId')}>
         <VariableSelector
           value={config.docId as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('docId', sel)}
@@ -394,7 +400,7 @@ function DocumentWriteConfig({ config, onChange, nodeId }: ConfigProps) {
           literalPlaceholder="Type document ID..."
         />
       </ConfigField>
-      <ConfigField label="Doc Key (upsert)">
+      <ConfigField label={tc('docKey')}>
         <VariableSelector
           value={config.docKey as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('docKey', sel)}
@@ -405,7 +411,7 @@ function DocumentWriteConfig({ config, onChange, nodeId }: ConfigProps) {
           literalPlaceholder="Type doc key..."
         />
       </ConfigField>
-      <ConfigField label="User ID">
+      <ConfigField label={tc('userId')}>
         <VariableSelector
           value={config.userId as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('userId', sel)}
@@ -416,7 +422,7 @@ function DocumentWriteConfig({ config, onChange, nodeId }: ConfigProps) {
           literalPlaceholder="Type user ID..."
         />
       </ConfigField>
-      <ConfigField label="Data">
+      <ConfigField label={tc('data')}>
         <VariableSelector
           value={(config.data as ValueSelector) ?? null}
           onChange={(sel) => onChange('data', sel)}
@@ -430,9 +436,10 @@ function DocumentWriteConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function BlobUploadConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   return (
     <div className="space-y-3">
-      <ConfigField label="File">
+      <ConfigField label={tc('file')}>
         <VariableSelector
           value={(config.file as ValueSelector) ?? null}
           onChange={(sel) => onChange('file', sel)}
@@ -441,7 +448,7 @@ function BlobUploadConfig({ config, onChange, nodeId }: ConfigProps) {
           placeholder="Select file input..."
         />
       </ConfigField>
-      <ConfigField label="Path Template">
+      <ConfigField label={tc('pathTemplate')}>
         <TemplateTextEditor
           value={(config.pathTemplate as string) ?? ''}
           onChange={(v) => onChange('pathTemplate', v)}
@@ -450,7 +457,7 @@ function BlobUploadConfig({ config, onChange, nodeId }: ConfigProps) {
           minHeight="36px"
         />
       </ConfigField>
-      <ConfigField label="Max Size (bytes)">
+      <ConfigField label={tc('maxSize')}>
         <Input type="number" value={(config.maxSizeBytes as number) ?? ''} onChange={(e) => onChange('maxSizeBytes', e.target.value ? Number(e.target.value) : undefined)} className="h-8 text-sm" placeholder="52428800 (50MB)" />
       </ConfigField>
     </div>
@@ -458,9 +465,10 @@ function BlobUploadConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function BlobReadConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   return (
     <div className="space-y-3">
-      <ConfigField label="Mode">
+      <ConfigField label={tc('mode')}>
         <Select value={(config.mode as string) ?? 'list'} onValueChange={(v) => onChange('mode', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -469,7 +477,7 @@ function BlobReadConfig({ config, onChange, nodeId }: ConfigProps) {
           </SelectContent>
         </Select>
       </ConfigField>
-      <ConfigField label="Blob ID (get mode)">
+      <ConfigField label={tc('blobId')}>
         <VariableSelector
           value={config.blobId as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('blobId', sel)}
@@ -480,7 +488,7 @@ function BlobReadConfig({ config, onChange, nodeId }: ConfigProps) {
           literalPlaceholder="Type blob ID..."
         />
       </ConfigField>
-      <ConfigField label="Prefix (list mode)">
+      <ConfigField label={tc('prefix')}>
         <TemplateTextEditor
           value={(config.prefix as string) ?? ''}
           onChange={(v) => onChange('prefix', v)}
@@ -489,7 +497,7 @@ function BlobReadConfig({ config, onChange, nodeId }: ConfigProps) {
           minHeight="36px"
         />
       </ConfigField>
-      <ConfigField label="Limit">
+      <ConfigField label={tc('limit')}>
         <Input type="number" value={(config.limit as number) ?? 50} onChange={(e) => onChange('limit', Number(e.target.value))} className="h-8 text-sm" />
       </ConfigField>
     </div>
@@ -497,12 +505,13 @@ function BlobReadConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function AiChatConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   return (
     <div className="space-y-3">
-      <ConfigField label="Model">
+      <ConfigField label={tc('model')}>
         <ModelSelector value={(config.model as string) ?? ''} onChange={(v) => onChange('model', v)} modelType="text" />
       </ConfigField>
-      <ConfigField label="System Prompt">
+      <ConfigField label={tc('systemPrompt')}>
         <TemplateTextEditor
           value={(config.systemPrompt as string) ?? ''}
           onChange={(v) => onChange('systemPrompt', v)}
@@ -510,7 +519,7 @@ function AiChatConfig({ config, onChange, nodeId }: ConfigProps) {
           placeholder="You are a helpful assistant..."
         />
       </ConfigField>
-      <ConfigField label="User Message">
+      <ConfigField label={tc('userMessage')}>
         <TemplateTextEditor
           value={(config.userMessage as string) ?? ''}
           onChange={(v) => onChange('userMessage', v)}
@@ -518,10 +527,10 @@ function AiChatConfig({ config, onChange, nodeId }: ConfigProps) {
           placeholder="User message with {{#start.fieldName#}} variables"
         />
       </ConfigField>
-      <ConfigField label="Temperature">
+      <ConfigField label={tc('temperature')}>
         <Input type="number" step="0.1" min="0" max="2" value={(config.temperature as number) ?? 0.7} onChange={(e) => onChange('temperature', Number(e.target.value))} className="h-8 text-sm" />
       </ConfigField>
-      <ConfigField label="Output Format">
+      <ConfigField label={tc('outputFormat')}>
         <Select value={(config.outputFormat as string) ?? 'text'} onValueChange={(v) => onChange('outputFormat', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -535,12 +544,13 @@ function AiChatConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function AiImageConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   return (
     <div className="space-y-3">
-      <ConfigField label="Model">
+      <ConfigField label={tc('model')}>
         <ModelSelector value={(config.model as string) ?? ''} onChange={(v) => onChange('model', v)} modelType="image" />
       </ConfigField>
-      <ConfigField label="Prompt">
+      <ConfigField label={tc('prompt')}>
         <TemplateTextEditor
           value={(config.prompt as string) ?? ''}
           onChange={(v) => onChange('prompt', v)}
@@ -548,7 +558,7 @@ function AiImageConfig({ config, onChange, nodeId }: ConfigProps) {
           placeholder="A photo of..."
         />
       </ConfigField>
-      <ConfigField label="Reference Image (optional)">
+      <ConfigField label={tc('referenceImage')}>
         <VariableSelector
           value={(config.referenceImage as ValueSelector) ?? null}
           onChange={(sel) => onChange('referenceImage', sel)}
@@ -557,7 +567,7 @@ function AiImageConfig({ config, onChange, nodeId }: ConfigProps) {
           placeholder="Select reference image..."
         />
       </ConfigField>
-      <ConfigField label="Size">
+      <ConfigField label={tc('size')}>
         <Select value={(config.size as string) ?? '1024x1024'} onValueChange={(v) => onChange('size', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -572,12 +582,13 @@ function AiImageConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function Ai3dConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   return (
     <div className="space-y-3">
-      <ConfigField label="Model">
+      <ConfigField label={tc('model')}>
         <ModelSelector value={(config.model as string) ?? ''} onChange={(v) => onChange('model', v)} modelType="3d" />
       </ConfigField>
-      <ConfigField label="Prompt">
+      <ConfigField label={tc('prompt')}>
         <TemplateTextEditor
           value={(config.prompt as string) ?? ''}
           onChange={(v) => onChange('prompt', v)}
@@ -585,7 +596,7 @@ function Ai3dConfig({ config, onChange, nodeId }: ConfigProps) {
           placeholder="3D model description..."
         />
       </ConfigField>
-      <ConfigField label="Reference Image (optional)">
+      <ConfigField label={tc('referenceImage')}>
         <VariableSelector
           value={(config.referenceImage as ValueSelector) ?? null}
           onChange={(sel) => onChange('referenceImage', sel)}
@@ -599,12 +610,13 @@ function Ai3dConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function AiTranscribeConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   return (
     <div className="space-y-3">
-      <ConfigField label="Model">
+      <ConfigField label={tc('model')}>
         <ModelSelector value={(config.model as string) ?? ''} onChange={(v) => onChange('model', v)} modelType="transcribe" />
       </ConfigField>
-      <ConfigField label="Audio Source">
+      <ConfigField label={tc('audioSource')}>
         <VariableSelector
           value={(config.audio as ValueSelector) ?? null}
           onChange={(sel) => onChange('audio', sel)}
@@ -613,7 +625,7 @@ function AiTranscribeConfig({ config, onChange, nodeId }: ConfigProps) {
           placeholder="Select audio input..."
         />
       </ConfigField>
-      <ConfigField label="Language">
+      <ConfigField label={tc('language')}>
         <Input value={(config.language as string) ?? ''} onChange={(e) => onChange('language', e.target.value)} className="h-8 text-sm" placeholder="e.g. en, zh, ja" />
       </ConfigField>
     </div>
@@ -621,9 +633,10 @@ function AiTranscribeConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function BillingConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   return (
     <div className="space-y-3">
-      <ConfigField label="Action">
+      <ConfigField label={tc('action')}>
         <Select value={(config.action as string) ?? 'charge'} onValueChange={(v) => onChange('action', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -634,14 +647,14 @@ function BillingConfig({ config, onChange, nodeId }: ConfigProps) {
       </ConfigField>
       <div className="px-2 py-1.5 rounded bg-muted/50 text-xs space-y-0.5">
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">Target:</span>
-          <span className="font-medium">Auto (caller)</span>
+          <span className="text-muted-foreground">{tc('target')}</span>
+          <span className="font-medium">{tc('autoTarget')}</span>
         </div>
         <p className="text-[10px] text-muted-foreground">
-          Player token → charge player, Developer token → charge developer
+          {tc('autoTargetDesc')}
         </p>
       </div>
-      <ConfigField label="Amount (USD)">
+      <ConfigField label={tc('amountUsd')}>
         <VariableSelector
           value={config.amountUsd as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('amountUsd', sel)}
@@ -652,7 +665,7 @@ function BillingConfig({ config, onChange, nodeId }: ConfigProps) {
           literalPlaceholder="e.g. 0.50"
         />
       </ConfigField>
-      <ConfigField label="Description">
+      <ConfigField label={tc('description')}>
         <Input value={(config.description as string) ?? ''} onChange={(e) => onChange('description', e.target.value)} className="h-8 text-sm" placeholder="Transaction description" />
       </ConfigField>
     </div>
@@ -660,9 +673,10 @@ function BillingConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function HttpRequestConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   return (
     <div className="space-y-3">
-      <ConfigField label="URL">
+      <ConfigField label={tc('url')}>
         <TemplateTextEditor
           value={(config.url as string) ?? ''}
           onChange={(v) => onChange('url', v)}
@@ -671,7 +685,7 @@ function HttpRequestConfig({ config, onChange, nodeId }: ConfigProps) {
           minHeight="36px"
         />
       </ConfigField>
-      <ConfigField label="Method">
+      <ConfigField label={tc('method')}>
         <Select value={(config.method as string) ?? 'GET'} onValueChange={(v) => onChange('method', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -683,7 +697,7 @@ function HttpRequestConfig({ config, onChange, nodeId }: ConfigProps) {
           </SelectContent>
         </Select>
       </ConfigField>
-      <ConfigField label="Body">
+      <ConfigField label={tc('body')}>
         <VariableSelector
           value={config.body as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('body', sel)}
@@ -694,7 +708,7 @@ function HttpRequestConfig({ config, onChange, nodeId }: ConfigProps) {
           literalPlaceholder='{"key": "value"}'
         />
       </ConfigField>
-      <ConfigField label="Timeout (ms)">
+      <ConfigField label={tc('timeout')}>
         <Input type="number" value={(config.timeoutMs as number) ?? 10000} onChange={(e) => onChange('timeoutMs', Number(e.target.value))} className="h-8 text-sm" />
       </ConfigField>
     </div>
@@ -702,11 +716,12 @@ function HttpRequestConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function RandomConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   const mode = (config.mode as string) ?? 'integer'
 
   return (
     <div className="space-y-3">
-      <ConfigField label="Mode">
+      <ConfigField label={tc('mode')}>
         <Select value={mode} onValueChange={(v) => onChange('mode', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -720,7 +735,7 @@ function RandomConfig({ config, onChange, nodeId }: ConfigProps) {
       </ConfigField>
       {(mode === 'integer' || mode === 'number') && (
         <>
-          <ConfigField label="Min">
+          <ConfigField label={tc('min')}>
             <VariableSelector
               value={config.min as ValueSelector | string | null ?? null}
               onChange={(sel) => onChange('min', sel)}
@@ -731,7 +746,7 @@ function RandomConfig({ config, onChange, nodeId }: ConfigProps) {
               literalPlaceholder="0"
             />
           </ConfigField>
-          <ConfigField label="Max">
+          <ConfigField label={tc('max')}>
             <VariableSelector
               value={config.max as ValueSelector | string | null ?? null}
               onChange={(sel) => onChange('max', sel)}
@@ -745,7 +760,7 @@ function RandomConfig({ config, onChange, nodeId }: ConfigProps) {
         </>
       )}
       {(mode === 'pick' || mode === 'shuffle') && (
-        <ConfigField label="Items (array)">
+        <ConfigField label={tc('items')}>
           <VariableSelector
             value={(config.items as ValueSelector) ?? null}
             onChange={(sel) => onChange('items', sel)}
@@ -756,7 +771,7 @@ function RandomConfig({ config, onChange, nodeId }: ConfigProps) {
         </ConfigField>
       )}
       {mode === 'pick' && (
-        <ConfigField label="Count">
+        <ConfigField label={tc('count')}>
           <VariableSelector
             value={config.count as ValueSelector | string | null ?? null}
             onChange={(sel) => onChange('count', sel)}
@@ -773,11 +788,12 @@ function RandomConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function MathConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   const operation = (config.operation as string) ?? 'add'
 
   return (
     <div className="space-y-3">
-      <ConfigField label="Operation">
+      <ConfigField label={tc('operation')}>
         <Select value={operation} onValueChange={(v) => onChange('operation', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -797,7 +813,7 @@ function MathConfig({ config, onChange, nodeId }: ConfigProps) {
           </SelectContent>
         </Select>
       </ConfigField>
-      <ConfigField label="A">
+      <ConfigField label={tc('a')}>
         <VariableSelector
           value={config.a as ValueSelector | string | null ?? null}
           onChange={(sel) => onChange('a', sel)}
@@ -809,7 +825,7 @@ function MathConfig({ config, onChange, nodeId }: ConfigProps) {
         />
       </ConfigField>
       {!['round', 'floor', 'ceil', 'abs'].includes(operation) && operation !== 'clamp' && (
-        <ConfigField label="B">
+        <ConfigField label={tc('b')}>
           <VariableSelector
             value={config.b as ValueSelector | string | null ?? null}
             onChange={(sel) => onChange('b', sel)}
@@ -823,7 +839,7 @@ function MathConfig({ config, onChange, nodeId }: ConfigProps) {
       )}
       {operation === 'clamp' && (
         <>
-          <ConfigField label="Min">
+          <ConfigField label={tc('min')}>
             <VariableSelector
               value={config.min as ValueSelector | string | null ?? null}
               onChange={(sel) => onChange('min', sel)}
@@ -834,7 +850,7 @@ function MathConfig({ config, onChange, nodeId }: ConfigProps) {
               literalPlaceholder="0"
             />
           </ConfigField>
-          <ConfigField label="Max">
+          <ConfigField label={tc('max')}>
             <VariableSelector
               value={config.max as ValueSelector | string | null ?? null}
               onChange={(sel) => onChange('max', sel)}
@@ -852,11 +868,12 @@ function MathConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function ArrayConfig({ config, onChange, nodeId }: ConfigProps) {
+  const tc = useTranslations("dashboard.workflowEditor.config")
   const operation = (config.operation as string) ?? 'length'
 
   return (
     <div className="space-y-3">
-      <ConfigField label="Operation">
+      <ConfigField label={tc('operation')}>
         <Select value={operation} onValueChange={(v) => onChange('operation', v)}>
           <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -874,7 +891,7 @@ function ArrayConfig({ config, onChange, nodeId }: ConfigProps) {
           </SelectContent>
         </Select>
       </ConfigField>
-      <ConfigField label="Items (array)">
+      <ConfigField label={tc('items')}>
         <VariableSelector
           value={(config.items as ValueSelector) ?? null}
           onChange={(sel) => onChange('items', sel)}
@@ -884,7 +901,7 @@ function ArrayConfig({ config, onChange, nodeId }: ConfigProps) {
         />
       </ConfigField>
       {operation === 'at' && (
-        <ConfigField label="Index">
+        <ConfigField label={tc('index')}>
           <VariableSelector
             value={config.index as ValueSelector | string | null ?? null}
             onChange={(sel) => onChange('index', sel)}
@@ -898,7 +915,7 @@ function ArrayConfig({ config, onChange, nodeId }: ConfigProps) {
       )}
       {operation === 'slice' && (
         <>
-          <ConfigField label="Start">
+          <ConfigField label={tc('start')}>
             <VariableSelector
               value={config.start as ValueSelector | string | null ?? null}
               onChange={(sel) => onChange('start', sel)}
@@ -909,7 +926,7 @@ function ArrayConfig({ config, onChange, nodeId }: ConfigProps) {
               literalPlaceholder="0"
             />
           </ConfigField>
-          <ConfigField label="End">
+          <ConfigField label={tc('end')}>
             <VariableSelector
               value={config.end as ValueSelector | string | null ?? null}
               onChange={(sel) => onChange('end', sel)}
@@ -923,12 +940,12 @@ function ArrayConfig({ config, onChange, nodeId }: ConfigProps) {
         </>
       )}
       {(operation === 'sort' || operation === 'filter_equals' || operation === 'pluck' || operation === 'sum' || operation === 'unique') && (
-        <ConfigField label="Field">
+        <ConfigField label={tc('field')}>
           <Input value={(config.field as string) ?? ''} onChange={(e) => onChange('field', e.target.value)} className="h-8 text-sm" placeholder="e.g. score, name" />
         </ConfigField>
       )}
       {operation === 'sort' && (
-        <ConfigField label="Direction">
+        <ConfigField label={tc('direction')}>
           <Select value={(config.direction as string) ?? 'asc'} onValueChange={(v) => onChange('direction', v)}>
             <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -939,7 +956,7 @@ function ArrayConfig({ config, onChange, nodeId }: ConfigProps) {
         </ConfigField>
       )}
       {operation === 'filter_equals' && (
-        <ConfigField label="Match Value">
+        <ConfigField label={tc('matchValue')}>
           <VariableSelector
             value={config.matchValue as ValueSelector | string | null ?? null}
             onChange={(sel) => onChange('matchValue', sel)}
@@ -955,6 +972,8 @@ function ArrayConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function ConditionConfig({ config, onChange, nodeId }: ConfigProps) {
+  const t = useTranslations("dashboard.workflowEditor")
+  const tc = useTranslations("dashboard.workflowEditor.config")
   const conditions = (config.conditions as Array<{
     variable: ValueSelector | null; operator: string; value: unknown; logic?: 'and' | 'or'
   }>) ?? []
@@ -975,9 +994,9 @@ function ConditionConfig({ config, onChange, nodeId }: ConfigProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Conditions</Label>
+        <Label className="text-xs">{t('conditions')}</Label>
         <Button variant="outline" size="sm" className="h-6 text-xs" onClick={addCondition}>
-          <Plus className="w-3 h-3 mr-1" /> Add
+          <Plus className="w-3 h-3 mr-1" /> {t('add')}
         </Button>
       </div>
       {conditions.map((c, idx) => (
@@ -1033,6 +1052,8 @@ function ConditionConfig({ config, onChange, nodeId }: ConfigProps) {
 }
 
 function TransformConfig({ config, onChange, nodeId }: ConfigProps) {
+  const t = useTranslations("dashboard.workflowEditor")
+  const tc = useTranslations("dashboard.workflowEditor.config")
   const outputs = (config.outputs as Array<{ variable: string; source: ValueSelector | null }>) ?? []
 
   const addOutput = () => {
@@ -1046,9 +1067,9 @@ function TransformConfig({ config, onChange, nodeId }: ConfigProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Label className="text-xs">Variables</Label>
+        <Label className="text-xs">{t('variables')}</Label>
         <Button variant="outline" size="sm" className="h-6 text-xs" onClick={addOutput}>
-          <Plus className="w-3 h-3 mr-1" /> Add
+          <Plus className="w-3 h-3 mr-1" /> {t('add')}
         </Button>
       </div>
       {outputs.map((o, idx) => (

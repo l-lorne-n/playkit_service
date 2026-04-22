@@ -1,12 +1,16 @@
 import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
-import { getOwnerContext } from "@/utils/owner"
 import { MicrobackendUsageSection } from "@/components/microbackend-usage-section"
+import { NoBuildState } from "../../monetize/_lib/no-channel"
 
 export const metadata: Metadata = { title: "Usage · PlayKit" }
 export const dynamic = "force-dynamic"
 
-export default async function UsagePage() {
+export default async function UsagePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ channel?: string }>
+}) {
   await requireRole([
     "developer",
     "maintainer",
@@ -15,11 +19,14 @@ export default async function UsagePage() {
     "creator",
   ])
 
-  const { ownerId } = await getOwnerContext()
+  const { channel } = await searchParams
+  if (!channel) {
+    return <NoBuildState />
+  }
 
   return (
     <div className="container max-w-5xl py-8 space-y-6">
-      <MicrobackendUsageSection gameId={ownerId} />
+      <MicrobackendUsageSection gameId={channel} />
     </div>
   )
 }

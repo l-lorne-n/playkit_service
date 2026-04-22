@@ -39,6 +39,7 @@ function generateSlug() {
 
 export function WorkflowListSection({ gameId }: { gameId: string }) {
   const t = useTranslations("dashboard.workflows")
+  const te = useTranslations("dashboard.workflowEditor")
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [loading, setLoading] = useState(true)
   const [editingWorkflow, setEditingWorkflow] = useState<Workflow | null>(null)
@@ -143,7 +144,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
 
   const handleExport = async (wf: Workflow) => {
     const res = await fetch(`/mb-api/workflows/${wf.id}`)
-    if (!res.ok) { toast.error('Failed to fetch workflow'); return }
+    if (!res.ok) { toast.error(te('fetchFailed')); return }
     const full = await res.json()
     const definition = full.definition_json ?? { nodes: [], edges: [] }
     const exportData = { name: wf.name, slug: wf.slug, http_method: wf.http_method, auth_mode: wf.auth_mode, definition }
@@ -165,7 +166,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
       const json = JSON.parse(text)
       const definition = json.definition ?? json
       if (!definition.nodes || !definition.edges) {
-        toast.error('Invalid workflow file: missing nodes or edges')
+        toast.error(te('invalidFile'))
         return
       }
       const name = json.name ?? file.name.replace(/\.workflow\.json$|\.json$/, '')
@@ -178,7 +179,7 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
       })
       if (!createRes.ok) {
         const err = await createRes.json()
-        toast.error(err.error ?? 'Failed to create workflow')
+        toast.error(err.error ?? te('createFailed'))
         return
       }
       const created = await createRes.json()
@@ -192,10 +193,10 @@ export function WorkflowListSection({ gameId }: { gameId: string }) {
         toast.success(t('imported'))
         fetchWorkflows()
       } else {
-        toast.error('Failed to save imported workflow definition')
+        toast.error(te('saveImportedFailed'))
       }
     } catch {
-      toast.error('Failed to parse workflow file')
+      toast.error(te('parseFailed'))
     }
     e.target.value = ''
   }

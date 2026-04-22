@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useMemo } from "react"
+import { useTranslations } from "next-intl"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Loader2 } from "lucide-react"
 
@@ -48,6 +49,7 @@ interface ModelSelectorProps {
 }
 
 export function ModelSelector({ value, onChange, modelType }: ModelSelectorProps) {
+  const t = useTranslations("dashboard.workflowEditor")
   const [models, setModels] = useState<ModelsResponse | null>(modelsCache)
   const [loading, setLoading] = useState(!modelsCache)
   const [error, setError] = useState(false)
@@ -86,7 +88,7 @@ export function ModelSelector({ value, onChange, modelType }: ModelSelectorProps
     return (
       <div className="flex items-center gap-2 h-8 px-3 border rounded-md text-sm text-muted-foreground">
         <Loader2 className="h-3 w-3 animate-spin" />
-        Loading models...
+        {t('loadingModels')}
       </div>
     )
   }
@@ -99,7 +101,7 @@ export function ModelSelector({ value, onChange, modelType }: ModelSelectorProps
         className="flex h-8 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Enter model name"
+        placeholder={t('enterModelName')}
       />
     )
   }
@@ -107,7 +109,7 @@ export function ModelSelector({ value, onChange, modelType }: ModelSelectorProps
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="h-8 text-sm">
-        <SelectValue placeholder="Select model..." />
+        <SelectValue placeholder={t('selectModel')} />
       </SelectTrigger>
       <SelectContent>
         {filteredModels.map((m) => (

@@ -3,6 +3,7 @@
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from "@xyflow/react"
 import { Plus } from "lucide-react"
 import { useState, useCallback } from "react"
+import { useTranslations } from "next-intl"
 import { NODE_CATEGORIES, NODE_DEFINITIONS } from "@/lib/microbackend/plugins/registry"
 import type { NodeType } from "@/lib/microbackend/types"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -28,6 +29,8 @@ export function AnimatedEdge({
   target,
   data,
 }: EdgeProps) {
+  const t = useTranslations("dashboard.workflowEditor")
+
   const [edgePath, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
@@ -73,7 +76,7 @@ export function AnimatedEdge({
               <PopoverTrigger asChild>
                 <button
                   className="flex items-center justify-center w-5 h-5 rounded-full bg-background border border-border shadow-sm hover:bg-accent hover:border-primary transition-all"
-                  title="Insert node"
+                  title={t('insertNode')}
                 >
                   <Plus className="w-3 h-3" />
                 </button>

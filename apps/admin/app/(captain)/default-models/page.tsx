@@ -14,7 +14,7 @@ export default async function DefaultModelsPage() {
     "creator",
   ])
 
-  const { rows, templates } = await loadDefaultModelsPage()
+  const { rows, groups } = await loadDefaultModelsPage()
 
-  return <DefaultModelsPageClient rows={rows} templates={templates} />
+  return <DefaultModelsPageClient rows={rows} groups={groups} />
 }

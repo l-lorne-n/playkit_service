@@ -8,7 +8,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "@playkit/ui";
 import { zhCN, zhTW, enGB } from "@clerk/localizations";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages, getLocale } from "next-intl/server";
+import { getMessages, getLocale, getTranslations } from "next-intl/server";
 import { BrowserCheckProvider } from "@/components/browser-check-provider";
 import { isCN } from "@/lib/region-utils";
 
@@ -88,6 +88,7 @@ export default async function RootLayout({
   // 从 next-intl 获取当前语言和翻译消息
   const locale = await getLocale();
   const messages = await getMessages();
+  const tc = await getTranslations("common");
   const clerkLocalization = getClerkLocalization(locale);
 
   return (
@@ -113,7 +114,7 @@ export default async function RootLayout({
             href="#main-content"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:shadow-md"
           >
-            Skip to content
+            {tc("skipToContent")}
           </a>
           <NextIntlClientProvider messages={messages}>
             <BrowserCheckProvider>

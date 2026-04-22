@@ -131,5 +131,5 @@ export async function loadModelsPage(): Promise<ModelsPageData> {
       isActive: k.is_active ?? true,
     }))
 
-  return { activatedGroups, deactivatedGroups, standaloneTemplates, providers, keys }
+  return { activatedGroups, deactivatedGroups, standaloneTemplates, allTemplates, providers, keys }
 }

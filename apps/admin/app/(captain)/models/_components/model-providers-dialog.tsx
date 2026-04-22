@@ -31,6 +31,7 @@ import {
   ChevronDown,
   Link2,
   Minus,
+  Pencil,
   Plus,
   RefreshCw,
   Zap,
@@ -59,6 +60,7 @@ type Props = {
   allTemplates: TemplateRow[]
   providers: ProviderMeta[]
   keys: KeyMeta[]
+  onEditTemplate?: (template: TemplateRow) => void
 }
 
 export function ModelProvidersDialog({
@@ -68,6 +70,7 @@ export function ModelProvidersDialog({
   allTemplates,
   providers: providerMetas,
   keys,
+  onEditTemplate,
 }: Props) {
   const [healthMap, setHealthMap] = React.useState<
     Record<string, ProviderHealthInfo>
@@ -159,7 +162,7 @@ export function ModelProvidersDialog({
   }
 
   const handleRemoveFromGroup = async (p: ProviderInfoRow) => {
-    if (!confirm(`确定将「${p.correspondingModelName}」从组中移除？模板将变为独立模板，不会被删除。`))
+    if (!confirm(`确定将「${p.correspondingModelName}」从组中移除？模板将被删除（模板必须归属于模型组）。`))
       return
     const r = await removeTemplateFromGroupAction({ templateId: p.id })
     if (r.ok) toast.success("已从组中移除")
@@ -302,6 +305,20 @@ export function ModelProvidersDialog({
                           <RefreshCw className="mr-1 h-3.5 w-3.5" />
                           重置
                         </Button>
+
+                        {onEditTemplate && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const full = allTemplates.find((t) => t.id === p.id)
+                              if (full) onEditTemplate(full)
+                            }}
+                          >
+                            <Pencil className="mr-1 h-3.5 w-3.5" />
+                            编辑
+                          </Button>
+                        )}
 
                         <Button
                           variant="ghost"

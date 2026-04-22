@@ -20,9 +20,17 @@ export type TemplateOption = {
   icon: string | null
 }
 
+export type GroupOption = {
+  id: string
+  modelName: string
+  modelType: string | null
+  description: string | null
+  icon: string | null
+}
+
 export type DefaultModelsLoadResult = {
   rows: DefaultModelRow[]
-  templates: TemplateOption[]
+  groups: GroupOption[]
 }
 
 export function getModelTypeLabel(t: string | null | undefined): string {

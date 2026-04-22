@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState, useRef, useCallback } from "react"
+import { useTranslations } from "next-intl"
 import { useAtomValue } from "jotai"
 import { nodesAtom, edgesAtom } from "@/lib/microbackend/editor/atoms"
 import { getAvailableVariables, TYPE_COLORS, type AvailableVariable } from "./variable-selector"
@@ -37,6 +38,7 @@ export function TemplateTextEditor({
   className,
   minHeight = "60px",
 }: TemplateTextEditorProps) {
+  const t = useTranslations("dashboard.workflowEditor")
   const nodes = useAtomValue(nodesAtom)
   const edges = useAtomValue(edgesAtom)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -142,7 +144,7 @@ export function TemplateTextEditor({
                 "absolute top-1.5 right-1.5 p-1 rounded hover:bg-accent transition-colors",
                 "text-muted-foreground hover:text-foreground"
               )}
-              title="Insert variable reference"
+              title={t('insertVariable')}
             >
               <Variable className="h-3.5 w-3.5" />
             </button>
@@ -153,7 +155,7 @@ export function TemplateTextEditor({
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search variables..."
+                placeholder={t('searchVariables')}
                 className="h-8 border-0 focus-visible:ring-0 text-xs"
                 autoFocus
               />
@@ -161,7 +163,7 @@ export function TemplateTextEditor({
             <ScrollArea className="max-h-[240px]">
               {grouped.size === 0 ? (
                 <div className="p-3 text-center text-xs text-muted-foreground">
-                  No variables available
+                  {t('noVariables')}
                 </div>
               ) : (
                 <div className="p-1">

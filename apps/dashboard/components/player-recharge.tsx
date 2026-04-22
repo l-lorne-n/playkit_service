@@ -12,6 +12,7 @@
  */
 
 import { useState } from "react"
+import { useTranslations } from "next-intl"
 import { Button } from "@playkit/ui/button"
 import { Input } from "@playkit/ui/input"
 import { Alert, AlertDescription } from "@playkit/ui/alert"
@@ -68,6 +69,7 @@ export function PlayerRecharge({
   iapProducts = [],
   currencyConfig
 }: PlayerRechargeProps) {
+  const t = useTranslations("dashboard.playerRecharge")
   const [selectedPackage, setSelectedPackage] = useState<string>("usd_10")
   const [customAmount, setCustomAmount] = useState<string>("")
   const [viewState, setViewState] = useState<ViewState>('select')
@@ -145,7 +147,7 @@ export function PlayerRecharge({
 
   // 支付成功回调
   const handlePaymentSuccess = () => {
-    toast.success("充值成功！")
+    toast.success(t("rechargeSuccess"))
     if (onPurchaseComplete) {
       onPurchaseComplete()
     }
@@ -200,7 +202,7 @@ export function PlayerRecharge({
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-amber-500" />
             <h3 className="font-semibold">
-              {gameInfo?.name ? `${gameInfo.name} 推荐` : '开发者推荐'}
+              {gameInfo?.name ? t("developerRecommended", { name: gameInfo.name }) : t("developerRecommendedGeneric")}
             </h3>
           </div>
 
@@ -218,14 +220,14 @@ export function PlayerRecharge({
                 >
                   {isFirstProduct && (
                     <span className="absolute -top-2 -right-2 bg-amber-500 text-white text-xs px-2 py-0.5 rounded-full">
-                      推荐
+                      {t("recommended")}
                     </span>
                   )}
                   <span className="font-semibold">{product.name}</span>
                   <span className="text-lg font-bold">${product.price_usd.toFixed(2)}</span>
                   {currencyConfig && (
                     <span className="text-xs opacity-70">
-                      获得 {Math.floor(product.display_amount)} 游戏币
+                      {t("receiveCoins", { amount: Math.floor(product.display_amount) })}
                     </span>
                   )}
                   {showCnyEstimate && exchangeRate && (
@@ -248,7 +250,7 @@ export function PlayerRecharge({
             className="w-full flex items-center justify-between text-muted-foreground"
             onClick={() => setShowPlatformOptions(!showPlatformOptions)}
           >
-            <span>其他充值选项</span>
+            <span>{t("otherOptions")}</span>
             {showPlatformOptions ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </Button>
         ) : null}
@@ -269,7 +271,7 @@ export function PlayerRecharge({
                   >
                     {pkg.popular && !hasDeveloperProducts && (
                       <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded-full">
-                        推荐
+                        {t("recommended")}
                       </span>
                     )}
                     <span className="font-semibold text-lg">{pkg.displayName}</span>
@@ -290,7 +292,7 @@ export function PlayerRecharge({
                 className="w-full"
                 onClick={handleSelectCustom}
               >
-                自定义金额
+                {t("customAmount")}
               </Button>
 
               {rechargeSource === 'platform' && selectedPackage === "custom" && (
@@ -325,20 +327,20 @@ export function PlayerRecharge({
         {/* 选中的商品名称（开发者商品时显示） */}
         {rechargeSource === 'developer' && selectedDeveloperProduct && (
           <div className="flex justify-between items-center text-sm border-b pb-2">
-            <span className="text-muted-foreground">商品</span>
+            <span className="text-muted-foreground">{t("product")}</span>
             <span className="font-medium">{selectedDeveloperProduct.name}</span>
           </div>
         )}
 
         <div className="flex justify-between items-center">
-          <span className="text-muted-foreground">充值金额</span>
+          <span className="text-muted-foreground">{t("rechargeAmount")}</span>
           <span className="font-semibold text-lg">
             {formatAmount(currentAmount)}
           </span>
         </div>
 
         <div className="flex justify-between items-center text-sm">
-          <span className="text-muted-foreground">到账余额</span>
+          <span className="text-muted-foreground">{t("balanceReceived")}</span>
           <span className="font-semibold text-green-600">
             +${currentAmount.toFixed(2)}
           </span>
@@ -347,7 +349,7 @@ export function PlayerRecharge({
         {/* 开发者商品显示游戏币数量 */}
         {rechargeSource === 'developer' && selectedDeveloperProduct && currencyConfig && (
           <div className="flex justify-between items-center text-sm">
-            <span className="text-muted-foreground">游戏币</span>
+            <span className="text-muted-foreground">{t("gameCoins")}</span>
             <span className="font-semibold text-amber-600">
               +{Math.floor(selectedDeveloperProduct.display_amount)}
             </span>
@@ -360,7 +362,7 @@ export function PlayerRecharge({
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            最低充值金额为 ${RECHARGE_LIMITS.minUsd}
+            {t("minAmountError", { min: RECHARGE_LIMITS.minUsd })}
           </AlertDescription>
         </Alert>
       )}
@@ -369,7 +371,7 @@ export function PlayerRecharge({
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            最高充值金额为 ${RECHARGE_LIMITS.maxUsd}
+            {t("maxAmountError", { max: RECHARGE_LIMITS.maxUsd })}
           </AlertDescription>
         </Alert>
       )}
@@ -381,13 +383,13 @@ export function PlayerRecharge({
         onClick={handlePurchase}
         disabled={!isValidAmount}
       >
-        确认充值 {formatAmount(currentAmount)}
+        {t("confirmRecharge", { amount: formatAmount(currentAmount) })}
       </Button>
 
       <p className="text-xs text-center text-muted-foreground">
         {showCnyEstimate
-          ? "支持信用卡、支付宝、微信支付，由 Stripe 安全处理"
-          : "支持信用卡支付，由 Stripe 安全处理"
+          ? t("paymentMethodCn")
+          : t("paymentMethodIntl")
         }
       </p>
     </div>

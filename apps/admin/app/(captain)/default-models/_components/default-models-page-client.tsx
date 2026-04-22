@@ -40,7 +40,7 @@ import { ModelIcon } from "@/components/shared/model-icon"
 import {
   getModelTypeLabel,
   type DefaultModelRow,
-  type TemplateOption,
+  type GroupOption,
 } from "../_types"
 import {
   deleteDefaultModelAction,
@@ -50,10 +50,10 @@ import { CreateDefaultModelDialog } from "./create-default-model-dialog"
 
 type Props = {
   rows: DefaultModelRow[]
-  templates: TemplateOption[]
+  groups: GroupOption[]
 }
 
-export function DefaultModelsPageClient({ rows, templates }: Props) {
+export function DefaultModelsPageClient({ rows, groups }: Props) {
   const [createOpen, setCreateOpen] = React.useState(false)
   const [switchTarget, setSwitchTarget] =
     React.useState<DefaultModelRow | null>(null)
@@ -240,7 +240,7 @@ export function DefaultModelsPageClient({ rows, templates }: Props) {
       <CreateDefaultModelDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        templates={templates}
+        groups={groups}
       />
 
       {/* Switch template dialog */}
@@ -268,25 +268,19 @@ export function DefaultModelsPageClient({ rows, templates }: Props) {
               <Label>新模板</Label>
               <Select value={newTemplate} onValueChange={setNewTemplate}>
                 <SelectTrigger>
-                  <SelectValue placeholder="选择新模板……" />
+                  <SelectValue placeholder="选择新模型组……" />
                 </SelectTrigger>
                 <SelectContent>
-                  {templates.map((t) => (
-                    <SelectItem key={t.id} value={t.modelName}>
+                  {groups.map((g) => (
+                    <SelectItem key={g.id} value={g.modelName}>
                       <div className="flex items-center gap-2">
-                        <span>{t.modelName}（{t.provider}）</span>
-                        {t.hasGroup ? (
-                          <Badge className="bg-green-600 text-xs">
-                            <Layers className="mr-1 h-3 w-3" />
-                            模型组
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="text-xs">
-                            {t.provider}
-                          </Badge>
-                        )}
+                        <Badge className="bg-green-600 text-xs">
+                          <Layers className="mr-1 h-3 w-3" />
+                          模型组
+                        </Badge>
+                        <span>{g.modelName}</span>
                         <span className="text-xs text-muted-foreground">
-                          → {t.correspondingModelName}
+                          {getModelTypeLabel(g.modelType)}
                         </span>
                       </div>
                     </SelectItem>

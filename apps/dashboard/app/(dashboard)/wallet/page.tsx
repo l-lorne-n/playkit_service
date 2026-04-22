@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { requireRole } from "@playkit/auth/server"
+import { getTranslations } from "next-intl/server"
 import { loadWalletBundle } from "./_loaders"
 import { WalletPageClient } from "./_components/wallet-page-client"
 import { EmptyState } from "@playkit/console/components"
@@ -15,12 +16,13 @@ export default async function WalletPage() {
     "super_admin",
     "creator",
   ])
+  const t = await getTranslations("dashboard.wallet")
   const bundle = await loadWalletBundle()
   if (!bundle) {
     return (
       <EmptyState
-        title="Unable to load wallet"
-        description="Please try again later or contact support."
+        title={t("loadError")}
+        description={t("loadErrorDesc")}
       />
     )
   }

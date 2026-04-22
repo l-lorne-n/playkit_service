@@ -145,6 +145,7 @@ export type ModelsPageData = {
   activatedGroups: ModelGroupRow[]
   deactivatedGroups: ModelGroupRow[]
   standaloneTemplates: TemplateRow[]
+  allTemplates: TemplateRow[]
   providers: ProviderMeta[]
   keys: KeyMeta[]
 }

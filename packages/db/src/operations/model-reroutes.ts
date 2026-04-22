@@ -1,7 +1,7 @@
 // 模型重路由相关功能
 import { eq, and, or, desc, sql, isNull, count } from "drizzle-orm"
 import { db } from "../drizzle"
-import { model_reroutes, platform_model_templates } from "../schema/schema"
+import { model_reroutes, model_provider_groups, platform_model_templates } from "../schema/schema"
 import { ModelReroute } from "../types"
 import { getRedis } from "../redis"
 
@@ -379,22 +379,21 @@ export async function resolveModelWithLoopDetection(
 export async function getDefaultModelMappings(
   modelType?: 'text' | 'image' | 'transcription' | '3d'
 ): Promise<import('../types').DefaultModelMapping[]> {
-  const conditions = [
+  // Query 1: mappings that target a template model_name (legacy)
+  const templateConditions = [
     eq(model_reroutes.reroute_type, 'default_models'),
     eq(model_reroutes.is_active, true),
     eq(platform_model_templates.is_active, true),
   ]
-
   if (modelType) {
-    conditions.push(eq(platform_model_templates.model_type, modelType))
+    templateConditions.push(eq(platform_model_templates.model_type, modelType))
   }
 
-  const results = await db
+  const templateResults = await db
     .select({
       reroute_id: model_reroutes.id,
       source_model_name: model_reroutes.source_model_name,
       target_model_name: model_reroutes.target_model_name,
-      // Platform model template fields
       id: platform_model_templates.id,
       model_name: platform_model_templates.model_name,
       corresponding_model_name: platform_model_templates.corresponding_model_name,
@@ -430,10 +429,99 @@ export async function getDefaultModelMappings(
       platform_model_templates,
       eq(platform_model_templates.model_name, model_reroutes.target_model_name)
     )
-    .where(and(...conditions))
+    .where(and(...templateConditions))
     .orderBy(platform_model_templates.model_type, model_reroutes.source_model_name)
 
-  return results.map(r => ({
+  const seenRerouteIds = new Set(templateResults.map(r => r.reroute_id))
+
+  // Query 2: mappings that target a group model_name (new behavior)
+  // Join reroutes -> groups -> first template in group (for display info)
+  const groupConditions = [
+    eq(model_reroutes.reroute_type, 'default_models'),
+    eq(model_reroutes.is_active, true),
+    isNull(model_provider_groups.deleted_at),
+  ]
+  if (modelType) {
+    groupConditions.push(eq(model_provider_groups.model_type, modelType))
+  }
+
+  const groupResults = await db
+    .select({
+      reroute_id: model_reroutes.id,
+      source_model_name: model_reroutes.source_model_name,
+      target_model_name: model_reroutes.target_model_name,
+      group_id: model_provider_groups.id,
+      group_model_type: model_provider_groups.model_type,
+      group_icon: model_provider_groups.icon,
+      group_description: model_provider_groups.description,
+    })
+    .from(model_reroutes)
+    .innerJoin(
+      model_provider_groups,
+      eq(model_provider_groups.model_name, model_reroutes.target_model_name)
+    )
+    .where(and(...groupConditions))
+    .orderBy(model_provider_groups.model_type, model_reroutes.source_model_name)
+
+  // For group-based mappings, fetch first template per group for display
+  const groupMappings: import('../types').DefaultModelMapping[] = []
+  for (const r of groupResults) {
+    if (seenRerouteIds.has(r.reroute_id)) continue // already matched by template query
+
+    // Get first active template in this group for display info
+    const firstTemplate = await db
+      .select()
+      .from(platform_model_templates)
+      .where(
+        and(
+          eq(platform_model_templates.group_id, r.group_id),
+          eq(platform_model_templates.is_active, true),
+          isNull(platform_model_templates.deleted_at)
+        )
+      )
+      .orderBy(desc(platform_model_templates.weight))
+      .limit(1)
+
+    const t = firstTemplate[0]
+    groupMappings.push({
+      virtualName: r.source_model_name,
+      templateName: r.target_model_name,
+      rerouteId: r.reroute_id,
+      template: {
+        id: t?.id ?? r.group_id,
+        model_name: r.target_model_name,
+        corresponding_model_name: t?.corresponding_model_name ?? r.target_model_name,
+        provider: t?.provider ?? 'multi',
+        base_url: t?.base_url ?? '',
+        api_key: t?.api_key ?? null,
+        key_reference: t?.key_reference ?? null,
+        usd_cost_per_call: Number(t?.usd_cost_per_call ?? 0),
+        input_cost_usd_per_mtok: Number(t?.input_cost_usd_per_mtok ?? 0),
+        output_cost_usd_per_mtok: Number(t?.output_cost_usd_per_mtok ?? 0),
+        is_active: true,
+        is_recommended: t?.is_recommended ?? false,
+        billing_enabled: t?.billing_enabled ?? false,
+        billing_mode: (t?.billing_mode as 'token' | 'call' | 'hybrid') ?? 'token',
+        model_type: r.group_model_type ?? 'text',
+        model_description: r.group_description ?? t?.model_description ?? null,
+        series: t?.series ?? null,
+        icon: r.group_icon ?? t?.icon ?? null,
+        speed: t?.speed ?? null,
+        size_validation_mode: undefined,
+        size_validation_max_width: null,
+        size_validation_max_height: null,
+        size_validation_multiplier: null,
+        size_validation_enum: null,
+        deleted_at: null,
+        created_at: t?.created_at ?? null,
+        updated_at: t?.updated_at ?? null,
+        group_id: r.group_id,
+        weight: t?.weight ?? 100,
+      }
+    })
+  }
+
+  const templateMappings = templateResults.map(r => ({
     virtualName: r.source_model_name,
     templateName: r.target_model_name,
     rerouteId: r.reroute_id,
@@ -465,12 +553,12 @@ export async function getDefaultModelMappings(
       deleted_at: r.deleted_at,
       created_at: r.created_at,
       updated_at: r.updated_at,
-      // Multi-provider support fields
       group_id: r.group_id || null,
       weight: r.weight || 100,
-      // Health tracking is now in Redis
     }
   }))
+
+  return [...templateMappings, ...groupMappings]
 }
 
 /**
@@ -501,19 +589,32 @@ export async function createDefaultModelMapping(
     throw new Error(`模型名称 "${virtualName}" 已被占用`)
   }
 
-  // 检查目标模板是否存在
-  const template = await db
-    .select()
-    .from(platform_model_templates)
-    .where(
-      and(
-        eq(platform_model_templates.model_name, templateName),
-        eq(platform_model_templates.is_active, true)
+  // 检查目标是否为模型组或模板（兼容两种形式）
+  const [group, template] = await Promise.all([
+    db
+      .select({ id: model_provider_groups.id })
+      .from(model_provider_groups)
+      .where(
+        and(
+          eq(model_provider_groups.model_name, templateName),
+          isNull(model_provider_groups.deleted_at)
+        )
       )
-    )
+      .limit(1),
+    db
+      .select({ id: platform_model_templates.id })
+      .from(platform_model_templates)
+      .where(
+        and(
+          eq(platform_model_templates.model_name, templateName),
+          eq(platform_model_templates.is_active, true)
+        )
+      )
+      .limit(1),
+  ])
 
-  if (template.length === 0) {
-    throw new Error(`模板 "${templateName}" 不存在或未激活`)
+  if (group.length === 0 && template.length === 0) {
+    throw new Error(`模型组或模板 "${templateName}" 不存在或未激活`)
   }
 
   return await createReroute(
@@ -535,19 +636,32 @@ export async function updateDefaultModelMapping(
   rerouteId: string,
   newTemplateName: string
 ): Promise<ModelReroute> {
-  // 检查目标模板是否存在
-  const template = await db
-    .select()
-    .from(platform_model_templates)
-    .where(
-      and(
-        eq(platform_model_templates.model_name, newTemplateName),
-        eq(platform_model_templates.is_active, true)
+  // 检查目标是否为模型组或模板（兼容两种形式）
+  const [group, template] = await Promise.all([
+    db
+      .select({ id: model_provider_groups.id })
+      .from(model_provider_groups)
+      .where(
+        and(
+          eq(model_provider_groups.model_name, newTemplateName),
+          isNull(model_provider_groups.deleted_at)
+        )
       )
-    )
+      .limit(1),
+    db
+      .select({ id: platform_model_templates.id })
+      .from(platform_model_templates)
+      .where(
+        and(
+          eq(platform_model_templates.model_name, newTemplateName),
+          eq(platform_model_templates.is_active, true)
+        )
+      )
+      .limit(1),
+  ])
 
-  if (template.length === 0) {
-    throw new Error(`模板 "${newTemplateName}" 不存在或未激活`)
+  if (group.length === 0 && template.length === 0) {
+    throw new Error(`模型组或模板 "${newTemplateName}" 不存在或未激活`)
   }
 
   // Get current record for cache invalidation
