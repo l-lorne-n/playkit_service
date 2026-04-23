@@ -32,6 +32,9 @@ const nextConfig = {
       { source: '/ai/:path*', destination: `${apiUrl}/ai/:path*` },
       // Forward /api/games/* to Dashboard service (game management, used by SDK editors)
       { source: '/api/games/:path*', destination: `${dashboardUrl}/api/games/:path*` },
+      // Forward /api/docs/* to Dashboard service (vibe-coding game picker on docs.playkit.ai).
+      // Must be same-origin as playkit.ai so Clerk's per-subdomain __session cookie is carried.
+      { source: '/api/docs/:path*', destination: `${dashboardUrl}/api/docs/:path*` },
     ]
 
     if (authenticatorUrl) {
