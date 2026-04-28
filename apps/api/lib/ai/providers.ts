@@ -2,7 +2,6 @@ import { NextResponse } from "next/server"
 import { gateway, createGateway } from "ai"
 import { createOpenAI } from "@ai-sdk/openai"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
 import { createReplicate } from "@ai-sdk/replicate"
 import type { PlatformModelTemplate, ChatModelResult, ImageModelResult, TranscriptionModelResult } from "./types"
 
@@ -36,14 +35,19 @@ export function createChatModel(
     case "v36":
     case "302ai":
     case "jiekou": {
-      const compatible = createOpenAICompatible({
-        name: template.provider,
+      // Use the official @ai-sdk/openai adapter pointed at a custom baseURL.
+      // This unlocks audio/PDF file parts (which @ai-sdk/openai-compatible rejects)
+      // because the OpenAI adapter knows how to serialize {type:"file", mediaType:"audio/wav"}
+      // into OpenAI's `input_audio` wire format.
+      // IMPORTANT: must call .chat(modelId) — bare openai(modelId) routes to OpenAI's
+      // Responses API, which third-party gateways do not implement.
+      const openai = createOpenAI({
         apiKey: decryptedApiKey,
-        includeUsage: true,
         baseURL: template.base_url,
+        name: template.provider,
       })
-      console.log("[AI] Using OpenAI-compatible model:", template.base_url)
-      return compatible(template.corresponding_model_name)
+      console.log("[AI] Using OpenAI adapter via base_url:", template.base_url)
+      return openai.chat(template.corresponding_model_name)
     }
 
     case "gateway": {

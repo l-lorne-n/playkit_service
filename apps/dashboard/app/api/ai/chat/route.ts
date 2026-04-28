@@ -13,7 +13,6 @@ import { NextRequest, NextResponse } from "next/server"
 import { streamText, type LanguageModel } from "ai"
 import { createOpenAI } from "@ai-sdk/openai"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
 import { createGateway, gateway } from "ai"
 import { requireRole } from "@playkit/auth/server"
 import {
@@ -46,13 +45,16 @@ function buildModel(template: PlatformModelTemplate, apiKey: string): LanguageMo
       if (!template.base_url) {
         throw new Error(`Provider '${template.provider}' requires base_url`)
       }
-      const compatible = createOpenAICompatible({
-        name: template.provider,
+      // Use the official @ai-sdk/openai adapter pointed at a custom baseURL.
+      // This unlocks audio/PDF file parts. Must call .chat(modelId) — bare
+      // openai(modelId) routes to OpenAI's Responses API which third-party
+      // gateways do not implement.
+      const openai = createOpenAI({
         apiKey,
         baseURL: template.base_url,
-        includeUsage: true,
+        name: template.provider,
       })
-      return compatible(template.corresponding_model_name)
+      return openai.chat(template.corresponding_model_name)
     }
   }
 }
