@@ -117,11 +117,11 @@ function PaymentFormContent({ amount, credits, onSuccess, onCancel }: Omit<Payme
       <div className="bg-gray-50 rounded-lg p-4 mb-4">
         <div className="flex justify-between items-center">
           <span className="text-gray-600">{t("paymentAmount")}</span>
-          <span className="text-2xl font-bold">¥{amount.toFixed(2)}</span>
+          <span className="text-2xl font-bold">${amount.toFixed(2)}</span>
         </div>
         <div className="flex justify-between items-center mt-2 text-sm">
           <span className="text-gray-500">{t("creditsReceived")}</span>
-          <span className="text-green-600 font-medium">¥{credits.toFixed(2)}</span>
+          <span className="text-green-600 font-medium">${credits.toFixed(2)}</span>
         </div>
       </div>
 
@@ -160,7 +160,7 @@ function PaymentFormContent({ amount, credits, onSuccess, onCancel }: Omit<Payme
               {t("processing")}
             </>
           ) : (
-            `${t("pay")} ¥${amount.toFixed(2)}`
+            `${t("pay")} $${amount.toFixed(2)}`
           )}
         </Button>
       </div>

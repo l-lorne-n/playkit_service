@@ -1320,7 +1320,7 @@
         "invalidAmount": "請輸入 10–10000 之間的金額",
         "processing": "處理中…",
         "rechargeSuccess": "儲值成功！",
-        "save": "省 ¥{amount}",
+        "save": "省 ${amount}",
         "subtitle": "選擇儲值金額，餘額永不過期",
         "title": "帳戶儲值"
       },
@@ -1335,7 +1335,7 @@
         "paymentAmount": "支付金額",
         "paymentFailed": "支付失敗，請重試",
         "paymentSuccess": "支付成功",
-        "paymentSuccessDesc": "已成功儲值 ¥{amount}，取得 ¥{credits} 餘額",
+        "paymentSuccessDesc": "已成功儲值 ${amount}，取得 ${credits} 餘額",
         "preparingPayment": "正在準備支付…",
         "processing": "處理中…",
         "retry": "重試",
@@ -1539,7 +1539,7 @@
       "securedByStripe": "由 Stripe 安全處理付款",
       "createPaymentFailed": "建立付款失敗",
       "createPaymentFailedRetry": "建立付款失敗，請重試",
-      "estimateCny": "約¥{cny}",
+      "estimateCny": "約${cny}",
       "rechargeTitle": "加值錢包",
       "customAmount": "自訂金額",
       "selectAmount": "選擇金額"

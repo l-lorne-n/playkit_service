@@ -91,10 +91,10 @@ export function CreditPurchase({ onPurchaseComplete }: CreditPurchaseProps) {
   const getDisplayAmount = () => {
     if (selectedPackage === "custom") {
       const amount = parseFloat(customAmount)
-      return !isNaN(amount) && amount > 0 ? `¥${amount}` : "¥0"
+      return !isNaN(amount) && amount > 0 ? `$${amount}` : "$0"
     }
     const selectedAmount = CREDIT_PACKAGES.find(pkg => pkg.id === selectedPackage)
-    return selectedAmount?.name || "¥100"
+    return selectedAmount?.name || "$100"
   }
 
   const getCurrentAmount = () => {
@@ -166,7 +166,7 @@ export function CreditPurchase({ onPurchaseComplete }: CreditPurchaseProps) {
               {getDisplayAmount()}
             </div>
             <div className="text-5xl font-bold text-green-600">
-              ¥{availablePromotion.finalAmount.toFixed(2)}
+              ${availablePromotion.finalAmount.toFixed(2)}
             </div>
             <div className="flex items-center justify-center gap-2">
               <Badge variant="default" className="bg-green-600">

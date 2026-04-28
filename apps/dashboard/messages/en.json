@@ -1303,7 +1303,7 @@
         "invalidAmount": "Please enter an amount between 10 and 10,000",
         "processing": "Processing…",
         "rechargeSuccess": "Recharge successful!",
-        "save": "Save ¥{amount}",
+        "save": "Save ${amount}",
         "subtitle": "Select a recharge amount. Your balance never expires.",
         "title": "Account Recharge"
       },
@@ -1318,7 +1318,7 @@
         "paymentAmount": "Payment Amount",
         "paymentFailed": "Payment failed, please try again",
         "paymentSuccess": "Payment Successful",
-        "paymentSuccessDesc": "Successfully recharged ¥{amount}, received ¥{credits} balance",
+        "paymentSuccessDesc": "Successfully recharged ${amount}, received ${credits} balance",
         "preparingPayment": "Preparing payment…",
         "processing": "Processing…",
         "retry": "Retry",

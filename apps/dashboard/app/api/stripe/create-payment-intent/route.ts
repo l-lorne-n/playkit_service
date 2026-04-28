@@ -27,10 +27,10 @@ export async function POST(request: NextRequest) {
 
       selectedPackage = {
         id: "custom",
-        name: `¥${amount} 充值`,
+        name: `$${amount} 充值`,
         credits: amount,
         price: Math.round(amount * 100),
-        description: `自定义充值金额 ¥${amount}`
+        description: `自定义充值金额 $${amount}`
       }
     } else {
       selectedPackage = CREDIT_PACKAGES.find((pkg) => pkg.id === packageId)

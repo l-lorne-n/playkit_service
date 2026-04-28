@@ -133,7 +133,7 @@ export function DeveloperGiftsTab({ giftTypes, claims }: Props) {
       width: "100px",
       cell: (r) =>
         r.giftTypeKind === "balance"
-          ? `¥${r.amountClaimed.toFixed(2)}`
+          ? `$${r.amountClaimed.toFixed(2)}`
           : r.amountClaimed,
     },
     {
@@ -196,7 +196,7 @@ export function DeveloperGiftsTab({ giftTypes, claims }: Props) {
       width: "120px",
       cell: (row) =>
         row.giftType === "balance"
-          ? `¥${Number(row.amount || 0).toFixed(2)}`
+          ? `$${Number(row.amount || 0).toFixed(2)}`
           : row.amount,
     },
     {
@@ -287,7 +287,7 @@ export function DeveloperGiftsTab({ giftTypes, claims }: Props) {
         <StatBlock
           icon={<DollarSign className="h-5 w-5 text-sky-600" />}
           label="已发放金额"
-          value={`¥${stats.dispensed.toFixed(2)}`}
+          value={`$${stats.dispensed.toFixed(2)}`}
         />
       </div>
 

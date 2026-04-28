@@ -45,7 +45,7 @@ async function processPayment(
 
     console.log(`✅ Successfully processed unified wallet recharge for user ${userId}: $${amountUsd} via ${paymentMethod}`)
   } else if (accountType === 'player') {
-    const currencySymbol = currency === 'cny' ? '¥' : '$'
+    const currencySymbol = '$'
 
     await createPlayerRechargeRecord(
       userId,
@@ -72,7 +72,7 @@ async function processPayment(
       paymentIntentId
     )
 
-    console.log(`✅ Successfully processed developer recharge for user ${userId}: ¥${creditsGranted} to developer account via ${paymentMethod}`)
+    console.log(`✅ Successfully processed developer recharge for user ${userId}: $${creditsGranted} to developer account via ${paymentMethod}`)
 
     const hasPromotion = promotionId && promotionId.trim() !== ''
     console.log(`[PROMOTION] Checking promotion claim - promotionId: "${promotionId}", hasPromotion: ${hasPromotion}, originalAmount: ${originalAmount}, discountAmount: ${discountAmount}`)
@@ -102,7 +102,7 @@ async function processPayment(
           Number(amount)
         )
 
-        console.log(`✅ Successfully recorded promotion claim for user ${userId}: promotion ${promotionId}, discount ¥${discountAmount}`)
+        console.log(`✅ Successfully recorded promotion claim for user ${userId}: promotion ${promotionId}, discount $${discountAmount}`)
       } catch (promotionError) {
         console.error("❌ Error recording promotion claim:", promotionError)
       }

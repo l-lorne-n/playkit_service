@@ -66,7 +66,7 @@ export function getCurrencyFromRequest(request: NextRequest): 'cny' | 'usd' {
  * @returns 货币符号
  */
 export function getCurrencySymbol(currency: 'cny' | 'usd'): string {
-  return currency === 'cny' ? '¥' : '$'
+  return '$'
 }
 
 /**

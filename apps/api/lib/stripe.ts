@@ -32,45 +32,45 @@ export const getStripe = () => {
 export const CREDIT_PACKAGES = [
   {
     id: "credits_10",
-    name: "¥10",
+    name: "$10",
     credits: 10,
-    price: 1000, // ¥10.00 in cents
+    price: 1000, // $10.00 in cents
     description: "",
   },
   {
     id: "credits_30",
-    name: "¥30",
+    name: "$30",
     credits: 30,
-    price: 3000, // ¥30.00 in cents
+    price: 3000, // $30.00 in cents
     description: "",
   },
   {
     id: "credits_60",
-    name: "¥60",
+    name: "$60",
     credits: 60,
-    price: 6000, // ¥60.00 in cents
+    price: 6000, // $60.00 in cents
     description: "",
   },
   {
     id: "credits_100",
-    name: "¥100",
+    name: "$100",
     credits: 100,
-    price: 10000, // ¥100.00 in cents
+    price: 10000, // $100.00 in cents
     description: "",
     popular: true,
   },
   {
     id: "credits_250",
-    name: "¥250",
+    name: "$250",
     credits: 250,
-    price: 25000, // ¥250.00 in cents
+    price: 25000, // $250.00 in cents
     description: "",
   },
   {
     id: "credits_500",
-    name: "¥500",
+    name: "$500",
     credits: 500,
-    price: 50000, // ¥500.00 in cents
+    price: 50000, // $500.00 in cents
     description: "",
   },
 ]

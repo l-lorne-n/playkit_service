@@ -137,7 +137,7 @@ export function DeveloperGiftFormDialog({
         return { label: "积分数量", step: "1", placeholder: "100" }
       case "balance":
       default:
-        return { label: "金额 (¥)", step: "0.01", placeholder: "20.00" }
+        return { label: "金额 ($)", step: "0.01", placeholder: "20.00" }
     }
   }, [watchedGiftType])
 

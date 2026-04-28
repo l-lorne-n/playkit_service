@@ -27,7 +27,7 @@ export interface CurrencyConfig {
  */
 export const CURRENCY_CONFIGS: Record<Currency, CurrencyConfig> = {
   cny: {
-    symbol: '¥',
+    symbol: '$',
     name: '人民币',
     creditRate: 10, // 10 RMB = 100 Credits
     packages: [
@@ -36,42 +36,42 @@ export const CURRENCY_CONFIGS: Record<Currency, CurrencyConfig> = {
         amount: 10,
         credits: 100,
         price: 1000, // 10元 = 1000分
-        displayName: '¥10'
+        displayName: '$10'
       },
       {
         id: 'credits_30',
         amount: 30,
         credits: 300,
         price: 3000,
-        displayName: '¥30'
+        displayName: '$30'
       },
       {
         id: 'credits_60',
         amount: 60,
         credits: 600,
         price: 6000,
-        displayName: '¥60'
+        displayName: '$60'
       },
       {
         id: 'credits_100',
         amount: 100,
         credits: 1000,
         price: 10000,
-        displayName: '¥100'
+        displayName: '$100'
       },
       {
         id: 'credits_250',
         amount: 250,
         credits: 2500,
         price: 25000,
-        displayName: '¥250'
+        displayName: '$250'
       },
       {
         id: 'credits_500',
         amount: 500,
         credits: 5000,
         price: 50000,
-        displayName: '¥500'
+        displayName: '$500'
       },
     ]
   },

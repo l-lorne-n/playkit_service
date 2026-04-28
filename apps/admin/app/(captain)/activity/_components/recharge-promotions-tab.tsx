@@ -114,14 +114,14 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
       key: "originalAmount",
       header: "原始金额",
       width: "100px",
-      cell: (r) => `¥${r.originalAmount.toFixed(2)}`,
+      cell: (r) => `$${r.originalAmount.toFixed(2)}`,
     },
     {
       key: "discountAmount",
       header: "优惠",
       width: "100px",
       cell: (r) => (
-        <span className="text-green-600">-¥{r.discountAmount.toFixed(2)}</span>
+        <span className="text-green-600">-${r.discountAmount.toFixed(2)}</span>
       ),
     },
     {
@@ -129,7 +129,7 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
       header: "实付",
       width: "100px",
       cell: (r) => (
-        <span className="font-medium">¥{r.finalAmount.toFixed(2)}</span>
+        <span className="font-medium">${r.finalAmount.toFixed(2)}</span>
       ),
     },
     {
@@ -185,17 +185,17 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
           {row.discountAmount != null ? (
             <div>
               固定减免：
-              <span className="font-medium">¥{row.discountAmount.toFixed(2)}</span>
+              <span className="font-medium">${row.discountAmount.toFixed(2)}</span>
             </div>
           ) : null}
           {row.minAmount != null ? (
             <div className="text-muted-foreground">
-              最低 ¥{row.minAmount.toFixed(2)}
+              最低 ${row.minAmount.toFixed(2)}
             </div>
           ) : null}
           {row.maxDiscount != null ? (
             <div className="text-muted-foreground">
-              封顶 ¥{row.maxDiscount.toFixed(2)}
+              封顶 ${row.maxDiscount.toFixed(2)}
             </div>
           ) : null}
         </div>

@@ -29,10 +29,10 @@ export async function POST(request: NextRequest) {
       // 创建自定义套餐
       selectedPackage = {
         id: "custom",
-        name: `¥${amount} 充值`,
+        name: `$${amount} 充值`,
         credits: amount,
         price: Math.round(amount * 100), // 转换为分
-        description: `自定义充值金额 ¥${amount}`
+        description: `自定义充值金额 $${amount}`
       }
     } else {
       // 使用预设套餐
@@ -99,7 +99,7 @@ const session = await stripe.checkout.sessions.create({
             ? `${selectedPackage.name} (${promotion.display_name})`
             : selectedPackage.name,
           description: promotion
-            ? `${selectedPackage.description || `开发者账户充值 ${selectedPackage.name}`} - 优惠¥${discountAmount.toFixed(2)}`
+            ? `${selectedPackage.description || `开发者账户充值 ${selectedPackage.name}`} - 优惠$${discountAmount.toFixed(2)}`
             : selectedPackage.description || `开发者账户充值 ${selectedPackage.name}`,
         },
         unit_amount: finalPrice,

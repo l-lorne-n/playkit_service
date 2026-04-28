@@ -260,7 +260,7 @@ export async function createPlayerRechargeRecord(
   discountAmount: number = 0
 ): Promise<PlayerRechargeRecord> {
   try {
-    const currencySymbol = currency === 'cny' ? '¥' : '$'
+    const currencySymbol = '$'
     const description = `充值${currencySymbol}${amount}，获得${creditsGranted} Credits`
 
     // 使用 Drizzle 的事务

@@ -1303,7 +1303,7 @@
         "invalidAmount": "请输入 10–10000 之间的金额",
         "processing": "处理中…",
         "rechargeSuccess": "充值成功！",
-        "save": "省 ¥{amount}",
+        "save": "省 ${amount}",
         "subtitle": "选择充值金额，余额永不过期",
         "title": "账户充值"
       },
@@ -1318,7 +1318,7 @@
         "paymentAmount": "支付金额",
         "paymentFailed": "支付失败，请重试",
         "paymentSuccess": "支付成功",
-        "paymentSuccessDesc": "已成功充值 ¥{amount}，获得 ¥{credits} 余额",
+        "paymentSuccessDesc": "已成功充值 ${amount}，获得 ${credits} 余额",
         "preparingPayment": "正在准备支付…",
         "processing": "处理中…",
         "retry": "重试",
@@ -1522,7 +1522,7 @@
       "securedByStripe": "由 Stripe 安全处理支付",
       "createPaymentFailed": "创建支付失败",
       "createPaymentFailedRetry": "创建支付失败，请重试",
-      "estimateCny": "约¥{cny}",
+      "estimateCny": "约${cny}",
       "rechargeTitle": "充值钱包",
       "customAmount": "自定义金额",
       "selectAmount": "选择金额"
