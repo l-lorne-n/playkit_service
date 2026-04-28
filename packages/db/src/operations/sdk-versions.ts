@@ -4,6 +4,7 @@ import { sdk_versions } from "../schema/schema"
 import { SDKVersion, SDKPlatform, SDKChannel } from "../types"
 import { createAdminAction } from "./admin"
 import { eq, and, or, inArray, sql } from "drizzle-orm"
+import { withDbRetry } from "./utils"
 
 // GitHub仓库映射
 const GITHUB_REPOS: Record<string, string> = {
@@ -132,20 +133,21 @@ export async function getPublishedVersionsByPlatform(
   channel?: string,
   includeDeprecated: boolean = true
 ): Promise<SDKVersion[]> {
-  let versions: SDKVersion[]
-
-  if (channel) {
-    if (includeDeprecated) {
-      versions = await db
-        .select()
-        .from(sdk_versions)
-        .where(and(
-          eq(sdk_versions.platform, platform),
-          eq(sdk_versions.channel, channel),
-          inArray(sdk_versions.status, ['published', 'deprecated'])
-        )) as SDKVersion[]
-    } else {
-      versions = await db
+  // Public-facing read; retry transient pg connection errors so the SDK download
+  // page doesn't 502 on a single Neon idle-drop.
+  const versions = await withDbRetry(async () => {
+    if (channel) {
+      if (includeDeprecated) {
+        return await db
+          .select()
+          .from(sdk_versions)
+          .where(and(
+            eq(sdk_versions.platform, platform),
+            eq(sdk_versions.channel, channel),
+            inArray(sdk_versions.status, ['published', 'deprecated'])
+          )) as SDKVersion[]
+      }
+      return await db
         .select()
         .from(sdk_versions)
         .where(and(
@@ -154,27 +156,24 @@ export async function getPublishedVersionsByPlatform(
           eq(sdk_versions.status, 'published')
         )) as SDKVersion[]
     }
-  } else {
     if (includeDeprecated) {
-      versions = await db
+      return await db
         .select()
         .from(sdk_versions)
         .where(and(
           eq(sdk_versions.platform, platform),
           inArray(sdk_versions.status, ['published', 'deprecated'])
         )) as SDKVersion[]
-    } else {
-      versions = await db
-        .select()
-        .from(sdk_versions)
-        .where(and(
-          eq(sdk_versions.platform, platform),
-          eq(sdk_versions.status, 'published')
-        )) as SDKVersion[]
     }
-  }
+    return await db
+      .select()
+      .from(sdk_versions)
+      .where(and(
+        eq(sdk_versions.platform, platform),
+        eq(sdk_versions.status, 'published')
+      )) as SDKVersion[]
+  })
 
-  // 应用排序：推荐版本置顶 + 语义版本排序
   return sortSDKVersions(versions)
 }
 
@@ -185,14 +184,16 @@ export async function getLatestVersionByChannel(
   platform: string,
   channel: string = DEFAULT_CHANNEL
 ): Promise<SDKVersion | null> {
-  const result = await db
-    .select()
-    .from(sdk_versions)
-    .where(and(
-      eq(sdk_versions.platform, platform),
-      eq(sdk_versions.channel, channel),
-      eq(sdk_versions.status, 'published')
-    )) as SDKVersion[]
+  const result = await withDbRetry(() =>
+    db
+      .select()
+      .from(sdk_versions)
+      .where(and(
+        eq(sdk_versions.platform, platform),
+        eq(sdk_versions.channel, channel),
+        eq(sdk_versions.status, 'published')
+      ))
+  ) as SDKVersion[]
 
   if (result.length === 0) {
     return null

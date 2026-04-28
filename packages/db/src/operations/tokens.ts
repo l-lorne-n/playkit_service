@@ -8,6 +8,7 @@ import { createAdminAction } from "./admin"
 import { TOKEN_CONFIG } from "./token-config"
 import { SCOPES } from "../auth/scope"
 import { toNumericString, NUMERIC_PRECISION } from "../schema/custom-types"
+import { withDbRetry } from "./utils"
 
 /** Developer Token 默认可用余额 (USD) */
 const DEFAULT_DEVELOPER_TOKEN_BALANCE_USD = '10.00000000'
@@ -394,20 +395,24 @@ export async function createGlobalPlayerToken(
 }
 
 export async function getTokenById(tokenId: string): Promise<Token | null> {
-  const tokenResult = await db
-    .select()
-    .from(tokens)
-    .where(
-      and(
-        eq(tokens.id, tokenId),
-        eq(tokens.is_active, true),
-        or(
-          isNull(tokens.expires_at),
-          drizzleSql`${tokens.expires_at} > NOW()`
+  // Hot path: every API request validates a token. Retry transient pg pool/network
+  // errors (Neon idle drop, ECONNRESET) so a single hiccup doesn't 502 the request.
+  const tokenResult = await withDbRetry(() =>
+    db
+      .select()
+      .from(tokens)
+      .where(
+        and(
+          eq(tokens.id, tokenId),
+          eq(tokens.is_active, true),
+          or(
+            isNull(tokens.expires_at),
+            drizzleSql`${tokens.expires_at} > NOW()`
+          )
         )
       )
-    )
-    .limit(1)
+      .limit(1)
+  )
 
   return (tokenResult[0] as Token) || null
 }

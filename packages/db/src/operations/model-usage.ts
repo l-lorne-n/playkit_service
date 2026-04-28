@@ -6,7 +6,7 @@ import { toNumericString, NUMERIC_PRECISION } from "../schema/custom-types"
 export interface ModelUsageRecord {
   id: string
   template_id: string
-  game_id: string
+  game_id: string | null
   user_id: string
   model_name: string
   provider: string
@@ -32,7 +32,7 @@ export interface ModelUsageRecord {
  */
 export async function recordModelUsage(data: {
   templateId: string
-  gameId: string
+  gameId: string | null
   userId: string
   modelName: string
   provider: string

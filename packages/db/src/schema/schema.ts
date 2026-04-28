@@ -603,7 +603,7 @@ export const verification_sessions = pgTable("verification_sessions", {
 export const model_usage = pgTable("model_usage", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	template_id: uuid().notNull(),
-	game_id: uuid().notNull(),
+	game_id: uuid(),
 	user_id: text().notNull(),
 	model_name: text().notNull(),
 	provider: text().notNull(),
