@@ -75,7 +75,10 @@ export async function handleChatRequest(
     messages,
     stream = false,
     raw = config.defaultRaw,
-    fix_request: fixRequest = true,
+    // fix_request: accepted for backward compatibility with older clients but
+    // ignored on chat — message normalization is always applied because the
+    // Vercel AI SDK UserContent schema rejects un-transformed OpenAI/legacy shapes.
+    fix_request: _fixRequest,
     // Advanced LLM parameters
     temperature,
     maxTokens,
@@ -284,8 +287,9 @@ export async function handleChatRequest(
           imageCount++
         } else if (part.type === "audio" || part.type === "input_audio") {
           audioCount++
-        } else if (part.type === "file" && typeof part.mediaType === "string" && part.mediaType.startsWith("audio/")) {
-          audioCount++
+        } else if (part.type === "file" && typeof part.mediaType === "string") {
+          if (part.mediaType.startsWith("image/")) imageCount++
+          else if (part.mediaType.startsWith("audio/")) audioCount++
         }
       }
     }
@@ -376,7 +380,7 @@ export async function handleChatRequest(
   }
 
   // ========== 7. Transform and filter valid messages ==========
-  const { validMessages, transformationsApplied } = filterValidMessages(messages, fixRequest)
+  const { validMessages, transformationsApplied } = filterValidMessages(messages)
 
   if (transformationsApplied > 0) {
     console.log(

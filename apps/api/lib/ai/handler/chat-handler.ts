@@ -408,18 +408,15 @@ export function createErrorHandler(ctx: AIHandlerContext, request: NextRequest, 
 }
 
 /**
- * Transform and filter messages to ensure compatibility with Vercel AI SDK.
+ * Normalize messages to Vercel AI SDK ModelMessage shape and drop empties.
  *
- * When autoFix is enabled (default):
- * - Transforms OpenAI format {type: "image_url", image_url: {url: "..."}} to Vercel AI SDK format {type: "image", image: "..."}
- * - Filters out empty/null/undefined content
- * - Validates content structure
- *
- * @param messages - Array of messages to process
- * @param autoFix - When true, auto-transform OpenAI format to Vercel AI SDK format (default: true)
- * @returns Object with validMessages array and transformationsApplied count
+ * Always transforms — the AI SDK's UserContent schema only accepts
+ * text | image | file, so OpenAI/legacy shapes (image_url, input_audio,
+ * "audio") MUST be converted before reaching streamText. The transform
+ * is idempotent: messages already in canonical shape pass through
+ * untouched.
  */
-export function filterValidMessages(messages: any[], autoFix: boolean = true): { validMessages: any[], transformationsApplied: number } {
+export function filterValidMessages(messages: any[]): { validMessages: any[], transformationsApplied: number } {
   let transformationsApplied = 0
 
   const validMessages = messages
@@ -434,80 +431,63 @@ export function filterValidMessages(messages: any[], autoFix: boolean = true): {
         return msg.content.trim().length > 0 ? msg : null
       }
 
-      // If content is an array, optionally transform OpenAI format to Vercel AI SDK format
       if (Array.isArray(msg.content)) {
-        if (autoFix) {
-          let messageTransformed = false
-          const transformedContent = msg.content.map((part: any) => {
-            if (!part || typeof part !== "object") return part
+        let messageTransformed = false
+        const transformedContent = msg.content.map((part: any) => {
+          if (!part || typeof part !== "object") return part
 
-            // Transform OpenAI image_url format to Vercel AI SDK image format
-            // OpenAI: {type: "image_url", image_url: {url: "...", detail: "..."}}
-            // Vercel: {type: "image", image: "...", detail: "..."}
-            if (part.type === "image_url" && part.image_url?.url) {
-              messageTransformed = true
-              return {
-                type: "image",
-                image: part.image_url.url,
-                ...(part.image_url.detail && { detail: part.image_url.detail })
-              }
+          // Transform OpenAI image_url format to Vercel AI SDK image format
+          // OpenAI: {type: "image_url", image_url: {url: "...", detail: "..."}}
+          // Vercel: {type: "image", image: "...", detail: "..."}
+          if (part.type === "image_url" && part.image_url?.url) {
+            messageTransformed = true
+            return {
+              type: "image",
+              image: part.image_url.url,
+              ...(part.image_url.detail && { detail: part.image_url.detail })
             }
+          }
 
-            // Transform OpenAI input_audio format to Vercel AI SDK FilePart format
-            // OpenAI: {type: "input_audio", input_audio: {data: "...", format: "wav"}}
-            // Vercel AI SDK v5+ UserContent: {type: "file", data: "...", mediaType: "audio/wav"}
-            if (part.type === "input_audio" && part.input_audio?.data) {
+          // Transform OpenAI input_audio format to Vercel AI SDK FilePart format
+          // OpenAI: {type: "input_audio", input_audio: {data: "...", format: "wav"}}
+          // Vercel AI SDK v5+ UserContent: {type: "file", data: "...", mediaType: "audio/wav"}
+          if (part.type === "input_audio" && part.input_audio?.data) {
+            messageTransformed = true
+            const fmt = part.input_audio.format || "wav"
+            return {
+              type: "file",
+              data: part.input_audio.data,
+              mediaType: `audio/${fmt}`,
+            }
+          }
+
+          // Legacy/intermediate audio shape: {type: "audio", audio|data: "...", mimeType|mediaType: "audio/wav"}
+          // Older clients and a previous version of this transform produced this shape.
+          // Vercel AI SDK has no "audio" user-content type — convert to FilePart.
+          if (part.type === "audio") {
+            const data = part.audio ?? part.data
+            const mediaType = part.mediaType ?? part.mimeType ?? "audio/wav"
+            if (data) {
               messageTransformed = true
-              const fmt = part.input_audio.format || "wav"
               return {
                 type: "file",
-                data: part.input_audio.data,
-                mediaType: `audio/${fmt}`,
+                data,
+                mediaType,
               }
             }
-
-            // Legacy/intermediate audio shape: {type: "audio", audio|data: "...", mimeType|mediaType: "audio/wav"}
-            // Older clients and a previous version of this transform produced this shape.
-            // Vercel AI SDK has no "audio" user-content type — convert to FilePart.
-            if (part.type === "audio") {
-              const data = part.audio ?? part.data
-              const mediaType = part.mediaType ?? part.mimeType ?? "audio/wav"
-              if (data) {
-                messageTransformed = true
-                return {
-                  type: "file",
-                  data,
-                  mediaType,
-                }
-              }
-            }
-
-            return part
-          })
-
-          if (messageTransformed) {
-            transformationsApplied++
           }
 
-          return {
-            ...msg,
-            content: transformedContent
-          }
-        }
-
-        // Without autoFix, just validate that content has at least one valid part
-        const hasValidPart = msg.content.some((part: any) => {
-          if (!part || typeof part !== "object") return false
-          if (part.type === "text" && part.text) return true
-          if (part.type === "image" && part.image) return true
-          if (part.type === "image_url" && part.image_url) return true
-          if (part.type === "file" && part.data) return true
-          if (part.type === "audio" && (part.audio || part.data)) return true
-          if (part.type === "input_audio" && part.input_audio?.data) return true
-          return false
+          return part
         })
 
-        return hasValidPart ? msg : null
+        if (messageTransformed) {
+          transformationsApplied++
+        }
+
+        return {
+          ...msg,
+          content: transformedContent
+        }
       }
 
       // Invalid: content is an object (not string or array)
