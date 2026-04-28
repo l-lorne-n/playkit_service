@@ -284,6 +284,8 @@ export async function handleChatRequest(
           imageCount++
         } else if (part.type === "audio" || part.type === "input_audio") {
           audioCount++
+        } else if (part.type === "file" && typeof part.mediaType === "string" && part.mediaType.startsWith("audio/")) {
+          audioCount++
         }
       }
     }

@@ -453,16 +453,32 @@ export function filterValidMessages(messages: any[], autoFix: boolean = true): {
               }
             }
 
-            // Transform OpenAI input_audio format to Vercel AI SDK audio format
+            // Transform OpenAI input_audio format to Vercel AI SDK FilePart format
             // OpenAI: {type: "input_audio", input_audio: {data: "...", format: "wav"}}
-            // Vercel: {type: "audio", audio: "...", mimeType: "audio/wav"}
+            // Vercel AI SDK v5+ UserContent: {type: "file", data: "...", mediaType: "audio/wav"}
             if (part.type === "input_audio" && part.input_audio?.data) {
               messageTransformed = true
               const fmt = part.input_audio.format || "wav"
               return {
-                type: "audio",
-                audio: part.input_audio.data,
-                mimeType: `audio/${fmt}`,
+                type: "file",
+                data: part.input_audio.data,
+                mediaType: `audio/${fmt}`,
+              }
+            }
+
+            // Legacy/intermediate audio shape: {type: "audio", audio|data: "...", mimeType|mediaType: "audio/wav"}
+            // Older clients and a previous version of this transform produced this shape.
+            // Vercel AI SDK has no "audio" user-content type — convert to FilePart.
+            if (part.type === "audio") {
+              const data = part.audio ?? part.data
+              const mediaType = part.mediaType ?? part.mimeType ?? "audio/wav"
+              if (data) {
+                messageTransformed = true
+                return {
+                  type: "file",
+                  data,
+                  mediaType,
+                }
               }
             }
 
@@ -486,8 +502,8 @@ export function filterValidMessages(messages: any[], autoFix: boolean = true): {
           if (part.type === "image" && part.image) return true
           if (part.type === "image_url" && part.image_url) return true
           if (part.type === "file" && part.data) return true
-          if (part.type === "audio" && part.data) return true
-          if (part.type === "input_audio" && part.input_audio) return true
+          if (part.type === "audio" && (part.audio || part.data)) return true
+          if (part.type === "input_audio" && part.input_audio?.data) return true
           return false
         })
 
