@@ -14,7 +14,7 @@ const ALLOWED_ORIGINS = [
 // 基础CORS配置
 const BASE_CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With, X-Game-Id, X-Sdk-Version',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With, X-Game-Id, X-Sdk-Type, X-Sdk-Version',
   'Access-Control-Allow-Credentials': 'true',
   'Access-Control-Max-Age': '86400', // 24 hours
 } as const
