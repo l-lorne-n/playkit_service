@@ -13,6 +13,8 @@ import { getActiveTemplateByModel } from "@playkit/db"
 import { recordModelUsage } from "@playkit/db"
 import { generateUUID } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
+import { filterValidMessages } from "@/lib/ai/handler/chat-handler"
+import { AIErrors } from "@/lib/ai/response/error-response"
 import { calculateCost, chargeByBillingMode } from "@/lib/billing-utils"
 import { getWallet } from "@playkit/db"
 import { moderateText } from "@/lib/moderation"
@@ -782,11 +784,28 @@ if (game.is_suspended) {
     }
     const configuredModel = modelResult
 
-    // 过滤掉没有content的消息（特别是空的assistant消息）
-    const validMessages = messages.filter((msg: any) => {
-      // 确保消息有content字段且不为空
-      return msg.content !== undefined && msg.content !== null && msg.content !== ''
-    })
+    // 过滤+校验消息形状：与 v2 共用 filterValidMessages，统一错误码 INVALID_MESSAGES_SHAPE / EMPTY_MESSAGES
+    const {
+      validMessages,
+      invalidParts: v1InvalidParts,
+      invalidMessages: v1InvalidMessages,
+    } = filterValidMessages(messages)
+
+    if (v1InvalidParts.length > 0) {
+      const first = v1InvalidParts[0]
+      const detail = `messages[${first.messageIndex}].content[${first.partIndex}]: ${first.reason}` +
+        (v1InvalidParts.length > 1 ? ` (and ${v1InvalidParts.length - 1} more invalid part(s))` : '')
+      return AIErrors.invalidMessagesShape(detail)
+    }
+
+    if (v1InvalidMessages.length > 0 && validMessages.length === 0) {
+      const first = v1InvalidMessages[0]
+      return AIErrors.invalidMessagesShape(`messages[${first.messageIndex}]: ${first.reason}`)
+    }
+
+    if (validMessages.length === 0) {
+      return AIErrors.emptyMessages()
+    }
 
     // 准备AI SDK参数
     const aiParams: any = {

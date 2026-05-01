@@ -46,6 +46,8 @@ export const ERROR_CODES = {
   INCOMPATIBLE_PARAMETERS: "INCOMPATIBLE_PARAMETERS",
   DUPLICATE_MODEL_NAME: "DUPLICATE_MODEL_NAME",
   INVALID_REQUEST_BODY:"INVALID_REQUEST_BODY",
+  INVALID_MESSAGES_SHAPE: "INVALID_MESSAGES_SHAPE",
+  EMPTY_MESSAGES: "EMPTY_MESSAGES",
   // Credit errors
   PLAYER_INSUFFICIENT_CREDIT: "PLAYER_INSUFFICIENT_CREDIT",
 
@@ -320,6 +322,8 @@ export function getErrorMessage(code: ErrorCode): string {
     [ERROR_CODES.DUPLICATE_MODEL_NAME]: "Duplicate model name.模型名称重复。",
     [ERROR_CODES.PLAYER_INSUFFICIENT_CREDIT]: "Insufficient credit balance.Credit余额不足。",
     [ERROR_CODES.INVALID_REQUEST_BODY]: "Invalid request body.无效的请求,构建的请求体不正确。",
+    [ERROR_CODES.INVALID_MESSAGES_SHAPE]: "messages[] contains invalid shape — content must be a string or array of {type:'text'|'image'|'image_url'|'file'|'audio'|'input_audio',...} parts.消息形状非法，content 必须是字符串或带有 type 字段的内容部分数组。",
+    [ERROR_CODES.EMPTY_MESSAGES]: "messages[] is empty or all messages were filtered as invalid.消息为空或全部被判定为非法。",
     [ERROR_CODES.INTERNAL_ERROR]: "Internal server error.内部服务器错误。",
     [ERROR_CODES.INTERNAL_SERVER_AND_PROVIDER_ERROR]: "Server and AI provider error.服务器和AI提供商错误。",
     [ERROR_CODES.DATABASE_ERROR]: "Database error.数据库错误。",

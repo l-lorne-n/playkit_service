@@ -21,6 +21,8 @@ const ERROR_STATUS_MAP: Partial<Record<ErrorCode, number>> = {
   [ERROR_CODES.MISSING_PARAMETERS]: 400,
   [ERROR_CODES.INVALID_REQUEST]: 400,
   [ERROR_CODES.INVALID_REQUEST_BODY]: 400,
+  [ERROR_CODES.INVALID_MESSAGES_SHAPE]: 400,
+  [ERROR_CODES.EMPTY_MESSAGES]: 400,
   [ERROR_CODES.INCOMPATIBLE_PARAMETERS]: 400,
   [ERROR_CODES.VALIDATION_ERROR]: 400,
   [ERROR_CODES.INVALID_ENDPOINT]: 400,
@@ -204,6 +206,15 @@ export const AIErrors = {
     createAIErrorResponse(ERROR_CODES.INVALID_REQUEST_BODY, {
       details: syntaxError ? { syntaxError } : undefined,
     }),
+
+  invalidMessagesShape: (detail: string, traceId?: string) =>
+    createAIErrorResponse(ERROR_CODES.INVALID_MESSAGES_SHAPE, {
+      traceId,
+      details: { message: detail },
+    }),
+
+  emptyMessages: (traceId?: string) =>
+    createAIErrorResponse(ERROR_CODES.EMPTY_MESSAGES, { traceId }),
 
   // Billing / Wallet
   insufficientBalance: (mode: "player" | "developer", traceId?: string) => {

@@ -380,13 +380,49 @@ export async function handleChatRequest(
   }
 
   // ========== 7. Transform and filter valid messages ==========
-  const { validMessages, transformationsApplied } = filterValidMessages(messages)
+  const { validMessages, transformationsApplied, invalidParts, invalidMessages: filteredInvalidMessages } =
+    filterValidMessages(messages)
 
   if (transformationsApplied > 0) {
     console.log(
       `[CHAT] Message format auto-fixed: ${transformationsApplied} message(s) transformed from OpenAI to Vercel AI SDK format | Model: ${model}`,
       { requestId }
     )
+  }
+
+  if (invalidParts.length > 0) {
+    const first = invalidParts[0]
+    const detail = `messages[${first.messageIndex}].content[${first.partIndex}]: ${first.reason}` +
+      (invalidParts.length > 1 ? ` (and ${invalidParts.length - 1} more invalid part(s))` : "")
+    const traceId = await logImmediately({
+      userId: ctx.token.user_uuid,
+      gameId: ctx.gameId,
+      action: "ai_error",
+      details: { error: { code: ERROR_CODES.INVALID_MESSAGES_SHAPE, message: detail }, invalidParts },
+    }, request)
+    return AIErrors.invalidMessagesShape(detail, traceId || undefined)
+  }
+
+  if (filteredInvalidMessages.length > 0 && validMessages.length === 0) {
+    const first = filteredInvalidMessages[0]
+    const detail = `messages[${first.messageIndex}]: ${first.reason}`
+    const traceId = await logImmediately({
+      userId: ctx.token.user_uuid,
+      gameId: ctx.gameId,
+      action: "ai_error",
+      details: { error: { code: ERROR_CODES.INVALID_MESSAGES_SHAPE, message: detail }, invalidMessages: filteredInvalidMessages },
+    }, request)
+    return AIErrors.invalidMessagesShape(detail, traceId || undefined)
+  }
+
+  if (validMessages.length === 0) {
+    const traceId = await logImmediately({
+      userId: ctx.token.user_uuid,
+      gameId: ctx.gameId,
+      action: "ai_error",
+      details: { error: { code: ERROR_CODES.EMPTY_MESSAGES, message: "messages[] is empty after filtering" } },
+    }, request)
+    return AIErrors.emptyMessages(traceId || undefined)
   }
 
   const useStructuredOutput = !!schema

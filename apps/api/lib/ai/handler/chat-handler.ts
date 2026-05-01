@@ -416,11 +416,35 @@ export function createErrorHandler(ctx: AIHandlerContext, request: NextRequest, 
  * is idempotent: messages already in canonical shape pass through
  * untouched.
  */
-export function filterValidMessages(messages: any[]): { validMessages: any[], transformationsApplied: number } {
+const RECOGNIZED_PART_TYPES: ReadonlySet<string> = new Set([
+  "text",
+  "image",
+  "image_url",
+  "file",
+  "audio",
+  "input_audio",
+])
+
+export interface InvalidPartInfo {
+  messageIndex: number
+  partIndex: number
+  reason: string
+}
+
+export interface FilterResult {
+  validMessages: any[]
+  transformationsApplied: number
+  invalidParts: InvalidPartInfo[]
+  invalidMessages: Array<{ messageIndex: number; reason: string }>
+}
+
+export function filterValidMessages(messages: any[]): FilterResult {
   let transformationsApplied = 0
+  const invalidParts: InvalidPartInfo[] = []
+  const invalidMessages: Array<{ messageIndex: number; reason: string }> = []
 
   const validMessages = messages
-    .map((msg: any) => {
+    .map((msg: any, messageIndex: number) => {
       // Skip messages with empty/null/undefined content
       if (msg.content === undefined || msg.content === null || msg.content === "") {
         return null
@@ -433,8 +457,15 @@ export function filterValidMessages(messages: any[]): { validMessages: any[], tr
 
       if (Array.isArray(msg.content)) {
         let messageTransformed = false
-        const transformedContent = msg.content.map((part: any) => {
-          if (!part || typeof part !== "object") return part
+        const transformedContent = msg.content.map((part: any, partIndex: number) => {
+          if (!part || typeof part !== "object") {
+            invalidParts.push({
+              messageIndex,
+              partIndex,
+              reason: `part is ${part === null ? "null" : typeof part}; expected an object with a 'type' field`,
+            })
+            return part
+          }
 
           // Transform OpenAI image_url format to Vercel AI SDK image format
           // OpenAI: {type: "image_url", image_url: {url: "...", detail: "..."}}
@@ -477,6 +508,21 @@ export function filterValidMessages(messages: any[]): { validMessages: any[], tr
             }
           }
 
+          // Reject parts that are themselves shaped like Messages — the
+          // `[{role:'user', content:[{role,content},...]}]` anti-pattern that
+          // Vercel AI SDK's ModelMessage[] schema rejects after the fact.
+          if (typeof part.type !== "string" || !RECOGNIZED_PART_TYPES.has(part.type)) {
+            const lookedLikeMessage = "role" in part && "content" in part
+            invalidParts.push({
+              messageIndex,
+              partIndex,
+              reason: lookedLikeMessage
+                ? `part is shaped like a Message (has 'role'/'content' but no recognized 'type'); a Message[] was likely wrapped inside a single message's content`
+                : `part has no recognized 'type' (expected one of ${[...RECOGNIZED_PART_TYPES].join("|")}); got ${JSON.stringify(part).substring(0, 120)}`,
+            })
+            return part
+          }
+
           return part
         })
 
@@ -497,11 +543,15 @@ export function filterValidMessages(messages: any[]): { validMessages: any[], tr
         contentType: typeof msg.content,
         contentPreview: JSON.stringify(msg.content).substring(0, 200)
       })
+      invalidMessages.push({
+        messageIndex,
+        reason: `content is ${typeof msg.content}; expected string or array of content parts`,
+      })
       return null
     })
     .filter((msg: any) => msg !== null)
 
-  return { validMessages, transformationsApplied }
+  return { validMessages, transformationsApplied, invalidParts, invalidMessages }
 }
 
 /**
