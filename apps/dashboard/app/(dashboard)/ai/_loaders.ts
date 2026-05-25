@@ -3,11 +3,11 @@ import "server-only"
 import {
   getActiveTemplates,
   getDefaultModelMappings,
-  getModelsWithProvidersForAdmin,
   getGamesByOwner,
   listFavorites,
   type PlatformModelTemplate,
 } from "@playkit/db"
+import { ALL_MODELS, modelNameToUuid } from "@playkit/db/model-catalog"
 import type { Roles } from "@playkit/auth"
 import type {
   ChannelSummary,
@@ -65,19 +65,21 @@ export async function loadStudioBootstrap(params: {
   searchCompare: boolean
 }): Promise<StudioBootstrap> {
   // Run independent fetches in parallel.
-  const [activeTemplates, groups, defaultMappings, channels, favorites] = await Promise.all([
+  const [activeTemplates, defaultMappings, channels, favorites] = await Promise.all([
     getActiveTemplates(),
-    getModelsWithProvidersForAdmin({ includeDeleted: false }),
     getDefaultModelMappings(),
     getGamesByOwner(params.userId).catch(() => []),
     listFavorites(params.userId).catch(() => []),
   ])
 
-  // Build a model_name -> group_id lookup so templates without an explicit
-  // group_id still carry the Apply-to-Build key.  Group name is authoritative.
+  // Stage 5: model_name → group_id mapping comes from the catalog.
+  // `modelNameToUuid(modelName)` is the deterministic group id projected by
+  // routing-table; templates surfaced by getActiveTemplates() also carry it
+  // in template.group_id, but we keep a separate lookup so the mapTemplate
+  // contract (group id even when template.group_id is null) stays explicit.
   const groupIdByModel = new Map<string, string>()
-  for (const g of groups) {
-    groupIdByModel.set(g.model_name, g.group_id)
+  for (const m of ALL_MODELS) {
+    groupIdByModel.set(m.modelName, modelNameToUuid(m.modelName))
   }
 
   const rawModels: ModelRow[] = activeTemplates.map((t) => mapTemplate(t, groupIdByModel))

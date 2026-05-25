@@ -5,11 +5,8 @@
 
 import { type NextRequest } from "next/server"
 import { handleCorsOptions, createCorsResponse } from "@/lib/cors"
-import { getTokenById, getGame } from "@playkit/db"
+import { getTokenById, getGame, getActiveTemplates } from "@playkit/db"
 import { generateUUID } from "@playkit/db"
-import { db } from "@playkit/db"
-import { platform_model_templates } from "@playkit/db/schema"
-import { sql, eq, and, desc, asc } from "@playkit/db/orm"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { isValidUUID, looksLikeDeveloperToken } from "@/lib/utils/uuid-validator"
 import { captureApiError } from "@playkit/common/sentry"
@@ -113,57 +110,62 @@ export async function GET(
       )
     }
 
-    // 6. 查询所有活跃的 3D 模型模板（使用 USD 价格字段）
-    const templates = await db
-      .select({
-        model_name: platform_model_templates.model_name,
-        model_description: platform_model_templates.model_description,
-        icon: platform_model_templates.icon,
-        usd_cost_per_call: platform_model_templates.usd_cost_per_call,
-        billing_enabled: platform_model_templates.billing_enabled,
-        billing_mode: platform_model_templates.billing_mode,
-        is_recommended: platform_model_templates.is_recommended,
-        series: platform_model_templates.series,
-      })
-      .from(platform_model_templates)
-      .where(
-        and(
-          eq(platform_model_templates.model_type, '3d'),
-          eq(platform_model_templates.is_active, true)
-        )
-      )
-      .orderBy(
-        desc(platform_model_templates.is_recommended),
-        asc(platform_model_templates.model_name)
-      )
+    // 6. Stage 5: 3D model list comes from routing-table (catalog projected).
+    const templates = await getActiveTemplates('3d')
 
     // 7. 按 model_name 去重（同一模型多个 provider 只显示一次，价格取最高值）
-    const modelMap = new Map<string, (typeof templates)[number]>()
+    type ThreeDTemplate = {
+      model_name: string
+      model_description: string | null
+      icon: string | null
+      usd_cost_per_call: number
+      billing_enabled: boolean
+      billing_mode: string | null
+      is_recommended: boolean
+      series: string | null
+    }
+    const modelMap = new Map<string, ThreeDTemplate>()
     for (const t of templates) {
-      const existing = modelMap.get(t.model_name)
+      const row: ThreeDTemplate = {
+        model_name: t.model_name,
+        model_description: t.model_description ?? null,
+        icon: t.icon ?? null,
+        usd_cost_per_call: Number(t.usd_cost_per_call ?? 0),
+        billing_enabled: Boolean(t.billing_enabled),
+        billing_mode: t.billing_mode ?? null,
+        is_recommended: Boolean(t.is_recommended),
+        series: t.series ?? null,
+      }
+      const existing = modelMap.get(row.model_name)
       if (!existing) {
-        modelMap.set(t.model_name, { ...t })
+        modelMap.set(row.model_name, row)
       } else {
-        if (Number(t.usd_cost_per_call) > Number(existing.usd_cost_per_call))
-          existing.usd_cost_per_call = t.usd_cost_per_call
-        if (t.is_recommended) existing.is_recommended = t.is_recommended
+        if (row.usd_cost_per_call > existing.usd_cost_per_call) {
+          existing.usd_cost_per_call = row.usd_cost_per_call
+        }
+        if (row.is_recommended) existing.is_recommended = true
       }
     }
 
-    // 8. 格式化返回数据
-    const models = Array.from(modelMap.values()).map((t: any) => ({
-      id: t.model_name,
-      name: t.model_name,
-      description: t.model_description,
-      icon: t.icon,
-      pricing: {
-        usd_per_call: Number(t.usd_cost_per_call) || 0,
-        billing_mode: t.billing_mode || 'call',
-        billing_enabled: t.billing_enabled,
-      },
-      is_recommended: t.is_recommended || false,
-      series: t.series,
-    }))
+    // 8. 格式化返回数据 (sorted by recommended DESC, model_name ASC for stability)
+    const models = Array.from(modelMap.values())
+      .sort((a, b) => {
+        if (a.is_recommended !== b.is_recommended) return a.is_recommended ? -1 : 1
+        return a.model_name.localeCompare(b.model_name)
+      })
+      .map((t) => ({
+        id: t.model_name,
+        name: t.model_name,
+        description: t.model_description,
+        icon: t.icon,
+        pricing: {
+          usd_per_call: t.usd_cost_per_call,
+          billing_mode: t.billing_mode || 'call',
+          billing_enabled: t.billing_enabled,
+        },
+        is_recommended: t.is_recommended,
+        series: t.series,
+      }))
 
     return createCorsResponse(
       {

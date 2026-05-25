@@ -1,45 +1,17 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
-import { ERROR_CODES } from "@playkit/common/errors"
-import { getProviderGroupById, getGroupTemplatesForAdmin } from "@playkit/db"
-
-type RouteContext = {
-  params: Promise<{ groupId: string }>
-}
+import { NextResponse } from "next/server"
 
 /**
- * GET /api/admin/model-groups/[groupId]/templates
- * Fetch all templates associated with a group
+ * Stage 5: group → templates is implicit in the catalog. Iterate
+ * `model.bindings` from `ALL_MODELS` (`@playkit/db/model-catalog`).
  */
-export async function GET(request: NextRequest, context: RouteContext) {
-  try {
-    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+const RETIRED_BODY = JSON.stringify({
+  error: "GONE",
+  message:
+    "DB-direct model edits are retired. Edit packages/db/src/model-catalog/{providers,models}/*.ts and open a PR. Runtime overrides go through admin /(captain)/models server actions.",
+})
 
-    const { groupId } = await context.params
+const RETIRED_HEADERS = { "Content-Type": "application/json" }
 
-    // Verify group exists
-    const group = await getProviderGroupById(groupId)
-    if (!group) {
-      return NextResponse.json(
-        { error: "Group not found", code: ERROR_CODES.GROUP_NOT_FOUND },
-        { status: 404 }
-      )
-    }
-
-    const templates = await getGroupTemplatesForAdmin(groupId)
-
-    return NextResponse.json(templates)
-  } catch (error) {
-    console.error("[ADMIN] Failed to fetch group templates:", error)
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json(
-        { error: "Administrator role required", code: ERROR_CODES.AUTH_UNAUTHORIZED },
-        { status: 403 }
-      )
-    }
-    return NextResponse.json(
-      { error: "Internal server error", code: ERROR_CODES.INTERNAL_ERROR },
-      { status: 500 }
-    )
-  }
+export function GET() {
+  return new NextResponse(RETIRED_BODY, { status: 410, headers: RETIRED_HEADERS })
 }

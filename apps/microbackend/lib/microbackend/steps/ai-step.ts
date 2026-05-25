@@ -1,28 +1,22 @@
 import { generateText } from "ai"
 import { createChatModel, createImageModel, createTranscriptionModel } from "../../ai/providers"
-import { db, platform_model_templates } from "@playkit/db"
-import { eq, and } from "@playkit/db/orm"
-import { decryptApiKey } from "../../encryption"
+import { getActiveTemplateByModel } from "@playkit/db"
 import { calculateBillingUsd } from "../../billing-utils"
-import * as Sentry from "@sentry/nextjs"
 
+/**
+ * Stage 5: template metadata comes from the catalog via routing-table.
+ * `getActiveTemplateByModel` returns the runtime-projected shape with
+ * billing fields, base_url, and a pre-decrypted (or pool-deferred) api_key.
+ */
 async function getModelTemplate(modelName: string) {
-  const results = await db
-    .select()
-    .from(platform_model_templates)
-    .where(
-      and(
-        eq(platform_model_templates.model_name, modelName),
-        eq(platform_model_templates.billing_enabled, true)
-      )
-    )
-    .limit(1)
-
-  if (results.length === 0) {
+  const template = await getActiveTemplateByModel(modelName)
+  if (!template) {
     throw new Error(`Model "${modelName}" not found or not enabled`)
   }
-
-  return results[0]
+  if (!template.billing_enabled) {
+    throw new Error(`Model "${modelName}" billing disabled`)
+  }
+  return template
 }
 
 export async function executeAiChat(config: {
@@ -37,7 +31,7 @@ export async function executeAiChat(config: {
   if (!template.api_key) {
     throw new Error(`Model "${config.model}" has no API key configured`)
   }
-  const apiKey = await decryptApiKey(template.api_key)
+  const apiKey = template.api_key
   const model = createChatModel(template as any, apiKey)
 
   if (model instanceof Response) {
@@ -96,7 +90,7 @@ export async function executeAiImage(config: {
   if (!template.api_key) {
     throw new Error(`Model "${config.model}" has no API key configured`)
   }
-  const apiKey = await decryptApiKey(template.api_key)
+  const apiKey = template.api_key
   const model = createImageModel(template as any, apiKey)
 
   if (model instanceof Response) {
@@ -141,7 +135,7 @@ export async function executeAiTranscribe(config: {
   if (!template.api_key) {
     throw new Error(`Model "${config.model}" has no API key configured`)
   }
-  const apiKey = await decryptApiKey(template.api_key)
+  const apiKey = template.api_key
   const model = createTranscriptionModel(template as any, apiKey)
 
   if (model instanceof Response) {

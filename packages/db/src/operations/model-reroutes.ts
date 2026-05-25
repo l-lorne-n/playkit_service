@@ -1,7 +1,8 @@
 // 模型重路由相关功能
-import { eq, and, or, desc, sql, isNull, count } from "drizzle-orm"
+import { eq, and, or, desc, sql, count } from "drizzle-orm"
 import { db } from "../drizzle"
-import { model_reroutes, model_provider_groups, platform_model_templates } from "../schema/schema"
+import { model_reroutes } from "../schema/schema"
+import { ALL_MODELS, listAllResolvedBindings, projectBinding } from "../model-catalog"
 import { ModelReroute } from "../types"
 import { getRedis } from "../redis"
 
@@ -373,192 +374,71 @@ export async function resolveModelWithLoopDetection(
 
 /**
  * 获取默认模型映射列表
+ *
+ * Stage 5: model template / group lookup now comes from the catalog
+ * (`packages/db/src/model-catalog/`). We resolve each reroute's
+ * `target_model_name` against either the model name (group projection) or a
+ * binding (`gpt-4o@openai`). If the catalog has no match we drop the entry —
+ * orphaned reroutes don't show up as default mappings.
+ *
  * @param modelType - 可选的模型类型过滤
  * @returns 默认模型映射数组
  */
 export async function getDefaultModelMappings(
   modelType?: 'text' | 'image' | 'transcription' | '3d'
 ): Promise<import('../types').DefaultModelMapping[]> {
-  // Query 1: mappings that target a template model_name (legacy)
-  const templateConditions = [
-    eq(model_reroutes.reroute_type, 'default_models'),
-    eq(model_reroutes.is_active, true),
-    eq(platform_model_templates.is_active, true),
-  ]
-  if (modelType) {
-    templateConditions.push(eq(platform_model_templates.model_type, modelType))
-  }
-
-  const templateResults = await db
+  const rows = await db
     .select({
       reroute_id: model_reroutes.id,
       source_model_name: model_reroutes.source_model_name,
       target_model_name: model_reroutes.target_model_name,
-      id: platform_model_templates.id,
-      model_name: platform_model_templates.model_name,
-      corresponding_model_name: platform_model_templates.corresponding_model_name,
-      provider: platform_model_templates.provider,
-      base_url: platform_model_templates.base_url,
-      api_key: platform_model_templates.api_key,
-      key_reference: platform_model_templates.key_reference,
-      usd_cost_per_call: platform_model_templates.usd_cost_per_call,
-      input_cost_usd_per_mtok: platform_model_templates.input_cost_usd_per_mtok,
-      output_cost_usd_per_mtok: platform_model_templates.output_cost_usd_per_mtok,
-      is_active: platform_model_templates.is_active,
-      is_recommended: platform_model_templates.is_recommended,
-      billing_enabled: platform_model_templates.billing_enabled,
-      billing_mode: platform_model_templates.billing_mode,
-      model_type: platform_model_templates.model_type,
-      model_description: platform_model_templates.model_description,
-      series: platform_model_templates.series,
-      icon: platform_model_templates.icon,
-      speed: platform_model_templates.speed,
-      size_validation_mode: platform_model_templates.size_validation_mode,
-      size_validation_max_width: platform_model_templates.size_validation_max_width,
-      size_validation_max_height: platform_model_templates.size_validation_max_height,
-      size_validation_multiplier: platform_model_templates.size_validation_multiplier,
-      size_validation_enum: platform_model_templates.size_validation_enum,
-      deleted_at: platform_model_templates.deleted_at,
-      created_at: platform_model_templates.created_at,
-      updated_at: platform_model_templates.updated_at,
-      group_id: platform_model_templates.group_id,
-      weight: platform_model_templates.weight,
     })
     .from(model_reroutes)
-    .innerJoin(
-      platform_model_templates,
-      eq(platform_model_templates.model_name, model_reroutes.target_model_name)
+    .where(
+      and(
+        eq(model_reroutes.reroute_type, 'default_models'),
+        eq(model_reroutes.is_active, true),
+      ),
     )
-    .where(and(...templateConditions))
-    .orderBy(platform_model_templates.model_type, model_reroutes.source_model_name)
+    .orderBy(model_reroutes.source_model_name)
 
-  const seenRerouteIds = new Set(templateResults.map(r => r.reroute_id))
-
-  // Query 2: mappings that target a group model_name (new behavior)
-  // Join reroutes -> groups -> first template in group (for display info)
-  const groupConditions = [
-    eq(model_reroutes.reroute_type, 'default_models'),
-    eq(model_reroutes.is_active, true),
-    isNull(model_provider_groups.deleted_at),
-  ]
-  if (modelType) {
-    groupConditions.push(eq(model_provider_groups.model_type, modelType))
+  // Build catalog lookup tables for O(1) resolution per reroute row.
+  const modelByName = new Map(ALL_MODELS.map((m) => [m.modelName, m]))
+  const bindingByModelName = new Map<string, ReturnType<typeof listAllResolvedBindings>[number]>()
+  for (const rb of listAllResolvedBindings()) {
+    // First binding wins — matches "pick first active template" semantics
+    // from the legacy SQL. Stable across reads because listAllResolvedBindings()
+    // returns the catalog's declared order.
+    if (!bindingByModelName.has(rb.model.modelName)) {
+      bindingByModelName.set(rb.model.modelName, rb)
+    }
   }
 
-  const groupResults = await db
-    .select({
-      reroute_id: model_reroutes.id,
-      source_model_name: model_reroutes.source_model_name,
-      target_model_name: model_reroutes.target_model_name,
-      group_id: model_provider_groups.id,
-      group_model_type: model_provider_groups.model_type,
-      group_icon: model_provider_groups.icon,
-      group_description: model_provider_groups.description,
-    })
-    .from(model_reroutes)
-    .innerJoin(
-      model_provider_groups,
-      eq(model_provider_groups.model_name, model_reroutes.target_model_name)
-    )
-    .where(and(...groupConditions))
-    .orderBy(model_provider_groups.model_type, model_reroutes.source_model_name)
+  const mappings: import('../types').DefaultModelMapping[] = []
+  for (const r of rows) {
+    const model = modelByName.get(r.target_model_name)
+    if (!model) {
+      // target_model_name doesn't resolve to any catalog model — skip.
+      continue
+    }
+    if (modelType && model.modelType !== modelType) continue
 
-  // For group-based mappings, fetch first template per group for display
-  const groupMappings: import('../types').DefaultModelMapping[] = []
-  for (const r of groupResults) {
-    if (seenRerouteIds.has(r.reroute_id)) continue // already matched by template query
-
-    // Get first active template in this group for display info
-    const firstTemplate = await db
-      .select()
-      .from(platform_model_templates)
-      .where(
-        and(
-          eq(platform_model_templates.group_id, r.group_id),
-          eq(platform_model_templates.is_active, true),
-          isNull(platform_model_templates.deleted_at)
-        )
-      )
-      .orderBy(desc(platform_model_templates.weight))
-      .limit(1)
-
-    const t = firstTemplate[0]
-    groupMappings.push({
+    const rb = bindingByModelName.get(model.modelName)
+    if (!rb) {
+      // Model has no resolved bindings (shouldn't happen — defineModel
+      // requires at least one). Skip defensively.
+      continue
+    }
+    const template = projectBinding(rb)
+    mappings.push({
       virtualName: r.source_model_name,
       templateName: r.target_model_name,
       rerouteId: r.reroute_id,
-      template: {
-        id: t?.id ?? r.group_id,
-        model_name: r.target_model_name,
-        corresponding_model_name: t?.corresponding_model_name ?? r.target_model_name,
-        provider: t?.provider ?? 'multi',
-        base_url: t?.base_url ?? '',
-        api_key: t?.api_key ?? null,
-        key_reference: t?.key_reference ?? null,
-        usd_cost_per_call: Number(t?.usd_cost_per_call ?? 0),
-        input_cost_usd_per_mtok: Number(t?.input_cost_usd_per_mtok ?? 0),
-        output_cost_usd_per_mtok: Number(t?.output_cost_usd_per_mtok ?? 0),
-        is_active: true,
-        is_recommended: t?.is_recommended ?? false,
-        billing_enabled: t?.billing_enabled ?? false,
-        billing_mode: (t?.billing_mode as 'token' | 'call' | 'hybrid') ?? 'token',
-        model_type: r.group_model_type ?? 'text',
-        model_description: r.group_description ?? t?.model_description ?? null,
-        series: t?.series ?? null,
-        icon: r.group_icon ?? t?.icon ?? null,
-        speed: t?.speed ?? null,
-        size_validation_mode: undefined,
-        size_validation_max_width: null,
-        size_validation_max_height: null,
-        size_validation_multiplier: null,
-        size_validation_enum: null,
-        deleted_at: null,
-        created_at: t?.created_at ?? null,
-        updated_at: t?.updated_at ?? null,
-        group_id: r.group_id,
-        weight: t?.weight ?? 100,
-      }
+      template,
     })
   }
 
-  const templateMappings = templateResults.map(r => ({
-    virtualName: r.source_model_name,
-    templateName: r.target_model_name,
-    rerouteId: r.reroute_id,
-    template: {
-      id: r.id,
-      model_name: r.model_name,
-      corresponding_model_name: r.corresponding_model_name,
-      provider: r.provider,
-      base_url: r.base_url,
-      api_key: r.api_key,
-      key_reference: r.key_reference,
-      usd_cost_per_call: Number(r.usd_cost_per_call) || 0,
-      input_cost_usd_per_mtok: Number(r.input_cost_usd_per_mtok) || 0,
-      output_cost_usd_per_mtok: Number(r.output_cost_usd_per_mtok) || 0,
-      is_active: r.is_active,
-      is_recommended: r.is_recommended,
-      billing_enabled: r.billing_enabled,
-      billing_mode: r.billing_mode as 'token' | 'call' | 'hybrid',
-      model_type: r.model_type,
-      model_description: r.model_description,
-      series: r.series,
-      icon: r.icon,
-      speed: r.speed,
-      size_validation_mode: r.size_validation_mode as 'free' | 'multiplier' | 'enum' | undefined,
-      size_validation_max_width: r.size_validation_max_width,
-      size_validation_max_height: r.size_validation_max_height,
-      size_validation_multiplier: r.size_validation_multiplier,
-      size_validation_enum: r.size_validation_enum as string[] | null,
-      deleted_at: r.deleted_at,
-      created_at: r.created_at,
-      updated_at: r.updated_at,
-      group_id: r.group_id || null,
-      weight: r.weight || 100,
-    }
-  }))
-
-  return [...templateMappings, ...groupMappings]
+  return mappings
 }
 
 /**
@@ -589,31 +469,8 @@ export async function createDefaultModelMapping(
     throw new Error(`模型名称 "${virtualName}" 已被占用`)
   }
 
-  // 检查目标是否为模型组或模板（兼容两种形式）
-  const [group, template] = await Promise.all([
-    db
-      .select({ id: model_provider_groups.id })
-      .from(model_provider_groups)
-      .where(
-        and(
-          eq(model_provider_groups.model_name, templateName),
-          isNull(model_provider_groups.deleted_at)
-        )
-      )
-      .limit(1),
-    db
-      .select({ id: platform_model_templates.id })
-      .from(platform_model_templates)
-      .where(
-        and(
-          eq(platform_model_templates.model_name, templateName),
-          eq(platform_model_templates.is_active, true)
-        )
-      )
-      .limit(1),
-  ])
-
-  if (group.length === 0 && template.length === 0) {
+  // Stage 5: target must resolve against the catalog.
+  if (!ALL_MODELS.some((m) => m.modelName === templateName)) {
     throw new Error(`模型组或模板 "${templateName}" 不存在或未激活`)
   }
 
@@ -636,31 +493,8 @@ export async function updateDefaultModelMapping(
   rerouteId: string,
   newTemplateName: string
 ): Promise<ModelReroute> {
-  // 检查目标是否为模型组或模板（兼容两种形式）
-  const [group, template] = await Promise.all([
-    db
-      .select({ id: model_provider_groups.id })
-      .from(model_provider_groups)
-      .where(
-        and(
-          eq(model_provider_groups.model_name, newTemplateName),
-          isNull(model_provider_groups.deleted_at)
-        )
-      )
-      .limit(1),
-    db
-      .select({ id: platform_model_templates.id })
-      .from(platform_model_templates)
-      .where(
-        and(
-          eq(platform_model_templates.model_name, newTemplateName),
-          eq(platform_model_templates.is_active, true)
-        )
-      )
-      .limit(1),
-  ])
-
-  if (group.length === 0 && template.length === 0) {
+  // Stage 5: target must resolve against the catalog.
+  if (!ALL_MODELS.some((m) => m.modelName === newTemplateName)) {
     throw new Error(`模型组或模板 "${newTemplateName}" 不存在或未激活`)
   }
 

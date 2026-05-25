@@ -1,13 +1,21 @@
 /**
- * In-Memory Routing Table with L1 Memory + L2 Redis Two-Layer Cache
+ * In-Memory Routing Table with L1 Memory + L2 Redis Two-Layer Cache.
  *
- * Eliminates per-request serial DB/Redis round trips for model resolution.
- * On warm instances, model resolution is pure in-memory Map lookup (0ms).
+ * Stage 5 final: the catalog (code in `model-catalog/`) is the *only* source
+ * of truth for which model bindings exist and what their business fields
+ * are. The legacy `loadFromDBAndCacheLegacy` path is gone, because the DB
+ * no longer carries the business columns it used to SELECT. There is no
+ * `CATALOG_READ_FALLBACK=db` escape hatch any more.
+ *
+ * What this module still reads from the DB:
+ *   - `provider_keys`           (encrypted credentials, runtime-mutable)
+ *   - `model_reroutes`          (admin-driven alias / default mapping)
+ *   - `platform_model_templates` (id + code only — the FK anchor)
  *
  * Cache layers:
  *   L1: Module-level Map (60s TTL, 0ms read)
- *   L2: Redis single key (5min TTL, ~5-10ms read)
- *   L3: DB bulk load (4 parallel queries, ~200-400ms)
+ *   L2: Redis single key (30min TTL, ~5-10ms read)
+ *   L3: Catalog + the three DB reads above (~200-400ms cold)
  *
  * Vercel Serverless compatible:
  *   - Uses same module-level singleton pattern as redis.ts, drizzle.ts
@@ -16,8 +24,8 @@
  */
 
 import { db } from "./drizzle"
-import { model_reroutes, model_provider_groups, platform_model_templates, provider_keys } from "./schema/schema"
-import { eq, and, isNull } from "drizzle-orm"
+import { model_reroutes, platform_model_templates, provider_keys } from "./schema/schema"
+import { eq, isNull } from "drizzle-orm"
 import { decryptApiKey } from "./encryption"
 import { getRedis } from "./redis"
 import type { ModelProviderGroup, PlatformModelTemplate } from "./types"
@@ -105,22 +113,16 @@ loadPromise = loadFromSource()
     return data
   })
   .catch(err => {
-    console.error("[ROUTING-TABLE] Initial load failed, will fallback to DB queries:", err)
+    console.error("[ROUTING-TABLE] Initial load failed, callers will see null routing table:", err)
     loadPromise = null
     return null
   })
 
 /**
- * Top-level loader. The catalog is now source of truth for templates / groups,
- * but a `CATALOG_READ_FALLBACK=db` escape hatch keeps the legacy code path
- * available for the migration window. After Stage 5 drops legacy columns the
- * legacy path will SQL-error at SELECT time; that's the signal to remove it.
+ * Top-level loader. Post-Stage-5 the catalog is the only source of truth;
+ * there is no DB fallback (the business columns no longer exist).
  */
 async function loadFromSource(): Promise<RoutingTableData | null> {
-  if (process.env.CATALOG_READ_FALLBACK === "db") {
-    console.log("[ROUTING-TABLE] CATALOG_READ_FALLBACK=db → using legacy DB read path")
-    return loadFromDBAndCacheLegacy()
-  }
   return loadFromCatalog()
 }
 
@@ -603,94 +605,6 @@ async function writeL2Cache(data: RoutingTableData): Promise<void> {
     console.log(`[ROUTING-TABLE] L2 Redis write completed (${Date.now() - redisWriteStart}ms)`)
   } catch (err) {
     console.error("[ROUTING-TABLE] L2 Redis write failed:", err)
-  }
-}
-
-// ============================================================================
-// Internal: Legacy DB Bulk Load (fallback path)
-// ============================================================================
-//
-// Retained as the `CATALOG_READ_FALLBACK=db` escape hatch for the migration
-// window. Reads templates + groups out of the DB just like before the catalog
-// took over. After Stage 5 drops business columns this path will SQL-error at
-// SELECT time — that's the cue to delete it.
-
-async function loadFromDBAndCacheLegacy(): Promise<RoutingTableData | null> {
-  const totalStart = Date.now()
-
-  try {
-    // 4 parallel DB queries
-    console.log("[ROUTING-TABLE] [legacy] Starting 4 parallel DB queries...")
-
-    const queryStart = Date.now()
-    const [reroutes, groups, templates, keys] = await Promise.all([
-      db.select({
-        source: model_reroutes.source_model_name,
-        target: model_reroutes.target_model_name,
-      }).from(model_reroutes).where(eq(model_reroutes.is_active, true)),
-
-      db.select().from(model_provider_groups).where(
-        isNull(model_provider_groups.deleted_at)
-      ),
-
-      db.select().from(platform_model_templates).where(
-        and(eq(platform_model_templates.is_active, true), isNull(platform_model_templates.deleted_at))
-      ),
-
-      db.select({
-        id: provider_keys.id,
-        provider: provider_keys.provider,
-        key_name: provider_keys.key_name,
-        encrypted_api_key: provider_keys.encrypted_api_key,
-        consecutive_errors: provider_keys.consecutive_errors,
-        usage_count: provider_keys.usage_count,
-      }).from(provider_keys).where(eq(provider_keys.is_active, true)),
-    ])
-    console.log(`[ROUTING-TABLE] [legacy] 4 parallel DB queries completed (${Date.now() - queryStart}ms): ${reroutes.length} reroutes, ${groups.length} groups, ${templates.length} templates, ${keys.length} keys`)
-
-    // Build reroute map (pre-expand chains)
-    const rawReroutes = new Map<string, string>()
-    for (const r of reroutes) {
-      rawReroutes.set(r.source, r.target)
-    }
-    const rerouteMap = expandRerouteChains(rawReroutes)
-
-    // Build group map
-    const groupMap = new Map<string, ModelProviderGroup>()
-    for (const g of groups) {
-      groupMap.set(g.model_name, g as ModelProviderGroup)
-    }
-
-    // Build templates map (by group_id) + single template map
-    const templatesMap = new Map<string, PlatformModelTemplate[]>()
-    const singleTemplateMap = new Map<string, PlatformModelTemplate>()
-    for (const t of templates) {
-      const tmpl = t as PlatformModelTemplate
-      if (tmpl.group_id) {
-        const list = templatesMap.get(tmpl.group_id) ?? []
-        list.push(tmpl)
-        templatesMap.set(tmpl.group_id, list)
-      } else {
-        singleTemplateMap.set(tmpl.model_name, tmpl)
-      }
-    }
-
-    const { decryptedKeysMap, poolMap } = await decryptKeysAndBuildPool(keys)
-    await syncHealthFromRedis(templates.map((t: { id: string }) => t.id))
-
-    const data: RoutingTableData = {
-      rerouteMap, groupMap, templatesMap, singleTemplateMap, decryptedKeysMap, poolMap,
-      loadedAt: Date.now(),
-    }
-
-    console.log(`[ROUTING-TABLE] [legacy] Full DB load completed (${Date.now() - totalStart}ms)`)
-
-    void writeL2Cache(data)
-
-    return data
-  } catch (err) {
-    console.error(`[ROUTING-TABLE] [legacy] DB bulk load failed (${Date.now() - totalStart}ms):`, err)
-    return null
   }
 }
 

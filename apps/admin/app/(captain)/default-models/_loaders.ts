@@ -1,8 +1,6 @@
 import "server-only"
-import {
-  getAllProviderGroups,
-  getDefaultModelMappings,
-} from "@playkit/db"
+import { getDefaultModelMappings } from "@playkit/db"
+import { ALL_MODELS, projectModel } from "@playkit/db/model-catalog"
 import type {
   DefaultModelRow,
   DefaultModelsLoadResult,
@@ -10,10 +8,10 @@ import type {
 } from "./_types"
 
 export async function loadDefaultModelsPage(): Promise<DefaultModelsLoadResult> {
-  const [mappings, groups] = await Promise.all([
-    getDefaultModelMappings(),
-    getAllProviderGroups(),
-  ])
+  // Stage 5: group list is sourced from the in-process catalog. Each catalog
+  // model projects to a `ModelProviderGroup` with deterministic id
+  // `modelNameToUuid(modelName)` — same shape the legacy DB query returned.
+  const mappings = await getDefaultModelMappings()
 
   const rows: DefaultModelRow[] = mappings.map((m) => ({
     rerouteId: m.rerouteId,
@@ -26,13 +24,16 @@ export async function loadDefaultModelsPage(): Promise<DefaultModelsLoadResult> 
     icon: m.template.icon ?? null,
   }))
 
-  const groupOptions: GroupOption[] = groups.map((g) => ({
-    id: g.id,
-    modelName: g.model_name,
-    modelType: g.model_type ?? null,
-    description: g.description ?? null,
-    icon: g.icon ?? null,
-  }))
+  const groupOptions: GroupOption[] = ALL_MODELS.map((m) => {
+    const group = projectModel(m)
+    return {
+      id: group.id,
+      modelName: group.model_name,
+      modelType: group.model_type ?? null,
+      description: group.description ?? null,
+      icon: group.icon ?? null,
+    }
+  })
 
   return { rows, groups: groupOptions }
 }

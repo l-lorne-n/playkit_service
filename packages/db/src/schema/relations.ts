@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { games, credit_transactions, tokens, game_player_nicknames, game_transfers, refresh_tokens, gift_codes, gift_code_redemptions, device_auth_sessions, _deprecated_developer_accounts, developer_records, model_usage, developer_gift_types, developer_gift_claims, unified_wallet, unified_transactions, platform_model_templates, tickets, ticket_replies, ticket_categories, ticket_category_maintainers, ticket_status_history, ticket_subscriptions, ticket_attachments, developer_recharge_records, recharge_promotions, recharge_promotion_claims, player_recharge_records, external_auth_authorizations, generation_tasks, channel_player_wallets, channel_wallet_transactions, steam_transactions, game_currency_configs, iap_products, model_provider_groups, failover_events } from "./schema";
+import { games, credit_transactions, tokens, game_player_nicknames, game_transfers, refresh_tokens, gift_codes, gift_code_redemptions, device_auth_sessions, _deprecated_developer_accounts, developer_records, model_usage, developer_gift_types, developer_gift_claims, unified_wallet, unified_transactions, platform_model_templates, tickets, ticket_replies, ticket_categories, ticket_category_maintainers, ticket_status_history, ticket_subscriptions, ticket_attachments, developer_recharge_records, recharge_promotions, recharge_promotion_claims, player_recharge_records, external_auth_authorizations, generation_tasks, channel_player_wallets, channel_wallet_transactions, steam_transactions, game_currency_configs, iap_products, failover_events } from "./schema";
 
 export const credit_transactionsRelations = relations(credit_transactions, ({one}) => ({
 	game: one(games, {
@@ -138,17 +138,12 @@ export const unified_walletRelations = relations(unified_wallet, ({many}) => ({
 	unified_transactions: many(unified_transactions),
 }));
 
-export const platform_model_templatesRelations = relations(platform_model_templates, ({one, many}) => ({
+// Stage 5: platform_model_templates is now an FK anchor only. Relations to
+// model_provider_groups (also dropped) are gone. The remaining hooks let
+// model_usage / generation_tasks resolve the anchor row by template_id.
+export const platform_model_templatesRelations = relations(platform_model_templates, ({many}) => ({
 	model_usages: many(model_usage),
 	generation_tasks: many(generation_tasks),
-	model_provider_groups: many(model_provider_groups, {
-		relationName: "model_provider_groups_fallback_template_id_platform_model_templates_id"
-	}),
-	model_provider_group: one(model_provider_groups, {
-		fields: [platform_model_templates.group_id],
-		references: [model_provider_groups.id],
-		relationName: "platform_model_templates_group_id_model_provider_groups_id"
-	}),
 }));
 
 export const ticket_repliesRelations = relations(ticket_replies, ({one, many}) => ({
@@ -305,16 +300,10 @@ export const iap_productsRelations = relations(iap_products, ({one}) => ({
 	}),
 }));
 
-export const model_provider_groupsRelations = relations(model_provider_groups, ({one, many}) => ({
-	platform_model_template: one(platform_model_templates, {
-		fields: [model_provider_groups.fallback_template_id],
-		references: [platform_model_templates.id],
-		relationName: "model_provider_groups_fallback_template_id_platform_model_templates_id"
-	}),
-	platform_model_templates: many(platform_model_templates, {
-		relationName: "platform_model_templates_group_id_model_provider_groups_id"
-	}),
-}));
+// Stage 5: model_provider_groupsRelations removed — the table was dropped
+// by 0013. Grouping is now implicit in the catalog (one Model definition
+// aggregates its bindings; projectModel/projectBinding surface the runtime
+// shape via routing-table).
 
 export const failover_eventsRelations = relations(failover_events, ({one}) => ({
 	game: one(games, {

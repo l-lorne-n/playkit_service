@@ -3,11 +3,11 @@ import { and, count, eq } from "@playkit/db/orm"
 import {
   db,
   getAllGames,
-  getModelsWithProvidersForAdmin,
   getNotifications,
   system_notifications,
   type SystemNotification,
 } from "@playkit/db"
+import { ALL_MODELS } from "@playkit/db/model-catalog"
 import type {
   GameOption,
   ModelOption,
@@ -78,19 +78,17 @@ export async function loadNotificationDropdowns(): Promise<{
   games: GameOption[]
   models: ModelOption[]
 }> {
-  const [gamesResult, modelsRaw] = await Promise.all([
-    getAllGames({ page: 1, limit: 500, search: "" }),
-    getModelsWithProvidersForAdmin({ includeDeleted: false }),
-  ])
+  // Stage 5: notification model targets come from the in-process catalog.
+  const gamesResult = await getAllGames({ page: 1, limit: 500, search: "" })
 
   const games: GameOption[] = gamesResult.games.map((g) => ({
     id: g.id,
     name: g.name,
   }))
 
-  const models: ModelOption[] = modelsRaw.map((m) => ({
-    name: m.model_name,
-    type: m.model_type,
+  const models: ModelOption[] = ALL_MODELS.map((m) => ({
+    name: m.modelName,
+    type: m.modelType,
   }))
 
   return { games, models }

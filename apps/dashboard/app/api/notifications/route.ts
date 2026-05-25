@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getGameById } from "@playkit/db"
 import { getActiveNotificationsForGame } from "@playkit/db/operations/notifications"
-import { db } from "@playkit/db"
-import { platform_model_templates } from "@playkit/db/schema"
-import { eq } from "@playkit/db/orm"
+import { ALL_MODELS } from "@playkit/db/model-catalog"
 
 /**
  * GET /api/notifications?gameId=xxx
@@ -23,13 +21,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ notifications: [] })
     }
 
-    // Get all active platform model names
-    const templatesResult = await db
-      .selectDistinct({ model_name: platform_model_templates.model_name })
-      .from(platform_model_templates)
-      .where(eq(platform_model_templates.is_active, true))
-
-    const gameModelNames = templatesResult.map((row) => row.model_name)
+    // Stage 5: model list comes from the in-process catalog.
+    const gameModelNames = ALL_MODELS.map((m) => m.modelName)
 
     const notifications = await getActiveNotificationsForGame(
       gameId,

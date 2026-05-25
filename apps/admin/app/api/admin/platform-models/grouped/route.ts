@@ -1,45 +1,19 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
-import { ERROR_CODES } from "@playkit/common/errors"
-import { getModelsWithProvidersForAdmin } from "@playkit/db"
+import { NextResponse } from "next/server"
 
 /**
- * GET /api/admin/platform-models/grouped
- * Fetch all models with their providers (aggregated view)
- *
- * Query params:
- * - modelType: 'text' | 'image' | 'transcription' | '3d'
- * - isActive: 'true' | 'false'
- * - includeDeleted: 'true' | 'false' (for Deactivated tab)
- * - search: string
+ * Stage 5: the grouped projection of `platform_model_templates` is no
+ * longer DB-backed. Consumers should read directly from the catalog
+ * (`ALL_MODELS` in `@playkit/db/model-catalog`) and overlay routing-table
+ * runtime fields if needed.
  */
-export async function GET(request: NextRequest) {
-  try {
-    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+const RETIRED_BODY = JSON.stringify({
+  error: "GONE",
+  message:
+    "DB-direct model edits are retired. Edit packages/db/src/model-catalog/{providers,models}/*.ts and open a PR. Runtime overrides go through admin /(captain)/models server actions.",
+})
 
-    const { searchParams } = new URL(request.url)
-    const modelType = searchParams.get("modelType") as "text" | "image" | "transcription" | "3d" | null
-    const includeDeletedParam = searchParams.get("includeDeleted")
-    const search = searchParams.get("search")
+const RETIRED_HEADERS = { "Content-Type": "application/json" }
 
-    const models = await getModelsWithProvidersForAdmin({
-      modelType: modelType || undefined,
-      includeDeleted: includeDeletedParam === "true",
-      search: search || undefined,
-    })
-
-    return NextResponse.json(models)
-  } catch (error) {
-    console.error("[ADMIN] Failed to fetch models with providers:", error)
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json(
-        { error: "Administrator role required", code: ERROR_CODES.AUTH_UNAUTHORIZED },
-        { status: 403 }
-      )
-    }
-    return NextResponse.json(
-      { error: "Internal server error", code: ERROR_CODES.INTERNAL_ERROR },
-      { status: 500 }
-    )
-  }
+export function GET() {
+  return new NextResponse(RETIRED_BODY, { status: 410, headers: RETIRED_HEADERS })
 }

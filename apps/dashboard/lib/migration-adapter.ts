@@ -30,50 +30,13 @@ const migrationStatusCache = new Map<string, boolean>()
 
 /**
  * 检测 USD 价格字段是否可用
- * 策略：检查表结构 + 数据验证
+ *
+ * Stage 5: `platform_model_templates` no longer carries pricing columns.
+ * USD pricing now lives in the code-defined catalog (always available);
+ * this helper is kept for callsite compatibility but always returns true.
  */
 export async function detectUsdFieldsAvailable(): Promise<boolean> {
-  const cacheKey = 'usd_fields_available'
-
-  if (migrationStatusCache.has(cacheKey)) {
-    return migrationStatusCache.get(cacheKey)!
-  }
-
-  try {
-    // 1. 检查字段是否存在
-    const columns = await db.execute<ColumnRow>(sql`
-      SELECT column_name
-      FROM information_schema.columns
-      WHERE table_name = 'platform_model_templates'
-        AND column_name IN ('usd_cost_per_call', 'input_cost_usd_per_mtok')
-    `)
-
-    if (columns.rows.length === 0) {
-      migrationStatusCache.set(cacheKey, false)
-      return false
-    }
-
-    // 2. 检查是否有实际数据（至少一条记录有 USD 价格）
-    const hasData = await db.execute<UsdDataCheckRow>(sql`
-      SELECT EXISTS(
-        SELECT 1 FROM platform_model_templates
-        WHERE usd_cost_per_call > 0
-          OR input_cost_usd_per_mtok > 0
-        LIMIT 1
-      ) as has_usd_data
-    `)
-
-    const isAvailable = hasData.rows[0]?.has_usd_data === true
-    migrationStatusCache.set(cacheKey, isAvailable)
-
-    console.log(`[MIGRATION_ADAPTER] USD fields available: ${isAvailable}`)
-    return isAvailable
-
-  } catch (error) {
-    console.error('[MIGRATION_ADAPTER] Error detecting USD fields:', error)
-    migrationStatusCache.set(cacheKey, false)
-    return false
-  }
+  return true
 }
 
 /**

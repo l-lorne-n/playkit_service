@@ -12,16 +12,12 @@
  * - 3d: 3D generation models
  */
 
-import { eq, and, sql, isNull } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { db } from "../drizzle"
-import {
-  platform_failover_config,
-  platform_model_templates,
-  model_provider_groups
-} from "../schema/schema"
+import { platform_failover_config } from "../schema/schema"
 import { PlatformModelTemplate } from "../types"
-import { decryptApiKey } from "../encryption"
 import { resolveKeyReference } from "./key-vault"
+import { getRoutingTable } from "../routing-table"
 
 // ============================================================================
 // Types
@@ -173,42 +169,52 @@ export async function getGlobalLastResort(
       return null
     }
 
-    // Fetch the template
-    const result = await db
-      .select()
-      .from(platform_model_templates)
-      .where(
-        and(
-          eq(platform_model_templates.id, typeConfig.template_id),
-          eq(platform_model_templates.is_active, true),
-          isNull(platform_model_templates.deleted_at)
-        )
-      )
-      .limit(1)
+    // Stage 5: template metadata comes from the routing-table (catalog
+    // projected). We search across all in-memory templates for the
+    // configured template id.
+    const table = await getRoutingTable()
+    if (!table) {
+      console.warn("[GLOBAL-FAILOVER] Routing table unavailable in getGlobalLastResort")
+      return null
+    }
+    let found: PlatformModelTemplate | null = null
+    for (const list of table.templatesMap.values()) {
+      const hit = list.find((t) => t.id === typeConfig.template_id)
+      if (hit) {
+        found = hit
+        break
+      }
+    }
+    if (!found) {
+      for (const t of table.singleTemplateMap.values()) {
+        if (t.id === typeConfig.template_id) {
+          found = t
+          break
+        }
+      }
+    }
 
-    if (result.length === 0) {
+    if (!found) {
       console.warn(
-        `[GLOBAL-FAILOVER] Configured template not found or inactive: ${typeConfig.template_id}`
+        `[GLOBAL-FAILOVER] Configured template not found in routing table: ${typeConfig.template_id}`,
       )
       return null
     }
 
-    const rawTemplate = result[0]
     const template: PlatformModelTemplate = {
-      ...rawTemplate,
-      usd_cost_per_call: Number(rawTemplate.usd_cost_per_call),
-      input_cost_usd_per_mtok: Number(rawTemplate.input_cost_usd_per_mtok),
-      output_cost_usd_per_mtok: Number(rawTemplate.output_cost_usd_per_mtok),
-    } as PlatformModelTemplate
+      ...found,
+      usd_cost_per_call: Number(found.usd_cost_per_call ?? 0),
+      input_cost_usd_per_mtok: Number(found.input_cost_usd_per_mtok ?? 0),
+      output_cost_usd_per_mtok: Number(found.output_cost_usd_per_mtok ?? 0),
+    }
 
-    // Decrypt API key
-    if (template.key_reference) {
+    // Resolve API key. Routing-table pre-decrypts exact key refs but pool
+    // refs ("provider:*") still need per-call resolution.
+    if (template.key_reference && (!template.api_key || template.api_key_pool)) {
       const resolved = await resolveKeyReference(template.key_reference)
       template.api_key = resolved.apiKey
       template.api_key_id = resolved.keyId
       template.api_key_pool = resolved.pool
-    } else if (template.api_key) {
-      template.api_key = await decryptApiKey(template.api_key)
     }
 
     return template
@@ -238,22 +244,26 @@ export async function setGlobalLastResort(
     // Get current config
     const currentConfig = await getGlobalLastResortConfig()
 
-    // Get template name if template is set
+    // Stage 5: resolve template name via the routing-table (catalog projected).
     let modelName: string | null = null
     if (templateId) {
-      const template = await db
-        .select({ model_name: platform_model_templates.model_name })
-        .from(platform_model_templates)
-        .where(
-          and(
-            eq(platform_model_templates.id, templateId),
-            eq(platform_model_templates.is_active, true),
-            isNull(platform_model_templates.deleted_at)
-          )
-        )
-
-      if (template.length > 0) {
-        modelName = template[0].model_name
+      const table = await getRoutingTable()
+      if (table) {
+        for (const list of table.templatesMap.values()) {
+          const hit = list.find((t) => t.id === templateId)
+          if (hit) {
+            modelName = hit.model_name
+            break
+          }
+        }
+        if (!modelName) {
+          for (const t of table.singleTemplateMap.values()) {
+            if (t.id === templateId) {
+              modelName = t.model_name
+              break
+            }
+          }
+        }
       }
     }
 
@@ -378,56 +388,53 @@ export async function setCircuitBreakerDbConfig(
 // ============================================================================
 
 /**
- * Get available templates for global last resort selection
- * Returns active templates grouped by model type
+ * Get available templates for global last resort selection.
+ *
+ * Stage 5: source is the routing-table (catalog projected).
  */
 export async function getAvailableTemplatesForGlobalLastResort(): Promise<
   Record<ModelType, Array<{ id: string; model_name: string; provider: string }>>
 > {
+  const result: Record<ModelType, Array<{ id: string; model_name: string; provider: string }>> = {
+    text: [],
+    image: [],
+    transcription: [],
+    "3d": [],
+  }
   try {
-    const templates = await db
-      .select({
-        id: platform_model_templates.id,
-        model_name: platform_model_templates.model_name,
-        provider: platform_model_templates.provider,
-        model_type: platform_model_templates.model_type,
-      })
-      .from(platform_model_templates)
-      .where(
-        and(
-          eq(platform_model_templates.is_active, true),
-          isNull(platform_model_templates.deleted_at)
-        )
-      )
-      .orderBy(platform_model_templates.model_name)
-
-    const result: Record<ModelType, Array<{ id: string; model_name: string; provider: string }>> = {
-      text: [],
-      image: [],
-      transcription: [],
-      "3d": [],
+    const table = await getRoutingTable()
+    if (!table) {
+      console.warn("[GLOBAL-FAILOVER] Routing table unavailable in getAvailableTemplatesForGlobalLastResort")
+      return result
     }
 
-    for (const t of templates) {
-      const modelType = t.model_type as ModelType
-      if (modelType && result[modelType]) {
+    const all: PlatformModelTemplate[] = []
+    for (const list of table.templatesMap.values()) all.push(...list)
+    for (const t of table.singleTemplateMap.values()) all.push(t)
+
+    // Deduplicate by id (a template can appear in both groupMap and
+    // singleTemplateMap if it's the only binding for a model).
+    const seen = new Set<string>()
+    for (const t of all) {
+      if (seen.has(t.id)) continue
+      seen.add(t.id)
+      const modelType = (t.model_type as ModelType | undefined) ?? "text"
+      if (result[modelType]) {
         result[modelType].push({
-          id: t.id!,
+          id: t.id,
           model_name: t.model_name,
           provider: t.provider,
         })
       }
     }
 
+    for (const k of Object.keys(result) as ModelType[]) {
+      result[k].sort((a, b) => a.model_name.localeCompare(b.model_name))
+    }
     return result
   } catch (error) {
     console.error("[GLOBAL-FAILOVER] Failed to get available templates:", error)
-    return {
-      text: [],
-      image: [],
-      transcription: [],
-      "3d": [],
-    }
+    return result
   }
 }
 
@@ -436,89 +443,21 @@ export async function getAvailableTemplatesForGlobalLastResort(): Promise<
 // ============================================================================
 
 /**
- * Get the fallback template for a specific model (from model_provider_groups)
- * This overrides the global last resort if configured
+ * Get the fallback template for a specific model.
+ *
+ * Stage 5: per-model fallback used to live in
+ * `model_provider_groups.fallback_template_id`. That table is gone; the
+ * catalog has no per-model fallback hook today, so this function always
+ * returns null. Callers should rely on the global last-resort by type.
+ *
+ * If a per-model fallback story comes back, it should live in the catalog
+ * (`CatalogFailover` or a sibling field) and be projected through
+ * routing-table.
  */
 export async function getModelSpecificFallback(
-  modelName: string
+  _modelName: string,
 ): Promise<PlatformModelTemplate | null> {
-  try {
-    // Check if the model has a specific fallback configured in model_provider_groups
-    const result = await db
-      .select({
-        fallback_template_id: model_provider_groups.fallback_template_id,
-        id: platform_model_templates.id,
-        model_name: platform_model_templates.model_name,
-        corresponding_model_name: platform_model_templates.corresponding_model_name,
-        provider: platform_model_templates.provider,
-        base_url: platform_model_templates.base_url,
-        api_key: platform_model_templates.api_key,
-        is_active: platform_model_templates.is_active,
-        created_at: platform_model_templates.created_at,
-        updated_at: platform_model_templates.updated_at,
-        billing_enabled: platform_model_templates.billing_enabled,
-        billing_mode: platform_model_templates.billing_mode,
-        model_description: platform_model_templates.model_description,
-        series: platform_model_templates.series,
-        model_type: platform_model_templates.model_type,
-        key_reference: platform_model_templates.key_reference,
-        icon: platform_model_templates.icon,
-        size_validation_mode: platform_model_templates.size_validation_mode,
-        size_validation_max_width: platform_model_templates.size_validation_max_width,
-        size_validation_max_height: platform_model_templates.size_validation_max_height,
-        size_validation_multiplier: platform_model_templates.size_validation_multiplier,
-        size_validation_enum: platform_model_templates.size_validation_enum,
-        is_recommended: platform_model_templates.is_recommended,
-        deleted_at: platform_model_templates.deleted_at,
-        usd_cost_per_call: platform_model_templates.usd_cost_per_call,
-        input_cost_usd_per_mtok: platform_model_templates.input_cost_usd_per_mtok,
-        output_cost_usd_per_mtok: platform_model_templates.output_cost_usd_per_mtok,
-        speed: platform_model_templates.speed,
-        group_id: platform_model_templates.group_id,
-        weight: platform_model_templates.weight,
-      })
-      .from(model_provider_groups)
-      .innerJoin(
-        platform_model_templates,
-        eq(model_provider_groups.fallback_template_id, platform_model_templates.id)
-      )
-      .where(
-        and(
-          eq(model_provider_groups.model_name, modelName),
-          isNull(model_provider_groups.deleted_at),
-          eq(platform_model_templates.is_active, true),
-          isNull(platform_model_templates.deleted_at)
-        )
-      )
-      .limit(1)
-
-    if (result.length === 0) {
-      return null
-    }
-
-    const rawTemplate = result[0]
-    const template: PlatformModelTemplate = {
-      ...rawTemplate,
-      usd_cost_per_call: Number(rawTemplate.usd_cost_per_call),
-      input_cost_usd_per_mtok: Number(rawTemplate.input_cost_usd_per_mtok),
-      output_cost_usd_per_mtok: Number(rawTemplate.output_cost_usd_per_mtok),
-    } as PlatformModelTemplate
-
-    // Decrypt API key
-    if (template.key_reference) {
-      const resolved = await resolveKeyReference(template.key_reference)
-      template.api_key = resolved.apiKey
-      template.api_key_id = resolved.keyId
-      template.api_key_pool = resolved.pool
-    } else if (template.api_key) {
-      template.api_key = await decryptApiKey(template.api_key)
-    }
-
-    return template
-  } catch (error) {
-    console.error("[GLOBAL-FAILOVER] Failed to get model-specific fallback:", error)
-    return null
-  }
+  return null
 }
 
 /**

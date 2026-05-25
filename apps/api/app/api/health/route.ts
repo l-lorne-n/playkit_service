@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getGame } from "@/lib/database"
 import { getActiveNotificationsForGame } from "@playkit/db/operations/notifications"
-import { db } from "@playkit/db"
-import { platform_model_templates } from "@playkit/db/schema"
-import { eq, sql } from "@playkit/db/orm"
+import { ALL_MODELS } from "@playkit/db/model-catalog"
 import { captureApiError } from "@playkit/common/sentry"
 
 // GET /api/health?gameId=xxx - 获取游戏健康状态和相关通知
@@ -32,15 +30,8 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // 获取所有活跃的平台模型名称（新架构下所有游戏都可以使用所有活跃模板）
-    const templatesResult = await db
-      .selectDistinct({
-        model_name: platform_model_templates.model_name,
-      })
-      .from(platform_model_templates)
-      .where(eq(platform_model_templates.is_active, true))
-
-    const gameModelNames = templatesResult.map((row) => row.model_name)
+    // Stage 5: model list comes from the in-process catalog.
+    const gameModelNames = ALL_MODELS.map((m) => m.modelName)
 
     // 获取匹配的通知
     const notifications = await getActiveNotificationsForGame(

@@ -119,20 +119,19 @@ export {
 } from "./operations/games"
 
 // Export platform model functions
+// Stage 5: create/update/delete/test/toggle helpers are retired (admin model
+// management moved to PR + Redis overrides). getPlatformModelTemplates /
+// getPlatformModelTemplateById / getModelsWithProvidersForAdmin are also
+// gone — the catalog is the source of truth and the runtime shape comes
+// from routing-table.
 export {
-  getPlatformModelTemplates,
-  getPlatformModelTemplateById,
   getActivePlatformModelTemplates,
   getActiveTemplates,
   getActiveTemplateByModel,
   getRecommendedTemplates,
-  createPlatformModelTemplate,
-  updatePlatformModelTemplate,
-  togglePlatformModelTemplateStatus,
-  deletePlatformModelTemplate,
   resolvePlatformTemplateApiKey,
-  testPlatformModelTemplate,
   extractPriceFields,
+  buildPriceUpdateFields,
 } from "./operations/platform-models"
 
 // Export model reroutes functions

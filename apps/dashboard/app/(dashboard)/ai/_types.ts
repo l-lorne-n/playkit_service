@@ -12,7 +12,7 @@ export type ModelRow = {
   id: string
   /** The user-facing model name (used in requests). */
   modelName: string
-  /** Underlying model_provider_groups.id when this model is group-routed. */
+  /** Catalog group id (uuidv5(modelName)) when this model is group-routed. */
   modelGroupId: string | null
   /** Underlying provider key (openai / google / ...). */
   provider: string

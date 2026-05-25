@@ -1,10 +1,7 @@
 import "server-only"
 
-import {
-  getModelsWithProvidersForAdmin,
-  getReroutes,
-  getRerouteStats,
-} from "@playkit/db"
+import { getReroutes, getRerouteStats } from "@playkit/db"
+import { ALL_MODELS } from "@playkit/db/model-catalog"
 import type {
   AvailableModel,
   RerouteListResult,
@@ -12,10 +9,12 @@ import type {
 } from "./_types"
 
 export async function listReroutes(): Promise<RerouteListResult> {
-  const [reroutes, stats, models] = await Promise.all([
+  // Stage 5: model list is sourced from the in-process catalog. Stage 4
+  // already wired admin model management to PR + Redis overrides, so the
+  // catalog is the only place that lists available models.
+  const [reroutes, stats] = await Promise.all([
     getReroutes({ limit: 500 }),
     getRerouteStats(),
-    getModelsWithProvidersForAdmin({ includeDeleted: false }),
   ])
 
   const rows: RerouteRow[] = reroutes.map((r) => ({
@@ -30,10 +29,10 @@ export async function listReroutes(): Promise<RerouteListResult> {
     updatedAt: r.updated_at,
   }))
 
-  const availableModels: AvailableModel[] = models
+  const availableModels: AvailableModel[] = ALL_MODELS
     .map((m) => ({
-      modelName: m.model_name,
-      modelType: (m.model_type as AvailableModel["modelType"]) ?? "text",
+      modelName: m.modelName,
+      modelType: m.modelType as AvailableModel["modelType"],
     }))
     .filter((m): m is AvailableModel =>
       ["text", "image", "transcription", "3d"].includes(m.modelType),

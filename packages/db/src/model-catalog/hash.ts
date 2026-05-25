@@ -1,10 +1,13 @@
 /**
- * Catalog ⇄ DB row parity hash.
+ * Catalog ⇄ projected-row hash.
  *
- * Sub-agent 1-B's parity test computes `hashBinding(catalog)` and
- * `hashDbTemplate(dbRow)` for the same `(modelName, providerId)` pair and
- * asserts they match. Hash covers only fields where both sides have
- * authoritative truth (i.e. catalog represents and DB row stores).
+ * Stage 5 retired the catalog ⇄ DB parity test — the DB anchor table no
+ * longer carries business fields to compare against. The hash functions
+ * remain for use against the *projected* (in-memory) shape, which the unit
+ * test in `__tests__/hash.test.ts` exercises against fixtures.
+ *
+ * Hash covers only fields where both sides have authoritative truth
+ * (i.e. catalog represents and the projected row stores).
  *
  * Fields deliberately EXCLUDED from the hash:
  *   - id, group_id      (derived from name; tested separately)

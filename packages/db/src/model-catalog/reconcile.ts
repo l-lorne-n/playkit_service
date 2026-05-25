@@ -1,27 +1,27 @@
 /**
  * Anchor row reconciliation.
  *
- * The catalog (code) is source of truth for which bindings exist. The DB still
- * holds anchor rows in `platform_model_templates` because legacy FKs from
- * `model_usage`, `generation_tasks`, etc. point at those uuids. This file
- * keeps those anchor rows in sync with the catalog:
+ * Post-Stage-5 `platform_model_templates` is an FK anchor only. Schema:
+ *   (id uuid PK, code text NOT NULL UNIQUE, created_at, deleted_at)
+ *
+ * The catalog (code) is source of truth for which bindings exist. The anchor
+ * row exists solely because legacy FKs from `model_usage` and
+ * `generation_tasks` point at `platform_model_templates.id`. This file keeps
+ * the anchor rows in sync with the catalog:
  *
  *   1. INSERT every catalog binding's row with `id = uuidv5(code)` ON CONFLICT
  *      (code) DO NOTHING. Idempotent — concurrent cold-start fan-out is safe.
  *      We deliberately DO NOT update existing rows here because staging carries
  *      historical anchor rows whose `id` is a random pre-uuidv5 UUID. Those
- *      historical ids are still referenced by FKs from model_usage /
- *      generation_tasks — overwriting them would break referential integrity.
- *      Catalog-driven mutation of business fields happens at projection time,
- *      not in the DB row.
+ *      historical ids are still referenced by FKs — overwriting them would
+ *      break referential integrity. Routing-table compensates via the
+ *      `dbIdLookup` map in `loadFromCatalog`.
  *   2. SELECT all rows, soft-delete (`deleted_at = now()`) any row whose
  *      `code` is no longer in the catalog (and isn't already soft-deleted).
  *   3. Warn (don't fail) on rows where `id !== uuidv5(code)`. Indicates a
- *      historical row that pre-dates the uuidv5 strategy; routing-table
- *      compensates via `dbIdLookup`.
+ *      historical row that pre-dates the uuidv5 strategy.
  *
- * Post-0011b the `code` column is NOT NULL + UNIQUE on every row, so
- * `ON CONFLICT (code)` is well-defined.
+ * This file is post-Stage-5 safe — only touches (id, code, deleted_at).
  */
 import { inArray, isNull, sql } from "drizzle-orm"
 import { db } from "../drizzle"
@@ -56,41 +56,26 @@ export async function reconcileAnchors(): Promise<ReconcileResult> {
   }
 
   // ----- 1. INSERT each catalog binding as an anchor row ---------------------
-  // We project WITHOUT dbIdLookup so brand-new rows get id = uuidv5(code).
-  // Historical rows with mismatched ids are protected by ON CONFLICT (code).
+  // Post-Stage-5 the table is a slim FK anchor. We INSERT just (id, code);
+  // created_at defaults to CURRENT_TIMESTAMP. We deliberately project
+  // WITHOUT dbIdLookup so brand-new rows get id = uuidv5(code); historical
+  // rows with random ids are protected by ON CONFLICT (code).
   let inserted = 0
   for (const rb of bindings) {
     const projected = projectBinding(rb)
+    // `code` is required on the projected shape — projectBinding always
+    // populates it from `${rb.model.modelName}@${rb.providerId}`.
+    if (!projected.code) {
+      console.warn(
+        `[catalog-reconcile] skipping binding without code: ${rb.model.modelName} @ ${rb.provider.id}`,
+      )
+      continue
+    }
     const insertValues = {
       id: projected.id,
-      code: projected.code ?? null,
-      model_name: projected.model_name,
-      corresponding_model_name: projected.corresponding_model_name,
-      provider: projected.provider,
-      base_url: projected.base_url,
-      api_key: null as string | null,
-      key_reference: projected.key_reference,
-      is_active: true,
-      billing_enabled: projected.billing_enabled,
-      billing_mode: projected.billing_mode ?? "hybrid",
-      model_description: projected.model_description ?? "",
-      series: projected.series ?? "",
-      model_type: projected.model_type ?? "text",
-      icon: projected.icon,
-      // Cast numeric pricing to drizzle-friendly string form. Schema columns
-      // are `numeric` which Drizzle expects as string.
-      usd_cost_per_call: String(projected.usd_cost_per_call ?? "0"),
-      input_cost_usd_per_mtok: String(projected.input_cost_usd_per_mtok ?? "0"),
-      output_cost_usd_per_mtok: String(
-        projected.output_cost_usd_per_mtok ?? "0",
-      ),
-      group_id: projected.group_id,
-      weight: projected.weight,
-      supports_image_input: projected.supports_image_input ?? false,
-      max_input_images: projected.max_input_images ?? null,
-      is_multimodal_text_model: projected.is_multimodal_text_model ?? false,
+      code: projected.code,
       deleted_at: null,
-    }
+    } as const
 
     // ON CONFLICT (code) DO NOTHING — historical rows (random id, same code)
     // are preserved untouched so their legacy FK references stay intact. We
@@ -144,12 +129,12 @@ export async function reconcileAnchors(): Promise<ReconcileResult> {
 
   let softDeleted = 0
   if (orphanIds.length > 0) {
+    // Stage 5: only deleted_at remains as a mutable column. `updated_at` /
+    // `is_active` are gone from the table.
     const updated = await db
       .update(platform_model_templates)
       .set({
         deleted_at: sql`CURRENT_TIMESTAMP`,
-        updated_at: sql`CURRENT_TIMESTAMP`,
-        is_active: false,
       })
       .where(inArray(platform_model_templates.id, orphanIds))
       .returning({ id: platform_model_templates.id })

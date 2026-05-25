@@ -1316,112 +1316,30 @@ export const iap_products = pgTable("iap_products", {
 	unique("unique_iap_product_game_sku").on(table.game_id, table.sku),
 ]);
 
-export const model_provider_groups = pgTable("model_provider_groups", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	model_name: varchar({ length: 255 }).notNull(),
-	model_type: varchar({ length: 50 }).default('text'),
-	description: text(),
-	enable_failover: boolean().default(true),
-	max_failover_attempts: integer().default(3),
-	failover_delay_ms: integer().default(500),
-	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
-	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
-	deleted_at: timestamp({ withTimezone: true, mode: 'string' }),
-	is_visible: boolean().default(true),
-	fallback_template_id: uuid(),
-	icon: varchar({ length: 100 }),
-	// Image input capability (for text and image models)
-	supports_image_input: boolean().default(false),
-	max_input_images: integer(),
-	// Audio input capability (for text models with multimodal audio support)
-	supports_audio_input: boolean().default(false),
-	max_input_audios: integer(),
-	// Image output size validation (for image models)
-	size_validation_mode: varchar({ length: 20 }).default('free'),
-	size_validation_max_width: integer(),
-	size_validation_max_height: integer(),
-	size_validation_multiplier: integer(),
-	size_validation_enum: jsonb(),
-	size_aspect_ratio_map: jsonb(),
-}, (table) => [
-	index("idx_model_provider_groups_active").using("btree", table.model_name.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_model_provider_groups_model_type").using("btree", table.model_type.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
-	// Note: circular reference - platform_model_templates is defined below, relation is in relations.ts
-	unique("model_provider_groups_model_name_key").on(table.model_name),
-]);
-
+// Stage 5 final slim: `platform_model_templates` is now an FK anchor table
+// only. All business fields (model_name, provider, pricing, capability flags,
+// models.dev anchors, etc.) are owned by the code-defined catalog in
+// `packages/db/src/model-catalog/`. routing-table.ts surfaces the runtime
+// shape via `projectBinding(rb)`. Admin edits go through PR + Redis overrides.
+//
+// FKs from model_usage.template_id and generation_tasks.template_id (both
+// ON DELETE RESTRICT) reference this id — that's why the row still exists.
+//
+// `model_provider_groups` was dropped entirely in 0013; the runtime
+// `ModelProviderGroup` shape is still projected via `projectModel(model)`,
+// but there is no DB row to mutate. Grouping is implicit in the catalog
+// (one Model definition aggregates its bindings).
 export const platform_model_templates = pgTable("platform_model_templates", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	// Catalog binding code (e.g. "gpt-4o@openai"). Stable identifier mirrored from
-	// the code-defined catalog. UNIQUE after migration 0011b (runtime). Left
-	// nullable + non-unique here so the Drizzle inserter accepts legacy INSERTs
-	// that don't yet supply `code`; the DB UNIQUE will fail loud if duplicates
-	// ever reach it.
-	code: text("code"),
-	model_name: varchar({ length: 255 }).notNull(),
-	corresponding_model_name: varchar({ length: 255 }).notNull(),
-	provider: varchar({ length: 100 }).notNull(),
-	base_url: text().notNull(),
-	api_key: text(),
-	is_active: boolean().default(true).notNull(),
+	// Catalog binding code (e.g. "gpt-4o@openai"). NOT NULL + UNIQUE after
+	// 0013. Stable identifier mirrored from the code-defined catalog;
+	// `reconcileAnchors` INSERTs ON CONFLICT (code) DO NOTHING.
+	code: text("code").notNull().unique(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
-	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
-	billing_enabled: boolean().default(true).notNull(),
-	billing_mode: varchar().default('hybrid').notNull(),
-	model_description: text().default(''),
-	series: varchar({ length: 100 }).default(''),
-	model_type: varchar({ length: 20 }).default('text'),
-	key_reference: varchar({ length: 355 }),
-	icon: varchar({ length: 100 }),
-	size_validation_mode: varchar({ length: 20 }).default('free'),
-	size_validation_max_width: integer(),
-	size_validation_max_height: integer(),
-	size_validation_multiplier: integer(),
-	size_validation_enum: jsonb(),
-	size_aspect_ratio_map: jsonb(),
-	is_recommended: boolean().default(false).notNull(),
 	deleted_at: timestamp({ withTimezone: true, mode: 'string' }),
-	usd_cost_per_call: numeric({ precision: 10, scale:  8 }).default('0'),
-	input_cost_usd_per_mtok: numeric({ precision: 10, scale:  8 }).default('0'),
-	output_cost_usd_per_mtok: numeric({ precision: 10, scale:  8 }).default('0'),
-	speed: integer(),
-	group_id: uuid(),
-	weight: integer().default(100),
-	// Image input capability fields
-	supports_image_input: boolean().default(false),
-	max_input_images: integer(),
-	// Multimodal text model flag (for models like GPT-4o that use text API but output images)
-	// When true, image generation uses generateText() instead of generateImage()
-	is_multimodal_text_model: boolean().default(false),
-	// Model specification fields (synced from models.dev)
-	context_window: integer(),
-	max_output_tokens: integer(),
-	supports_reasoning: boolean().default(false),
-	supports_tool_call: boolean().default(false),
-	supports_structured_output: boolean().default(false),
-	// models.dev persistent anchor: providerId + modelId pair. Enables O(1) lookup and correct per-field sync when correspondingModelName drifts from upstream id.
-	models_dev_provider_id: varchar({ length: 100 }),
-	models_dev_model_id: varchar({ length: 200 }),
-	// Snapshot of upstream models.dev values at last sync. Shape: { fetchedAt, providerId, modelId, data: {...} }
-	models_dev_snapshot: jsonb(),
 }, (table) => [
-	index("idx_platform_model_templates_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
 	index("idx_platform_model_templates_code").using("btree", table.code.asc().nullsLast().op("text_ops")),
 	index("idx_platform_model_templates_deleted_at").using("btree", table.deleted_at.asc().nullsLast().op("timestamptz_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_platform_model_templates_group").using("btree", table.group_id.asc().nullsLast().op("uuid_ops"), table.weight.desc().nullsFirst().op("int4_ops")).where(sql`((is_active = true) AND (deleted_at IS NULL))`),
-	index("idx_platform_model_templates_key_reference").using("btree", table.key_reference.asc().nullsLast().op("text_ops")),
-	index("idx_platform_model_templates_series").using("btree", table.series.asc().nullsLast().op("text_ops")).where(sql`((series)::text <> ''::text)`),
-	index("idx_platform_model_templates_size_validation").using("btree", table.size_validation_mode.asc().nullsLast().op("text_ops")).where(sql`((model_type)::text = 'image'::text)`),
-	index("idx_platform_models_recommended").using("btree", table.is_recommended.asc().nullsLast().op("bool_ops"), table.is_active.asc().nullsLast().op("bool_ops")).where(sql`(is_active = true)`),
-	foreignKey({
-			columns: [table.group_id],
-			foreignColumns: [model_provider_groups.id],
-			name: "platform_model_templates_group_id_fkey"
-		}).onDelete("set null"),
-	check("check_key_or_reference", sql`((api_key IS NOT NULL) AND (key_reference IS NULL)) OR ((api_key IS NULL) AND (key_reference IS NOT NULL))`),
-	check("check_size_validation_mode", sql`(size_validation_mode)::text = ANY ((ARRAY['free'::character varying, 'multiplier'::character varying, 'enum'::character varying, 'aspectRatio'::character varying])::text[])`),
-	check("platform_model_templates_model_type_check", sql`(model_type)::text = ANY ((ARRAY['text'::character varying, 'image'::character varying, 'transcription'::character varying, '3d'::character varying])::text[])`),
-	check("check_speed_range", sql`(speed IS NULL) OR ((speed >= 1) AND (speed <= 5))`),
 ]);
 
 export const platform_failover_config = pgTable("platform_failover_config", {
@@ -1465,82 +1383,11 @@ export const failover_events = pgTable("failover_events", {
 	check("failover_events_event_type_check", sql`(event_type)::text = ANY ((ARRAY['provider_failover'::character varying, 'model_circuit_open'::character varying, 'global_last_resort'::character varying, 'all_failed'::character varying])::text[])`),
 ]);
 
-// ============================================
-// Model Unlock System Tables
-// ============================================
-
-export const title_model_unlocks = pgTable("title_model_unlocks", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	title_id: text().notNull(),
-	model_group_id: uuid().notNull(),
-	
-	// Purchase information
-	purchased_by: text().notNull(),
-	purchase_price_usd: numeric({ precision: 10, scale: 2 }).notNull(),
-	wallet_credited_usd: numeric({ precision: 10, scale: 2 }).notNull(),
-	platform_revenue_usd: numeric({ precision: 10, scale: 2 }).notNull(),
-	
-	// Stripe information
-	stripe_session_id: text(),
-	stripe_payment_intent: text(),
-	
-	// Timestamps
-	unlocked_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
-	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
-}, (table) => [
-	index("idx_title_model_unlocks_title_id").using("btree", table.title_id.asc().nullsLast().op("text_ops")),
-	index("idx_title_model_unlocks_model_group_id").using("btree", table.model_group_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_title_model_unlocks_purchased_by").using("btree", table.purchased_by.asc().nullsLast().op("text_ops")),
-	index("idx_title_model_unlocks_stripe_session").using("btree", table.stripe_session_id.asc().nullsLast().op("text_ops")).where(sql`(stripe_session_id IS NOT NULL)`),
-	foreignKey({
-		columns: [table.title_id],
-		foreignColumns: [titles.id],
-		name: "title_model_unlocks_title_id_fkey"
-	}).onDelete("cascade"),
-	foreignKey({
-		columns: [table.model_group_id],
-		foreignColumns: [model_provider_groups.id],
-		name: "title_model_unlocks_model_group_id_fkey"
-	}).onDelete("cascade"),
-	unique("unique_title_model_unlock").on(table.title_id, table.model_group_id),
-]);
-
-export const pending_model_unlocks = pgTable("pending_model_unlocks", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	title_id: text().notNull(),
-	model_group_id: uuid().notNull(),
-	user_id: text().notNull(),
-	owner_id: text().notNull(),
-	
-	// Pricing
-	price_usd: numeric({ precision: 10, scale: 2 }).notNull(),
-	wallet_credit_usd: numeric({ precision: 10, scale: 2 }).notNull(),
-	platform_revenue_usd: numeric({ precision: 10, scale: 2 }).notNull(),
-	
-	// Stripe
-	stripe_session_id: text().notNull(),
-	stripe_payment_intent: text(),
-	
-	// Status
-	status: varchar({ length: 20 }).default('pending').notNull(),
-	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
-	completed_at: timestamp({ withTimezone: true, mode: 'string' }),
-	expires_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`(now() + interval '24 hours')`),
-}, (table) => [
-	index("idx_pending_model_unlocks_session").using("btree", table.stripe_session_id.asc().nullsLast().op("text_ops")),
-	index("idx_pending_model_unlocks_status").using("btree", table.status.asc().nullsLast().op("text_ops")).where(sql`(status = 'pending')`),
-	foreignKey({
-		columns: [table.title_id],
-		foreignColumns: [titles.id],
-		name: "pending_model_unlocks_title_id_fkey"
-	}).onDelete("cascade"),
-	foreignKey({
-		columns: [table.model_group_id],
-		foreignColumns: [model_provider_groups.id],
-		name: "pending_model_unlocks_model_group_id_fkey"
-	}).onDelete("cascade"),
-	check("pending_model_unlocks_status_check", sql`(status)::text = ANY ((ARRAY['pending'::character varying, 'completed'::character varying, 'failed'::character varying, 'expired'::character varying])::text[])`),
-]);
+// Stage 5: the per-model unlock paywall (title_model_unlocks /
+// pending_model_unlocks) was dropped by migration 0013. The feature never
+// shipped end-to-end and the tables had FKs into the now-deleted
+// model_provider_groups. Definitions are removed here so Drizzle no longer
+// pretends they exist.
 
 // ==================== Registered Clients ====================
 

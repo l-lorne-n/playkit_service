@@ -1,12 +1,49 @@
 // Key Vault 统一密钥管理系统
 import * as Sentry from "@sentry/nextjs"
 import { db } from "../drizzle"
-import { provider_keys, platform_model_templates } from "../schema/schema"
+import { provider_keys } from "../schema/schema"
 import { encryptApiKey, decryptApiKey } from "../encryption"
 import { createAdminAction } from "./admin"
 import { ERROR_CODES, ErrorCode } from "@playkit/common/errors"
 import { eq, and, asc, desc, sql, isNull, isNotNull, ne, lte, gt } from "drizzle-orm"
 import type { ProviderKey, KeyVaultStats } from "../types"
+import { listAllResolvedBindings, projectBinding } from "../model-catalog"
+
+/**
+ * Stage 5: look up catalog bindings whose `key_reference` matches a given
+ * `provider:key_name` (or `provider:*` pool). Replaces the legacy SQL JOIN
+ * against `platform_model_templates.key_reference` which no longer exists.
+ *
+ * Returns a list of `(id, model_name, corresponding_model_name, provider,
+ * is_active, base_url, model_type)` tuples matching the columns the legacy
+ * SELECT returned. is_active is hard-coded to `true` because the catalog
+ * surfaces only active bindings — model_display can flip is_active at
+ * runtime via overlay, but we don't model that here.
+ */
+function lookupBindingsByKeyReference(keyReference: string): Array<{
+  id: string
+  model_name: string
+  corresponding_model_name: string
+  provider: string
+  is_active: boolean
+  base_url: string
+  model_type: string
+}> {
+  return listAllResolvedBindings()
+    .filter((rb) => rb.provider.keyRef === keyReference)
+    .map((rb) => {
+      const projected = projectBinding(rb)
+      return {
+        id: projected.id,
+        model_name: projected.model_name,
+        corresponding_model_name: projected.corresponding_model_name,
+        provider: projected.provider,
+        is_active: projected.is_active,
+        base_url: projected.base_url,
+        model_type: projected.model_type ?? "text",
+      }
+    })
+}
 
 /**
  * 获取所有provider密钥
@@ -256,23 +293,26 @@ export async function deleteProviderKey(keyId: string, adminUserId: string): Pro
     const keyData = keyInfo[0]
     const keyReference = `${keyData.provider}:${keyData.key_name}`
 
-    // 检查是否有平台模型模板正在使用此密钥
-    const templatesUsingKey = await db
-      .select({
-        id: platform_model_templates.id,
-        model_name: platform_model_templates.model_name,
-        corresponding_model_name: platform_model_templates.corresponding_model_name,
-        provider: platform_model_templates.provider,
-        is_active: platform_model_templates.is_active
-      })
-      .from(platform_model_templates)
-      .where(eq(platform_model_templates.key_reference, keyReference))
+    // Stage 5: bindings live in the catalog, not the DB. Check whether any
+    // catalog binding references this key (either via `provider:key_name`
+    // or via the `provider:*` pool ref).
+    const poolReference = `${keyData.provider}:*`
+    const templatesUsingKey = [
+      ...lookupBindingsByKeyReference(keyReference),
+      ...lookupBindingsByKeyReference(poolReference),
+    ]
 
-    if (templatesUsingKey && templatesUsingKey.length > 0) {
+    if (templatesUsingKey.length > 0) {
       return {
         success: false,
         errorCode: ERROR_CODES.KEY_IN_USE,
-        templatesUsingKey
+        templatesUsingKey: templatesUsingKey.map((t) => ({
+          id: t.id,
+          model_name: t.model_name,
+          corresponding_model_name: t.corresponding_model_name,
+          provider: t.provider,
+          is_active: t.is_active,
+        })),
       }
     }
 
@@ -506,21 +546,13 @@ export async function testProviderKey(keyId: string): Promise<{
     const keyReference = `${providerKey.provider}:${providerKey.key_name}`
     console.log(`[KEY-VAULT] Key reference: ${keyReference}`)
 
-    // 查找使用此密钥的活跃模型模板
-    const modelsUsingKey = await db
-      .select({
-        id: platform_model_templates.id,
-        model_name: platform_model_templates.model_name,
-        corresponding_model_name: platform_model_templates.corresponding_model_name,
-        base_url: platform_model_templates.base_url,
-        model_type: platform_model_templates.model_type,
-        provider: platform_model_templates.provider
-      })
-      .from(platform_model_templates)
-      .where(and(
-        eq(platform_model_templates.key_reference, keyReference),
-        eq(platform_model_templates.is_active, true)
-      ))
+    // Stage 5: lookup goes through the catalog. Also include the pool ref
+    // because key tests should cover models that consume the provider pool.
+    const poolReference = `${providerKey.provider}:*`
+    const modelsUsingKey = [
+      ...lookupBindingsByKeyReference(keyReference),
+      ...lookupBindingsByKeyReference(poolReference),
+    ].filter((m) => m.is_active)
 
     console.log(`[KEY-VAULT] Found ${modelsUsingKey.length} active models using this key:`)
     modelsUsingKey.forEach((model, index) => {
@@ -832,21 +864,24 @@ export async function getTemplatesUsingKey(keyId: string): Promise<Array<{
 
     const keyData = keyInfo[0]
     const keyReference = `${keyData.provider}:${keyData.key_name}`
+    const poolReference = `${keyData.provider}:*`
 
-    // 查询使用此密钥的模板
-    const result = await db
-      .select({
-        id: platform_model_templates.id,
-        model_name: platform_model_templates.model_name,
-        corresponding_model_name: platform_model_templates.corresponding_model_name,
-        provider: platform_model_templates.provider,
-        is_active: platform_model_templates.is_active
-      })
-      .from(platform_model_templates)
-      .where(eq(platform_model_templates.key_reference, keyReference))
-      .orderBy(asc(platform_model_templates.model_name))
+    // Stage 5: bindings live in the catalog. Surface both the exact
+    // reference and the provider pool ref so admin sees the full picture.
+    const matches = [
+      ...lookupBindingsByKeyReference(keyReference),
+      ...lookupBindingsByKeyReference(poolReference),
+    ]
+      .map(({ id, model_name, corresponding_model_name, provider, is_active }) => ({
+        id,
+        model_name,
+        corresponding_model_name,
+        provider,
+        is_active,
+      }))
+      .sort((a, b) => a.model_name.localeCompare(b.model_name))
 
-    return result
+    return matches
   } catch (error) {
     console.error("Failed to get templates using key:", error)
     Sentry.captureException(error, {
@@ -859,6 +894,16 @@ export async function getTemplatesUsingKey(keyId: string): Promise<Array<{
 
 /**
  * 批量迁移模板到新密钥
+ *
+ * Stage 5: `platform_model_templates.key_reference` was dropped — binding
+ * `key_reference` now lives in the code-defined catalog
+ * (`packages/db/src/model-catalog/models/*.ts`). To re-key a binding,
+ * update its `keyReference` in the catalog source and ship a PR; runtime
+ * routing-table picks up the change on next refresh.
+ *
+ * This function is retained as a no-op stub so the admin route exposing it
+ * keeps compiling; it returns success with migratedCount=0 and logs a
+ * deprecation warning.
  */
 export async function migrateTemplatesToNewKey(
   fromKeyId: string,
@@ -866,63 +911,17 @@ export async function migrateTemplatesToNewKey(
   adminUserId: string
 ): Promise<{ success: boolean; migratedCount: number; error?: string }> {
   try {
-    // 获取源密钥信息
-    const fromKeyInfo = await db
-      .select({
-        provider: provider_keys.provider,
-        key_name: provider_keys.key_name
-      })
-      .from(provider_keys)
-      .where(eq(provider_keys.id, fromKeyId))
-
-    if (fromKeyInfo.length === 0) {
-      return { success: false, migratedCount: 0, error: "源密钥不存在" }
-    }
-
-    // 获取目标密钥信息
-    const toKeyInfo = await db
-      .select({
-        provider: provider_keys.provider,
-        key_name: provider_keys.key_name
-      })
-      .from(provider_keys)
-      .where(eq(provider_keys.id, toKeyId))
-
-    if (toKeyInfo.length === 0) {
-      return { success: false, migratedCount: 0, error: "目标密钥不存在" }
-    }
-
-    const fromKeyData = fromKeyInfo[0]
-    const toKeyData = toKeyInfo[0]
-
-    // 检查provider是否相同
-    if (fromKeyData.provider !== toKeyData.provider) {
-      return { success: false, migratedCount: 0, error: "源密钥和目标密钥的Provider不同" }
-    }
-
-    const fromKeyReference = `${fromKeyData.provider}:${fromKeyData.key_name}`
-    const toKeyReference = `${toKeyData.provider}:${toKeyData.key_name}`
-
-    // 执行批量更新
-    const result = await db
-      .update(platform_model_templates)
-      .set({
-        key_reference: toKeyReference,
-        updated_at: new Date().toISOString()
-      })
-      .where(eq(platform_model_templates.key_reference, fromKeyReference))
-      .returning({ id: platform_model_templates.id })
-
-    const migratedCount = result.length
-
-    // 记录管理员操作
+    console.warn(
+      "[DEPRECATED] migrateTemplatesToNewKey is retired post-Stage-5; binding key_reference lives in the catalog. Edit packages/db/src/model-catalog/models/*.ts and ship a PR.",
+    )
+    // Record the attempt for audit; no rows are actually mutated.
     await createAdminAction(adminUserId, "migrate_key_templates", "provider_key", fromKeyId, {
-      from_key: fromKeyReference,
-      to_key: toKeyReference,
-      migrated_count: migratedCount
+      from_key_id: fromKeyId,
+      to_key_id: toKeyId,
+      migrated_count: 0,
+      note: "stage-5-retired",
     })
-
-    return { success: true, migratedCount }
+    return { success: true, migratedCount: 0 }
   } catch (error) {
     console.error("Failed to migrate templates:", error)
     Sentry.captureException(error, {

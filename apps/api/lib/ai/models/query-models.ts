@@ -7,10 +7,8 @@
  * - /ai/v2/models (new OpenAI-compatible endpoint)
  */
 
-import { db } from "@playkit/db"
-import { platform_model_templates, model_provider_groups } from "@playkit/db/schema"
-import { eq, and, desc, asc, isNull, sql } from "@playkit/db/orm"
-import { getDefaultModelMappings } from "@playkit/db"
+import { getDefaultModelMappings, getActiveTemplates } from "@playkit/db"
+import { ALL_MODELS, projectModel } from "@playkit/db/model-catalog"
 import { getMultipleCircuitStatus, type CircuitState } from "@/lib/ai/circuit-breaker"
 
 // ============================================================
@@ -67,73 +65,73 @@ export async function queryAvailableModels(
 ): Promise<ModelInfo[]> {
   const { modelType, includeDefaultMappings = true } = options
 
-  // 1. Build base query
-  const baseSelect = {
-    model_name: platform_model_templates.model_name,
-    model_description: platform_model_templates.model_description,
-    model_type: platform_model_templates.model_type,
-    series: platform_model_templates.series,
-    icon: sql<string>`COALESCE(${model_provider_groups.icon}, ${platform_model_templates.icon})`,
-    speed: platform_model_templates.speed,
-    usd_cost_per_call: platform_model_templates.usd_cost_per_call,
-    input_cost_usd_per_mtok: platform_model_templates.input_cost_usd_per_mtok,
-    output_cost_usd_per_mtok: platform_model_templates.output_cost_usd_per_mtok,
-    billing_enabled: platform_model_templates.billing_enabled,
-    billing_mode: platform_model_templates.billing_mode,
-    is_recommended: platform_model_templates.is_recommended,
-    supports_image_input: model_provider_groups.supports_image_input,
-    max_input_images: model_provider_groups.max_input_images,
-    supports_audio_input: model_provider_groups.supports_audio_input,
-    max_input_audios: model_provider_groups.max_input_audios,
-    size_validation_mode: model_provider_groups.size_validation_mode,
-    size_validation_max_width: model_provider_groups.size_validation_max_width,
-    size_validation_max_height: model_provider_groups.size_validation_max_height,
-    size_validation_multiplier: model_provider_groups.size_validation_multiplier,
-    size_validation_enum: model_provider_groups.size_validation_enum,
+  // Stage 5: model list comes from the catalog via routing-table. Group-level
+  // capability fields (supports_image_input, size_validation_*, etc.) are
+  // projected via projectModel() and looked up by model_name; binding-level
+  // pricing and is_recommended come from the active templates.
+  const groupByName = new Map<string, ReturnType<typeof projectModel>>()
+  for (const m of ALL_MODELS) {
+    if (modelType && m.modelType !== modelType) continue
+    groupByName.set(m.modelName, projectModel(m))
   }
 
-  // 2. Build where conditions
-  const conditions = [
-    eq(platform_model_templates.is_active, true),
-    isNull(platform_model_templates.deleted_at),
-  ]
-
-  if (modelType) {
-    conditions.push(eq(platform_model_templates.model_type, modelType))
-  }
-
-  // 3. Execute query
-  const orderClauses = modelType
-    ? [desc(platform_model_templates.is_recommended), asc(platform_model_templates.series), asc(platform_model_templates.model_name)]
-    : [asc(platform_model_templates.model_type), desc(platform_model_templates.is_recommended), asc(platform_model_templates.series), asc(platform_model_templates.model_name)]
-
-  const templates = await db
-    .select(baseSelect)
-    .from(platform_model_templates)
-    .leftJoin(
-      model_provider_groups,
-      eq(platform_model_templates.group_id, model_provider_groups.id),
-    )
-    .where(and(...conditions))
-    .orderBy(...orderClauses)
+  const templates = await getActiveTemplates(
+    modelType as 'text' | 'image' | 'transcription' | '3d' | undefined,
+  )
 
   // 4. Deduplicate by model_name (same model, multiple providers → show once, keep highest price)
-  const modelMap = new Map<string, (typeof templates)[number]>()
+  type DedupRow = {
+    model_name: string
+    model_description: string | null
+    model_type: string | null
+    series: string | null
+    icon: string | null
+    speed: number | null
+    usd_cost_per_call: number
+    input_cost_usd_per_mtok: number
+    output_cost_usd_per_mtok: number
+    billing_enabled: boolean | null
+    billing_mode: string | null
+    is_recommended: boolean
+  }
+  const modelMap = new Map<string, DedupRow>()
   for (const t of templates) {
-    const existing = modelMap.get(t.model_name)
+    const row: DedupRow = {
+      model_name: t.model_name,
+      model_description: t.model_description ?? null,
+      model_type: t.model_type ?? null,
+      series: t.series ?? null,
+      icon: t.icon ?? null,
+      speed: t.speed ?? null,
+      usd_cost_per_call: Number(t.usd_cost_per_call ?? 0),
+      input_cost_usd_per_mtok: Number(t.input_cost_usd_per_mtok ?? 0),
+      output_cost_usd_per_mtok: Number(t.output_cost_usd_per_mtok ?? 0),
+      billing_enabled: t.billing_enabled ?? null,
+      billing_mode: t.billing_mode ?? null,
+      is_recommended: Boolean(t.is_recommended),
+    }
+    const existing = modelMap.get(row.model_name)
     if (!existing) {
-      modelMap.set(t.model_name, { ...t })
+      modelMap.set(row.model_name, row)
     } else {
-      if (Number(t.usd_cost_per_call) > Number(existing.usd_cost_per_call))
-        existing.usd_cost_per_call = t.usd_cost_per_call
-      if (Number(t.input_cost_usd_per_mtok) > Number(existing.input_cost_usd_per_mtok))
-        existing.input_cost_usd_per_mtok = t.input_cost_usd_per_mtok
-      if (Number(t.output_cost_usd_per_mtok) > Number(existing.output_cost_usd_per_mtok))
-        existing.output_cost_usd_per_mtok = t.output_cost_usd_per_mtok
-      if (t.is_recommended) existing.is_recommended = t.is_recommended
+      if (row.usd_cost_per_call > existing.usd_cost_per_call)
+        existing.usd_cost_per_call = row.usd_cost_per_call
+      if (row.input_cost_usd_per_mtok > existing.input_cost_usd_per_mtok)
+        existing.input_cost_usd_per_mtok = row.input_cost_usd_per_mtok
+      if (row.output_cost_usd_per_mtok > existing.output_cost_usd_per_mtok)
+        existing.output_cost_usd_per_mtok = row.output_cost_usd_per_mtok
+      if (row.is_recommended) existing.is_recommended = true
     }
   }
-  const deduplicatedTemplates = Array.from(modelMap.values())
+  // Sort identical to legacy: (modelType?) recommended DESC, series ASC, model_name ASC.
+  const deduplicatedTemplates = Array.from(modelMap.values()).sort((a, b) => {
+    if (!modelType && (a.model_type ?? "") !== (b.model_type ?? "")) {
+      return (a.model_type ?? "").localeCompare(b.model_type ?? "")
+    }
+    if (a.is_recommended !== b.is_recommended) return a.is_recommended ? -1 : 1
+    if ((a.series ?? "") !== (b.series ?? "")) return (a.series ?? "").localeCompare(b.series ?? "")
+    return a.model_name.localeCompare(b.model_name)
+  })
 
   // 5. Fetch circuit breaker status for all models
   const modelNames = Array.from(modelMap.keys())
@@ -156,37 +154,41 @@ export async function queryAvailableModels(
   }
 
   // 6. Helper: extract pricing
-  const extractPricing = (t: any) => ({
-    usd_per_call: Number(t.usd_cost_per_call) || 0,
-    input_cost_usd_per_mtok: Number(t.input_cost_usd_per_mtok) || 0,
-    output_cost_usd_per_mtok: Number(t.output_cost_usd_per_mtok) || 0,
+  const extractPricing = (t: { usd_cost_per_call: number; input_cost_usd_per_mtok: number; output_cost_usd_per_mtok: number; billing_mode: string | null; billing_enabled: boolean | null }) => ({
+    usd_per_call: t.usd_cost_per_call,
+    input_cost_usd_per_mtok: t.input_cost_usd_per_mtok,
+    output_cost_usd_per_mtok: t.output_cost_usd_per_mtok,
     billing_mode: t.billing_mode || "token",
     billing_enabled: t.billing_enabled,
   })
 
-  // 7. Format real models
-  const realModels: ModelInfo[] = deduplicatedTemplates.map((t: any) => ({
-    id: t.model_name,
-    name: t.model_name,
-    description: t.model_description,
-    type: t.model_type || "text",
-    series: t.series,
-    icon: t.icon,
-    speed: t.speed,
-    status: mapCircuitToStatus(t.model_name),
-    pricing: extractPricing(t),
-    is_default: false,
-    is_recommended: t.is_recommended || false,
-    supports_image_input: t.supports_image_input || false,
-    max_input_images: t.max_input_images || null,
-    supports_audio_input: t.supports_audio_input || false,
-    max_input_audios: t.max_input_audios || null,
-    size_validation_mode: t.size_validation_mode || "free",
-    size_validation_max_width: t.size_validation_max_width || null,
-    size_validation_max_height: t.size_validation_max_height || null,
-    size_validation_multiplier: t.size_validation_multiplier || null,
-    size_validation_enum: t.size_validation_enum || null,
-  }))
+  // 7. Format real models. Group-level capability fields come from
+  // projectModel(model) so we mirror the legacy left-join to MPG behavior.
+  const realModels: ModelInfo[] = deduplicatedTemplates.map((t) => {
+    const group = groupByName.get(t.model_name)
+    return {
+      id: t.model_name,
+      name: t.model_name,
+      description: t.model_description,
+      type: t.model_type || "text",
+      series: t.series,
+      icon: t.icon ?? group?.icon ?? null,
+      speed: t.speed,
+      status: mapCircuitToStatus(t.model_name),
+      pricing: extractPricing(t),
+      is_default: false,
+      is_recommended: t.is_recommended,
+      supports_image_input: Boolean(group?.supports_image_input),
+      max_input_images: group?.max_input_images ?? null,
+      supports_audio_input: Boolean(group?.supports_audio_input),
+      max_input_audios: group?.max_input_audios ?? null,
+      size_validation_mode: group?.size_validation_mode ?? "free",
+      size_validation_max_width: group?.size_validation_max_width ?? null,
+      size_validation_max_height: group?.size_validation_max_height ?? null,
+      size_validation_multiplier: group?.size_validation_multiplier ?? null,
+      size_validation_enum: (group?.size_validation_enum?.join(",") as string | null) ?? null,
+    }
+  })
 
   // 7. Optionally include virtual default model mappings
   if (includeDefaultMappings) {
@@ -203,7 +205,13 @@ export async function queryAvailableModels(
       icon: mapping.template.icon || null,
       speed: mapping.template.speed || null,
       status: mapCircuitToStatus(mapping.templateName),
-      pricing: extractPricing(mapping.template),
+      pricing: extractPricing({
+        usd_cost_per_call: Number(mapping.template.usd_cost_per_call ?? 0),
+        input_cost_usd_per_mtok: Number(mapping.template.input_cost_usd_per_mtok ?? 0),
+        output_cost_usd_per_mtok: Number(mapping.template.output_cost_usd_per_mtok ?? 0),
+        billing_mode: mapping.template.billing_mode ?? null,
+        billing_enabled: mapping.template.billing_enabled ?? null,
+      }),
       is_default: true,
       maps_to: mapping.templateName,
       is_recommended: false,
