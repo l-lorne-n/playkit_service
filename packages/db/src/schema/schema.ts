@@ -1352,6 +1352,12 @@ export const model_provider_groups = pgTable("model_provider_groups", {
 
 export const platform_model_templates = pgTable("platform_model_templates", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
+	// Catalog binding code (e.g. "gpt-4o@openai"). Stable identifier mirrored from
+	// the code-defined catalog. UNIQUE after migration 0011b (runtime). Left
+	// nullable + non-unique here so the Drizzle inserter accepts legacy INSERTs
+	// that don't yet supply `code`; the DB UNIQUE will fail loud if duplicates
+	// ever reach it.
+	code: text("code"),
 	model_name: varchar({ length: 255 }).notNull(),
 	corresponding_model_name: varchar({ length: 255 }).notNull(),
 	provider: varchar({ length: 100 }).notNull(),
@@ -1400,6 +1406,7 @@ export const platform_model_templates = pgTable("platform_model_templates", {
 	models_dev_snapshot: jsonb(),
 }, (table) => [
 	index("idx_platform_model_templates_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
+	index("idx_platform_model_templates_code").using("btree", table.code.asc().nullsLast().op("text_ops")),
 	index("idx_platform_model_templates_deleted_at").using("btree", table.deleted_at.asc().nullsLast().op("timestamptz_ops")).where(sql`(deleted_at IS NULL)`),
 	index("idx_platform_model_templates_group").using("btree", table.group_id.asc().nullsLast().op("uuid_ops"), table.weight.desc().nullsFirst().op("int4_ops")).where(sql`((is_active = true) AND (deleted_at IS NULL))`),
 	index("idx_platform_model_templates_key_reference").using("btree", table.key_reference.asc().nullsLast().op("text_ops")),

@@ -335,6 +335,19 @@ export interface ModelProviderGroup {
 
 export interface PlatformModelTemplate {
   id: string
+  /**
+   * Catalog binding code, e.g. "gpt-4o@openai". UNIQUE after migration 0011b.
+   *
+   * Optional in the type because:
+   *   - Pre-0011b, legacy INSERT paths don't know about it; making it required
+   *     would force a coordinated rewrite of every writer in the same PR.
+   *   - SELECTs from a DB that hasn't yet run 0011a will not project the field.
+   *
+   * Post-0011a the column exists but may be NULL; post-0011b it is NOT NULL.
+   * The catalog framework (projection.ts) always supplies it, so any row that
+   * originates from the catalog has it populated.
+   */
+  code?: string
   model_name: string
   corresponding_model_name: string
   provider: string

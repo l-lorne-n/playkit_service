@@ -31,7 +31,12 @@ export interface ProviderDefinition {
 }
 
 export interface CatalogPricing {
-  readonly billingMode: "token" | "call" | "request"
+  /**
+   * Token = price by input/output tokens; call = flat per-call; hybrid = both
+   * (token cost AND a per-call surcharge). 'hybrid' exists in production data
+   * for models that bill both ways simultaneously (e.g. claude via v36).
+   */
+  readonly billingMode: "token" | "call" | "hybrid"
   /** Decimal-string USD per call (used when `billingMode === 'call'`). */
   readonly usdCostPerCall: string
   /** Decimal-string USD per million input tokens. */
@@ -111,15 +116,32 @@ const MODEL_NAME_RE = /^[a-z0-9][a-z0-9-._]*$/i
 // keyRef: either `provider:keyName` or `provider:*`
 const KEY_REF_RE = /^[a-z0-9-]+:[*A-Za-z0-9_.-]+$/
 
+/**
+ * Native SDK providers carry their URL internal to the SDK and accept an empty
+ * baseUrl (matches existing DB rows + the admin app's validator). All other
+ * providers must give an http(s) URL.
+ */
+const NATIVE_SDK_TYPES: ReadonlySet<SdkType> = new Set([
+  "openai",
+  "google",
+  "gateway",
+])
+
 export function defineProvider(def: ProviderDefinition): ProviderDefinition {
   if (!PROVIDER_ID_RE.test(def.id)) {
     throw new Error(
       `defineProvider: invalid id '${def.id}' (kebab-lowercase only, must match ${PROVIDER_ID_RE})`,
     )
   }
-  if (!/^https?:\/\//.test(def.baseUrl)) {
+  if (def.baseUrl === "") {
+    if (!NATIVE_SDK_TYPES.has(def.sdkType)) {
+      throw new Error(
+        `defineProvider(${def.id}): baseUrl may be empty only for native SDK types (${[...NATIVE_SDK_TYPES].join(", ")}); got sdkType='${def.sdkType}'`,
+      )
+    }
+  } else if (!/^https?:\/\//.test(def.baseUrl)) {
     throw new Error(
-      `defineProvider(${def.id}): baseUrl must be an http(s) URL (got '${def.baseUrl}')`,
+      `defineProvider(${def.id}): baseUrl must be an http(s) URL or empty for native SDKs (got '${def.baseUrl}')`,
     )
   }
   if (!KEY_REF_RE.test(def.keyRef)) {

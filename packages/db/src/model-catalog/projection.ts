@@ -90,6 +90,7 @@ export function projectBinding(rb: ResolvedBinding): PlatformModelTemplate {
 
   return {
     id: anchorUuid,
+    code,
     model_name: model.modelName,
     corresponding_model_name: binding.correspondingModelName,
     provider: provider.id,
