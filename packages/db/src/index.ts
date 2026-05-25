@@ -5,6 +5,10 @@ export * from "./types"
 // Export Drizzle ORM database instance
 export { db } from "./drizzle"
 
+// Routing-table runtime cache invalidator (admin actions call this after
+// writing Redis overrides so the next request rebuilds L1/L2).
+export { invalidateRoutingTable } from "./routing-table"
+
 // Export schema and relations
 export * from "./schema/schema"
 export * from "./schema/relations"

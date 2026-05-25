@@ -1,60 +1,49 @@
 "use server"
 
 import { revalidatePath, updateTag } from "next/cache"
+import { db, invalidateRoutingTable } from "@playkit/db"
+import { sql } from "@playkit/db/orm"
 import {
-  assignTemplateToGroup,
-  createPlatformModelTemplate,
-  createProviderGroup,
-  createReroute,
-  deletePlatformModelTemplate,
-  deleteProviderGroup,
-  getPlatformModelTemplateById,
-  getProviderGroupById,
-  isModelNameAvailable,
-  permanentlyDeleteProviderGroup,
-  removeTemplateFromGroup,
-  restoreProviderGroup,
-  togglePlatformModelTemplateStatus,
-  updatePlatformModelTemplate,
-  updateProviderGroup,
-  updateTemplateWeight,
-} from "@playkit/db"
+  clearBindingOverride,
+  clearModelOverride,
+  writeBindingOverride,
+  writeModelOverride,
+} from "@playkit/db/model-catalog"
 import {
-  AssignTemplateToGroupSchema,
-  CreateGroupSchema,
-  CreateTemplateSchema,
-  DeactivateGroupSchema,
-  DeleteGroupSchema,
-  DeleteTemplateSchema,
-  PromoteToGroupSchema,
-  RefreshModelsDevSnapshotSchema,
-  RemoveTemplateFromGroupSchema,
-  RestoreGroupSchema,
-  ToggleGroupActiveSchema,
-  ToggleTemplateSchema,
-  UpdateGroupSchema,
-  UpdateTemplateSchema,
-  UpdateTemplateWeightSchema,
-  type AssignTemplateToGroupInput,
-  type CreateGroupInput,
-  type CreateTemplateInput,
-  type DeactivateGroupInput,
-  type DeleteGroupInput,
-  type DeleteTemplateInput,
-  type PromoteToGroupInput,
-  type RefreshModelsDevSnapshotInput,
-  type RemoveTemplateFromGroupInput,
-  type RestoreGroupInput,
-  type ToggleGroupActiveInput,
-  type ToggleTemplateInput,
-  type UpdateGroupInput,
-  type UpdateTemplateInput,
-  type UpdateTemplateWeightInput,
+  BindingOverrideSchema,
+  ModelDisplaySchema,
+  ModelOverrideSchema,
+  ResetBindingOverrideSchema,
+  ResetModelOverrideSchema,
+  type BindingOverrideInput,
+  type ModelDisplayInput,
+  type ModelOverrideInput,
+  type ResetBindingOverrideInput,
+  type ResetModelOverrideInput,
 } from "./_schemas"
-import { fail, ok, type ActionResult } from "@playkit/console/server"
+import {
+  fail,
+  ok,
+  type ActionResult,
+} from "@playkit/console/server"
 import { isActor, requireActorRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
+
+/**
+ * Stage-4 server actions.
+ *
+ * The catalog (providers + models + bindings + defaults) is code-defined under
+ * `packages/db/src/model-catalog/`. Structural changes happen in PRs, not
+ * here. These actions only flip Stage-4 surfaces:
+ *
+ *   - Redis runtime overrides (per-binding kill switch + weight, per-model
+ *     failover knobs) — written via `@playkit/db/model-catalog` write helpers
+ *   - `model_display` table (marketing/UX knobs keyed by code)
+ *
+ * Every successful write invalidates the routing-table cache so the runtime
+ * picks up the change on the next request, and bumps Next's `models` tag.
+ */
 
 const MAINTAINERS = [
   "maintainer",
@@ -62,752 +51,317 @@ const MAINTAINERS = [
   "super_admin",
   "creator",
 ] as const
-const ADMINS = ["administrator", "super_admin", "creator"] as const
 
-function invalidate() {
+async function invalidate(): Promise<void> {
   updateTag("models")
   revalidatePath("/models")
+  // Route runtime cache: defensive try/catch so the action result reflects
+  // the success of the override write, not Redis flakiness.
+  try {
+    await invalidateRoutingTable()
+  } catch (err) {
+    console.error("[ACTION] invalidateRoutingTable failed", err)
+  }
 }
 
-export async function createModelGroupAction(
-  input: CreateGroupInput,
-): Promise<ActionResult<{ groupId: string }>> {
+// ---------------------------------------------------------------------------
+// Binding overrides (toggle, weight, reset)
+// ---------------------------------------------------------------------------
+
+export async function toggleBindingAction(
+  input: BindingOverrideInput,
+): Promise<ActionResult<{ code: string; enabled: boolean }>> {
   const actor = await requireActorRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
-  const parsed = validate(CreateGroupSchema, input)
+  const parsed = validate(BindingOverrideSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  if (data.enabled === undefined) {
+    return fail("VALIDATION", "缺少 enabled 字段")
+  }
+
+  try {
+    await writeBindingOverride(data.code, {
+      enabled: data.enabled,
+      actor: actor.userId,
+    })
+
+    await writeAudit(actor, {
+      action: data.enabled ? "binding_enable" : "binding_disable",
+      targetType: "catalog_binding",
+      targetId: data.code,
+      details: { code: data.code, enabled: data.enabled },
+    })
+
+    await invalidate()
+    return ok({ code: data.code, enabled: data.enabled })
+  } catch (err) {
+    console.error("[ACTION] toggleBindingAction 失败", err)
+    return fail("INTERNAL", "切换 binding 状态失败")
+  }
+}
+
+export async function updateBindingWeightAction(
+  input: BindingOverrideInput,
+): Promise<ActionResult<{ code: string; weight: number }>> {
+  const actor = await requireActorRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(BindingOverrideSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  if (data.weight === undefined) {
+    return fail("VALIDATION", "缺少 weight 字段")
+  }
+
+  try {
+    await writeBindingOverride(data.code, {
+      weight: data.weight,
+      actor: actor.userId,
+    })
+
+    await writeAudit(actor, {
+      action: "binding_update_weight",
+      targetType: "catalog_binding",
+      targetId: data.code,
+      details: { code: data.code, weight: data.weight },
+    })
+
+    await invalidate()
+    return ok({ code: data.code, weight: data.weight })
+  } catch (err) {
+    console.error("[ACTION] updateBindingWeightAction 失败", err)
+    return fail("INTERNAL", "更新 binding 权重失败")
+  }
+}
+
+export async function resetBindingOverrideAction(
+  input: ResetBindingOverrideInput,
+): Promise<ActionResult<{ code: string }>> {
+  const actor = await requireActorRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(ResetBindingOverrideSchema, input)
   if (!parsed.ok) return parsed
   const data = parsed.data
 
   try {
-    const available = await isModelNameAvailable(data.modelName)
-    if (!available) return fail("CONFLICT", "模型名称已存在")
-
-    const description = data.description.trim()
-    const icon = data.icon.trim()
-
-    const created = await createProviderGroup({
-      modelName: data.modelName.trim(),
-      modelType: data.modelType,
-      description: description.length > 0 ? description : undefined,
-      enableFailover: data.enableFailover,
-      maxFailoverAttempts: data.maxFailoverAttempts,
-      failoverDelayMs: data.failoverDelayMs,
-      icon: icon.length > 0 ? icon : undefined,
-      supportsImageInput: data.supportsImageInput,
-      maxInputImages: data.maxInputImages ?? undefined,
-      supportsAudioInput: data.supportsAudioInput,
-      maxInputAudios: data.maxInputAudios ?? undefined,
-      sizeValidationMode: data.sizeValidationMode,
-      sizeValidationMaxWidth: data.sizeValidationMaxWidth ?? undefined,
-      sizeValidationMaxHeight: data.sizeValidationMaxHeight ?? undefined,
-      sizeValidationMultiplier: data.sizeValidationMultiplier ?? undefined,
-      sizeValidationEnum: data.sizeValidationEnum ?? undefined,
-      sizeAspectRatioMap: data.sizeAspectRatioMap ?? undefined,
-    })
+    await clearBindingOverride(data.code)
 
     await writeAudit(actor, {
-      action: "model_group_create",
-      targetType: "model_provider_group",
-      targetId: created.id,
-      details: {
-        modelName: data.modelName,
-        modelType: data.modelType,
-      },
+      action: "binding_reset_override",
+      targetType: "catalog_binding",
+      targetId: data.code,
+      details: { code: data.code },
     })
 
-    invalidate()
-    return ok({ groupId: created.id })
+    await invalidate()
+    return ok({ code: data.code })
   } catch (err) {
-    console.error("[ACTION] createModelGroupAction 失败", err)
-    return fail("INTERNAL", "创建模型组失败")
+    console.error("[ACTION] resetBindingOverrideAction 失败", err)
+    return fail("INTERNAL", "重置 binding override 失败")
   }
 }
 
-export async function updateModelGroupAction(
-  input: UpdateGroupInput,
-): Promise<ActionResult<{ groupId: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(UpdateGroupSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    const existing = await getProviderGroupById(data.groupId)
-    if (!existing) return fail("NOT_FOUND", "模型组不存在")
-
-    const newName = data.modelName.trim()
-    if (newName !== existing.model_name) {
-      const ok_ = await isModelNameAvailable(newName, data.groupId)
-      if (!ok_) return fail("CONFLICT", "模型名称已存在")
-    }
-
-    const description = data.description.trim()
-    const icon = data.icon.trim()
-
-    await updateProviderGroup(data.groupId, {
-      modelName: newName,
-      modelType: data.modelType,
-      description,
-      enableFailover: data.enableFailover,
-      maxFailoverAttempts: data.maxFailoverAttempts,
-      failoverDelayMs: data.failoverDelayMs,
-      isVisible: data.isVisible,
-      icon: icon.length > 0 ? icon : null,
-      supportsImageInput: data.supportsImageInput,
-      maxInputImages: data.maxInputImages ?? undefined,
-      supportsAudioInput: data.supportsAudioInput,
-      maxInputAudios: data.maxInputAudios ?? undefined,
-      sizeValidationMode: data.sizeValidationMode,
-      sizeValidationMaxWidth: data.sizeValidationMaxWidth ?? undefined,
-      sizeValidationMaxHeight: data.sizeValidationMaxHeight ?? undefined,
-      sizeValidationMultiplier: data.sizeValidationMultiplier ?? undefined,
-      sizeValidationEnum: data.sizeValidationEnum ?? undefined,
-      sizeAspectRatioMap: data.sizeAspectRatioMap ?? undefined,
-    })
-
-    await writeAudit(actor, {
-      action: "model_group_update",
-      targetType: "model_provider_group",
-      targetId: data.groupId,
-      details: {
-        modelName: newName,
-        isVisible: data.isVisible,
-      },
-    })
-
-    invalidate()
-    return ok({ groupId: data.groupId })
-  } catch (err) {
-    console.error("[ACTION] updateModelGroupAction 失败", err)
-    return fail("INTERNAL", "更新模型组失败")
-  }
-}
+// ---------------------------------------------------------------------------
+// Model-group overrides (toggle, failover knobs, reset)
+// ---------------------------------------------------------------------------
 
 export async function toggleModelGroupActiveAction(
-  input: ToggleGroupActiveInput,
-): Promise<ActionResult<{ groupId: string; isActive: boolean }>> {
+  input: ModelOverrideInput,
+): Promise<ActionResult<{ modelName: string; enabled: boolean }>> {
   const actor = await requireActorRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
-  const parsed = validate(ToggleGroupActiveSchema, input)
+  const parsed = validate(ModelOverrideSchema, input)
   if (!parsed.ok) return parsed
   const data = parsed.data
 
+  if (data.enabled === undefined) {
+    return fail("VALIDATION", "缺少 enabled 字段")
+  }
+
   try {
-    const existing = await getProviderGroupById(data.groupId)
-    if (!existing) return fail("NOT_FOUND", "模型组不存在")
-
-    await updateProviderGroup(data.groupId, { isVisible: data.isActive })
-
-    await writeAudit(actor, {
-      action: data.isActive ? "model_group_activate" : "model_group_deactivate",
-      targetType: "model_provider_group",
-      targetId: data.groupId,
-      details: { modelName: existing.model_name },
+    await writeModelOverride(data.modelName, {
+      enabled: data.enabled,
+      actor: actor.userId,
     })
 
-    invalidate()
-    return ok({ groupId: data.groupId, isActive: data.isActive })
+    await writeAudit(actor, {
+      action: data.enabled ? "model_group_enable" : "model_group_disable",
+      targetType: "catalog_model",
+      targetId: data.modelName,
+      details: { modelName: data.modelName, enabled: data.enabled },
+    })
+
+    await invalidate()
+    return ok({ modelName: data.modelName, enabled: data.enabled })
   } catch (err) {
     console.error("[ACTION] toggleModelGroupActiveAction 失败", err)
-    return fail("INTERNAL", "状态更新失败")
+    return fail("INTERNAL", "切换模型组状态失败")
   }
 }
 
-export async function deactivateGroupAction(
-  input: DeactivateGroupInput,
-): Promise<ActionResult<{ groupId: string }>> {
+export async function updateModelGroupFailoverAction(
+  input: ModelOverrideInput,
+): Promise<ActionResult<{ modelName: string }>> {
   const actor = await requireActorRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
-  const parsed = validate(DeactivateGroupSchema, input)
+  const parsed = validate(ModelOverrideSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  if (
+    data.failoverEnabled === undefined &&
+    data.maxAttempts === undefined &&
+    data.delayMs === undefined
+  ) {
+    return fail("VALIDATION", "未提供任何 failover 字段")
+  }
+
+  try {
+    await writeModelOverride(data.modelName, {
+      failoverEnabled: data.failoverEnabled,
+      failoverMaxAttempts: data.maxAttempts,
+      failoverDelayMs: data.delayMs,
+      actor: actor.userId,
+    })
+
+    await writeAudit(actor, {
+      action: "model_group_update_failover",
+      targetType: "catalog_model",
+      targetId: data.modelName,
+      details: {
+        modelName: data.modelName,
+        failoverEnabled: data.failoverEnabled,
+        maxAttempts: data.maxAttempts,
+        delayMs: data.delayMs,
+      },
+    })
+
+    await invalidate()
+    return ok({ modelName: data.modelName })
+  } catch (err) {
+    console.error("[ACTION] updateModelGroupFailoverAction 失败", err)
+    return fail("INTERNAL", "更新 failover 配置失败")
+  }
+}
+
+export async function resetModelOverrideAction(
+  input: ResetModelOverrideInput,
+): Promise<ActionResult<{ modelName: string }>> {
+  const actor = await requireActorRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(ResetModelOverrideSchema, input)
   if (!parsed.ok) return parsed
   const data = parsed.data
 
   try {
-    const existing = await getProviderGroupById(data.groupId)
-    if (!existing) return fail("NOT_FOUND", "模型组不存在")
+    await clearModelOverride(data.modelName)
 
-    await deleteProviderGroup(data.groupId)
+    await writeAudit(actor, {
+      action: "model_group_reset_override",
+      targetType: "catalog_model",
+      targetId: data.modelName,
+      details: { modelName: data.modelName },
+    })
 
-    if (data.createReroute && data.targetModelName) {
-      await createReroute(
-        existing.model_name,
-        data.targetModelName,
-        data.rerouteReason ?? null,
-        actor.userId,
-        true,
-        "temporary",
+    await invalidate()
+    return ok({ modelName: data.modelName })
+  } catch (err) {
+    console.error("[ACTION] resetModelOverrideAction 失败", err)
+    return fail("INTERNAL", "重置模型 override 失败")
+  }
+}
+
+// ---------------------------------------------------------------------------
+// model_display upsert (marketing / UX knobs)
+// ---------------------------------------------------------------------------
+
+export async function upsertModelDisplayAction(
+  input: ModelDisplayInput,
+): Promise<ActionResult<{ code: string }>> {
+  const actor = await requireActorRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(ModelDisplaySchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  // Build the SET clause dynamically so an UPSERT only overwrites the fields
+  // the user actually edited. `EXCLUDED` references the proposed INSERT row.
+  try {
+    await db.execute(sql`
+      INSERT INTO model_display (
+        code,
+        scope,
+        is_recommended,
+        display_order,
+        badge_text,
+        description_override,
+        icon_override,
+        updated_at,
+        updated_by
+      ) VALUES (
+        ${data.code},
+        ${data.scope},
+        ${data.is_recommended ?? false},
+        ${data.display_order ?? 0},
+        ${data.badge_text ?? null},
+        ${data.description_override ?? null},
+        ${data.icon_override ?? null},
+        NOW(),
+        ${actor.userId}
       )
-    }
+      ON CONFLICT (code) DO UPDATE SET
+        scope = EXCLUDED.scope,
+        is_recommended = COALESCE(${data.is_recommended ?? null}, model_display.is_recommended),
+        display_order = COALESCE(${data.display_order ?? null}, model_display.display_order),
+        badge_text = ${data.badge_text === undefined ? sql`model_display.badge_text` : data.badge_text},
+        description_override = ${data.description_override === undefined ? sql`model_display.description_override` : data.description_override},
+        icon_override = ${data.icon_override === undefined ? sql`model_display.icon_override` : data.icon_override},
+        updated_at = NOW(),
+        updated_by = ${actor.userId}
+    `)
 
     await writeAudit(actor, {
-      action: "model_group_deactivate",
-      targetType: "model_provider_group",
-      targetId: data.groupId,
+      action: "model_display_upsert",
+      targetType: "model_display",
+      targetId: data.code,
       details: {
-        modelName: existing.model_name,
-        createdReroute: data.createReroute,
-        rerouteTarget: data.targetModelName,
+        scope: data.scope,
+        is_recommended: data.is_recommended,
+        display_order: data.display_order,
+        badge_text: data.badge_text,
       },
     })
 
-    invalidate()
-    revalidatePath("/reroutes")
-    return ok({ groupId: data.groupId })
+    await invalidate()
+    return ok({ code: data.code })
   } catch (err) {
-    console.error("[ACTION] deactivateGroupAction 失败", err)
-    return fail("INTERNAL", "停用模型组失败")
+    console.error("[ACTION] upsertModelDisplayAction 失败", err)
+    return fail("INTERNAL", "保存展示配置失败")
   }
 }
 
-export async function restoreGroupAction(
-  input: RestoreGroupInput,
-): Promise<ActionResult<{ groupId: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(RestoreGroupSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    const restored = await restoreProviderGroup(data.groupId)
-    if (!restored) return fail("NOT_FOUND", "模型组不存在或未被停用")
-
-    await writeAudit(actor, {
-      action: "model_group_restore",
-      targetType: "model_provider_group",
-      targetId: data.groupId,
-      details: { modelName: restored.model_name },
-    })
-
-    invalidate()
-    return ok({ groupId: data.groupId })
-  } catch (err) {
-    console.error("[ACTION] restoreGroupAction 失败", err)
-    return fail("INTERNAL", "恢复模型组失败")
-  }
-}
-
-export async function assignTemplateToGroupAction(
-  input: AssignTemplateToGroupInput,
-): Promise<ActionResult<{ templateId: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(AssignTemplateToGroupSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    await assignTemplateToGroup(data.templateId, data.groupId, data.weight)
-
-    await writeAudit(actor, {
-      action: "template_assign_to_group",
-      targetType: "platform_model_template",
-      targetId: data.templateId,
-      details: { groupId: data.groupId, weight: data.weight },
-    })
-
-    invalidate()
-    return ok({ templateId: data.templateId })
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : ""
-    if (msg.includes("不存在") || msg.includes("已被停用"))
-      return fail("VALIDATION", msg)
-    console.error("[ACTION] assignTemplateToGroupAction 失败", err)
-    return fail("INTERNAL", "分配模板到组失败")
-  }
-}
-
-export async function removeTemplateFromGroupAction(
-  input: RemoveTemplateFromGroupInput,
-): Promise<ActionResult<{ templateId: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(RemoveTemplateFromGroupSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    await removeTemplateFromGroup(data.templateId)
-
-    await writeAudit(actor, {
-      action: "template_remove_from_group",
-      targetType: "platform_model_template",
-      targetId: data.templateId,
-    })
-
-    invalidate()
-    return ok({ templateId: data.templateId })
-  } catch (err) {
-    console.error("[ACTION] removeTemplateFromGroupAction 失败", err)
-    return fail("INTERNAL", "从组中移除模板失败")
-  }
-}
-
-export async function promoteToGroupAction(
-  input: PromoteToGroupInput,
-): Promise<ActionResult<{ groupId: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(PromoteToGroupSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    const available = await isModelNameAvailable(data.modelName)
-    if (!available) return fail("CONFLICT", "模型名称已存在")
-
-    const description = data.description.trim()
-
-    const group = await createProviderGroup({
-      modelName: data.modelName.trim(),
-      modelType: data.modelType,
-      description: description.length > 0 ? description : undefined,
-    })
-
-    await assignTemplateToGroup(data.templateId, group.id, 100)
-
-    await writeAudit(actor, {
-      action: "template_promote_to_group",
-      targetType: "model_provider_group",
-      targetId: group.id,
-      details: {
-        modelName: data.modelName,
-        templateId: data.templateId,
-      },
-    })
-
-    invalidate()
-    return ok({ groupId: group.id })
-  } catch (err) {
-    console.error("[ACTION] promoteToGroupAction 失败", err)
-    return fail("INTERNAL", "提升为模型组失败")
-  }
-}
-
-export async function deleteModelGroupAction(
-  input: DeleteGroupInput,
-): Promise<ActionResult<{ groupId: string }>> {
-  const actor = await requireActorRole([...ADMINS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(DeleteGroupSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    const deleted = await permanentlyDeleteProviderGroup(data.groupId)
-    if (!deleted) return fail("NOT_FOUND", "模型组不存在")
-
-    await writeAudit(actor, {
-      action: "model_group_delete",
-      targetType: "model_provider_group",
-      targetId: data.groupId,
-    })
-
-    invalidate()
-    return ok({ groupId: data.groupId })
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : ""
-    if (msg.includes("需要先停用"))
-      return fail("VALIDATION", msg)
-    console.error("[ACTION] deleteModelGroupAction 失败", err)
-    return fail("INTERNAL", "删除模型组失败")
-  }
-}
-
-export async function toggleTemplateAction(
-  input: ToggleTemplateInput,
-): Promise<ActionResult<{ templateId: string; isActive: boolean }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(ToggleTemplateSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    await togglePlatformModelTemplateStatus(
-      data.templateId,
-      data.isActive,
-      actor.userId,
-    )
-
-    await writeAudit(actor, {
-      action: data.isActive ? "template_activate" : "template_deactivate",
-      targetType: "platform_model_template",
-      targetId: data.templateId,
-    })
-
-    invalidate()
-    return ok({ templateId: data.templateId, isActive: data.isActive })
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : ""
-    if (msg.includes("Template not found"))
-      return fail("NOT_FOUND", "模板不存在")
-    console.error("[ACTION] toggleTemplateAction 失败", err)
-    return fail("INTERNAL", "模板状态更新失败")
-  }
-}
-
-export async function deleteTemplateAction(
-  input: DeleteTemplateInput,
-): Promise<ActionResult<{ templateId: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(DeleteTemplateSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    await deletePlatformModelTemplate(data.templateId)
-
-    await writeAudit(actor, {
-      action: "template_delete",
-      targetType: "platform_model_template",
-      targetId: data.templateId,
-    })
-
-    invalidate()
-    return ok({ templateId: data.templateId })
-  } catch (err) {
-    console.error("[ACTION] deleteTemplateAction 失败", err)
-    return fail("INTERNAL", "删除模板失败")
-  }
-}
-
-export async function updateTemplateWeightAction(
-  input: UpdateTemplateWeightInput,
-): Promise<ActionResult<{ templateId: string; weight: number }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(UpdateTemplateWeightSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    await updateTemplateWeight(data.templateId, data.weight)
-
-    await writeAudit(actor, {
-      action: "template_update_weight",
-      targetType: "platform_model_template",
-      targetId: data.templateId,
-      details: { weight: data.weight },
-    })
-
-    invalidate()
-    return ok({ templateId: data.templateId, weight: data.weight })
-  } catch (err) {
-    console.error("[ACTION] updateTemplateWeightAction 失败", err)
-    return fail("INTERNAL", "权重更新失败")
-  }
-}
-
-export async function createTemplateAction(
-  input: CreateTemplateInput,
-): Promise<ActionResult<{ templateId: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(CreateTemplateSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  if (data.keyType === "direct" && data.apiKey.trim().length === 0)
-    return fail("VALIDATION", "使用直接密钥时必须填写 API Key", {
-      apiKey: ["API Key 不能为空"],
-    })
-  if (data.keyType === "reference" && data.keyReference.trim().length === 0)
-    return fail("VALIDATION", "使用密钥库时必须填写密钥引用", {
-      keyReference: ["密钥引用不能为空"],
-    })
-
-  try {
-    const created = await createPlatformModelTemplate({
-      modelName: data.modelName,
-      correspondingModelName: data.correspondingModelName,
-      provider: data.provider,
-      baseUrl: data.baseUrl,
-      apiKey: data.keyType === "direct" ? data.apiKey : undefined,
-      keyReference:
-        data.keyType === "reference" ? data.keyReference : undefined,
-      usdCostPerCall: data.usdCostPerCall,
-      inputCostUsdPerMtok: data.inputCostUsdPerMtok,
-      outputCostUsdPerMtok: data.outputCostUsdPerMtok,
-      billingEnabled: data.billingEnabled,
-      billingMode: data.billingMode,
-      modelType: data.modelType,
-      modelDescription:
-        data.modelDescription.trim().length > 0
-          ? data.modelDescription
-          : undefined,
-      series: data.series,
-      icon: data.icon.trim().length > 0 ? data.icon : undefined,
-      groupId: data.groupId.length > 0 ? data.groupId : undefined,
-      weight: data.weight,
-      contextWindow: data.contextWindow ?? undefined,
-      maxOutputTokens: data.maxOutputTokens ?? undefined,
-      supportsReasoning: data.supportsReasoning,
-      supportsToolCall: data.supportsToolCall,
-      supportsStructuredOutput: data.supportsStructuredOutput,
-      isMultimodalTextModel: data.isMultimodalTextModel,
-      isRecommended: data.isRecommended,
-      speed: data.speed ?? undefined,
-      modelsDevProviderId: data.modelsDevProviderId ?? null,
-      modelsDevModelId: data.modelsDevModelId ?? null,
-    })
-
-    await writeAudit(actor, {
-      action: "template_create",
-      targetType: "platform_model_template",
-      targetId: created.id,
-      details: {
-        modelName: data.modelName,
-        provider: data.provider,
-        modelType: data.modelType,
-      },
-    })
-
-    invalidate()
-    return ok({ templateId: created.id })
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : ""
-    if (msg.includes("Invalid key reference"))
-      return fail("VALIDATION", "密钥引用无效或已禁用")
-    console.error("[ACTION] createTemplateAction 失败", err)
-    return fail("INTERNAL", "创建模板失败")
-  }
-}
-
-export async function updateTemplateAction(
-  input: UpdateTemplateInput,
-): Promise<ActionResult<{ templateId: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(UpdateTemplateSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  if (data.keyType === "reference" && data.keyReference.trim().length === 0)
-    return fail("VALIDATION", "使用密钥库时必须填写密钥引用", {
-      keyReference: ["密钥引用不能为空"],
-    })
-
-  try {
-    await updatePlatformModelTemplate(data.templateId, {
-      modelName: data.modelName,
-      correspondingModelName: data.correspondingModelName,
-      provider: data.provider,
-      baseUrl: data.baseUrl,
-      keyType: data.keyType,
-      apiKey:
-        data.keyType === "direct" && data.apiKey.trim().length > 0
-          ? data.apiKey
-          : undefined,
-      keyReference:
-        data.keyType === "reference" ? data.keyReference : undefined,
-      usdCostPerCall: data.usdCostPerCall,
-      inputCostUsdPerMtok: data.inputCostUsdPerMtok,
-      outputCostUsdPerMtok: data.outputCostUsdPerMtok,
-      billingEnabled: data.billingEnabled,
-      billingMode: data.billingMode,
-      modelType: data.modelType,
-      modelDescription: data.modelDescription,
-      series: data.series,
-      icon: data.icon.trim().length > 0 ? data.icon : undefined,
-      groupId: data.groupId.length > 0 ? data.groupId : null,
-      weight: data.weight,
-      contextWindow: data.contextWindow ?? undefined,
-      maxOutputTokens: data.maxOutputTokens ?? undefined,
-      supportsReasoning: data.supportsReasoning,
-      supportsToolCall: data.supportsToolCall,
-      supportsStructuredOutput: data.supportsStructuredOutput,
-      isMultimodalTextModel: data.isMultimodalTextModel,
-      isRecommended: data.isRecommended,
-      speed: data.speed ?? undefined,
-      modelsDevProviderId: data.modelsDevProviderId ?? null,
-      modelsDevModelId: data.modelsDevModelId ?? null,
-    })
-
-    await writeAudit(actor, {
-      action: "template_update",
-      targetType: "platform_model_template",
-      targetId: data.templateId,
-      details: {
-        modelName: data.modelName,
-        provider: data.provider,
-      },
-    })
-
-    invalidate()
-    return ok({ templateId: data.templateId })
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : ""
-    if (msg.includes("Invalid key reference"))
-      return fail("VALIDATION", "密钥引用无效或已禁用")
-    console.error("[ACTION] updateTemplateAction 失败", err)
-    return fail("INTERNAL", "更新模板失败")
-  }
-}
-
-// Matches the `primary` field from /api/admin/models-dev/lookup response (see route.ts).
-// Keeps a narrow shape — we don't need the whole MappedModel here.
-type UpstreamPrimary = {
-  id: string
-  providerId: string
-  contextWindow: number | null
-  maxOutputTokens: number | null
-  inputCostPerMtok: number
-  outputCostPerMtok: number
-  supportsReasoning: boolean
-  supportsToolCall: boolean
-  supportsStructuredOutput: boolean
-  family: string | null
-  modalities: { input: string[]; output: string[] }
-  knowledge: string | null
-  releaseDate: string | null
-  lastUpdated: string | null
-  attachment: boolean
-  temperature: boolean
-  openWeights: boolean
-}
-
-async function fetchUpstreamByAnchor(
-  providerId: string,
-  modelId: string,
-): Promise<UpstreamPrimary | null> {
-  const res = await fetch("https://models.dev/api.json")
-  if (!res.ok) throw new Error(`models.dev fetch failed: ${res.status}`)
-  const all = (await res.json()) as Record<string, {
-    name?: string
-    models?: Record<string, {
-      id?: string
-      family?: string
-      modalities?: { input?: string[]; output?: string[] }
-      cost?: { input?: number; output?: number }
-      limit?: { context?: number; output?: number }
-      reasoning?: boolean
-      tool_call?: boolean
-      structured_output?: boolean
-      attachment?: boolean
-      temperature?: boolean
-      open_weights?: boolean
-      knowledge?: string
-      release_date?: string
-      last_updated?: string
-    }>
-  }>
-  const provider = all[providerId]
-  const model = provider?.models?.[modelId]
-  if (!provider || !model) return null
-  return {
-    id: model.id ?? modelId,
-    providerId,
-    contextWindow: model.limit?.context ?? null,
-    maxOutputTokens: model.limit?.output ?? null,
-    inputCostPerMtok: model.cost?.input ?? 0,
-    outputCostPerMtok: model.cost?.output ?? 0,
-    supportsReasoning: model.reasoning ?? false,
-    supportsToolCall: model.tool_call ?? false,
-    supportsStructuredOutput: model.structured_output ?? false,
-    family: model.family ?? null,
-    modalities: {
-      input: model.modalities?.input ?? ["text"],
-      output: model.modalities?.output ?? ["text"],
-    },
-    knowledge: model.knowledge ?? null,
-    releaseDate: model.release_date ?? null,
-    lastUpdated: model.last_updated ?? null,
-    attachment: model.attachment ?? false,
-    temperature: model.temperature ?? false,
-    openWeights: model.open_weights ?? false,
-  }
-}
-
-export async function refreshModelsDevSnapshotAction(
-  input: RefreshModelsDevSnapshotInput,
-): Promise<ActionResult<{ templateId: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(RefreshModelsDevSnapshotSchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    const template = await getPlatformModelTemplateById(data.templateId)
-    if (!template) return fail("NOT_FOUND", "模板不存在")
-
-    const providerId = template.models_dev_provider_id
-    const modelId = template.models_dev_model_id
-    if (!providerId || !modelId) {
-      return fail("VALIDATION", "模板未锚定到 models.dev，请先在编辑页中选择一个上游模型")
-    }
-
-    const upstream = await fetchUpstreamByAnchor(providerId, modelId)
-    if (!upstream) {
-      return fail("NOT_FOUND", `锚定的 models.dev 模型 ${providerId}/${modelId} 已不存在`)
-    }
-
-    const snapshot = {
-      fetchedAt: new Date().toISOString(),
-      providerId,
-      modelId,
-      data: {
-        contextWindow: upstream.contextWindow,
-        maxOutputTokens: upstream.maxOutputTokens,
-        inputCostPerMtok: upstream.inputCostPerMtok,
-        outputCostPerMtok: upstream.outputCostPerMtok,
-        supportsReasoning: upstream.supportsReasoning,
-        supportsToolCall: upstream.supportsToolCall,
-        supportsStructuredOutput: upstream.supportsStructuredOutput,
-        family: upstream.family,
-        modalities: upstream.modalities,
-        knowledge: upstream.knowledge,
-        releaseDate: upstream.releaseDate,
-        lastUpdated: upstream.lastUpdated,
-        attachment: upstream.attachment,
-        temperature: upstream.temperature,
-        openWeights: upstream.openWeights,
-      },
-    }
-
-    await updatePlatformModelTemplate(data.templateId, {
-      // updatePlatformModelTemplate requires these mirror fields; read from current row.
-      modelName: template.model_name,
-      correspondingModelName: template.corresponding_model_name,
-      provider: template.provider,
-      baseUrl: template.base_url,
-      usdCostPerCall: Number(template.usd_cost_per_call),
-      inputCostUsdPerMtok: Number(template.input_cost_usd_per_mtok),
-      outputCostUsdPerMtok: Number(template.output_cost_usd_per_mtok),
-      billingEnabled: template.billing_enabled,
-      billingMode: template.billing_mode ?? "token",
-      modelsDevSnapshot: snapshot,
-    })
-
-    await writeAudit(actor, {
-      action: "template_refresh_models_dev_snapshot",
-      targetType: "platform_model_template",
-      targetId: data.templateId,
-      details: { providerId, modelId },
-    })
-
-    invalidate()
-    return ok({ templateId: data.templateId })
-  } catch (err) {
-    console.error("[ACTION] refreshModelsDevSnapshotAction 失败", err)
-    return fail("INTERNAL", "刷新 models.dev 快照失败")
-  }
+// ---------------------------------------------------------------------------
+// Suspended: models.dev snapshot refresh.
+// In the pre-catalog world this fetched models.dev and wrote a snapshot into
+// a template row. The catalog now owns the spec; the replacement is a PR
+// against `packages/db/src/model-catalog/models/*.ts`. We keep the action
+// signature so any callers (UI buttons, scripts) get a clear retirement
+// notice instead of a 500.
+// ---------------------------------------------------------------------------
+export async function refreshModelsDevSnapshotAction(): Promise<
+  ActionResult<{ suspended: true }>
+> {
+  return fail(
+    "VALIDATION",
+    "已停用：catalog 时代的等价操作是修改 packages/db/src/model-catalog 并发起 PR",
+  )
 }

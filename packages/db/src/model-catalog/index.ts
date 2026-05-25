@@ -53,15 +53,21 @@ export {
   applyBindingOverride,
   applyModelOverride,
   applyOverrides,
+  clearBindingOverride,
+  clearModelOverride,
   readBindingOverride,
   readBindingOverridesBulk,
   readModelOverride,
   readModelOverridesBulk,
+  writeBindingOverride,
+  writeModelOverride,
 } from "./overrides"
 export type {
   BindingOverride,
+  BindingOverrideWritePatch,
   EffectiveCatalog,
   ModelOverride,
+  ModelOverrideWritePatch,
 } from "./overrides"
 
 // ----- Display ---------------------------------------------------------------

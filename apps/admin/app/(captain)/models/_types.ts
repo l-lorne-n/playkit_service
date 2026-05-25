@@ -1,159 +1,109 @@
+/**
+ * Stage-4 view-model types for the catalog-driven admin Models page.
+ *
+ * The page renders three logical sections from the same loader payload:
+ *
+ *   Section A (read-only)  — the code-defined catalog: models + bindings.
+ *   Section B (runtime)    — Redis override knobs per binding / per model.
+ *   Section C (display)    — `model_display` rows: marketing badges + ordering.
+ *
+ * Catalog details still come from `@playkit/db/model-catalog`; this file just
+ * names the merged shapes the UI consumes.
+ */
+
 export type ModelType = "text" | "image" | "transcription" | "3d"
 
-export type SizeValidationMode =
-  | "free"
-  | "max"
-  | "multiplier"
-  | "enum"
-  | "aspectRatio"
+export type DisplayScope = "model" | "binding"
 
-export type TemplateSizeValidationMode =
-  | "free"
-  | "multiplier"
-  | "enum"
-  | "aspectRatio"
-
-export type ProviderInfoRow = {
-  id: string
-  provider: string
-  correspondingModelName: string
-  baseUrl: string
-  weight: number
-  isActive: boolean
-  // Count of fields that differ between local template and its models.dev snapshot (0 if unanchored).
-  driftCount?: number
+/** A `model_display` row, surfaced to the UI as either model- or binding-scoped. */
+export type DisplayRowVM = {
+  code: string
+  scope: DisplayScope
+  is_recommended: boolean
+  display_order: number
+  badge_text: string | null
+  description_override: string | null
+  icon_override: string | null
+  updated_at: string
+  updated_by: string | null
 }
 
-export type ModelGroupRow = {
-  groupId: string
+/** Active Redis override on a binding. Empty object = no override. */
+export type BindingOverrideVM = {
+  enabled?: boolean
+  weight?: number
+}
+
+/** Active Redis override on a model group. Empty object = no override. */
+export type ModelOverrideVM = {
+  enabled?: boolean
+  failoverEnabled?: boolean
+  failoverMaxAttempts?: number
+  failoverDelayMs?: number
+}
+
+export type CatalogPricingVM = {
+  billingMode: "token" | "call" | "hybrid"
+  usdCostPerCall: string
+  inputUsdPerMtok: string
+  outputUsdPerMtok: string
+  billingEnabled: boolean
+}
+
+export type BindingRowVM = {
+  /** `${modelName}@${providerId}` — primary key for Redis overrides + display. */
+  code: string
+  modelName: string
+  /** Provider id from the catalog (e.g. `v36`). */
+  provider: string
+  /** Human-friendly provider name. */
+  providerName: string
+  /** Upstream model id (may differ from catalog `modelName`). */
+  correspondingModelName: string
+  /** Catalog-defined default weight (0..100). */
+  defaultWeight: number
+  /** Catalog-defined default enabled flag. */
+  defaultEnabled: boolean
+  pricing: CatalogPricingVM
+  keyRef: string
+  baseUrl: string
+  /** Redis override for this binding (empty object if none). */
+  override: BindingOverrideVM
+  /** model_display row keyed by binding code (scope='binding'). */
+  display: DisplayRowVM | null
+}
+
+export type ModelRowVM = {
   modelName: string
   modelType: ModelType
-  description: string | null
-  icon: string | null
-  isActive: boolean
-  isVisible: boolean
-  enableFailover: boolean
-  maxFailoverAttempts: number
-  failoverDelayMs: number
-  providerCount: number
-  healthyCount: number
-  unhealthyCount: number
-  totalWeight: number
-  providers: ProviderInfoRow[]
-  deletedAt: string | null
-  createdAt: string
-  updatedAt: string
-  // Input capabilities
-  supportsImageInput: boolean
-  maxInputImages: number | null
-  supportsAudioInput: boolean
-  maxInputAudios: number | null
-  // Image output size validation
-  sizeValidationMode: SizeValidationMode | null
-  sizeValidationMaxWidth: number | null
-  sizeValidationMaxHeight: number | null
-  sizeValidationMultiplier: number | null
-  sizeValidationEnum: string[] | null
-  sizeAspectRatioMap: Record<string, string> | null
-  // Fallback
-  fallbackTemplateId: string | null
-  // Aggregate drift across all providers in this group.
-  groupDriftCount?: number
-}
-
-export type TemplateRow = {
-  id: string
-  modelName: string
-  correspondingModelName: string
-  provider: string
-  baseUrl: string | null
-  modelType: string | null
-  groupId: string | null
-  isActive: boolean
-  billingMode: string | null
-  billingEnabled: boolean
-  weight: number
+  /** Catalog-defined description (may be JSON i18n). */
+  description: string
   icon: string | null
   series: string | null
-  keyType: "direct" | "reference" | null
-  keyReference: string | null
-  modelDescription: string | null
-  usdCostPerCall: number
-  inputCostUsdPerMtok: number
-  outputCostUsdPerMtok: number
-  createdAt: string | null
-  updatedAt: string | null
-  // models.dev spec fields
-  contextWindow: number | null
-  maxOutputTokens: number | null
-  supportsReasoning: boolean
-  supportsToolCall: boolean
-  supportsStructuredOutput: boolean
-  // Multimodal
-  isMultimodalTextModel: boolean
-  // Display
-  isRecommended: boolean
   speed: number | null
-  // models.dev persistent anchor (pinned by admin)
-  modelsDevProviderId: string | null
-  modelsDevModelId: string | null
-  // Last-known upstream snapshot. Parsed from JSONB column; use _lib/drift.ts parseSnapshot for type safety at runtime.
-  modelsDevSnapshot: Record<string, unknown> | null
+  failoverDefault: {
+    enabled: boolean
+    maxAttempts: number
+    delayMs: number
+  }
+  variantKinds: readonly string[]
+  /** Redis override for this model (empty object if none). */
+  override: ModelOverrideVM
+  /** model_display row keyed by modelName (scope='model'). */
+  display: DisplayRowVM | null
+  bindings: BindingRowVM[]
 }
 
-export type ProviderMeta = {
-  key: string
-  name: string
-  supportedModelTypes: readonly string[]
-  baseUrl: string
-  native: boolean
-}
-
-export type KeyMeta = {
+export type ProviderRefVM = {
   id: string
-  provider: string
-  keyName: string
-  isActive: boolean
-}
-
-export type ProviderHealthInfo = {
-  templateId: string
-  failures: number
-  lastFailure: number | null
-  latency: number | null
-  isHealthy: boolean
-}
-
-export type ModelsDevLookupResult = {
-  found: boolean
-  model: {
-    id: string
-    name: string
-    family: string
-    contextWindow: number | null
-    maxOutputTokens: number | null
-    modalities: { input: string[]; output: string[] }
-    supportsReasoning: boolean
-    supportsToolCall: boolean
-    supportsStructuredOutput: boolean
-    inputCostPerMtok: number
-    outputCostPerMtok: number
-  } | null
-  matches: Array<{
-    id: string
-    name: string
-    providerId: string
-    providerName: string
-  }>
+  displayName: string
+  sdkType: string
+  baseUrl: string
 }
 
 export type ModelsPageData = {
-  activatedGroups: ModelGroupRow[]
-  deactivatedGroups: ModelGroupRow[]
-  standaloneTemplates: TemplateRow[]
-  allTemplates: TemplateRow[]
-  providers: ProviderMeta[]
-  keys: KeyMeta[]
+  models: ModelRowVM[]
+  providers: ProviderRefVM[]
 }
 
 export const MODEL_TYPE_LABEL: Record<ModelType, string> = {

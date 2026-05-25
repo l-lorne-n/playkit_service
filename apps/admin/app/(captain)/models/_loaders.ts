@@ -1,178 +1,120 @@
 import "server-only"
 import {
-  getAllProviderKeys,
-  getModelsWithProvidersForAdmin,
-  getPlatformModelTemplates,
-} from "@playkit/db"
-import { ALL_MODELS, ALL_PROVIDERS } from "@playkit/db/model-catalog"
+  ALL_MODELS,
+  ALL_PROVIDERS,
+  makeBindingCode,
+  readAllDisplay,
+  readBindingOverridesBulk,
+  readModelOverridesBulk,
+} from "@playkit/db/model-catalog"
 import type {
-  KeyMeta,
-  ModelGroupRow,
+  BindingRowVM,
+  ModelRowVM,
   ModelsPageData,
-  ProviderInfoRow,
-  ProviderMeta,
-  SizeValidationMode,
-  TemplateRow,
+  ProviderRefVM,
 } from "./_types"
-import { computeDrift, parseSnapshot, type DriftableTemplate } from "./_lib/drift"
 
-const VALID_SIZE_MODES = new Set(["free", "max", "multiplier", "enum", "aspectRatio"])
-
-function toSizeValidationMode(v: string | null | undefined): SizeValidationMode | null {
-  if (v && VALID_SIZE_MODES.has(v)) return v as SizeValidationMode
-  return null
-}
-
+/**
+ * Catalog-driven loader.
+ *
+ * Source of truth = `ALL_MODELS` / `ALL_PROVIDERS` from
+ * `@playkit/db/model-catalog`. We overlay:
+ *   - Redis binding/model overrides (kill switch + weight + failover tuning)
+ *   - `model_display` rows (marketing knobs keyed by code or modelName)
+ *
+ * Three IO operations run in parallel; downstream rendering is pure.
+ */
 export async function loadModelsPage(): Promise<ModelsPageData> {
-  const [groupsRaw, templatesRaw, keysRaw] = await Promise.all([
-    getModelsWithProvidersForAdmin({ includeDeleted: true }),
-    getPlatformModelTemplates(),
-    getAllProviderKeys(),
+  const bindingCodes: string[] = []
+  for (const m of ALL_MODELS) {
+    for (const b of m.providers) {
+      bindingCodes.push(makeBindingCode(m.modelName, b.provider))
+    }
+  }
+  const modelNames = ALL_MODELS.map((m) => m.modelName)
+
+  const [bindingOverrides, modelOverrides, displayMap] = await Promise.all([
+    readBindingOverridesBulk(bindingCodes),
+    readModelOverridesBulk(modelNames),
+    readAllDisplay(),
   ])
 
-  // Build a lookup templateId → drift count. The admin list-view shows the per-template
-  // and per-group drift badges; actual snapshot objects live on TemplateRow for the sheets.
-  const driftByTemplateId = new Map<string, number>()
-  for (const t of templatesRaw) {
-    const raw = t as Record<string, unknown>
-    const snapshot = parseSnapshot(raw.models_dev_snapshot)
-    if (!snapshot) continue
-    const driftable: DriftableTemplate = {
-      contextWindow: (raw.context_window as number | null) ?? null,
-      maxOutputTokens: (raw.max_output_tokens as number | null) ?? null,
-      inputCostUsdPerMtok: Number(raw.input_cost_usd_per_mtok ?? 0),
-      outputCostUsdPerMtok: Number(raw.output_cost_usd_per_mtok ?? 0),
-      supportsReasoning: Boolean(raw.supports_reasoning),
-      supportsToolCall: Boolean(raw.supports_tool_call),
-      supportsStructuredOutput: Boolean(raw.supports_structured_output),
-      series: (raw.series as string | null) ?? null,
-      billingEnabled: Boolean(raw.billing_enabled),
-    }
-    const { count } = computeDrift(driftable, snapshot)
-    if (count > 0) driftByTemplateId.set(String(t.id), count)
-  }
-
-  const allGroups: ModelGroupRow[] = groupsRaw.map((g) => {
-    const providers = (g.providers || []).map((p): ProviderInfoRow => ({
+  const providerById = new Map<string, ProviderRefVM>()
+  const keyRefById = new Map<string, string>()
+  for (const p of ALL_PROVIDERS) {
+    providerById.set(p.id, {
       id: p.id,
-      provider: p.provider,
-      correspondingModelName: p.corresponding_model_name,
-      baseUrl: p.base_url,
-      weight: p.weight,
-      isActive: p.is_active,
-      driftCount: driftByTemplateId.get(p.id) ?? 0,
-    }))
-    const groupDriftCount = providers.reduce((acc, p) => acc + (p.driftCount ?? 0), 0)
-    return {
-      groupId: g.group_id,
-      modelName: g.model_name,
-      modelType: g.model_type,
-      description: g.description,
-      icon: g.icon,
-      isActive: g.deleted_at == null,
-      isVisible: g.is_visible,
-      enableFailover: g.enable_failover,
-      maxFailoverAttempts: g.max_failover_attempts,
-      failoverDelayMs: g.failover_delay_ms,
-      providerCount: g.provider_count,
-      healthyCount: g.healthy_count,
-      unhealthyCount: g.unhealthy_count,
-      totalWeight: g.total_weight,
-      providers,
-      deletedAt: g.deleted_at,
-      createdAt: g.created_at,
-      updatedAt: g.updated_at,
-      supportsImageInput: g.supports_image_input ?? false,
-      maxInputImages: g.max_input_images ?? null,
-      supportsAudioInput: g.supports_audio_input ?? false,
-      maxInputAudios: g.max_input_audios ?? null,
-      sizeValidationMode: toSizeValidationMode(g.size_validation_mode),
-      sizeValidationMaxWidth: g.size_validation_max_width ?? null,
-      sizeValidationMaxHeight: g.size_validation_max_height ?? null,
-      sizeValidationMultiplier: g.size_validation_multiplier ?? null,
-      sizeValidationEnum: g.size_validation_enum ?? null,
-      sizeAspectRatioMap: g.size_aspect_ratio_map ?? null,
-      fallbackTemplateId: null,
-      groupDriftCount,
-    }
-  })
-
-  const activatedGroups = allGroups.filter((g) => g.deletedAt == null)
-  const deactivatedGroups = allGroups.filter((g) => g.deletedAt != null)
-
-  const allTemplates: TemplateRow[] = templatesRaw.map((t) => {
-    const raw = t as Record<string, unknown>
-    return {
-      id: String(t.id),
-      modelName: String(t.model_name ?? ""),
-      correspondingModelName: String(t.corresponding_model_name ?? ""),
-      provider: String(t.provider ?? ""),
-      baseUrl: (t.base_url as string | null | undefined) ?? null,
-      modelType: t.model_type ?? null,
-      groupId: (raw.group_id as string | null) ?? null,
-      isActive: Boolean(t.is_active),
-      billingMode: t.billing_mode ?? null,
-      billingEnabled: Boolean(t.billing_enabled),
-      weight: Number(raw.weight ?? 100),
-      icon: t.icon ?? null,
-      series: t.series ?? null,
-      keyType: (t.key_reference ? "reference" : "direct") as "direct" | "reference",
-      keyReference: t.key_reference ?? null,
-      modelDescription: t.model_description ?? null,
-      usdCostPerCall: Number(t.usd_cost_per_call ?? 0),
-      inputCostUsdPerMtok: Number(t.input_cost_usd_per_mtok ?? 0),
-      outputCostUsdPerMtok: Number(t.output_cost_usd_per_mtok ?? 0),
-      createdAt: t.created_at ?? null,
-      updatedAt: t.updated_at ?? null,
-      contextWindow: (raw.context_window as number | null) ?? null,
-      maxOutputTokens: (raw.max_output_tokens as number | null) ?? null,
-      supportsReasoning: Boolean(raw.supports_reasoning),
-      supportsToolCall: Boolean(raw.supports_tool_call),
-      supportsStructuredOutput: Boolean(raw.supports_structured_output),
-      isMultimodalTextModel: Boolean(raw.is_multimodal_text_model),
-      isRecommended: Boolean(raw.is_recommended),
-      speed: (raw.speed as number | null) ?? null,
-      modelsDevProviderId: (raw.models_dev_provider_id as string | null) ?? null,
-      modelsDevModelId: (raw.models_dev_model_id as string | null) ?? null,
-      modelsDevSnapshot: (raw.models_dev_snapshot as Record<string, unknown> | null) ?? null,
-    }
-  })
-
-  const standaloneTemplates = allTemplates.filter((t) => t.groupId == null)
-
-  // Derive supportedModelTypes per provider from the catalog: a provider is
-  // considered to "support" a model type if at least one catalog model of that
-  // type has a binding to it.
-  const supportedTypesByProvider = new Map<string, Set<string>>()
-  for (const model of ALL_MODELS) {
-    for (const binding of model.providers) {
-      const set = supportedTypesByProvider.get(binding.provider) ?? new Set<string>()
-      set.add(model.modelType)
-      supportedTypesByProvider.set(binding.provider, set)
-    }
+      displayName: p.displayName,
+      sdkType: p.sdkType,
+      baseUrl: p.baseUrl,
+    })
+    keyRefById.set(p.id, p.keyRef)
   }
 
-  // "native" historically meant "the provider ships its own first-party SDK
-  // (no base_url override needed)" — i.e. not the generic openai-compatible
-  // bridge. Tripo, while specialized, was tracked as non-native in legacy data.
-  const NATIVE_SDK_TYPES = new Set(["openai", "google", "gateway", "replicate"])
+  const models: ModelRowVM[] = ALL_MODELS.map((m): ModelRowVM => {
+    const modelDisplay = displayMap.get(m.modelName) ?? null
+    const modelDisplayScoped =
+      modelDisplay && modelDisplay.scope === "model" ? modelDisplay : null
 
-  const providers: ProviderMeta[] = ALL_PROVIDERS.map((p) => ({
-    key: p.id,
-    name: p.displayName,
-    supportedModelTypes: Array.from(supportedTypesByProvider.get(p.id) ?? []),
-    baseUrl: p.baseUrl,
-    native: NATIVE_SDK_TYPES.has(p.sdkType),
-  }))
+    const bindings: BindingRowVM[] = m.providers.map((b): BindingRowVM => {
+      const code = makeBindingCode(m.modelName, b.provider)
+      const provider = providerById.get(b.provider)
+      const bindingDisplay = displayMap.get(code) ?? null
+      const bindingDisplayScoped =
+        bindingDisplay && bindingDisplay.scope === "binding"
+          ? bindingDisplay
+          : null
 
-  const keys: KeyMeta[] = keysRaw
-    .filter((k) => k.is_active !== false)
-    .map((k) => ({
-      id: k.id,
-      provider: k.provider,
-      keyName: k.key_name,
-      isActive: k.is_active ?? true,
-    }))
+      return {
+        code,
+        modelName: m.modelName,
+        provider: b.provider,
+        providerName: provider?.displayName ?? b.provider,
+        correspondingModelName: b.correspondingModelName,
+        defaultWeight: b.weight,
+        defaultEnabled: b.enabled,
+        pricing: {
+          billingMode: b.pricing.billingMode,
+          usdCostPerCall: b.pricing.usdCostPerCall,
+          inputUsdPerMtok: b.pricing.inputUsdPerMtok,
+          outputUsdPerMtok: b.pricing.outputUsdPerMtok,
+          billingEnabled: b.pricing.billingEnabled,
+        },
+        keyRef: keyRefById.get(b.provider) ?? "",
+        baseUrl: provider?.baseUrl ?? "",
+        override: bindingOverrides.get(code) ?? {},
+        display: bindingDisplayScoped,
+      }
+    })
 
-  return { activatedGroups, deactivatedGroups, standaloneTemplates, allTemplates, providers, keys }
+    return {
+      modelName: m.modelName,
+      modelType: m.modelType,
+      description: m.display.description,
+      icon: m.display.icon ?? null,
+      series: m.display.series ?? null,
+      speed: m.display.speed ?? null,
+      failoverDefault: {
+        enabled: m.failover.enabled,
+        maxAttempts: m.failover.maxAttempts,
+        delayMs: m.failover.delayMs,
+      },
+      variantKinds: m.variantSupport.kinds,
+      override: modelOverrides.get(m.modelName) ?? {},
+      display: modelDisplayScoped,
+      bindings,
+    }
+  })
+
+  // Stable ordering: by display_order then modelName.
+  models.sort((a, b) => {
+    const ao = a.display?.display_order ?? 0
+    const bo = b.display?.display_order ?? 0
+    if (ao !== bo) return ao - bo
+    return a.modelName.localeCompare(b.modelName)
+  })
+
+  const providers: ProviderRefVM[] = Array.from(providerById.values())
+
+  return { models, providers }
 }

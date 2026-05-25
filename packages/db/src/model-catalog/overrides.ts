@@ -229,6 +229,91 @@ export interface EffectiveCatalog {
   groups: ModelProviderGroup[]
 }
 
+// ---------------------------------------------------------------------------
+// Write helpers (admin runtime overrides)
+// ---------------------------------------------------------------------------
+// These set / clear the same Redis hashes that the readers above consume.
+// Each write encodes the patch fields plus optional `audit_actor`/`audit_at`
+// forensic fields (the readers ignore unknown hash fields, so this is safe
+// and surfaces "who last touched this binding" via `redis-cli HGETALL`).
+//
+// Callers are expected to call `invalidateRoutingTable()` after these write
+// helpers complete so the routing layer's L1/L2 caches re-pick up the change.
+// We don't call it here to keep this module dependency-light (overrides.ts
+// shouldn't import routing-table.ts to avoid circular wiring).
+
+export interface BindingOverrideWritePatch {
+  enabled?: boolean
+  weight?: number
+  actor?: string
+}
+
+export interface ModelOverrideWritePatch {
+  enabled?: boolean
+  failoverEnabled?: boolean
+  failoverMaxAttempts?: number
+  failoverDelayMs?: number
+  actor?: string
+}
+
+function nowIso(): string {
+  return new Date().toISOString()
+}
+
+/**
+ * Upsert a binding override hash. Only the fields present in `patch` are
+ * written — unspecified fields keep their existing Redis value (so a partial
+ * patch acts like HSET, not a full hash replace).
+ */
+export async function writeBindingOverride(
+  code: string,
+  patch: BindingOverrideWritePatch,
+): Promise<void> {
+  const fields: Record<string, string> = {}
+  if (patch.enabled !== undefined) fields.enabled = patch.enabled ? "1" : "0"
+  if (patch.weight !== undefined) fields.weight = String(patch.weight)
+  if (patch.actor !== undefined) fields.audit_actor = patch.actor
+  fields.audit_at = nowIso()
+
+  if (Object.keys(fields).length === 0) return
+  const redis = getRedis()
+  await redis.hset(bindingOverrideKey(code), fields)
+}
+
+export async function writeModelOverride(
+  modelName: string,
+  patch: ModelOverrideWritePatch,
+): Promise<void> {
+  const fields: Record<string, string> = {}
+  if (patch.enabled !== undefined) fields.enabled = patch.enabled ? "1" : "0"
+  if (patch.failoverEnabled !== undefined) {
+    fields.failover_enabled = patch.failoverEnabled ? "1" : "0"
+  }
+  if (patch.failoverMaxAttempts !== undefined) {
+    fields.failover_max_attempts = String(patch.failoverMaxAttempts)
+  }
+  if (patch.failoverDelayMs !== undefined) {
+    fields.failover_delay_ms = String(patch.failoverDelayMs)
+  }
+  if (patch.actor !== undefined) fields.audit_actor = patch.actor
+  fields.audit_at = nowIso()
+
+  if (Object.keys(fields).length === 0) return
+  const redis = getRedis()
+  await redis.hset(modelOverrideKey(modelName), fields)
+}
+
+/** Drop the binding override entirely — catalog defaults apply again. */
+export async function clearBindingOverride(code: string): Promise<void> {
+  const redis = getRedis()
+  await redis.del(bindingOverrideKey(code))
+}
+
+export async function clearModelOverride(modelName: string): Promise<void> {
+  const redis = getRedis()
+  await redis.del(modelOverrideKey(modelName))
+}
+
 /**
  * High-level entry: take a list of `ResolvedBinding`s + the unique models they
  * belong to, fetch all overrides in two pipelined Redis calls, and return the

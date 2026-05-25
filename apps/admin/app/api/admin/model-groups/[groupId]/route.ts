@@ -3,10 +3,7 @@ import { requireRole } from "@playkit/auth/server"
 import { ERROR_CODES } from "@playkit/common/errors"
 import {
   getProviderGroupById,
-  updateProviderGroup,
-  deleteProviderGroup,
   getGroupTemplatesForAdmin,
-  isModelNameAvailable,
 } from "@playkit/db"
 
 type RouteContext = {
@@ -14,12 +11,18 @@ type RouteContext = {
 }
 
 /**
- * GET /api/admin/model-groups/[groupId]
- * Get a single provider group with its templates
+ * GET — kept for read-only consumers. Stage-4 admin reads from
+ * `@playkit/db/model-catalog`; other apps may still resolve a group projection
+ * by id.
  */
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
-    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    await requireRole([
+      "maintainer",
+      "administrator",
+      "super_admin",
+      "creator",
+    ])
 
     const { groupId } = await context.params
 
@@ -27,223 +30,43 @@ export async function GET(request: NextRequest, context: RouteContext) {
     if (!group) {
       return NextResponse.json(
         { error: "Group not found", code: ERROR_CODES.GROUP_NOT_FOUND },
-        { status: 404 }
+        { status: 404 },
       )
     }
 
-    // Get templates for this group
     const templates = await getGroupTemplatesForAdmin(groupId)
 
-    return NextResponse.json({
-      ...group,
-      templates,
-    })
+    return NextResponse.json({ ...group, templates })
   } catch (error) {
-    console.error("[ADMIN] Failed to fetch model group:", error)
+    console.error("[ADMIN] Failed to fetch group:", error)
     if (error instanceof Error && error.message === "Insufficient permissions") {
       return NextResponse.json(
-        { error: "Administrator role required", code: ERROR_CODES.AUTH_UNAUTHORIZED },
-        { status: 403 }
+        {
+          error: "Administrator role required",
+          code: ERROR_CODES.AUTH_UNAUTHORIZED,
+        },
+        { status: 403 },
       )
     }
     return NextResponse.json(
       { error: "Internal server error", code: ERROR_CODES.INTERNAL_ERROR },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }
 
-/**
- * PUT /api/admin/model-groups/[groupId]
- * Update a provider group
- *
- * Body (all optional):
- * - modelName: string
- * - modelType: 'text' | 'image' | 'transcription' | '3d'
- * - description: string
- * - enableFailover: boolean
- * - maxFailoverAttempts: number (1-10)
- * - failoverDelayMs: number (0-5000)
- * - icon: string | null
- */
-export async function PUT(request: NextRequest, context: RouteContext) {
-  try {
-    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+const RETIRED_BODY = JSON.stringify({
+  error: "GONE",
+  message:
+    "DB-direct model edits are retired. Edit packages/db/src/model-catalog/{providers,models}/*.ts and open a PR. Runtime overrides go through admin /(captain)/models server actions.",
+})
 
-    const { groupId } = await context.params
+const RETIRED_HEADERS = { "Content-Type": "application/json" }
 
-    // Check if group exists
-    const existingGroup = await getProviderGroupById(groupId)
-    if (!existingGroup) {
-      return NextResponse.json(
-        { error: "Group not found", code: ERROR_CODES.GROUP_NOT_FOUND },
-        { status: 404 }
-      )
-    }
-
-    const body = await request.json()
-    const {
-      modelName,
-      modelType,
-      description,
-      enableFailover,
-      maxFailoverAttempts,
-      failoverDelayMs,
-      isVisible,
-      icon,
-      // Image input capability
-      supportsImageInput,
-      maxInputImages,
-      // Audio input capability
-      supportsAudioInput,
-      maxInputAudios,
-      // Image output size validation (for image models)
-      sizeValidationMode,
-      sizeValidationMaxWidth,
-      sizeValidationMaxHeight,
-      sizeValidationMultiplier,
-      sizeValidationEnum,
-      sizeAspectRatioMap,
-    } = body
-
-    // Validate modelName if provided
-    if (modelName !== undefined) {
-      if (typeof modelName !== "string" || modelName.trim().length === 0) {
-        return NextResponse.json(
-          { error: "Model name cannot be empty", code: ERROR_CODES.MISSING_PARAMS },
-          { status: 400 }
-        )
-      }
-
-      // Check uniqueness only if name is changing
-      if (modelName.trim() !== existingGroup.model_name) {
-        const isAvailable = await isModelNameAvailable(modelName.trim(), groupId)
-        if (!isAvailable) {
-          return NextResponse.json(
-            { error: "Model name already exists", code: ERROR_CODES.MISSING_PARAMS },
-            { status: 400 }
-          )
-        }
-      }
-    }
-
-    // Validate modelType if provided
-    if (modelType !== undefined) {
-      const validTypes = ["text", "image", "transcription", "3d"]
-      if (!validTypes.includes(modelType)) {
-        return NextResponse.json(
-          { error: "Invalid model type", code: ERROR_CODES.MISSING_PARAMS },
-          { status: 400 }
-        )
-      }
-    }
-
-    // Validate numeric fields
-    if (maxFailoverAttempts !== undefined) {
-      if (typeof maxFailoverAttempts !== "number" || maxFailoverAttempts < 1 || maxFailoverAttempts > 10) {
-        return NextResponse.json(
-          { error: "maxFailoverAttempts must be between 1 and 10", code: ERROR_CODES.MISSING_PARAMS },
-          { status: 400 }
-        )
-      }
-    }
-
-    if (failoverDelayMs !== undefined) {
-      if (typeof failoverDelayMs !== "number" || failoverDelayMs < 0 || failoverDelayMs > 5000) {
-        return NextResponse.json(
-          { error: "failoverDelayMs must be between 0 and 5000", code: ERROR_CODES.MISSING_PARAMS },
-          { status: 400 }
-        )
-      }
-    }
-
-    // Handle description - can be string or i18n object
-    let processedDescription = description
-    if (description !== undefined) {
-      if (typeof description === "string") {
-        processedDescription = description.trim() || null
-      } else if (typeof description === "object" && description !== null) {
-        // i18n object - store as JSON string
-        processedDescription = JSON.stringify(description)
-      }
-    }
-
-    // Update the group
-    const updatedGroup = await updateProviderGroup(groupId, {
-      modelName: modelName?.trim(),
-      modelType,
-      description: processedDescription,
-      enableFailover,
-      maxFailoverAttempts,
-      failoverDelayMs,
-      isVisible,
-      icon: icon !== undefined ? icon : undefined,
-      // Image input capability
-      supportsImageInput,
-      maxInputImages,
-      // Audio input capability
-      supportsAudioInput,
-      maxInputAudios,
-      // Image output size validation (for image models)
-      sizeValidationMode,
-      sizeValidationMaxWidth,
-      sizeValidationMaxHeight,
-      sizeValidationMultiplier,
-      sizeValidationEnum,
-      sizeAspectRatioMap,
-    })
-
-    return NextResponse.json(updatedGroup)
-  } catch (error) {
-    console.error("[ADMIN] Failed to update model group:", error)
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json(
-        { error: "Administrator role required", code: ERROR_CODES.AUTH_UNAUTHORIZED },
-        { status: 403 }
-      )
-    }
-    return NextResponse.json(
-      { error: "Internal server error", code: ERROR_CODES.INTERNAL_ERROR },
-      { status: 500 }
-    )
-  }
+export function PUT() {
+  return new NextResponse(RETIRED_BODY, { status: 410, headers: RETIRED_HEADERS })
 }
 
-/**
- * DELETE /api/admin/model-groups/[groupId]
- * Soft delete a provider group
- * Note: Templates in the group will have their group_id set to NULL
- */
-export async function DELETE(request: NextRequest, context: RouteContext) {
-  try {
-    // Require higher permission for deletion
-    await requireRole(["administrator", "super_admin", "creator"])
-
-    const { groupId } = await context.params
-
-    // Check if group exists
-    const existingGroup = await getProviderGroupById(groupId)
-    if (!existingGroup) {
-      return NextResponse.json(
-        { error: "Group not found", code: ERROR_CODES.GROUP_NOT_FOUND },
-        { status: 404 }
-      )
-    }
-
-    await deleteProviderGroup(groupId)
-
-    return NextResponse.json({ success: true })
-  } catch (error) {
-    console.error("[ADMIN] Failed to delete model group:", error)
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json(
-        { error: "Administrator role required", code: ERROR_CODES.AUTH_UNAUTHORIZED },
-        { status: 403 }
-      )
-    }
-    return NextResponse.json(
-      { error: "Internal server error", code: ERROR_CODES.INTERNAL_ERROR },
-      { status: 500 }
-    )
-  }
+export function DELETE() {
+  return new NextResponse(RETIRED_BODY, { status: 410, headers: RETIRED_HEADERS })
 }

@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation"
 import type { Roles } from "@playkit/auth"
 import {
   Badge,
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -15,60 +14,32 @@ import {
   TabsList,
   TabsTrigger,
 } from "@playkit/ui"
-import { Plus } from "lucide-react"
-import type {
-  KeyMeta,
-  ModelGroupRow,
-  ProviderMeta,
-  TemplateRow,
-} from "../_types"
-import { ModelGroupsTable } from "./model-groups-table"
-import { DeactivatedGroupsTable } from "./deactivated-groups-table"
-import { StandaloneTemplatesSection } from "./standalone-templates-section"
-import { ModelGroupSheet } from "./model-group-sheet"
-import { ModelProvidersSheet } from "./model-providers-sheet"
-import { DeactivateGroupDialog } from "./deactivate-group-dialog"
-import { TemplateSheet } from "./template-sheet"
+import type { ModelRowVM, ProviderRefVM } from "../_types"
+import { CatalogReadonlySection } from "./catalog-readonly-section"
+import { RuntimeKnobsSection } from "./runtime-knobs-section"
+import { DisplayKnobsSection } from "./display-knobs-section"
 
 type Props = {
-  activatedGroups: ModelGroupRow[]
-  deactivatedGroups: ModelGroupRow[]
-  standaloneTemplates: TemplateRow[]
-  allTemplates: TemplateRow[]
-  providers: ProviderMeta[]
-  keys: KeyMeta[]
+  models: ModelRowVM[]
+  providers: ProviderRefVM[]
   tab: string
   viewerRole: Roles
 }
 
-export function ModelsPageClient({
-  activatedGroups,
-  deactivatedGroups,
-  standaloneTemplates,
-  allTemplates,
-  providers,
-  keys,
-  tab,
-  viewerRole,
-}: Props) {
+/**
+ * Stage-4 admin Models page.
+ *
+ * Replaces the legacy "create/edit group + template" UI with three tabs:
+ *  - catalog   (Section A — read-only mirror of the code-defined catalog)
+ *  - runtime   (Section B — Redis kill switches, weights, failover tuning)
+ *  - display   (Section C — model_display upserts for marketing/UX)
+ *
+ * Structural changes (add/remove models or bindings) are now PRs against
+ * `packages/db/src/model-catalog/`. Maintainers never touch tables here.
+ */
+export function ModelsPageClient({ models, providers, tab, viewerRole }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
-
-  const [createGroupOpen, setCreateGroupOpen] = React.useState(false)
-  const [createTemplateOpen, setCreateTemplateOpen] = React.useState(false)
-  const [editGroup, setEditGroup] = React.useState<ModelGroupRow | null>(null)
-  const [providersGroup, setProvidersGroup] = React.useState<ModelGroupRow | null>(null)
-  const [deactivateGroup, setDeactivateGroup] = React.useState<ModelGroupRow | null>(null)
-  const [editTemplate, setEditTemplate] = React.useState<TemplateRow | null>(null)
-
-  // After a template is created/updated/removed, `activatedGroups` is re-fetched by the server
-  // component. But `providersGroup` is a snapshot captured when the row was clicked and will go
-  // stale. Re-project it from the refreshed list whenever that list changes.
-  React.useEffect(() => {
-    if (!providersGroup) return
-    const fresh = activatedGroups.find((g) => g.groupId === providersGroup.groupId)
-    if (fresh && fresh !== providersGroup) setProvidersGroup(fresh)
-  }, [activatedGroups, providersGroup])
 
   const changeTab = React.useCallback(
     (nextTab: string) => {
@@ -79,131 +50,49 @@ export function ModelsPageClient({
     [router, searchParams],
   )
 
+  // viewerRole is currently passed through but every action in the new flow
+  // re-checks the role server-side. Reserved for future per-section gating.
+  void viewerRole
+
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-4">
-            <CardTitle>平台模型管理</CardTitle>
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={() => setCreateTemplateOpen(true)}>
-                <Plus className="mr-1 h-4 w-4" />
-                创建模板
-              </Button>
-              <Button size="sm" onClick={() => setCreateGroupOpen(true)}>
-                <Plus className="mr-1 h-4 w-4" />
-                创建模型组
-              </Button>
-            </div>
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <CardTitle>平台模型管理（Stage 4 · 目录只读 + 运行时旋钮）</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              模型目录由代码定义。新增/删除/修改 model 或 provider 绑定请发 PR：
+              <code className="ml-1 rounded bg-muted px-1 py-0.5 text-xs">
+                packages/db/src/model-catalog/
+              </code>
+            </p>
           </div>
-        </CardHeader>
-        <CardContent>
-          <Tabs value={tab} onValueChange={changeTab}>
-            <TabsList>
-              <TabsTrigger value="activated">
-                已激活
-                <Badge variant="secondary" className="ml-1.5">
-                  {activatedGroups.length}
-                </Badge>
-              </TabsTrigger>
-              <TabsTrigger value="deactivated">
-                已停用
-                {deactivatedGroups.length > 0 && (
-                  <Badge variant="outline" className="ml-1.5">
-                    {deactivatedGroups.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            </TabsList>
+          <Badge variant="outline" className="shrink-0">
+            {models.length} 模型 · {providers.length} provider
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <Tabs value={tab} onValueChange={changeTab}>
+          <TabsList>
+            <TabsTrigger value="catalog">目录</TabsTrigger>
+            <TabsTrigger value="runtime">运行时旋钮</TabsTrigger>
+            <TabsTrigger value="display">展示配置</TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="activated" className="mt-6 space-y-6">
-              <ModelGroupsTable
-                groups={activatedGroups}
-                viewerRole={viewerRole}
-                onManageProviders={setProvidersGroup}
-                onEditGroup={setEditGroup}
-                onDeactivateGroup={setDeactivateGroup}
-                onCreateGroup={() => setCreateGroupOpen(true)}
-              />
-              <StandaloneTemplatesSection
-                templates={standaloneTemplates}
-                groups={activatedGroups}
-                providers={providers}
-                keys={keys}
-                viewerRole={viewerRole}
-                onEditTemplate={setEditTemplate}
-                onCreateTemplate={() => setCreateTemplateOpen(true)}
-              />
-            </TabsContent>
+          <TabsContent value="catalog" className="mt-6">
+            <CatalogReadonlySection models={models} />
+          </TabsContent>
 
-            <TabsContent value="deactivated" className="mt-6">
-              <DeactivatedGroupsTable
-                groups={deactivatedGroups}
-                viewerRole={viewerRole}
-              />
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
+          <TabsContent value="runtime" className="mt-6">
+            <RuntimeKnobsSection models={models} />
+          </TabsContent>
 
-      <ModelGroupSheet
-        open={createGroupOpen}
-        onOpenChange={setCreateGroupOpen}
-        mode="create"
-      />
-
-      {editGroup && (
-        <ModelGroupSheet
-          open={!!editGroup}
-          onOpenChange={(o) => !o && setEditGroup(null)}
-          mode="edit"
-          initial={editGroup}
-        />
-      )}
-
-      {createTemplateOpen && (
-        <TemplateSheet
-          open={createTemplateOpen}
-          onOpenChange={setCreateTemplateOpen}
-          mode="create"
-          providers={providers}
-          groups={activatedGroups}
-          keys={keys}
-        />
-      )}
-
-      {providersGroup && (
-        <ModelProvidersSheet
-          open={!!providersGroup}
-          onOpenChange={(o) => !o && setProvidersGroup(null)}
-          group={providersGroup}
-          allTemplates={allTemplates}
-          providers={providers}
-          keys={keys}
-          onEditTemplate={setEditTemplate}
-        />
-      )}
-
-      {deactivateGroup && (
-        <DeactivateGroupDialog
-          open={!!deactivateGroup}
-          onOpenChange={(o) => !o && setDeactivateGroup(null)}
-          group={deactivateGroup}
-          allGroups={activatedGroups}
-        />
-      )}
-
-      {editTemplate && (
-        <TemplateSheet
-          open={!!editTemplate}
-          onOpenChange={(o) => !o && setEditTemplate(null)}
-          mode="edit"
-          providers={providers}
-          groups={activatedGroups}
-          initial={editTemplate}
-          keys={keys}
-        />
-      )}
-    </>
+          <TabsContent value="display" className="mt-6">
+            <DisplayKnobsSection models={models} />
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
   )
 }
