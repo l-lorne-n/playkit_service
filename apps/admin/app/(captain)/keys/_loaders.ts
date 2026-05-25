@@ -1,6 +1,6 @@
 import "server-only"
 import { getAllProviderKeys, getTemplatesUsingKey } from "@playkit/db"
-import { PREDEFINED_PROVIDERS } from "@/lib/provider-definitions"
+import { ALL_PROVIDERS } from "@playkit/db/model-catalog"
 import type {
   KeyListResult,
   KeyRow,
@@ -57,9 +57,9 @@ export async function listKeys(params: {
 }
 
 export function listProviderOptions(): ProviderOption[] {
-  return Object.entries(PREDEFINED_PROVIDERS).map(([value, p]) => ({
-    value,
-    label: p.name,
+  return ALL_PROVIDERS.map((p) => ({
+    value: p.id,
+    label: p.displayName,
   }))
 }
 

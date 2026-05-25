@@ -98,6 +98,9 @@ export async function handleChatRequest(
     tool_choice,
     // Thinking
     thinking,
+    // Forward-compat: optional catalog variant id (voice clone, fine-tune,
+    // LoRA, persona). Threaded into resolveModel() but a no-op today.
+    variant: variantId,
   } = ctx.requestBody
 
   // ========== 1. Validate required params ==========
@@ -204,7 +207,14 @@ export async function handleChatRequest(
   const parallelStart = Date.now()
   console.log("[CHAT-CORE] Starting parallel: modelResolve + walletValidate + circuitState...")
   const [modelResult, walletResult, circuitState] = await Promise.all([
-    resolveModel(model, ctx.game?.id || null, ctx.token.user_uuid, "chat", []),
+    resolveModel(
+      model,
+      ctx.game?.id || null,
+      ctx.token.user_uuid,
+      "chat",
+      [],
+      typeof variantId === "string" ? variantId : undefined,
+    ),
     validateWallet(ctx.game, ctx.token),
     getModelCircuitState(model),
   ])

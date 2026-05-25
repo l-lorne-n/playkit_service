@@ -3,32 +3,35 @@
  *
  * The catalog (code) is source of truth for which bindings exist. The DB still
  * holds anchor rows in `platform_model_templates` because legacy FKs from
- * `model_endpoints`, `generation_tasks`, etc. point at those uuids. This file
+ * `model_usage`, `generation_tasks`, etc. point at those uuids. This file
  * keeps those anchor rows in sync with the catalog:
  *
- *   1. UPSERT every catalog binding's `(id, code, model_name, ...)` row, where
- *      `id = uuidv5(code)`. Idempotent — concurrent cold-start fan-out is safe.
- *   2. SELECT all rows and soft-delete (`deleted_at = now()`) any row whose
- *      `code` does NOT exist in the catalog any more.
- *   3. Warn (don't fail) on rows where `id !== uuidv5(code)` — indicates a row
- *      was written by something other than `reconcileAnchors`, possibly because
- *      the namespace UUID rotated. Manual cleanup required.
+ *   1. INSERT every catalog binding's row with `id = uuidv5(code)` ON CONFLICT
+ *      (code) DO NOTHING. Idempotent — concurrent cold-start fan-out is safe.
+ *      We deliberately DO NOT update existing rows here because staging carries
+ *      historical anchor rows whose `id` is a random pre-uuidv5 UUID. Those
+ *      historical ids are still referenced by FKs from model_usage /
+ *      generation_tasks — overwriting them would break referential integrity.
+ *      Catalog-driven mutation of business fields happens at projection time,
+ *      not in the DB row.
+ *   2. SELECT all rows, soft-delete (`deleted_at = now()`) any row whose
+ *      `code` is no longer in the catalog (and isn't already soft-deleted).
+ *   3. Warn (don't fail) on rows where `id !== uuidv5(code)`. Indicates a
+ *      historical row that pre-dates the uuidv5 strategy; routing-table
+ *      compensates via `dbIdLookup`.
  *
- * Note: the existing `platform_model_templates` schema has no `code` column.
- * For Stage 1 we encode the binding code in the existing `model_name` +
- * `provider` columns (they uniquely identify a binding) and use the catalog's
- * deterministic `id` to UPSERT. A future migration may add an explicit `code`
- * column for clarity.
+ * Post-0011b the `code` column is NOT NULL + UNIQUE on every row, so
+ * `ON CONFLICT (code)` is well-defined.
  */
 import { inArray, isNull, sql } from "drizzle-orm"
 import { db } from "../drizzle"
 import { platform_model_templates } from "../schema/schema"
-import { codeToUuid, makeBindingCode } from "./namespace"
+import { codeToUuid } from "./namespace"
 import { projectBinding } from "./projection"
 import { listAllResolvedBindings } from "./registry"
 
 export interface ReconcileResult {
-  /** Anchor rows newly inserted (or whose conflict caused them to be skipped). */
+  /** Anchor rows newly inserted (catalog binding had no DB row before). */
   inserted: number
   /** Anchor rows soft-deleted (catalog no longer references them). */
   softDeleted: number
@@ -38,14 +41,13 @@ export interface ReconcileResult {
 
 interface DbAnchorRow {
   id: string
-  model_name: string
-  provider: string
+  code: string | null
   deleted_at: string | null
 }
 
 /**
  * Idempotent reconcile pass. Safe to invoke from multiple processes
- * concurrently — every write is INSERT ... ON CONFLICT DO NOTHING / UPDATE.
+ * concurrently — every write is INSERT ... ON CONFLICT (code) DO NOTHING.
  */
 export async function reconcileAnchors(): Promise<ReconcileResult> {
   const bindings = listAllResolvedBindings()
@@ -53,15 +55,15 @@ export async function reconcileAnchors(): Promise<ReconcileResult> {
     return { inserted: 0, softDeleted: 0, mismatched: 0 }
   }
 
-  // ----- 1. UPSERT each catalog binding as an anchor row ---------------------
+  // ----- 1. INSERT each catalog binding as an anchor row ---------------------
+  // We project WITHOUT dbIdLookup so brand-new rows get id = uuidv5(code).
+  // Historical rows with mismatched ids are protected by ON CONFLICT (code).
   let inserted = 0
   for (const rb of bindings) {
     const projected = projectBinding(rb)
-    // Build the column set the schema actually has. Drizzle insert wants the
-    // raw column types; project a tiny subset of fields and rely on table
-    // defaults for the rest.
     const insertValues = {
       id: projected.id,
+      code: projected.code ?? null,
       model_name: projected.model_name,
       corresponding_model_name: projected.corresponding_model_name,
       provider: projected.provider,
@@ -87,39 +89,17 @@ export async function reconcileAnchors(): Promise<ReconcileResult> {
       supports_image_input: projected.supports_image_input ?? false,
       max_input_images: projected.max_input_images ?? null,
       is_multimodal_text_model: projected.is_multimodal_text_model ?? false,
-      // Clear soft-delete if the row had been deleted in a previous catalog
-      // version that no longer included this binding — we are reviving it.
       deleted_at: null,
     }
 
-    // ON CONFLICT (id) DO UPDATE — keeps the row in sync with current catalog
-    // pricing/weight/etc. Soft-deleted rows are revived (deleted_at = null).
+    // ON CONFLICT (code) DO NOTHING — historical rows (random id, same code)
+    // are preserved untouched so their legacy FK references stay intact. We
+    // only INSERT when this code has never been seen in the DB before.
     const result = await db
       .insert(platform_model_templates)
       .values(insertValues)
-      .onConflictDoUpdate({
-        target: platform_model_templates.id,
-        set: {
-          corresponding_model_name: insertValues.corresponding_model_name,
-          base_url: insertValues.base_url,
-          key_reference: insertValues.key_reference,
-          billing_enabled: insertValues.billing_enabled,
-          billing_mode: insertValues.billing_mode,
-          model_description: insertValues.model_description,
-          series: insertValues.series,
-          model_type: insertValues.model_type,
-          icon: insertValues.icon,
-          usd_cost_per_call: insertValues.usd_cost_per_call,
-          input_cost_usd_per_mtok: insertValues.input_cost_usd_per_mtok,
-          output_cost_usd_per_mtok: insertValues.output_cost_usd_per_mtok,
-          group_id: insertValues.group_id,
-          weight: insertValues.weight,
-          supports_image_input: insertValues.supports_image_input,
-          max_input_images: insertValues.max_input_images,
-          is_multimodal_text_model: insertValues.is_multimodal_text_model,
-          deleted_at: null,
-          updated_at: sql`CURRENT_TIMESTAMP`,
-        },
+      .onConflictDoNothing({
+        target: platform_model_templates.code,
       })
       .returning({ id: platform_model_templates.id })
 
@@ -128,39 +108,41 @@ export async function reconcileAnchors(): Promise<ReconcileResult> {
 
   // ----- 2. Build the catalog code set for orphan detection ------------------
   const catalogCodes = new Set(bindings.map((b) => b.code))
-  const catalogIds = new Set(bindings.map((b) => b.anchorUuid))
 
-  // SELECT all anchor rows. We need model_name + provider to reconstruct the
-  // legacy "code" since the column is not yet present on the schema.
+  // Read every anchor row's id + code so we can:
+  //   a) flag rows whose id doesn't match codeToUuid(code) (historical drift)
+  //   b) find orphan rows (code not in catalog) to soft-delete
   const rows = (await db
     .select({
       id: platform_model_templates.id,
-      model_name: platform_model_templates.model_name,
-      provider: platform_model_templates.provider,
+      code: platform_model_templates.code,
       deleted_at: platform_model_templates.deleted_at,
     })
     .from(platform_model_templates)) as DbAnchorRow[]
 
-  let softDeleted = 0
   let mismatched = 0
   const orphanIds: string[] = []
   for (const row of rows) {
-    const reconstructedCode = makeBindingCode(row.model_name, row.provider)
-    const expectedId = codeToUuid(reconstructedCode)
-    if (row.id !== expectedId && catalogCodes.has(reconstructedCode)) {
-      // Catalog claims this code, but the DB row has a non-derived id. Likely
-      // a leftover from pre-catalog data. Warn loudly so an operator can purge.
-      console.warn(
-        `[catalog-reconcile] id mismatch for code='${reconstructedCode}': db.id=${row.id} expected=${expectedId}`,
-      )
-      mismatched++
+    if (row.code == null) {
+      // Should never happen post-0011b (NOT NULL constraint). If it does,
+      // skip — schema invariant is the proper place to fix it, not this scan.
       continue
     }
-    if (!catalogIds.has(row.id) && row.deleted_at === null) {
+    const expectedId = codeToUuid(row.code)
+    if (row.id !== expectedId) {
+      // Historical row with pre-uuidv5 id. routing-table uses dbIdLookup to
+      // honor this id at projection time, so it's a warning, not a fault.
+      console.warn(
+        `[catalog-reconcile] id mismatch for code='${row.code}': db.id=${row.id} expected=${expectedId}`,
+      )
+      mismatched++
+    }
+    if (!catalogCodes.has(row.code) && row.deleted_at === null) {
       orphanIds.push(row.id)
     }
   }
 
+  let softDeleted = 0
   if (orphanIds.length > 0) {
     const updated = await db
       .update(platform_model_templates)
@@ -178,21 +160,51 @@ export async function reconcileAnchors(): Promise<ReconcileResult> {
 }
 
 /**
+ * Cold-start safe wrapper around `reconcileAnchors`. Swallows errors with a
+ * loud log so a transient DB/Redis hiccup during serverless INIT can't crash
+ * the lambda — routing-table will continue from the catalog (in-memory) even
+ * if anchor rows aren't synced this boot.
+ *
+ * Returns the result on success, or `null` on caught failure.
+ */
+export async function reconcileAnchorsAtStartup(): Promise<ReconcileResult | null> {
+  const t0 = Date.now()
+  try {
+    const result = await reconcileAnchors()
+    console.log(
+      `[catalog-reconcile] startup reconcile ok in ${Date.now() - t0}ms:`,
+      result,
+    )
+    return result
+  } catch (err) {
+    console.error(
+      `[catalog-reconcile] startup reconcile FAILED in ${Date.now() - t0}ms (continuing):`,
+      err,
+    )
+    return null
+  }
+}
+
+/**
  * Diagnostic helper: list anchor row ids that exist in DB but not in the
  * current catalog. Cheaper than `reconcileAnchors` (no writes). Useful for
  * health checks and admin debugging.
  */
 export async function findOrphanAnchorIds(): Promise<readonly string[]> {
-  const catalogIds = new Set(
-    listAllResolvedBindings().map((b) => b.anchorUuid),
+  const catalogCodes = new Set(
+    listAllResolvedBindings().map((b) => b.code),
   )
   const rows = (await db
-    .select({ id: platform_model_templates.id })
+    .select({
+      id: platform_model_templates.id,
+      code: platform_model_templates.code,
+    })
     .from(platform_model_templates)
     .where(isNull(platform_model_templates.deleted_at))) as Array<{
     id: string
+    code: string | null
   }>
   return rows
+    .filter((r) => r.code == null || !catalogCodes.has(r.code))
     .map((r) => r.id)
-    .filter((id) => !catalogIds.has(id))
 }

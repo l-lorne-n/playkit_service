@@ -3,17 +3,49 @@ import { gateway, createGateway } from "ai"
 import { createOpenAI } from "@ai-sdk/openai"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { createReplicate } from "@ai-sdk/replicate"
+import { getProviderById } from "@playkit/db/model-catalog"
 import type { PlatformModelTemplate, ChatModelResult, ImageModelResult, TranscriptionModelResult } from "./types"
 
 /**
- * Creates a chat/text model from a platform template
- * Supports: openai, google, zhipu, gitee, deepseek, compatible, v36, gateway
+ * Forward-compat call options for SDK factory functions.
+ *
+ * `variantExtra` lets a future variant-resolver inject upstream-specific
+ * parameters (e.g. ElevenLabs voice_id, fine-tune id) into the SDK call
+ * without disturbing the existing signature. Always undefined today.
+ */
+export interface SdkCallOptions {
+  variantExtra?: Record<string, unknown>
+}
+
+/**
+ * Look up the catalog provider definition for a template and return its sdkType.
+ * Throws if the template's provider id is not in the catalog (mis-seeded data).
+ */
+function getSdkType(template: PlatformModelTemplate): string {
+  const provider = getProviderById(template.provider)
+  if (!provider) {
+    throw new Error(
+      `Unknown catalog provider '${template.provider}' for template '${template.model_name}' (id=${template.id})`,
+    )
+  }
+  return provider.sdkType
+}
+
+/**
+ * Creates a chat/text model from a platform template.
+ *
+ * Dispatches by catalog `sdkType` rather than the raw `template.provider`
+ * string so adding a new OpenAI-compatible provider does not require touching
+ * this switch — only a new entry in the catalog providers list.
  */
 export function createChatModel(
   template: PlatformModelTemplate,
-  decryptedApiKey: string
+  decryptedApiKey: string,
+  _options?: SdkCallOptions, // TODO(variant): merge variantExtra into SDK call when variants land
 ): ChatModelResult {
-  switch (template.provider) {
+  const sdkType = getSdkType(template)
+
+  switch (sdkType) {
     case "openai": {
       const openai = createOpenAI({
         apiKey: decryptedApiKey,
@@ -21,20 +53,7 @@ export function createChatModel(
       return openai(template.corresponding_model_name)
     }
 
-    case "google": {
-      const google = createGoogleGenerativeAI({
-        apiKey: decryptedApiKey,
-      })
-      return google(template.corresponding_model_name)
-    }
-
-    case "zhipu":
-    case "gitee":
-    case "deepseek":
-    case "compatible":
-    case "v36":
-    case "302ai":
-    case "jiekou": {
+    case "openai-compatible": {
       // Use the official @ai-sdk/openai adapter pointed at a custom baseURL.
       // This unlocks audio/PDF file parts (which @ai-sdk/openai-compatible rejects)
       // because the OpenAI adapter knows how to serialize {type:"file", mediaType:"audio/wav"}
@@ -50,6 +69,13 @@ export function createChatModel(
       return openai.chat(template.corresponding_model_name)
     }
 
+    case "google": {
+      const google = createGoogleGenerativeAI({
+        apiKey: decryptedApiKey,
+      })
+      return google(template.corresponding_model_name)
+    }
+
     case "gateway": {
       // Gateway provider - model format: "creator/model-name" (e.g., "openai/gpt-5")
       const gw = process.env.VERCEL
@@ -60,20 +86,39 @@ export function createChatModel(
       return gw(template.corresponding_model_name)
     }
 
-    default:
-      throw new Error(`Unsupported provider: ${template.provider}`)
+    case "replicate":
+    case "tripo":
+      throw new Error(
+        `createChatModel: sdkType '${sdkType}' does not support chat (provider=${template.provider})`,
+      )
+
+    default: {
+      // Exhaustive-narrowing guard: if a new SdkType is added to the catalog
+      // this branch will fail to compile until handled above.
+      const _exhaustive: never = sdkType as never
+      throw new Error(
+        `createChatModel: unhandled sdkType '${String(_exhaustive)}' for provider '${template.provider}'`,
+      )
+    }
   }
 }
 
 /**
- * Creates an image model from a platform template
- * Supports: openai, google, gitee, v36, compatible, gateway, replicate
+ * Creates an image model from a platform template.
+ *
+ * Dispatches by catalog `sdkType`. Note: GPT-4o-style "multimodal text models
+ * that output images via chat" do NOT come through here — the image-core
+ * handler checks `template.is_multimodal_text_model` and routes those through
+ * `createChatModel` + `generateText({ files })` instead.
  */
 export function createImageModel(
   template: PlatformModelTemplate,
-  decryptedApiKey: string
+  decryptedApiKey: string,
+  _options?: SdkCallOptions, // TODO(variant): merge variantExtra into SDK call when variants land
 ): ImageModelResult {
-  switch (template.provider) {
+  const sdkType = getSdkType(template)
+
+  switch (sdkType) {
     case "openai": {
       const openai = createOpenAI({
         apiKey: decryptedApiKey,
@@ -82,15 +127,7 @@ export function createImageModel(
       return openai.image(template.corresponding_model_name)
     }
 
-    case "google": {
-      const google = createGoogleGenerativeAI({
-        apiKey: decryptedApiKey,
-      })
-      return google.image(template.corresponding_model_name)
-    }
-
-    case "gitee":
-    case "v36": {
+    case "openai-compatible": {
       if (
         template.corresponding_model_name === "MID_JOURNEY" ||
         template.corresponding_model_name === "NIJI_JOURNEY"
@@ -104,13 +141,11 @@ export function createImageModel(
       return openai.image(template.corresponding_model_name)
     }
 
-    case "compatible":
-    case "302ai": {
-      const openai = createOpenAI({
+    case "google": {
+      const google = createGoogleGenerativeAI({
         apiKey: decryptedApiKey,
-        baseURL: template.base_url || undefined,
       })
-      return openai.image(template.corresponding_model_name)
+      return google.image(template.corresponding_model_name)
     }
 
     case "gateway": {
@@ -130,20 +165,35 @@ export function createImageModel(
       return replicate.image(template.corresponding_model_name)
     }
 
-    default:
-      throw new Error(`Unsupported image provider: ${template.provider}`)
+    case "tripo":
+      // 3D models are routed through apps/api/lib/providers/3d/tripo.ts, not here.
+      throw new Error(
+        `createImageModel: sdkType 'tripo' does not produce images (provider=${template.provider}); use the 3d provider path`,
+      )
+
+    default: {
+      const _exhaustive: never = sdkType as never
+      throw new Error(
+        `createImageModel: unhandled sdkType '${String(_exhaustive)}' for provider '${template.provider}'`,
+      )
+    }
   }
 }
 
 /**
- * Creates a transcription model from a platform template
- * Supports: openai, v36, compatible, gateway
+ * Creates a transcription model from a platform template.
+ *
+ * Transcription only flows through OpenAI-shaped APIs today. `google` /
+ * `replicate` / `tripo` providers cannot serve transcription and throw.
  */
 export function createTranscriptionModel(
   template: PlatformModelTemplate,
-  decryptedApiKey: string
+  decryptedApiKey: string,
+  _options?: SdkCallOptions, // TODO(variant): merge variantExtra into SDK call when variants land
 ): TranscriptionModelResult {
-  switch (template.provider) {
+  const sdkType = getSdkType(template)
+
+  switch (sdkType) {
     case "openai": {
       const openai = createOpenAI({
         apiKey: decryptedApiKey,
@@ -152,22 +202,21 @@ export function createTranscriptionModel(
       return openai.transcription(template.corresponding_model_name)
     }
 
-    case "v36":
-    case "compatible": {
+    case "openai-compatible": {
       const openai = createOpenAI({
         apiKey: decryptedApiKey,
         baseURL: template.base_url || undefined,
       })
       console.log(
         "[TRANSCRIPTION] Using OpenAI-compatible transcription model:",
-        template.base_url
+        template.base_url,
       )
       return openai.transcription(template.corresponding_model_name)
     }
 
     case "gateway": {
-      // Gateway does not currently support transcription models directly
-      // Fall back to OpenAI-compatible approach if base_url is provided
+      // Gateway does not currently support transcription models directly.
+      // Fall back to OpenAI-compatible call if the template provides a base_url.
       if (template.base_url) {
         const openai = createOpenAI({
           apiKey: decryptedApiKey,
@@ -178,8 +227,19 @@ export function createTranscriptionModel(
       throw new Error("Gateway transcription requires base_url configuration")
     }
 
-    default:
-      throw new Error(`Unsupported transcription provider: ${template.provider}`)
+    case "google":
+    case "replicate":
+    case "tripo":
+      throw new Error(
+        `createTranscriptionModel: sdkType '${sdkType}' does not support transcription (provider=${template.provider})`,
+      )
+
+    default: {
+      const _exhaustive: never = sdkType as never
+      throw new Error(
+        `createTranscriptionModel: unhandled sdkType '${String(_exhaustive)}' for provider '${template.provider}'`,
+      )
+    }
   }
 }
 

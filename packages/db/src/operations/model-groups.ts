@@ -36,6 +36,16 @@ import {
 
 // ============================================================================
 // Redis Keys for Health Tracking
+//
+// TODO(stage-5): Provider health tracking currently lives in Redis (failure
+// counts, last_failure timestamp, EMA latency). It is NOT catalog data and
+// stays mutable at runtime; the Stage-3 routing-table cutover does not change
+// it. Stage-5 plans to slim `platform_model_templates` to
+// (id, code, created_at, deleted_at), so any future move of these counters to
+// another table would need to be coordinated then. Today they touch no
+// `platform_model_templates` columns at all (the previous column-based design
+// was already retired) — this comment is just a guard rail for Stage-5
+// planning.
 // ============================================================================
 
 const PROVIDER_HEALTH_PREFIX = "provider:health"
@@ -261,9 +271,20 @@ export async function getBulkGroupHealthCounts(groupIds: string[]): Promise<Map<
 
 /**
  * Get provider group by model name (with caching)
+ *
+ * Data source: routing-table (in-memory groupMap). When the routing table is
+ * unavailable, falls back to Redis-cached DB query.
  */
 export async function getProviderGroup(modelName: string): Promise<ModelProviderGroup | null> {
   try {
+    // --- Fast path: routing table available ---
+    const table = await getRoutingTable()
+    if (table) {
+      return table.groupMap.get(modelName) ?? null
+    }
+
+    // --- Fallback: Redis-cached DB query ---
+    console.warn("[MODEL-GROUPS] Routing table unavailable, falling back to Redis/DB (getProviderGroup)")
     const redis = getRedis()
     const cacheKey = `${GROUP_CACHE_PREFIX}:${modelName}`
 
@@ -303,9 +324,24 @@ export async function getProviderGroup(modelName: string): Promise<ModelProvider
 
 /**
  * Get all templates in a group (with caching)
+ *
+ * Data source: routing-table (in-memory templatesMap). Routing-table already
+ * filters to active+non-deleted templates and pre-sorts by weight DESC, so the
+ * fast path mirrors the legacy DB query. Falls back to Redis/DB on table miss.
  */
 export async function getGroupTemplates(groupId: string): Promise<PlatformModelTemplate[]> {
   try {
+    // --- Fast path: routing table available ---
+    const table = await getRoutingTable()
+    if (table) {
+      const list = table.templatesMap.get(groupId) ?? []
+      // Match legacy ordering: weight DESC. (templatesMap order is not
+      // guaranteed by routing-table.ts; sort here to stay deterministic.)
+      return [...list].sort((a, b) => b.weight - a.weight)
+    }
+
+    // --- Fallback: Redis-cached DB query ---
+    console.warn("[MODEL-GROUPS] Routing table unavailable, falling back to Redis/DB (getGroupTemplates)")
     const redis = getRedis()
     const cacheKey = `${TEMPLATES_CACHE_PREFIX}:${groupId}`
 
@@ -879,6 +915,7 @@ export async function createProviderGroup(data: {
   sizeValidationEnum?: string[]
   sizeAspectRatioMap?: Record<string, string>
 }): Promise<ModelProviderGroup> {
+  console.warn("[DEPRECATED] createProviderGroup writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   const result = await db
     .insert(model_provider_groups)
     .values({
@@ -937,6 +974,7 @@ export async function updateProviderGroup(
     sizeAspectRatioMap?: Record<string, string>
   }
 ): Promise<ModelProviderGroup | null> {
+  console.warn("[DEPRECATED] updateProviderGroup writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   // Get current group for cache invalidation
   const current = await db
     .select({ model_name: model_provider_groups.model_name })
@@ -991,6 +1029,7 @@ export async function updateProviderGroup(
  * Also deactivates all associated templates
  */
 export async function deleteProviderGroup(groupId: string): Promise<void> {
+  console.warn("[DEPRECATED] deleteProviderGroup writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   const current = await db
     .select({ model_name: model_provider_groups.model_name })
     .from(model_provider_groups)
@@ -1020,6 +1059,7 @@ export async function deleteProviderGroup(groupId: string): Promise<void> {
  * Also permanently deletes all associated templates.
  */
 export async function permanentlyDeleteProviderGroup(groupId: string): Promise<boolean> {
+  console.warn("[DEPRECATED] permanentlyDeleteProviderGroup writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   // Check that the group exists
   const current = await db
     .select({
@@ -1067,6 +1107,7 @@ export async function permanentlyDeleteProviderGroup(groupId: string): Promise<b
  * Also reactivates all associated templates
  */
 export async function restoreProviderGroup(groupId: string): Promise<ModelProviderGroup | null> {
+  console.warn("[DEPRECATED] restoreProviderGroup writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   const result = await db
     .update(model_provider_groups)
     .set({ deleted_at: null, updated_at: sql`NOW()` })
@@ -1125,6 +1166,7 @@ export async function assignTemplateToGroup(
   groupId: string,
   weight: number = 100
 ): Promise<void> {
+  console.warn("[DEPRECATED] assignTemplateToGroup writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   // Validate that the target group exists and is not deleted
   const group = await db
     .select({ id: model_provider_groups.id, deleted_at: model_provider_groups.deleted_at })
@@ -1155,6 +1197,7 @@ export async function assignTemplateToGroup(
  * Remove template from group (soft delete)
  */
 export async function removeTemplateFromGroup(templateId: string): Promise<void> {
+  console.warn("[DEPRECATED] removeTemplateFromGroup writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   // Get current group for cache invalidation
   const template = await db
     .select({ group_id: platform_model_templates.group_id })
@@ -1182,6 +1225,7 @@ export async function removeTemplateFromGroup(templateId: string): Promise<void>
  * Update template weight
  */
 export async function updateTemplateWeight(templateId: string, weight: number): Promise<void> {
+  console.warn("[DEPRECATED] updateTemplateWeight writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   const template = await db
     .select({ group_id: platform_model_templates.group_id })
     .from(platform_model_templates)

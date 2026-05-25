@@ -193,6 +193,10 @@ export function createAIHandler(
                   authResult.token.user_uuid,
                   config.modelType,
                   [],
+                  // Forward-compat: clients MAY include a `variant` field; no-op today.
+                  typeof ctx.requestBody?.variant === "string"
+                    ? ctx.requestBody.variant
+                    : undefined,
                 )
               : null,
           ])
@@ -273,6 +277,11 @@ export function createAIHandler(
                   null,
                   authResult.token.user_uuid,
                   config.modelType,
+                  [],
+                  // Forward-compat: clients MAY include a `variant` field; no-op today.
+                  typeof ctx.requestBody?.variant === "string"
+                    ? ctx.requestBody.variant
+                    : undefined,
                 )
               : null,
           ])

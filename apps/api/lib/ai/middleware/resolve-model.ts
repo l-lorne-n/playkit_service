@@ -10,6 +10,7 @@
 
 import { NextResponse } from "next/server"
 import { resolveModelWithProviderSelection } from "@playkit/db"
+import type { ResolvedVariant } from "@playkit/db/model-catalog"
 import { logImmediately } from "@/lib/log-utils"
 import { ERROR_CODES } from "@playkit/common/errors"
 import { AIErrors } from "@/lib/ai/response/error-response"
@@ -28,6 +29,13 @@ export interface ModelResolutionSuccess {
   alternatives: PlatformModelTemplate[]
   selectionReason: "direct" | "weighted" | "failover"
   originalModel: string
+  /**
+   * Forward-compat field: the resolved catalog variant (voice clone, fine-tune,
+   * LoRA, persona) selected for this request. Always `undefined` today —
+   * `resolveVariant()` returns `null` until the `model_variants` table lands.
+   * Callers must tolerate `undefined` here as the default.
+   */
+  variant?: ResolvedVariant
 }
 
 export interface ModelResolutionFailure {
@@ -38,13 +46,17 @@ export interface ModelResolutionFailure {
 export type ModelResolutionResult = ModelResolutionSuccess | ModelResolutionFailure
 
 /**
- * Resolve a model name to a template with provider selection
+ * Resolve a model name to a template with provider selection.
  *
  * @param model - The requested model name
  * @param gameId - Game ID for logging
  * @param userId - User ID for logging
  * @param expectedType - Optional expected model type for validation
  * @param excludeIds - Template IDs to exclude (for failover)
+ * @param variantId - (Forward-compat) Optional catalog variant id from the
+ *   request body. Currently a no-op: `resolveVariant()` always returns null.
+ *   Threaded through so callers can light up dynamic variants without a
+ *   downstream signature change once the variants table is live.
  * @returns ModelResolutionResult with template or error response
  */
 export async function resolveModel(
@@ -53,8 +65,13 @@ export async function resolveModel(
   userId: string,
   expectedType?: ModelType,
   excludeIds: string[] = [],
+  variantId?: string,
 ): Promise<ModelResolutionResult> {
   const originalModel = model
+  // TODO(variant): resolveVariant(variantId) here once the model_variants
+  // table exists. Skipped today because the stub always returns null and
+  // calling it would add a wasted async hop.
+  void variantId
 
   // 1. Resolve model with provider selection
   const providerSelection = await resolveModelWithProviderSelection(model, excludeIds)
@@ -152,6 +169,7 @@ export async function resolveModel(
     alternatives,
     selectionReason,
     originalModel,
+    variant: undefined, // TODO(variant): populate from resolveVariant() once variants ship
   }
 }
 

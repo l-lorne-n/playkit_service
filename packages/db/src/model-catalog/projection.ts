@@ -82,14 +82,31 @@ function mapSizeValidation(cap: CatalogCapability): {
  * Shape contract: every property name MUST match `PlatformModelTemplate` in
  * `packages/db/src/types.ts`. Adding a field to the type requires adding it
  * here (with a safe default if catalog doesn't model it).
+ *
+ * `dbIdLookup` (optional) — map of binding `code` → DB-actual row id. Staging
+ * carries 19 pre-uuidv5 historical anchor rows whose `id` is a random UUID,
+ * not `codeToUuid(code)`. Legacy FK references (model_usage.template_id,
+ * generation_tasks.template_id) still point at those historical ids. If
+ * routing-table emits the catalog-derived uuidv5 id while the DB row holds the
+ * legacy random id, every downstream INSERT touching template_id would FK-fail.
+ *
+ *   - lookup provided + has this code  → use the DB-actual id (FK-safe path)
+ *   - lookup provided + miss this code → catalog-only binding (reconciler will
+ *                                        INSERT with uuidv5 id); use uuidv5
+ *   - lookup absent                    → unit-test / pure-projection path; use
+ *                                        uuidv5 for backward compat
  */
-export function projectBinding(rb: ResolvedBinding): PlatformModelTemplate {
+export function projectBinding(
+  rb: ResolvedBinding,
+  dbIdLookup?: ReadonlyMap<string, string>,
+): PlatformModelTemplate {
   const { model, binding, provider, code, anchorUuid } = rb
   const sv = mapSizeValidation(model.capability)
   const isPool = provider.keyRef.endsWith(":*")
+  const id = dbIdLookup?.get(code) ?? anchorUuid
 
   return {
-    id: anchorUuid,
+    id,
     code,
     model_name: model.modelName,
     corresponding_model_name: binding.correspondingModelName,

@@ -74,6 +74,9 @@ export async function handleImageRequest(
     output_compression: outputCompression,
     moderation: moderationLevel,
     style,
+    // Forward-compat: optional catalog variant id (voice clone, fine-tune,
+    // LoRA, persona). Threaded into resolveModel() but a no-op today.
+    variant: variantId,
   } = ctx.requestBody
 
   // Map OpenAI `background` parameter to internal `transparent` boolean
@@ -135,7 +138,14 @@ export async function handleImageRequest(
   }
 
   // ========== Resolve model ==========
-  const modelResult = await resolveModel(model, ctx.game?.id || null, ctx.token.user_uuid, "image", [])
+  const modelResult = await resolveModel(
+    model,
+    ctx.game?.id || null,
+    ctx.token.user_uuid,
+    "image",
+    [],
+    typeof variantId === "string" ? variantId : undefined,
+  )
   if (!modelResult.success) {
     return modelResult.response
   }

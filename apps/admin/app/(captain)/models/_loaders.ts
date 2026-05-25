@@ -4,7 +4,7 @@ import {
   getModelsWithProvidersForAdmin,
   getPlatformModelTemplates,
 } from "@playkit/db"
-import { PREDEFINED_PROVIDERS } from "@/lib/provider-definitions"
+import { ALL_MODELS, ALL_PROVIDERS } from "@playkit/db/model-catalog"
 import type {
   KeyMeta,
   ModelGroupRow,
@@ -140,15 +140,30 @@ export async function loadModelsPage(): Promise<ModelsPageData> {
 
   const standaloneTemplates = allTemplates.filter((t) => t.groupId == null)
 
-  const providers: ProviderMeta[] = Object.entries(PREDEFINED_PROVIDERS).map(
-    ([key, p]) => ({
-      key,
-      name: p.name,
-      supportedModelTypes: p.supportedModelTypes,
-      baseUrl: p.baseUrl,
-      native: p.native,
-    }),
-  )
+  // Derive supportedModelTypes per provider from the catalog: a provider is
+  // considered to "support" a model type if at least one catalog model of that
+  // type has a binding to it.
+  const supportedTypesByProvider = new Map<string, Set<string>>()
+  for (const model of ALL_MODELS) {
+    for (const binding of model.providers) {
+      const set = supportedTypesByProvider.get(binding.provider) ?? new Set<string>()
+      set.add(model.modelType)
+      supportedTypesByProvider.set(binding.provider, set)
+    }
+  }
+
+  // "native" historically meant "the provider ships its own first-party SDK
+  // (no base_url override needed)" — i.e. not the generic openai-compatible
+  // bridge. Tripo, while specialized, was tracked as non-native in legacy data.
+  const NATIVE_SDK_TYPES = new Set(["openai", "google", "gateway", "replicate"])
+
+  const providers: ProviderMeta[] = ALL_PROVIDERS.map((p) => ({
+    key: p.id,
+    name: p.displayName,
+    supportedModelTypes: Array.from(supportedTypesByProvider.get(p.id) ?? []),
+    baseUrl: p.baseUrl,
+    native: NATIVE_SDK_TYPES.has(p.sdkType),
+  }))
 
   const keys: KeyMeta[] = keysRaw
     .filter((k) => k.is_active !== false)

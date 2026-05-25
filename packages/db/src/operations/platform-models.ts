@@ -10,24 +10,132 @@ import { resolveKeyReference, validateKeyReference } from "./key-vault"
 import { resolveModelWithLoopDetection } from "./model-reroutes"
 import { toNumericString, NUMERIC_PRECISION } from "../schema/custom-types"
 import { invalidateGroupCache } from "./model-groups"
+import {
+  getRoutingTable,
+  resolveReroute as rtResolveReroute,
+  getRouteForModel as rtGetRouteForModel,
+  getSingleTemplate as rtGetSingleTemplate,
+  getDecryptedKey as rtGetDecryptedKey,
+} from "../routing-table"
 import * as Sentry from "@sentry/nextjs"
+
+/**
+ * Collect every active template currently held by the routing table.
+ *
+ * Routing-table holds active+non-deleted templates split into:
+ *   - templatesMap (group_id → templates[])
+ *   - singleTemplateMap (model_name → template)
+ *
+ * Callers expect a flat list across both buckets.
+ */
+function collectAllActiveTemplates(
+  table: NonNullable<Awaited<ReturnType<typeof getRoutingTable>>>,
+): PlatformModelTemplate[] {
+  const out: PlatformModelTemplate[] = []
+  for (const list of table.templatesMap.values()) {
+    for (const t of list) {
+      out.push(t)
+    }
+  }
+  for (const t of table.singleTemplateMap.values()) {
+    out.push(t)
+  }
+  return out
+}
+
+/**
+ * Numeric coercion shared by all routing-table-sourced read paths so legacy
+ * callers continue to see `Number(...)` price fields, never the drizzle
+ * `numeric → string` representation.
+ */
+function normalizePriceFields<T extends PlatformModelTemplate>(t: T): T {
+  return {
+    ...t,
+    usd_cost_per_call: Number(t.usd_cost_per_call ?? 0),
+    input_cost_usd_per_mtok: Number(t.input_cost_usd_per_mtok ?? 0),
+    output_cost_usd_per_mtok: Number(t.output_cost_usd_per_mtok ?? 0),
+  }
+}
 
 /**
  * 根据模型名称获取激活的平台模板
  * 支持模型重路由
+ *
+ * Data source: routing-table (in-memory L1, Redis L2, DB L3). When the routing
+ * table is unavailable (all layers failed), falls back to a direct DB query so
+ * the runtime hot path stays available — this mirrors the legacy behavior.
  */
 export async function getActiveTemplateByModel(
   modelName: string
 ): Promise<PlatformModelTemplate | null> {
   try {
-    // 1. 检查模型重路由
+    const table = await getRoutingTable()
+
+    // --- Fast path: routing table available ---
+    if (table) {
+      // 1. Reroute via pre-expanded chain (memory Map)
+      const finalModelName = rtResolveReroute(table, modelName)
+
+      // 2. Group lookup → pick first active template, else single-template fallback
+      const route = rtGetRouteForModel(table, finalModelName)
+      let picked: PlatformModelTemplate | null = null
+      if (route) {
+        picked = route.templates.find((t) => t.is_active) ?? null
+      }
+      if (!picked) {
+        picked = rtGetSingleTemplate(table, finalModelName)
+      }
+
+      if (!picked) {
+        console.warn(`[TEMPLATE] No active template found for model: ${finalModelName}`)
+        return null
+      }
+
+      // 3. Resolve API key. Routing-table pre-decrypts exact key refs; pool
+      //    refs ("provider:*") still need per-call resolution via key-vault
+      //    (failover-wrapper takes over there).
+      const template = normalizePriceFields(picked)
+      const keyRef = template.key_reference ?? ""
+      const isPool = keyRef.endsWith(":*")
+
+      if (keyRef) {
+        if (isPool) {
+          const resolved = await resolveKeyReference(keyRef)
+          template.api_key = resolved.apiKey
+          template.api_key_id = resolved.keyId
+          template.api_key_pool = resolved.pool
+        } else {
+          const entry = rtGetDecryptedKey(table, keyRef)
+          if (entry) {
+            template.api_key = entry.apiKey
+            template.api_key_id = entry.keyId
+            template.api_key_pool = false
+          } else {
+            // Fallback: routing table doesn't have the decrypted key (rare —
+            // possibly stale L2 cache). Resolve via key-vault directly.
+            const resolved = await resolveKeyReference(keyRef)
+            template.api_key = resolved.apiKey
+            template.api_key_id = resolved.keyId
+            template.api_key_pool = resolved.pool
+          }
+        }
+      } else if (template.api_key) {
+        // Legacy inline ciphertext (Stage-2 migration 0012 should have purged
+        // these; left as a safety net during the rollout window).
+        template.api_key = await decryptApiKey(template.api_key)
+      }
+
+      return template
+    }
+
+    // --- Fallback: routing table unavailable — preserve legacy DB path ---
+    console.warn("[TEMPLATE] Routing table unavailable, falling back to direct DB query")
     const finalModel = await resolveModelWithLoopDetection(modelName)
     if (finalModel.hasLoop) {
       console.error(`[TEMPLATE] Model reroute loop detected: ${finalModel.loopPath}`)
       return null
     }
 
-    // 2. 查询激活的模板（排除软删除）
     const result = await db
       .select()
       .from(platform_model_templates)
@@ -45,7 +153,6 @@ export async function getActiveTemplateByModel(
       return null
     }
 
-    // 3. 解析API密钥（key_reference或直接密钥）
     const rawTemplate = result[0]
     const template = {
       ...rawTemplate,
@@ -76,10 +183,33 @@ export async function getActiveTemplateByModel(
 
 /**
  * 获取所有激活的平台模板（用于列表展示）
+ *
+ * Data source: routing-table. Routing-table only holds active+non-deleted
+ * templates, so no extra filtering on those flags is required. Falls back to
+ * a direct DB query if the routing table is unavailable.
  */
 export async function getActiveTemplates(
   modelType?: 'text' | 'image' | 'transcription' | '3d'
 ): Promise<PlatformModelTemplate[]> {
+  const table = await getRoutingTable()
+
+  if (table) {
+    let all = collectAllActiveTemplates(table)
+    if (modelType) {
+      all = all.filter((t) => t.model_type === modelType)
+    }
+    // Match legacy ordering: created_at DESC. created_at may be null for
+    // catalog-projected rows; treat nulls as oldest so real rows sort first.
+    all.sort((a, b) => {
+      const ta = a.created_at ? new Date(a.created_at).getTime() : 0
+      const tb = b.created_at ? new Date(b.created_at).getTime() : 0
+      return tb - ta
+    })
+    return all.map(normalizePriceFields)
+  }
+
+  // Fallback: direct DB query
+  console.warn("[TEMPLATE] Routing table unavailable, falling back to direct DB query (getActiveTemplates)")
   const conditions = [
     eq(platform_model_templates.is_active, true),
     isNull(platform_model_templates.deleted_at)
@@ -180,7 +310,27 @@ export async function getPlatformModelTemplateById(id: string): Promise<Platform
   } as PlatformModelTemplate
 }
 
+/**
+ * Active platform templates — same data as getActiveTemplates() without the
+ * modelType filter. Kept as a separate symbol for callers wired to the legacy
+ * name.
+ *
+ * Data source: routing-table (falls back to DB).
+ */
 export async function getActivePlatformModelTemplates(): Promise<PlatformModelTemplate[]> {
+  const table = await getRoutingTable()
+
+  if (table) {
+    const all = collectAllActiveTemplates(table)
+    all.sort((a, b) => {
+      const ta = a.created_at ? new Date(a.created_at).getTime() : 0
+      const tb = b.created_at ? new Date(b.created_at).getTime() : 0
+      return tb - ta
+    })
+    return all.map(normalizePriceFields)
+  }
+
+  console.warn("[TEMPLATE] Routing table unavailable, falling back to direct DB query (getActivePlatformModelTemplates)")
   const results = await db
     .select()
     .from(platform_model_templates)
@@ -203,10 +353,51 @@ export async function getActivePlatformModelTemplates(): Promise<PlatformModelTe
 /**
  * 获取推荐模板（公开版本 - 不包含敏感信息）
  * 用于前端UI展示，过滤了 provider、base_url、corresponding_model_name 等敏感字段
+ *
+ * Data source: routing-table. The `is_recommended` flag flows through routing-
+ * table because L3 (DB) load reads the column verbatim from
+ * `platform_model_templates`. The `model_display` overlay (which can flip the
+ * flag) is Stage-5 work and not consumed here yet.
+ *
+ * TODO(stage-5): When `platform_model_templates` is slimmed and recommendation
+ * lives in `model_display`, switch to reading the display map via
+ * `readAllDisplay()` and mapping `code → template` via the catalog registry.
  */
 export async function getRecommendedTemplates(
   modelType?: 'text' | 'image' | 'transcription' | '3d'
 ): Promise<Partial<PlatformModelTemplate>[]> {
+  const table = await getRoutingTable()
+
+  // Public projection: same subset of fields the legacy SELECT exposed.
+  const projectPublic = (t: PlatformModelTemplate): Partial<PlatformModelTemplate> => ({
+    id: t.id,
+    model_name: t.model_name,
+    model_type: t.model_type,
+    model_description: t.model_description,
+    series: t.series,
+    icon: t.icon,
+    billing_enabled: t.billing_enabled,
+    billing_mode: t.billing_mode,
+    usd_cost_per_call: Number(t.usd_cost_per_call ?? 0),
+    input_cost_usd_per_mtok: Number(t.input_cost_usd_per_mtok ?? 0),
+    output_cost_usd_per_mtok: Number(t.output_cost_usd_per_mtok ?? 0),
+    is_recommended: t.is_recommended,
+    is_active: t.is_active,
+    created_at: t.created_at,
+    updated_at: t.updated_at,
+  })
+
+  if (table) {
+    let all = collectAllActiveTemplates(table).filter((t) => t.is_recommended === true)
+    if (modelType) {
+      all = all.filter((t) => t.model_type === modelType)
+    }
+    // Legacy ordering: model_name ASC.
+    all.sort((a, b) => a.model_name.localeCompare(b.model_name))
+    return all.map(projectPublic)
+  }
+
+  console.warn("[TEMPLATE] Routing table unavailable, falling back to direct DB query (getRecommendedTemplates)")
   const conditions = [
     eq(platform_model_templates.is_recommended, true),
     eq(platform_model_templates.is_active, true),
@@ -287,6 +478,7 @@ export async function createPlatformModelTemplate(data: {
   modelsDevModelId?: string | null
   modelsDevSnapshot?: Record<string, unknown> | null
 }): Promise<PlatformModelTemplate> {
+  console.warn("[DEPRECATED] createPlatformModelTemplate writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   try {
     // 验证：必须提供apiKey或keyReference中的一个
     if (!data.apiKey && !data.keyReference) {
@@ -434,6 +626,7 @@ export async function updatePlatformModelTemplate(
     weight?: number
   },
 ): Promise<PlatformModelTemplate> {
+  console.warn("[DEPRECATED] updatePlatformModelTemplate writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   try {
     console.log('[PLATFORM-MODELS] Update request received:', {
       templateId,
@@ -578,6 +771,7 @@ export async function updatePlatformModelTemplate(
 }
 
 export async function togglePlatformModelTemplateStatus(templateId: string, isActive: boolean, adminUserId: string): Promise<{ template: PlatformModelTemplate }> {
+  console.warn("[DEPRECATED] togglePlatformModelTemplateStatus writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   // 检查模板是否存在
   const existingTemplate = await db
     .select()
@@ -620,6 +814,7 @@ export async function togglePlatformModelTemplateStatus(templateId: string, isAc
 }
 
 export async function deletePlatformModelTemplate(templateId: string): Promise<void> {
+  console.warn("[DEPRECATED] deletePlatformModelTemplate writes to DB; this path will return 410 in Stage 4 (admin UI will switch to Redis overrides)")
   // 软删除：设置 deleted_at 时间戳
   await db
     .update(platform_model_templates)
