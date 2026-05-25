@@ -59,7 +59,6 @@ const ERROR_STATUS_MAP: Partial<Record<ErrorCode, number>> = {
   [ERROR_CODES.GAME_ACCESS_DENIED]: 403,
   [ERROR_CODES.ACCESS_DENIED]: 403,
   [ERROR_CODES.PERMISSION_DENIED]: 403,
-  [ERROR_CODES.MODEL_LOCKED]: 403,
 
   // 404 Not Found
   [ERROR_CODES.GAME_NOT_FOUND]: 404,
@@ -170,18 +169,6 @@ export const AIErrors = {
 
   modelNotAvailable: (traceId?: string) =>
     createAIErrorResponse(ERROR_CODES.MODEL_NOT_AVAILABLE, { traceId }),
-
-  modelLocked: (model: string, unlockPriceUsd?: number, modelGroupId?: string, traceId?: string) =>
-    createAIErrorResponse(ERROR_CODES.MODEL_LOCKED, {
-      status: 403,
-      traceId,
-      details: {
-        model,
-        unlockPriceUsd,
-        modelGroupId,
-        message: "This model requires unlock. Please purchase to use this model.",
-      },
-    }),
 
   invalidModelType: (expectedType: string, actualType: string, traceId?: string) =>
     createAIErrorResponse(ERROR_CODES.INVALID_ENDPOINT, {

@@ -635,7 +635,7 @@ export const model_usage = pgTable("model_usage", {
 			columns: [table.template_id],
 			foreignColumns: [platform_model_templates.id],
 			name: "model_usage_template_id_fkey"
-		}).onDelete("cascade"),
+		}).onDelete("restrict"),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1087,7 +1087,7 @@ export const generation_tasks = pgTable("generation_tasks", {
 			columns: [table.template_id],
 			foreignColumns: [platform_model_templates.id],
 			name: "fk_gt_template"
-		}),
+		}).onDelete("restrict"),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1343,9 +1343,6 @@ export const model_provider_groups = pgTable("model_provider_groups", {
 	size_validation_multiplier: integer(),
 	size_validation_enum: jsonb(),
 	size_aspect_ratio_map: jsonb(),
-	// Model unlock system fields
-	requires_unlock: boolean().default(false),
-	unlock_price_usd: numeric({ precision: 10, scale: 2 }),
 }, (table) => [
 	index("idx_model_provider_groups_active").using("btree", table.model_name.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
 	index("idx_model_provider_groups_model_type").using("btree", table.model_type.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
@@ -1584,3 +1581,25 @@ export const user_model_favorites = pgTable("user_model_favorites", {
 	uniqueIndex("uq_user_model_favorites_user_model").using("btree", table.user_id.asc().nullsLast().op("text_ops"), table.model_name.asc().nullsLast().op("text_ops")),
 	index("idx_user_model_favorites_user").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
 ]);
+
+// ============================================================================
+// Model display knobs (NEW, Stage 0 of catalog migration)
+// ----------------------------------------------------------------------------
+// model_display — admin-editable marketing/UX knobs for the code-defined model
+// catalog. `code` is the catalog identifier (modelName for scope='model',
+// binding code for scope='binding'). No FK: the catalog lives in code, not DB.
+// CHECK constraint (scope IN ('model','binding')) is enforced in the SQL
+// migration only — Drizzle does not model column-level CHECK.
+// ============================================================================
+
+export const model_display = pgTable("model_display", {
+	code: text().primaryKey().notNull(),
+	scope: text().notNull(),
+	is_recommended: boolean().default(false).notNull(),
+	display_order: integer().default(0).notNull(),
+	badge_text: text(),
+	description_override: text(),
+	icon_override: text(),
+	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updated_by: text(),
+});

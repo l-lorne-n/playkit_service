@@ -331,9 +331,6 @@ export interface ModelProviderGroup {
   size_validation_multiplier?: number | null
   size_validation_enum?: string[] | null
   size_aspect_ratio_map?: Record<string, string> | null
-  // Model unlock/pricing
-  requires_unlock?: boolean
-  unlock_price_usd?: string | null
 }
 
 export interface PlatformModelTemplate {

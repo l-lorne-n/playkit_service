@@ -104,8 +104,6 @@ export async function createModelGroupAction(
       sizeValidationMultiplier: data.sizeValidationMultiplier ?? undefined,
       sizeValidationEnum: data.sizeValidationEnum ?? undefined,
       sizeAspectRatioMap: data.sizeAspectRatioMap ?? undefined,
-      requiresUnlock: data.requiresUnlock,
-      unlockPriceUsd: data.unlockPriceUsd ?? undefined,
     })
 
     await writeAudit(actor, {
@@ -168,8 +166,6 @@ export async function updateModelGroupAction(
       sizeValidationMultiplier: data.sizeValidationMultiplier ?? undefined,
       sizeValidationEnum: data.sizeValidationEnum ?? undefined,
       sizeAspectRatioMap: data.sizeAspectRatioMap ?? undefined,
-      requiresUnlock: data.requiresUnlock,
-      unlockPriceUsd: data.unlockPriceUsd ?? undefined,
     })
 
     await writeAudit(actor, {

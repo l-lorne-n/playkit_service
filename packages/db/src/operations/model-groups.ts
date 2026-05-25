@@ -878,9 +878,6 @@ export async function createProviderGroup(data: {
   sizeValidationMultiplier?: number
   sizeValidationEnum?: string[]
   sizeAspectRatioMap?: Record<string, string>
-  // Model unlock/pricing
-  requiresUnlock?: boolean
-  unlockPriceUsd?: string | number
 }): Promise<ModelProviderGroup> {
   const result = await db
     .insert(model_provider_groups)
@@ -905,9 +902,6 @@ export async function createProviderGroup(data: {
       size_validation_multiplier: data.sizeValidationMultiplier ?? null,
       size_validation_enum: data.sizeValidationEnum ?? null,
       size_aspect_ratio_map: data.sizeAspectRatioMap ?? null,
-      // Model unlock/pricing
-      requires_unlock: data.requiresUnlock ?? false,
-      unlock_price_usd: data.unlockPriceUsd?.toString() ?? null,
     })
     .returning()
 
@@ -941,9 +935,6 @@ export async function updateProviderGroup(
     sizeValidationMultiplier?: number
     sizeValidationEnum?: string[]
     sizeAspectRatioMap?: Record<string, string>
-    // Model unlock/pricing
-    requiresUnlock?: boolean
-    unlockPriceUsd?: string | number | null
   }
 ): Promise<ModelProviderGroup | null> {
   // Get current group for cache invalidation
@@ -981,9 +972,6 @@ export async function updateProviderGroup(
   if (data.sizeValidationMultiplier !== undefined) updateData.size_validation_multiplier = data.sizeValidationMultiplier
   if (data.sizeValidationEnum !== undefined) updateData.size_validation_enum = data.sizeValidationEnum
   if (data.sizeAspectRatioMap !== undefined) updateData.size_aspect_ratio_map = data.sizeAspectRatioMap
-  // Model unlock/pricing
-  if (data.requiresUnlock !== undefined) updateData.requires_unlock = data.requiresUnlock
-  if (data.unlockPriceUsd !== undefined) updateData.unlock_price_usd = data.unlockPriceUsd?.toString() ?? null
 
   const result = await db
     .update(model_provider_groups)
@@ -1056,7 +1044,7 @@ export async function permanentlyDeleteProviderGroup(groupId: string): Promise<b
       .delete(platform_model_templates)
       .where(eq(platform_model_templates.group_id, groupId))
 
-    // Permanently delete the group (CASCADE will handle title_model_unlocks, pending_model_unlocks)
+    // Permanently delete the group (CASCADE handles legacy unlock tables retained for history)
     await db
       .delete(model_provider_groups)
       .where(eq(model_provider_groups.id, groupId))
@@ -1279,9 +1267,6 @@ export async function getProviderGroupsWithStats(options?: {
       size_validation_multiplier: model_provider_groups.size_validation_multiplier,
       size_validation_enum: model_provider_groups.size_validation_enum,
       size_aspect_ratio_map: model_provider_groups.size_aspect_ratio_map,
-      // Model unlock/pricing
-      requires_unlock: model_provider_groups.requires_unlock,
-      unlock_price_usd: model_provider_groups.unlock_price_usd,
       // Aggregations
       template_count: sql<number>`COALESCE(COUNT(${platform_model_templates.id}), 0)::int`,
       total_weight: sql<number>`COALESCE(SUM(${platform_model_templates.weight}), 0)::int`,
@@ -1486,9 +1471,6 @@ export async function getModelsWithProvidersForAdmin(options?: {
       size_validation_multiplier: model_provider_groups.size_validation_multiplier,
       size_validation_enum: model_provider_groups.size_validation_enum,
       size_aspect_ratio_map: model_provider_groups.size_aspect_ratio_map,
-      // Model unlock/pricing
-      requires_unlock: model_provider_groups.requires_unlock,
-      unlock_price_usd: model_provider_groups.unlock_price_usd,
       provider_count: sql<number>`COALESCE(COUNT(${platform_model_templates.id}), 0)::int`,
       total_weight: sql<number>`COALESCE(SUM(${platform_model_templates.weight}), 0)::int`,
       providers: sql<ProviderInfo[]>`

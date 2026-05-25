@@ -91,9 +91,6 @@ export async function POST(request: NextRequest) {
       sizeValidationMultiplier,
       sizeValidationEnum,
       sizeAspectRatioMap,
-      // Model unlock/pricing
-      requiresUnlock = false,
-      unlockPriceUsd,
     } = body
 
     // Validate required fields
@@ -170,9 +167,6 @@ export async function POST(request: NextRequest) {
       sizeValidationMultiplier,
       sizeValidationEnum,
       sizeAspectRatioMap,
-      // Model unlock/pricing
-      requiresUnlock,
-      unlockPriceUsd: requiresUnlock ? unlockPriceUsd : undefined,
     })
 
     return NextResponse.json(group, { status: 201 })

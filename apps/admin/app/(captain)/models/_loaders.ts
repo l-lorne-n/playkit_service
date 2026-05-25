@@ -92,8 +92,6 @@ export async function loadModelsPage(): Promise<ModelsPageData> {
       sizeValidationMultiplier: g.size_validation_multiplier ?? null,
       sizeValidationEnum: g.size_validation_enum ?? null,
       sizeAspectRatioMap: g.size_aspect_ratio_map ?? null,
-      requiresUnlock: false,
-      unlockPriceUsd: null,
       fallbackTemplateId: null,
       groupDriftCount,
     }

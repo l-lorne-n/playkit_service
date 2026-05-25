@@ -81,8 +81,6 @@ function CreateForm({ open, onOpenChange }: CreateProps) {
         sizeValidationMultiplier: null,
         sizeValidationEnum: null,
         sizeAspectRatioMap: null,
-        requiresUnlock: false,
-        unlockPriceUsd: null,
       }}
       action={createModelGroupAction}
       successToast="模型组已创建"
@@ -122,8 +120,6 @@ function EditForm({ open, onOpenChange, initial }: EditProps) {
         sizeValidationMultiplier: initial.sizeValidationMultiplier,
         sizeValidationEnum: initial.sizeValidationEnum,
         sizeAspectRatioMap: initial.sizeAspectRatioMap,
-        requiresUnlock: initial.requiresUnlock,
-        unlockPriceUsd: initial.unlockPriceUsd,
         fallbackTemplateId: initial.fallbackTemplateId,
       }}
       action={updateModelGroupAction}
@@ -246,13 +242,6 @@ function GroupFormBody({ form, mode, initial }: { form: any; mode: "create" | "e
           <SizeValidationFields form={form} sizeMode={sizeMode} />
         </section>
       )}
-
-      {/* 解锁定价 */}
-      <section>
-        <h3 className="text-sm font-semibold">解锁定价</h3>
-        <Separator className="my-3" />
-        <UnlockFields form={form} />
-      </section>
 
       {/* 可见性（编辑模式） */}
       {mode === "edit" && (
@@ -664,45 +653,3 @@ function SizeValidationFields({ form, sizeMode }: { form: any; sizeMode: string 
   )
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function UnlockFields({ form }: { form: any }) {
-  const requiresUnlock = form.watch("requiresUnlock")
-  return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-3 items-end">
-      <FormField
-        control={form.control}
-        name="requiresUnlock"
-        render={({ field }: { field: any }) => (
-          <FormItem className="flex items-center gap-2">
-            <FormControl>
-              <Switch checked={field.value} onCheckedChange={field.onChange} />
-            </FormControl>
-            <FormLabel className="!mt-0 text-xs font-medium text-muted-foreground">需要解锁</FormLabel>
-          </FormItem>
-        )}
-      />
-      {requiresUnlock && (
-        <FormField
-          control={form.control}
-          name="unlockPriceUsd"
-          render={({ field }: { field: any }) => (
-            <FormItem>
-              <FormLabel className="text-xs font-medium text-muted-foreground">解锁价格（USD）</FormLabel>
-              <FormControl>
-                <Input
-                  className="h-8 text-sm"
-                  type="number"
-                  step="0.01"
-                  min={0}
-                  value={field.value ?? ""}
-                  onChange={(e) => field.onChange(e.target.value || null)}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      )}
-    </div>
-  )
-}

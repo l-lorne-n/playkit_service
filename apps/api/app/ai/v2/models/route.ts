@@ -4,7 +4,6 @@
  *
  * Lists available models in OpenAI-compatible format.
  * Requires Developer Token authentication (no gameId).
- * Excludes models that require unlock.
  */
 
 import { type NextRequest } from "next/server"
@@ -34,10 +33,9 @@ export async function GET(request: NextRequest) {
     const url = new URL(request.url)
     const modelType = url.searchParams.get("model_type") || undefined
 
-    // 3. Query models (exclude locked models)
+    // 3. Query models
     const models = await queryAvailableModels({
       modelType,
-      excludeRequiresUnlock: true,
       includeDefaultMappings: true,
     })
 

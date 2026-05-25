@@ -25,7 +25,6 @@ import { MINIMUM_BALANCE_USD } from "@/lib/constants/billing"
 import { isValidUUID, looksLikeDeveloperToken } from "@/lib/utils/uuid-validator"
 import { captureApiError } from "@playkit/common/sentry"
 import { getSDKInfo } from "@/lib/sdk-utils"
-import { checkModelUnlockByName } from "@playkit/db"
 import { createTimeoutController, isTimeoutError as checkTimeoutError } from "@/lib/utils/timeout-controller"
 
 // 计算成本的辅助函数 - 已废弃，使用 billing-utils
@@ -323,48 +322,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       console.log(`[MODEL-REROUTE] ${originalModel} -> ${selectedTemplate.model_name} | Game: ${gameId}`)
     }
 
-    // ========== 模型解锁检查 ==========
-    // Check if the model requires unlock and if it's unlocked for this game's title
-    // Only check for models in a group, use group.model_name since that's the canonical name
-    if (group) {
-      const unlockCheck = await checkModelUnlockByName(gameId, group.model_name, game?.title_id ? { titleId: game.title_id } : undefined)
-      if (!unlockCheck.allowed) {
-        console.error("[AI Chat] Error:", ERROR_CODES.MODEL_LOCKED, `Model '${group.model_name}' requires unlock for this title`)
-        const errorLogId = await logImmediately({
-          userId: tokenResult.user_uuid,
-          gameId,
-          action: "ai_error",
-          details: {
-            error: {
-              code: ERROR_CODES.MODEL_LOCKED,
-              message: `Model '${group.model_name}' requires unlock. Please purchase unlock to use this model.`,
-              unlockPriceUsd: unlockCheck.unlockPriceUsd,
-              modelGroupId: unlockCheck.modelGroupId,
-            }
-          },
-          billedTo,
-          billingMode,
-        })
-        return createCorsResponse(
-          {
-            error: {
-              code: ERROR_CODES.MODEL_LOCKED,
-              message: `Model '${group.model_name}' requires unlock. Please purchase unlock to use this model.`,
-              traceId: errorLogId,
-              details: {
-                unlockPriceUsd: unlockCheck.unlockPriceUsd,
-                modelGroupId: unlockCheck.modelGroupId,
-              },
-            },
-          },
-          { status: 403 },
-          undefined,
-          true
-        )
-      }
-    }
-
-    // Re-assign template from providerSelection after unlock check
     const template = selectedTemplate
 
     // ========== 多模态输入验证 ==========

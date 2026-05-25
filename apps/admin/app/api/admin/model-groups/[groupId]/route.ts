@@ -104,9 +104,6 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       sizeValidationMultiplier,
       sizeValidationEnum,
       sizeAspectRatioMap,
-      // Model unlock/pricing
-      requiresUnlock,
-      unlockPriceUsd,
     } = body
 
     // Validate modelName if provided
@@ -194,9 +191,6 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       sizeValidationMultiplier,
       sizeValidationEnum,
       sizeAspectRatioMap,
-      // Model unlock/pricing
-      requiresUnlock,
-      unlockPriceUsd,
     })
 
     return NextResponse.json(updatedGroup)

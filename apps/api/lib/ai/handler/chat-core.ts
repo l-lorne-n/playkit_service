@@ -204,7 +204,7 @@ export async function handleChatRequest(
   const parallelStart = Date.now()
   console.log("[CHAT-CORE] Starting parallel: modelResolve + walletValidate + circuitState...")
   const [modelResult, walletResult, circuitState] = await Promise.all([
-    resolveModel(model, ctx.game?.id || null, ctx.token.user_uuid, "chat", [], ctx.game?.title_id),
+    resolveModel(model, ctx.game?.id || null, ctx.token.user_uuid, "chat", []),
     validateWallet(ctx.game, ctx.token),
     getModelCircuitState(model),
   ])

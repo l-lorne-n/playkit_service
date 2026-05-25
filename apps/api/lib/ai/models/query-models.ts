@@ -9,7 +9,7 @@
 
 import { db } from "@playkit/db"
 import { platform_model_templates, model_provider_groups } from "@playkit/db/schema"
-import { eq, and, desc, asc, isNull, or, sql } from "@playkit/db/orm"
+import { eq, and, desc, asc, isNull, sql } from "@playkit/db/orm"
 import { getDefaultModelMappings } from "@playkit/db"
 import { getMultipleCircuitStatus, type CircuitState } from "@/lib/ai/circuit-breaker"
 
@@ -20,8 +20,6 @@ import { getMultipleCircuitStatus, type CircuitState } from "@/lib/ai/circuit-br
 export interface QueryModelsOptions {
   /** Filter by model type: text, image, 3d, transcription */
   modelType?: string
-  /** Exclude models that require unlock (for direct API endpoint) */
-  excludeRequiresUnlock?: boolean
   /** Include virtual default model mappings */
   includeDefaultMappings?: boolean
 }
@@ -67,7 +65,7 @@ export interface ModelInfo {
 export async function queryAvailableModels(
   options: QueryModelsOptions = {},
 ): Promise<ModelInfo[]> {
-  const { modelType, excludeRequiresUnlock = false, includeDefaultMappings = true } = options
+  const { modelType, includeDefaultMappings = true } = options
 
   // 1. Build base query
   const baseSelect = {
@@ -102,16 +100,6 @@ export async function queryAvailableModels(
 
   if (modelType) {
     conditions.push(eq(platform_model_templates.model_type, modelType))
-  }
-
-  if (excludeRequiresUnlock) {
-    // Exclude models where the group requires unlock
-    conditions.push(
-      or(
-        isNull(model_provider_groups.requires_unlock),
-        eq(model_provider_groups.requires_unlock, false),
-      )!,
-    )
   }
 
   // 3. Execute query

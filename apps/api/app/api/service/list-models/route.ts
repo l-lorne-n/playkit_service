@@ -45,7 +45,6 @@ export async function GET(request: NextRequest) {
 
     // Query active models, exclude default mappings (those are virtual)
     const models = await queryAvailableModels({
-      excludeRequiresUnlock: false,
       includeDefaultMappings: false,
     })
 

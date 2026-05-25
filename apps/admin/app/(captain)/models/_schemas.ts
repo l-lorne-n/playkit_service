@@ -31,8 +31,6 @@ export const CreateGroupSchema = z.object({
   sizeValidationMultiplier: z.coerce.number().int().min(1).nullable(),
   sizeValidationEnum: z.array(z.string()).nullable(),
   sizeAspectRatioMap: z.record(z.string(), z.string()).nullable(),
-  requiresUnlock: z.boolean(),
-  unlockPriceUsd: z.string().nullable(),
 })
 
 export const UpdateGroupSchema = z.object({
@@ -56,8 +54,6 @@ export const UpdateGroupSchema = z.object({
   sizeValidationMultiplier: z.coerce.number().int().min(1).nullable(),
   sizeValidationEnum: z.array(z.string()).nullable(),
   sizeAspectRatioMap: z.record(z.string(), z.string()).nullable(),
-  requiresUnlock: z.boolean(),
-  unlockPriceUsd: z.string().nullable(),
   fallbackTemplateId: z.string().uuid().nullable(),
 })
 

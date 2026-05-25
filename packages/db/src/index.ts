@@ -440,9 +440,6 @@ export * from "./operations/token-config"
 // Export token balance functions
 export * from "./operations/token-balance"
 
-// Export model unlock functions
-export * from "./operations/model-unlocks"
-
 // Export organization functions
 export * from "./operations/organizations"
 

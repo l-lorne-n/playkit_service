@@ -55,9 +55,6 @@ export type ModelGroupRow = {
   sizeValidationMultiplier: number | null
   sizeValidationEnum: string[] | null
   sizeAspectRatioMap: Record<string, string> | null
-  // Unlock & pricing
-  requiresUnlock: boolean
-  unlockPriceUsd: string | null
   // Fallback
   fallbackTemplateId: string | null
   // Aggregate drift across all providers in this group.

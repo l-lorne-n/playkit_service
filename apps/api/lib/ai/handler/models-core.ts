@@ -17,8 +17,6 @@ import { queryAvailableModels, formatModelsAsOpenAI } from "@/lib/ai/models/quer
 export interface ModelsCoreConfig {
   /** Whether to return OpenAI format (true) or PlayKit format with grouping (false) */
   defaultRaw: boolean
-  /** Whether to exclude models that require unlock (true for direct API) */
-  excludeRequiresUnlock: boolean
 }
 
 // ============================================================
@@ -36,7 +34,6 @@ export async function handleModelsRequest(
   // Query models
   const models = await queryAvailableModels({
     modelType,
-    excludeRequiresUnlock: config.excludeRequiresUnlock,
     includeDefaultMappings: true,
   })
 

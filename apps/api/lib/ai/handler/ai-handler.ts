@@ -193,7 +193,6 @@ export function createAIHandler(
                   authResult.token.user_uuid,
                   config.modelType,
                   [],
-                  authResult.game.title_id,
                 )
               : null,
           ])

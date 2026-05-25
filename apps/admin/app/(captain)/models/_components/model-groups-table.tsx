@@ -155,11 +155,6 @@ export function ModelGroupsTable({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <span className="truncate font-medium">{g.modelName}</span>
-                          {g.requiresUnlock && (
-                            <Badge variant="outline" className="text-xs">
-                              付费
-                            </Badge>
-                          )}
                         </div>
                         {g.description && (
                           <p className="truncate text-xs text-muted-foreground">

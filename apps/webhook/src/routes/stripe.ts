@@ -9,7 +9,6 @@ import { pending_payments, developer_recharge_records } from "@playkit/db/schema
 import { eq, and, desc } from "@playkit/db/orm"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry-node"
-import { completeModelUnlock, failPendingUnlock } from "@playkit/db"
 
 async function processPayment(
   payment: any,
@@ -170,37 +169,12 @@ export async function stripeWebhook(c: Context) {
 
       console.log(`Processing webhook for session: ${sessionId}, payment method: ${paymentMethod}`)
 
-      // Check if this is a model unlock payment
+      // Model unlock feature retired. Acknowledge legacy webhook calls without doing any work
+      // so previously-configured Stripe subscriptions continue to receive a 200 response.
       const paymentType = session.metadata?.type
       if (paymentType === 'model_unlock') {
-        try {
-          console.log(`[MODEL-UNLOCK WEBHOOK] Processing model unlock for session: ${sessionId}`)
-
-          const result = await completeModelUnlock(sessionId, session.payment_intent)
-
-          if (result.success) {
-            console.log(`✅ Successfully processed model unlock for session ${sessionId}`)
-          } else {
-            console.error(`❌ Model unlock failed: ${result.error}`)
-          }
-
-          return c.json({ received: true })
-        } catch (unlockError) {
-          console.error("❌ Error processing model unlock:", unlockError)
-          await captureApiError(unlockError, "/api/stripe/webhook", "POST", {
-            sessionId,
-            eventType: "checkout.session.completed",
-            paymentType: "model_unlock"
-          })
-
-          try {
-            await failPendingUnlock(sessionId)
-          } catch (e) {
-            console.error("Failed to mark unlock as failed:", e)
-          }
-
-          return c.json({ error: "Model unlock processing failed" }, 500)
-        }
+        console.log(`[MODEL-UNLOCK WEBHOOK] Received legacy model_unlock webhook for session ${sessionId}; feature retired, no-op.`)
+        return c.json({ received: true })
       }
 
       // Regular payment processing

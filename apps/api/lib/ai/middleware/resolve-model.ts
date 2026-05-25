@@ -13,7 +13,6 @@ import { resolveModelWithProviderSelection } from "@playkit/db"
 import { logImmediately } from "@/lib/log-utils"
 import { ERROR_CODES } from "@playkit/common/errors"
 import { AIErrors } from "@/lib/ai/response/error-response"
-import { checkModelUnlockByName } from "@playkit/db"
 import type {
   PlatformModelTemplate,
   ModelProviderGroup,
@@ -21,31 +20,6 @@ import type {
 } from "@playkit/db"
 
 export type ModelType = "chat" | "text" | "image" | "transcription" | "3d"
-
-// L1 in-memory cache for model unlock status (same pattern as auth token/game cache)
-const UNLOCK_CACHE_TTL = 30_000 // 30s — unlock status changes are infrequent
-const UNLOCK_CACHE_MAX = 500
-const unlockCache = new Map<string, { result: Awaited<ReturnType<typeof checkModelUnlockByName>>; expiresAt: number }>()
-
-function getCachedUnlock(gameId: string, modelName: string) {
-  const key = `${gameId}:${modelName}`
-  const cached = unlockCache.get(key)
-  if (cached && Date.now() < cached.expiresAt) return cached.result
-  if (cached) unlockCache.delete(key)
-  return null
-}
-
-function setCachedUnlock(gameId: string, modelName: string, result: Awaited<ReturnType<typeof checkModelUnlockByName>>) {
-  if (unlockCache.size >= UNLOCK_CACHE_MAX) {
-    // Evict oldest 25%
-    const entries = [...unlockCache.entries()]
-    entries.sort((a, b) => a[1].expiresAt - b[1].expiresAt)
-    for (let i = 0; i < Math.floor(UNLOCK_CACHE_MAX * 0.25); i++) {
-      unlockCache.delete(entries[i][0])
-    }
-  }
-  unlockCache.set(`${gameId}:${modelName}`, { result, expiresAt: Date.now() + UNLOCK_CACHE_TTL })
-}
 
 export interface ModelResolutionSuccess {
   success: true
@@ -79,7 +53,6 @@ export async function resolveModel(
   userId: string,
   expectedType?: ModelType,
   excludeIds: string[] = [],
-  titleId?: string | null,
 ): Promise<ModelResolutionResult> {
   const originalModel = model
 
@@ -168,36 +141,6 @@ export async function resolveModel(
           actualType,
           traceId || undefined
         ),
-      }
-    }
-  }
-
-  // 5. Check model unlock status (only for models in a group)
-  // Use group.model_name since that's the canonical name in the database
-  // Skip unlock check for direct API (no gameId)
-  if (group && gameId) {
-    const cached = getCachedUnlock(gameId, group.model_name)
-    const unlockCheck = cached ?? await checkModelUnlockByName(gameId, group.model_name, titleId ? { titleId } : undefined)
-    if (!cached) setCachedUnlock(gameId, group.model_name, unlockCheck)
-    if (!unlockCheck.allowed) {
-      console.error(`[MODEL] Model locked: ${group.model_name} requires unlock for game ${gameId}`)
-      const traceId = await logImmediately({
-        userId,
-        gameId,
-        action: "ai_error",
-        details: {
-          error: {
-            code: ERROR_CODES.MODEL_LOCKED,
-            message: `Model '${group.model_name}' requires unlock. Please purchase unlock to use this model.`,
-            unlockPriceUsd: unlockCheck.unlockPriceUsd,
-            modelGroupId: unlockCheck.modelGroupId,
-          },
-        },
-      })
-
-      return {
-        success: false,
-        response: AIErrors.modelLocked(group.model_name, unlockCheck.unlockPriceUsd ?? undefined, unlockCheck.modelGroupId ?? undefined, traceId || undefined),
       }
     }
   }

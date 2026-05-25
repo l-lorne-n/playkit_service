@@ -3,7 +3,6 @@
  * GET /ai/[gameId]/models
  *
  * Lists available models with grouping by type.
- * Includes all models (even those requiring unlock).
  * Default: PlayKit format
  */
 
@@ -31,10 +30,9 @@ export async function GET(
       return authResult.response
     }
 
-    // Query and return models (PlayKit format, include locked models)
+    // Query and return models (PlayKit format)
     return await handleModelsRequest(request, {
       defaultRaw: false,
-      excludeRequiresUnlock: false,
     })
   } catch (error) {
     console.error("[Models] Error fetching models:", error)
