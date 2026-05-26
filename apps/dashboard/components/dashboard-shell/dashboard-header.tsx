@@ -4,8 +4,11 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { OrganizationSwitcher } from "@clerk/nextjs"
 import { SidebarTrigger } from "@playkit/ui"
 import { CommandPaletteTrigger } from "./command-palette"
+import { LanguageSwitcher } from "@/components/language-switcher"
+import { UserNav } from "@/components/user-nav"
 import {
   TitleChannelSwitcher,
   type TitleOption,
@@ -113,9 +116,26 @@ export function DashboardHeader({ titles }: Props) {
         ))}
       </div>
 
-      {/* Right side: command palette trigger */}
-      <div className="shrink-0 pl-2">
+      {/* Right side: command palette + org switcher + lang + user */}
+      <div className="flex shrink-0 items-center gap-1 pl-2">
         <CommandPaletteTrigger />
+        <OrganizationSwitcher
+          hidePersonal={false}
+          afterCreateOrganizationUrl="/"
+          afterLeaveOrganizationUrl="/"
+          afterSelectOrganizationUrl="/"
+          afterSelectPersonalUrl="/"
+          appearance={{
+            elements: {
+              rootBox: "flex items-center",
+              organizationSwitcherTrigger:
+                "h-8 gap-1.5 rounded-md px-2 text-[13px] hover:bg-accent",
+              organizationSwitcherTriggerIcon: "text-muted-foreground",
+            },
+          }}
+        />
+        <LanguageSwitcher />
+        <UserNav />
       </div>
     </header>
   )
