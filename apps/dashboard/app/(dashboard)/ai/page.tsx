@@ -5,6 +5,7 @@ import { getTitlesWithGamesByOwner } from "@playkit/db"
 import { loadStudioBootstrap } from "./_loaders"
 import { AiStudioClient } from "./_components/ai-studio-client"
 import { buildScopeUrl, resolveScope } from "@/lib/dashboard/scope"
+import { getOwnerContext } from "@/utils/owner"
 
 export const metadata: Metadata = { title: "AI Studio · PlayKit" }
 export const dynamic = "force-dynamic"
@@ -33,11 +34,13 @@ export default async function AIStudioPage({
 
   const params = await searchParams
 
-  // Resolve Title+Channel scope against the user's actual titles/games.
-  // If the URL is missing or stale, 307 to a canonical URL so the rest of
-  // the shell (and any deep-link) sees a consistent scope. Avoids "no channel
-  // selected" empty-run paths downstream.
-  const titles = await getTitlesWithGamesByOwner(userId).catch(() => [])
+  // Resolve Title+Channel scope against the active owner's titles/games.
+  // MUST use ownerId (org_xxx in org context, user_xxx in personal context) —
+  // the layout's TitleChannelSwitcher uses ownerId too, and fetching with
+  // a different id here desyncs the two resolveScope calls and creates a
+  // title/channel ping-pong redirect loop for users in an org.
+  const { ownerId } = await getOwnerContext()
+  const titles = await getTitlesWithGamesByOwner(ownerId).catch(() => [])
   const titleOptions = titles.map((t) => ({
     id: t.id,
     channels: (t.games ?? []).map((g) => ({ id: g.id })),
