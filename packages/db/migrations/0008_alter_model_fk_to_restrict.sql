@@ -11,12 +11,13 @@
 -- Postgres has no in-place ALTER for FK action; drop + re-add is the standard idiom.
 -- Metadata-only change, no table rewrite.
 
-ALTER TABLE model_usage DROP CONSTRAINT model_usage_template_id_fkey;
+-- Idempotent: DROP with IF EXISTS handles re-runs (each run drops + re-adds with the same definition).
+ALTER TABLE model_usage DROP CONSTRAINT IF EXISTS model_usage_template_id_fkey;
 ALTER TABLE model_usage
   ADD CONSTRAINT model_usage_template_id_fkey
   FOREIGN KEY (template_id) REFERENCES platform_model_templates(id) ON DELETE RESTRICT;
 
-ALTER TABLE generation_tasks DROP CONSTRAINT fk_gt_template;
+ALTER TABLE generation_tasks DROP CONSTRAINT IF EXISTS fk_gt_template;
 ALTER TABLE generation_tasks
   ADD CONSTRAINT fk_gt_template
   FOREIGN KEY (template_id) REFERENCES platform_model_templates(id) ON DELETE RESTRICT;

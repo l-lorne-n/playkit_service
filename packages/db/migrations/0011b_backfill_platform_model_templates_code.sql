@@ -17,6 +17,8 @@ FROM model_provider_groups g
 WHERE t.group_id = g.id AND t.code IS NULL;
 
 -- After backfill, every row must have code. Lock the constraint.
+-- SET NOT NULL is idempotent (no-op if already NOT NULL).
 ALTER TABLE platform_model_templates ALTER COLUMN code SET NOT NULL;
-ALTER TABLE platform_model_templates ADD CONSTRAINT platform_model_templates_code_unique UNIQUE (code);
-CREATE INDEX idx_platform_model_templates_code ON platform_model_templates(code);
+-- CREATE UNIQUE INDEX IF NOT EXISTS = UNIQUE constraint + index in one idempotent statement.
+CREATE UNIQUE INDEX IF NOT EXISTS platform_model_templates_code_unique ON platform_model_templates(code);
+CREATE INDEX IF NOT EXISTS idx_platform_model_templates_code ON platform_model_templates(code);

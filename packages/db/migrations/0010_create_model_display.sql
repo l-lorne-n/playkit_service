@@ -14,7 +14,7 @@
 -- Partial indexes keep the hot paths cheap: the dashboard normally only reads rows
 -- where is_recommended is true OR display_order has been bumped above zero.
 
-CREATE TABLE model_display (
+CREATE TABLE IF NOT EXISTS model_display (
   code              text PRIMARY KEY,
   scope             text NOT NULL CHECK (scope IN ('model','binding')),
   is_recommended    boolean NOT NULL DEFAULT false,
@@ -26,5 +26,5 @@ CREATE TABLE model_display (
   updated_by        text
 );
 
-CREATE INDEX idx_model_display_recommended ON model_display(is_recommended) WHERE is_recommended;
-CREATE INDEX idx_model_display_order ON model_display(display_order DESC) WHERE display_order > 0;
+CREATE INDEX IF NOT EXISTS idx_model_display_recommended ON model_display(is_recommended) WHERE is_recommended;
+CREATE INDEX IF NOT EXISTS idx_model_display_order ON model_display(display_order DESC) WHERE display_order > 0;

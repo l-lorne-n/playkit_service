@@ -9,6 +9,6 @@
 -- the format `${modelName}@${providerId}`, and modelName/providerId limits are
 -- enforced in code. Using text avoids a future ALTER if a longer name appears.
 
-ALTER TABLE platform_model_templates ADD COLUMN code text;
+ALTER TABLE platform_model_templates ADD COLUMN IF NOT EXISTS code text;
 -- NOT NULL + UNIQUE deferred to 0011b after backfill, so we can't try to
 -- insert NULLs into a UNIQUE-constrained column on existing rows.
