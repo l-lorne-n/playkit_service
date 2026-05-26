@@ -776,6 +776,7 @@
         "create": "New product",
         "readOnlyNotice": "This Channel is read-only.",
         "creditPreview": "= credits added to wallet",
+        "dragHandle": "Drag to reorder",
         "status": {
           "active": "Active",
           "inactive": "Inactive"
@@ -1219,13 +1220,29 @@
         "sheetDescription": "Ticket details and reply thread",
         "submitter": "Author",
         "noReplies": "No replies yet.",
-        "replyPlaceholder": "Type your reply...",
+        "replyPlaceholder": "Type your reply... (Cmd/Ctrl+Enter to send)",
         "send": "Send",
         "replySent": "Reply sent.",
         "closeTicket": "Close Ticket",
         "reopenTicket": "Reopen Ticket",
+        "resolveTicket": "Mark Resolved",
         "ticketClosed": "Ticket closed.",
-        "ticketReopened": "Ticket reopened."
+        "ticketReopened": "Ticket reopened.",
+        "ticketResolved": "Ticket marked resolved.",
+        "copyNumber": "Copy ticket number",
+        "numberCopied": "Ticket number copied.",
+        "supportAgent": "Support",
+        "systemMessage": "System"
+      },
+      "stats": {
+        "title": "Overview",
+        "total": "Total",
+        "open": "Open",
+        "pending": "Pending",
+        "in_progress": "In Progress",
+        "resolved": "Resolved",
+        "closed": "Closed",
+        "expired": "Expired"
       }
     },
     "observe": {

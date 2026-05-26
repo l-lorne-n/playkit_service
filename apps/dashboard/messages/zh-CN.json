@@ -776,6 +776,7 @@
         "create": "新建商品",
         "readOnlyNotice": "当前渠道为只读状态。",
         "creditPreview": "= 钱包实际入账",
+        "dragHandle": "拖动以调整顺序",
         "status": {
           "active": "已上架",
           "inactive": "已下架"
@@ -1219,13 +1220,29 @@
         "sheetDescription": "工单详情与回复",
         "submitter": "提交者",
         "noReplies": "暂无回复。",
-        "replyPlaceholder": "输入回复内容...",
+        "replyPlaceholder": "输入回复内容... (Cmd/Ctrl+Enter 发送)",
         "send": "发送",
         "replySent": "回复已发送。",
         "closeTicket": "关闭工单",
         "reopenTicket": "重新打开",
+        "resolveTicket": "标记已解决",
         "ticketClosed": "工单已关闭。",
-        "ticketReopened": "工单已重新打开。"
+        "ticketReopened": "工单已重新打开。",
+        "ticketResolved": "工单已标记为已解决。",
+        "copyNumber": "复制工单号",
+        "numberCopied": "工单号已复制。",
+        "supportAgent": "客服",
+        "systemMessage": "系统消息"
+      },
+      "stats": {
+        "title": "概览",
+        "total": "全部",
+        "open": "待处理",
+        "pending": "等待中",
+        "in_progress": "处理中",
+        "resolved": "已解决",
+        "closed": "已关闭",
+        "expired": "已过期"
       }
     },
     "observe": {

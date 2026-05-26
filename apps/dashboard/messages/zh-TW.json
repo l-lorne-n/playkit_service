@@ -277,13 +277,29 @@
         "sheetDescription": "工單詳情與回覆",
         "submitter": "提交者",
         "noReplies": "暫無回覆。",
-        "replyPlaceholder": "輸入回覆內容...",
+        "replyPlaceholder": "輸入回覆內容... (Cmd/Ctrl+Enter 發送)",
         "send": "發送",
         "replySent": "回覆已發送。",
         "closeTicket": "關閉工單",
         "reopenTicket": "重新開啟",
+        "resolveTicket": "標記已解決",
         "ticketClosed": "工單已關閉。",
-        "ticketReopened": "工單已重新開啟。"
+        "ticketReopened": "工單已重新開啟。",
+        "ticketResolved": "工單已標記為已解決。",
+        "copyNumber": "複製工單號",
+        "numberCopied": "工單號已複製。",
+        "supportAgent": "客服",
+        "systemMessage": "系統訊息"
+      },
+      "stats": {
+        "title": "概覽",
+        "total": "全部",
+        "open": "待處理",
+        "pending": "等待中",
+        "in_progress": "處理中",
+        "resolved": "已解決",
+        "closed": "已關閉",
+        "expired": "已過期"
       }
     },
     "marketplace": {

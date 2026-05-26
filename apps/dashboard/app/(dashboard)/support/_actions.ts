@@ -175,6 +175,43 @@ export async function closeTicketAction(
 }
 
 // ---------------------------------------------------------------------------
+// resolveTicketAction (submitter marks their own ticket resolved)
+// ---------------------------------------------------------------------------
+export async function resolveTicketAction(
+  input: TicketIdInput,
+): Promise<ActionResult<{ id: string }>> {
+  const actor = await requireActorRole([...ALLOWED_ROLES])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(TicketIdSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  const ticket = await getTicketById(data.ticketId)
+  if (!ticket) return fail("NOT_FOUND", "Ticket not found")
+
+  if (ticket.submitter_id !== actor.userId) {
+    return fail("FORBIDDEN", "No permission")
+  }
+
+  try {
+    await updateTicketStatus(data.ticketId, "resolved", actor.userId)
+
+    await writeAudit(actor, {
+      action: "ticket_resolve",
+      targetType: "ticket",
+      targetId: data.ticketId,
+    })
+
+    revalidatePath("/support")
+    return ok({ id: data.ticketId })
+  } catch (err) {
+    console.error("[ACTION] resolveTicketAction failed", err)
+    return fail("INTERNAL", "Failed to mark ticket resolved")
+  }
+}
+
+// ---------------------------------------------------------------------------
 // reopenTicketAction
 // ---------------------------------------------------------------------------
 export async function reopenTicketAction(
