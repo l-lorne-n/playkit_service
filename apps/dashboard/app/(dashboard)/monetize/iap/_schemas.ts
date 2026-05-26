@@ -36,7 +36,13 @@ export const DeleteIapSchema = z.object({
   productId: z.string().uuid("Invalid product id"),
 })
 
+export const ReorderIapSchema = z.object({
+  channelId: z.string().uuid("Invalid channel id"),
+  order: z.record(z.string().uuid(), z.number().int().nonnegative()),
+})
+
 export type CreateIapInput = z.infer<typeof CreateIapSchema>
 export type UpdateIapInput = z.infer<typeof UpdateIapSchema>
 export type ToggleIapActiveInput = z.infer<typeof ToggleIapActiveSchema>
 export type DeleteIapInput = z.infer<typeof DeleteIapSchema>
+export type ReorderIapInput = z.infer<typeof ReorderIapSchema>

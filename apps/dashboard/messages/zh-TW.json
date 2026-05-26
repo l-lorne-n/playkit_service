@@ -876,6 +876,7 @@
         "create": "新建商品",
         "readOnlyNotice": "此渠道為唯讀狀態。",
         "creditPreview": "= 錢包實際入帳",
+        "dragHandle": "拖曳以調整順序",
         "status": {
           "active": "已上架",
           "inactive": "已下架"

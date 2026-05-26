@@ -7,6 +7,7 @@ import {
   getIapProduct,
   toggleIapProductActive,
   updateIapProduct,
+  updateIapProductsOrder,
 } from "@playkit/db"
 import {
   fail,
@@ -21,10 +22,12 @@ import { assertChannelOwnership } from "../_lib/resolve-channel"
 import {
   CreateIapSchema,
   DeleteIapSchema,
+  ReorderIapSchema,
   ToggleIapActiveSchema,
   UpdateIapSchema,
   type CreateIapInput,
   type DeleteIapInput,
+  type ReorderIapInput,
   type ToggleIapActiveInput,
   type UpdateIapInput,
 } from "./_schemas"
@@ -220,5 +223,43 @@ export async function deleteIapAction(
   } catch (err) {
     console.error("[ACTION] deleteIapAction failed", err)
     return fail("INTERNAL", "删除内购商品失败")
+  }
+}
+
+export async function reorderIapAction(
+  input: ReorderIapInput,
+): Promise<ActionResult<{ ok: true }>> {
+  const actor = await requireActorRole([...ALLOWED_ROLES])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(ReorderIapSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  const ownership = await assertChannelOwnership(data.channelId)
+  if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended)
+    return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted)
+    return fail("FORBIDDEN", "Channel 处于托管状态")
+
+  try {
+    await updateIapProductsOrder(data.channelId, data.order)
+
+    await writeAudit(actor, {
+      action: "iap_product_reorder",
+      targetType: "iap_product",
+      targetId: data.channelId,
+      details: {
+        channelId: data.channelId,
+        productCount: Object.keys(data.order).length,
+      },
+    })
+
+    revalidate()
+    return ok({ ok: true })
+  } catch (err) {
+    console.error("[ACTION] reorderIapAction failed", err)
+    return fail("INTERNAL", "更新商品排序失败")
   }
 }

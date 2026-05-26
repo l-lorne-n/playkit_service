@@ -21,6 +21,12 @@ import {
   FormMessage,
   Input,
   Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Textarea,
 } from "@playkit/ui"
 import {
@@ -33,7 +39,25 @@ import {
 } from "@playkit/console/components"
 import { useAction } from "@playkit/console/hooks"
 import {
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core"
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable"
+import { CSS } from "@dnd-kit/utilities"
+import {
   CheckCircle2,
+  GripVertical,
   Info,
   Pencil,
   Plus,
@@ -52,6 +76,7 @@ import {
 import {
   createIapAction,
   deleteIapAction,
+  reorderIapAction,
   toggleIapActiveAction,
   updateIapAction,
 } from "../_actions"
@@ -68,20 +93,70 @@ export function IapPageClient({ bundle, channels }: Props) {
   const [editTarget, setEditTarget] = React.useState<IapRow | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<IapRow | null>(null)
 
+  // Local ordered list — drives drag-drop reorder UI. Reset whenever the
+  // server-sent product set changes (after create/update/delete revalidation).
+  const [orderedProducts, setOrderedProducts] = React.useState<IapRow[]>(
+    bundle.products,
+  )
+  React.useEffect(() => {
+    setOrderedProducts(bundle.products)
+  }, [bundle.products])
+
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return bundle.products
-    return bundle.products.filter(
+    if (!q) return orderedProducts
+    return orderedProducts.filter(
       (p) =>
         p.sku.toLowerCase().includes(q) ||
         p.name.toLowerCase().includes(q) ||
         (p.platformProductId ?? "").toLowerCase().includes(q),
     )
-  }, [bundle.products, search])
+  }, [orderedProducts, search])
 
   const { run: toggleRun } = useAction(toggleIapActiveAction, {
     errorToast: true,
   })
+
+  const { run: reorderRun } = useAction(reorderIapAction, {
+    errorToast: true,
+  })
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  )
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+
+    const oldIndex = orderedProducts.findIndex((p) => p.id === active.id)
+    const newIndex = orderedProducts.findIndex((p) => p.id === over.id)
+    if (oldIndex === -1 || newIndex === -1) return
+
+    // Optimistic update
+    const next = arrayMove(orderedProducts, oldIndex, newIndex)
+    const prev = orderedProducts
+    setOrderedProducts(next)
+
+    // Build order map for persistence
+    const order: Record<string, number> = {}
+    next.forEach((p, i) => {
+      order[p.id] = i
+    })
+
+    void reorderRun({
+      channelId: bundle.channelId,
+      order,
+    }).then((r) => {
+      if (!r.ok) setOrderedProducts(prev)
+    })
+  }
+
+  // Drag-drop only enabled in default order (no search, no read-only).
+  const dragEnabled = bundle.isModifiable && search.trim().length === 0
 
   const columns: DataTableColumn<IapRow>[] = [
     {
@@ -219,23 +294,59 @@ export function IapPageClient({ bundle, channels }: Props) {
             }
           />
 
-          {/* Desktop table */}
+          {/* Desktop table — sortable when drag-drop is enabled */}
           <div className="hidden md:block">
-            <DataTable
-              columns={columns}
-              rows={filtered}
-              rowKey={(r) => r.id}
-              emptyTitle={t("empty.title")}
-              emptyDescription={t("empty.description")}
-              emptyAction={
-                bundle.isModifiable ? (
-                  <Button size="sm" onClick={() => setCreateOpen(true)}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    {t("create")}
-                  </Button>
-                ) : null
-              }
-            />
+            {dragEnabled ? (
+              filtered.length === 0 ? (
+                <DataTable
+                  columns={columns}
+                  rows={filtered}
+                  rowKey={(r) => r.id}
+                  emptyTitle={t("empty.title")}
+                  emptyDescription={t("empty.description")}
+                  emptyAction={
+                    bundle.isModifiable ? (
+                      <Button size="sm" onClick={() => setCreateOpen(true)}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        {t("create")}
+                      </Button>
+                    ) : null
+                  }
+                />
+              ) : (
+                <SortableIapTable
+                  rows={filtered}
+                  isStandalone={bundle.isStandalone}
+                  sensors={sensors}
+                  onDragEnd={handleDragEnd}
+                  onEdit={setEditTarget}
+                  onDelete={setDeleteTarget}
+                  onToggle={(row, next) =>
+                    void toggleRun({
+                      channelId: bundle.channelId,
+                      productId: row.id,
+                      isActive: next,
+                    })
+                  }
+                />
+              )
+            ) : (
+              <DataTable
+                columns={columns}
+                rows={filtered}
+                rowKey={(r) => r.id}
+                emptyTitle={t("empty.title")}
+                emptyDescription={t("empty.description")}
+                emptyAction={
+                  bundle.isModifiable ? (
+                    <Button size="sm" onClick={() => setCreateOpen(true)}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      {t("create")}
+                    </Button>
+                  ) : null
+                }
+              />
+            )}
           </div>
 
           {/* Mobile card list */}
@@ -376,6 +487,171 @@ export function IapPageClient({ bundle, channels }: Props) {
         />
       ) : null}
     </div>
+  )
+}
+
+type SortableTableProps = {
+  rows: IapRow[]
+  isStandalone: boolean
+  sensors: ReturnType<typeof useSensors>
+  onDragEnd: (event: DragEndEvent) => void
+  onEdit: (row: IapRow) => void
+  onDelete: (row: IapRow) => void
+  onToggle: (row: IapRow, next: boolean) => void
+}
+
+function SortableIapTable({
+  rows,
+  isStandalone,
+  sensors,
+  onDragEnd,
+  onEdit,
+  onDelete,
+  onToggle,
+}: SortableTableProps) {
+  const t = useTranslations("dashboard.monetize.iap")
+  const ids = React.useMemo(() => rows.map((r) => r.id), [rows])
+  return (
+    <div className="overflow-x-auto rounded-md border">
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={onDragEnd}
+      >
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead style={{ width: "32px" }} />
+                <TableHead>{t("col.sku")}</TableHead>
+                <TableHead>{t("col.name")}</TableHead>
+                <TableHead className="text-right" style={{ width: "120px" }}>
+                  {t("col.price")}
+                </TableHead>
+                {!isStandalone ? (
+                  <TableHead className="text-right" style={{ width: "110px" }}>
+                    {t("col.rate")}
+                  </TableHead>
+                ) : null}
+                <TableHead className="text-right" style={{ width: "130px" }}>
+                  {t("col.display")}
+                </TableHead>
+                <TableHead className="text-center" style={{ width: "110px" }}>
+                  {t("col.status")}
+                </TableHead>
+                <TableHead className="text-right" style={{ width: "100px" }} />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <SortableIapRow
+                  key={row.id}
+                  row={row}
+                  isStandalone={isStandalone}
+                  onEdit={() => onEdit(row)}
+                  onDelete={() => onDelete(row)}
+                  onToggle={(next) => onToggle(row, next)}
+                />
+              ))}
+            </TableBody>
+          </Table>
+        </SortableContext>
+      </DndContext>
+    </div>
+  )
+}
+
+function SortableIapRow({
+  row,
+  isStandalone,
+  onEdit,
+  onDelete,
+  onToggle,
+}: {
+  row: IapRow
+  isStandalone: boolean
+  onEdit: () => void
+  onDelete: () => void
+  onToggle: (next: boolean) => void
+}) {
+  const t = useTranslations("dashboard.monetize.iap")
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: row.id })
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : undefined,
+  }
+
+  return (
+    <TableRow ref={setNodeRef} style={style}>
+      <TableCell className="p-0 pl-2">
+        <button
+          type="button"
+          aria-label={t("dragHandle")}
+          className="flex h-8 w-6 cursor-grab items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+      </TableCell>
+      <TableCell>
+        <code className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">
+          {row.sku}
+        </code>
+      </TableCell>
+      <TableCell>{row.name}</TableCell>
+      <TableCell className="text-right">${row.priceUsd.toFixed(2)}</TableCell>
+      {!isStandalone ? (
+        <TableCell className="text-right">
+          <span className="text-xs text-muted-foreground">
+            {(row.rechargeRate * 100).toFixed(0)}%
+          </span>
+        </TableCell>
+      ) : null}
+      <TableCell className="text-right font-medium">
+        {Math.round(row.displayAmount)}
+      </TableCell>
+      <TableCell className="text-center">
+        <Switch
+          checked={row.isActive}
+          onCheckedChange={onToggle}
+          aria-label={`${t("col.status")}: ${row.sku}`}
+        />
+      </TableCell>
+      <TableCell className="text-right">
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={(e) => {
+              e.stopPropagation()
+              onEdit()
+            }}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete()
+            }}
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
   )
 }
 
