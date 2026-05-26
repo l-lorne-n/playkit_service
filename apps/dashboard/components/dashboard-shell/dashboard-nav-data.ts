@@ -40,6 +40,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { href: "/", titleKey: "sidebar.overview", icon: PxHome },
       { href: "/ai", titleKey: "sidebar.aiStudio", icon: PxSparkles, requiresScope: true },
+      { href: "/marketplace", titleKey: "sidebar.marketplace", icon: PxPackage },
     ],
   },
   {
@@ -79,6 +80,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     titleKey: null,
     items: [
       { href: "/sdk", titleKey: "sidebar.sdk", icon: PxCode },
+      { href: "/tokens", titleKey: "sidebar.tokens", icon: PxKey },
       { href: "/support", titleKey: "sidebar.support", icon: PxLifebuoy },
     ],
   },
