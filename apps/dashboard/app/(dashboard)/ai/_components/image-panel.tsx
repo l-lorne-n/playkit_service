@@ -1,88 +1,259 @@
 "use client"
 
 import * as React from "react"
-import { useTranslations } from "next-intl"
-import { toast } from "sonner"
-import { Image as ImageIcon, Sparkles } from "lucide-react"
-import { Button, Input, ScrollArea, Textarea } from "@playkit/ui"
+import { Loader2, Wand2, Upload, X, Download } from "lucide-react"
+import {
+  Button,
+  Label,
+  Textarea,
+  cn,
+} from "@playkit/ui"
+import type { ImageSize } from "playkit-sdk"
+import { useImageClient } from "./sdk-provider"
 import type { ModelRow } from "../_types"
 
 interface Props {
   model: ModelRow | null
 }
 
+const SIZES: ImageSize[] = [
+  "256x256",
+  "512x512",
+  "1024x1024",
+  "1792x1024",
+  "1024x1792",
+]
+
+type Result = {
+  base64: string
+  prompt: string
+  revisedPrompt?: string
+  size?: ImageSize
+  generatedAt: number
+}
+
 /**
- * AI Studio image panel.
+ * Image generation panel.
  *
- * Image generation runs server-side through the same provider templates but via
- * a dedicated `/api/ai/image` endpoint (not yet wired) — for now we render
- * the full UX scaffold and require the user to "Apply to Build" then run from
- * their actual Build session for generation.  The scaffold is fully responsive
- * and exercises the templates list.
+ * Dog-foods the JS SDK: `useImageClient(modelName)` returns an `ImageClient`
+ * equivalent to `new PlayKitSDK(...).createImageClient(modelName)`. The call
+ * `client.generateImage({ prompt, size, images? })` hits the same
+ * /ai/{gameId}/v2/image endpoint a real developer would.
  */
 export function ImagePanel({ model }: Props) {
-  const t = useTranslations("dashboard.aiStudio.image")
+  const client = useImageClient(model?.modelName ?? null)
   const [prompt, setPrompt] = React.useState("")
-  const [size, setSize] = React.useState("1024x1024")
-  const [results, setResults] = React.useState<string[]>([])
+  const [size, setSize] = React.useState<ImageSize>("1024x1024")
+  const [transparent, setTransparent] = React.useState(false)
+  const [inputImage, setInputImage] = React.useState<{
+    data: string
+    mediaType: string
+  } | null>(null)
+  const [result, setResult] = React.useState<Result | null>(null)
+  const [isGenerating, setIsGenerating] = React.useState(false)
+  const [error, setError] = React.useState<Error | null>(null)
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
 
-  const disabled = !model
+  const onUpload = React.useCallback((file: File) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const dataUrl = reader.result as string
+      const comma = dataUrl.indexOf(",")
+      if (comma === -1) return
+      setInputImage({
+        data: dataUrl.slice(comma + 1),
+        mediaType: file.type || "image/png",
+      })
+    }
+    reader.readAsDataURL(file)
+  }, [])
+
+  const onGenerate = React.useCallback(async () => {
+    if (!client || !prompt.trim() || isGenerating) return
+    setIsGenerating(true)
+    setError(null)
+    try {
+      const img = await client.generateImage({
+        prompt: prompt.trim(),
+        size,
+        transparent: transparent || undefined,
+        images: inputImage ? [inputImage] : undefined,
+      })
+      setResult({
+        base64: img.base64,
+        prompt: img.originalPrompt,
+        revisedPrompt: img.revisedPrompt,
+        size: img.size,
+        generatedAt: img.generatedAt,
+      })
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error(String(err)))
+    } finally {
+      setIsGenerating(false)
+    }
+  }, [client, prompt, size, transparent, inputImage, isGenerating])
+
+  const onDownload = React.useCallback(() => {
+    if (!result) return
+    const link = document.createElement("a")
+    link.href = `data:image/png;base64,${result.base64}`
+    link.download = `playkit-${result.generatedAt}.png`
+    link.click()
+  }, [result])
+
+  if (!model) {
+    return (
+      <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
+        从左侧选择一个图像模型开始
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-10 items-center border-b px-3 text-[12px] font-medium">
-        {model ? model.modelName : t("noModelHeader")}
+      <div className="flex h-10 shrink-0 items-center border-b px-3">
+        <span className="text-[12px] font-medium">{model.modelName}</span>
+        {model.series && (
+          <span className="ml-2 text-[11px] text-muted-foreground">
+            {model.series}
+          </span>
+        )}
       </div>
-      <ScrollArea className="flex-1">
-        <div className="p-4">
-          {results.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-16 text-center text-[12px] text-muted-foreground">
-              <ImageIcon className="h-6 w-6" />
-              <div>{t("empty")}</div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {results.map((src, i) => (
-                <div
-                  key={i}
-                  className="aspect-square overflow-hidden rounded-md border bg-muted"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" className="h-full w-full object-cover" />
-                </div>
+
+      <div className="flex min-h-0 flex-1">
+        {/* Left: params + prompt */}
+        <div className="flex w-72 shrink-0 flex-col gap-3 border-r p-3">
+          <div>
+            <Label className="mb-1 block text-[12px]">尺寸</Label>
+            <select
+              value={size}
+              onChange={(e) => setSize(e.target.value as ImageSize)}
+              className="h-8 w-full rounded-md border bg-background px-2 text-[12px]"
+            >
+              {SIZES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
               ))}
+            </select>
+          </div>
+
+          <label className="flex items-center justify-between text-[12px]">
+            <span>透明背景</span>
+            <input
+              type="checkbox"
+              checked={transparent}
+              onChange={(e) => setTransparent(e.target.checked)}
+              className="h-4 w-4"
+            />
+          </label>
+
+          <div>
+            <Label className="mb-1 block text-[12px]">输入图（img2img）</Label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (f) onUpload(f)
+              }}
+            />
+            {inputImage ? (
+              <div className="relative">
+                <img
+                  src={`data:${inputImage.mediaType};base64,${inputImage.data}`}
+                  alt="Input"
+                  className="h-32 w-full rounded-md border object-contain"
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-1 h-6 w-6"
+                  onClick={() => setInputImage(null)}
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 w-full gap-1 text-[12px]"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="h-3 w-3" />
+                上传图片
+              </Button>
+            )}
+          </div>
+
+          <div className="flex flex-1 flex-col">
+            <Label className="mb-1 block text-[12px]">Prompt</Label>
+            <Textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="A serene mountain landscape at sunrise…"
+              className="min-h-[120px] flex-1 resize-none text-[12px]"
+            />
+          </div>
+
+          <Button
+            onClick={onGenerate}
+            disabled={!client || !prompt.trim() || isGenerating}
+            className="h-9 gap-1 text-[12px]"
+          >
+            {isGenerating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Wand2 className="h-3.5 w-3.5" />
+            )}
+            生成
+          </Button>
+
+          {error && (
+            <div className="rounded-md border border-destructive bg-destructive/10 p-2 text-[11px] text-destructive">
+              {error.message}
             </div>
           )}
         </div>
-      </ScrollArea>
-      <div className="border-t p-3">
-        <Textarea
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          placeholder={t("promptPlaceholder")}
-          className="min-h-[60px] resize-none text-[13px]"
-        />
-        <div className="mt-2 flex items-center gap-2">
-          <Input
-            value={size}
-            onChange={(e) => setSize(e.target.value)}
-            placeholder="1024x1024"
-            className="h-8 max-w-[120px] text-[12px]"
-          />
-          <Button
-            className="ml-auto h-8 gap-1"
-            size="sm"
-            disabled={disabled || !prompt.trim()}
-            onClick={() => {
-              toast(t("wipHint"))
-            }}
-          >
-            <Sparkles className="h-3 w-3" />
-            {t("generate")}
-          </Button>
+
+        {/* Right: result */}
+        <div className="flex flex-1 items-center justify-center p-4">
+          {result ? (
+            <div className="flex max-h-full max-w-full flex-col items-center gap-2">
+              <img
+                src={`data:image/png;base64,${result.base64}`}
+                alt={result.prompt}
+                className={cn(
+                  "max-h-[calc(100dvh-15rem)] max-w-full rounded-md object-contain",
+                  transparent && "bg-[conic-gradient(at_50%_50%,#fff_25%,#eee_25%_50%,#fff_50%_75%,#eee_75%)] [background-size:16px_16px]",
+                )}
+              />
+              <div className="flex w-full items-center justify-between text-[11px] text-muted-foreground">
+                <span className="truncate">
+                  {result.revisedPrompt && result.revisedPrompt !== result.prompt
+                    ? `↻ ${result.revisedPrompt}`
+                    : result.prompt}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 gap-1 text-[11px]"
+                  onClick={onDownload}
+                >
+                  <Download className="h-3 w-3" />
+                  下载
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center text-[12px] text-muted-foreground">
+              {isGenerating ? "生成中…" : "在左侧填入 Prompt 并点击「生成」"}
+            </div>
+          )}
         </div>
-        {disabled && <p className="mt-1 text-[10px] text-muted-foreground">{t("noModelHint")}</p>}
-        <p className="mt-1 text-[10px] text-muted-foreground">{t("wipHint")}</p>
       </div>
     </div>
   )

@@ -7,7 +7,6 @@ import { Badge, Button, Input, ScrollArea, cn } from "@playkit/ui"
 import { useAction } from "@playkit/console/hooks"
 import { addFavoriteAction, removeFavoriteAction } from "../_actions"
 import {
-  ALL_CAPABILITIES,
   type ModelCapability,
   type ModelRow,
   type PlatformDefaultMap,
@@ -15,28 +14,27 @@ import {
 
 interface Props {
   models: ModelRow[]
+  /** Active tab. Used here for fav-toggle scope; models are already filtered. */
+  capability: ModelCapability
   selectedModel: string | null
-  capabilityFilter: ModelCapability[]
   search: string
   favorites: Set<string>
   platformDefaults: PlatformDefaultMap
   onSelect: (model: ModelRow) => void
-  onCapabilityToggle: (cap: ModelCapability) => void
+  onToggleFavorite: (modelName: string) => void
   onSearch: (value: string) => void
-  searchInputRef: React.RefObject<HTMLInputElement | null>
 }
 
 export function ModelBrowser({
   models,
+  capability: _capability,
   selectedModel,
-  capabilityFilter,
   search,
   favorites,
   platformDefaults,
   onSelect,
-  onCapabilityToggle,
+  onToggleFavorite,
   onSearch,
-  searchInputRef,
 }: Props) {
   const t = useTranslations("dashboard.aiStudio")
 
@@ -51,7 +49,6 @@ export function ModelBrowser({
   const filtered = React.useMemo(() => {
     const lower = search.trim().toLowerCase()
     return models.filter((m) => {
-      if (capabilityFilter.length > 0 && !capabilityFilter.includes(m.modelType)) return false
       if (!lower) return true
       return (
         m.modelName.toLowerCase().includes(lower) ||
@@ -59,7 +56,7 @@ export function ModelBrowser({
         (m.description ?? "").toLowerCase().includes(lower)
       )
     })
-  }, [models, capabilityFilter, search])
+  }, [models, search])
 
   const groups = React.useMemo(() => {
     const platform = filtered.filter((m) => platformDefaultModelNames.has(m.modelName))
@@ -67,41 +64,30 @@ export function ModelBrowser({
     return { platform, rest }
   }, [filtered, platformDefaultModelNames])
 
+  const handleToggleFav = React.useCallback(
+    (modelName: string) => {
+      onToggleFavorite(modelName)
+      if (favorites.has(modelName)) {
+        removeFav.run({ modelName })
+      } else {
+        addFav.run({ modelName })
+      }
+    },
+    [favorites, onToggleFavorite, addFav, removeFav],
+  )
+
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex h-10 items-center gap-2 border-b px-2">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            ref={searchInputRef}
             placeholder={t("browser.searchPlaceholder")}
             value={search}
             onChange={(e) => onSearch(e.target.value)}
             className="h-7 pl-7 text-[12px]"
           />
         </div>
-      </div>
-
-      <div className="flex flex-wrap gap-1 border-b px-2 py-2">
-        {ALL_CAPABILITIES.map((cap) => {
-          const active = capabilityFilter.includes(cap)
-          return (
-            <button
-              key={cap}
-              type="button"
-              onClick={() => onCapabilityToggle(cap)}
-              aria-pressed={active}
-              className={cn(
-                "h-6 rounded-full border px-2 text-[11px] font-medium transition-colors",
-                active
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-muted-foreground hover:bg-accent",
-              )}
-            >
-              {t(`capability.${cap}`)}
-            </button>
-          )
-        })}
       </div>
 
       <ScrollArea className="flex-1">
@@ -119,11 +105,7 @@ export function ModelBrowser({
                   isFavorite={favorites.has(m.modelName)}
                   isPlatformDefault
                   onSelect={() => onSelect(m)}
-                  onToggleFav={() =>
-                    favorites.has(m.modelName)
-                      ? removeFav.run({ modelName: m.modelName })
-                      : addFav.run({ modelName: m.modelName })
-                  }
+                  onToggleFav={() => handleToggleFav(m.modelName)}
                 />
               ))}
             </Section>

@@ -5,8 +5,6 @@
 
 export type ModelCapability = "text" | "image" | "voice" | "3d"
 
-export type Workspace = "single" | "compare"
-
 export type ModelRow = {
   /** Stable id for lists — template id. */
   id: string
@@ -39,16 +37,6 @@ export type ModelRow = {
   maxInputImages: number | null
 }
 
-export type ModelGroupRow = {
-  id: string
-  modelName: string
-  modelType: ModelCapability
-  description: string | null
-  icon: string | null
-  providerCount: number
-  healthyCount: number
-}
-
 export type PlatformDefaultMap = {
   /** virtualName => templateName */
   [virtualName: string]: string
@@ -63,15 +51,21 @@ export type StudioBootstrap = {
   viewerUserId: string
   viewerRole: string
   channels: ChannelSummary[]
-  /** Current Channel scope resolved from query param or cookie.  null = no Channel selected. */
-  currentChannelId: string | null
+  /** Current Channel scope resolved from query param. */
+  currentChannelId: string
   models: ModelRow[]
   platformDefaults: PlatformDefaultMap
   favorites: string[]
   /** Initial query-param derived state. */
   initialModel: string | null
-  initialCompare: boolean
+  initialCapability: ModelCapability
 }
 
 export const ALL_CAPABILITIES: ModelCapability[] = ["text", "image", "voice", "3d"]
-export const MAX_COMPARE_MODELS = 3
+
+export const CAPABILITY_LABELS: Record<ModelCapability, string> = {
+  text: "文本模型",
+  image: "图像模型",
+  voice: "语音模型",
+  "3d": "3D 模型",
+}

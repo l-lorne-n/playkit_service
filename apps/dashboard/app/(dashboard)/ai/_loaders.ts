@@ -17,7 +17,7 @@ import type {
   StudioBootstrap,
 } from "./_types"
 
-/** Map DB row -> UI ModelRow.  Collapses model_type to our 4 capabilities. */
+/** Map DB row → UI ModelRow.  Collapses model_type to our 4 capabilities. */
 function toCapability(raw: string | null | undefined): ModelCapability {
   if (raw === "image") return "image"
   if (raw === "transcription") return "voice"
@@ -25,7 +25,10 @@ function toCapability(raw: string | null | undefined): ModelCapability {
   return "text"
 }
 
-function mapTemplate(t: PlatformModelTemplate, groupIdByModel: Map<string, string>): ModelRow {
+function mapTemplate(
+  t: PlatformModelTemplate,
+  groupIdByModel: Map<string, string>,
+): ModelRow {
   return {
     id: t.id,
     modelName: t.model_name,
@@ -57,14 +60,18 @@ function mapTemplate(t: PlatformModelTemplate, groupIdByModel: Map<string, strin
   }
 }
 
+function normalizeCapability(raw: string | null | undefined): ModelCapability {
+  if (raw === "image" || raw === "voice" || raw === "3d") return raw
+  return "text"
+}
+
 export async function loadStudioBootstrap(params: {
   userId: string
   role: Roles
-  searchChannelId: string | null
+  currentChannelId: string
   searchModel: string | null
-  searchCompare: boolean
+  searchCapability: string | null
 }): Promise<StudioBootstrap> {
-  // Run independent fetches in parallel.
   const [activeTemplates, defaultMappings, channels, favorites] = await Promise.all([
     getActiveTemplates(),
     getDefaultModelMappings(),
@@ -72,20 +79,18 @@ export async function loadStudioBootstrap(params: {
     listFavorites(params.userId).catch(() => []),
   ])
 
-  // Stage 5: model_name → group_id mapping comes from the catalog.
-  // `modelNameToUuid(modelName)` is the deterministic group id projected by
-  // routing-table; templates surfaced by getActiveTemplates() also carry it
-  // in template.group_id, but we keep a separate lookup so the mapTemplate
-  // contract (group id even when template.group_id is null) stays explicit.
+  // model_name → group_id mapping comes from the catalog.
   const groupIdByModel = new Map<string, string>()
   for (const m of ALL_MODELS) {
     groupIdByModel.set(m.modelName, modelNameToUuid(m.modelName))
   }
 
-  const rawModels: ModelRow[] = activeTemplates.map((t) => mapTemplate(t, groupIdByModel))
+  const rawModels: ModelRow[] = activeTemplates.map((t) =>
+    mapTemplate(t, groupIdByModel),
+  )
 
-  // De-duplicate by modelName (several templates can share a name — we pick the
-  // recommended one first, then the newest).
+  // De-duplicate by modelName (several templates can share a name — we pick
+  // the recommended one first, then the newest).
   const bestByName = new Map<string, ModelRow>()
   for (const m of rawModels) {
     const existing = bestByName.get(m.modelName)
@@ -107,14 +112,6 @@ export async function loadStudioBootstrap(params: {
     platformDefaults[m.virtualName] = m.templateName
   }
 
-  // Resolve current Build scope.
-  let currentChannelId: string | null = null
-  if (params.searchChannelId && channels.some((g) => g.id === params.searchChannelId)) {
-    currentChannelId = params.searchChannelId
-  } else if (channels.length > 0) {
-    currentChannelId = channels[0].id
-  }
-
   const channelSummaries: ChannelSummary[] = channels.map((g) => ({
     id: g.id,
     name: g.name ?? g.id,
@@ -124,11 +121,11 @@ export async function loadStudioBootstrap(params: {
     viewerUserId: params.userId,
     viewerRole: params.role,
     channels: channelSummaries,
-    currentChannelId,
+    currentChannelId: params.currentChannelId,
     models,
     platformDefaults,
     favorites: favorites.map((f) => f.modelName),
     initialModel: params.searchModel ?? null,
-    initialCompare: params.searchCompare,
+    initialCapability: normalizeCapability(params.searchCapability),
   }
 }
