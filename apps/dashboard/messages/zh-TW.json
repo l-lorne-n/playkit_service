@@ -1156,7 +1156,15 @@
           "enableHelp": "允許玩家使用 Steam 帳號登入。",
           "enableLabel": "啟用 Steam 認證",
           "notConfigured": "未設定",
-          "toggleSuccess": "Steam 認證狀態已更新。"
+          "toggleSuccess": "Steam 認證狀態已更新。",
+          "verify": {
+            "title": "校驗憑據",
+            "help": "呼叫 Steam Partner API 校驗該 App ID 是否與剛輸入的 Web API 金鑰綁定。",
+            "verify": "校驗",
+            "verifying": "校驗中…",
+            "success": "已通過",
+            "genericError": "Steam 憑據校驗失敗。"
+          }
         },
         "tokens": {
           "create": {

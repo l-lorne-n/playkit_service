@@ -1072,7 +1072,15 @@
           "enableHelp": "Allow players to log in with their Steam account.",
           "enableLabel": "Enable Steam Auth",
           "notConfigured": "Not configured",
-          "toggleSuccess": "Steam authentication updated."
+          "toggleSuccess": "Steam authentication updated.",
+          "verify": {
+            "title": "Verify credentials",
+            "help": "Check that this App ID is associated with the typed Web API Key (calls Steam Partner API).",
+            "verify": "Verify",
+            "verifying": "Verifying…",
+            "success": "Verified",
+            "genericError": "Failed to verify Steam credentials."
+          }
         },
         "tokens": {
           "create": {

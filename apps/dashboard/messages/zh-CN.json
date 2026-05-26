@@ -1072,7 +1072,15 @@
           "enableHelp": "允许玩家使用 Steam 账号登录。",
           "enableLabel": "启用 Steam 认证",
           "notConfigured": "未配置",
-          "toggleSuccess": "Steam 认证状态已更新。"
+          "toggleSuccess": "Steam 认证状态已更新。",
+          "verify": {
+            "title": "校验凭据",
+            "help": "调用 Steam Partner API 校验该 App ID 是否与刚输入的 Web API 密钥绑定。",
+            "verify": "校验",
+            "verifying": "校验中…",
+            "success": "已通过",
+            "genericError": "Steam 凭据校验失败。"
+          }
         },
         "tokens": {
           "create": {
