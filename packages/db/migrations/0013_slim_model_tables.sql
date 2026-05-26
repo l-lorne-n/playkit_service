@@ -127,33 +127,19 @@ DROP INDEX IF EXISTS idx_platform_model_templates_size_validation;
 DROP INDEX IF EXISTS idx_platform_models_recommended;
 
 -- ===========================================================================
--- Step 7 — make `code` NOT NULL + UNIQUE if 0011a/b haven't already.
+-- Step 7 — ensure `code` UNIQUE INDEX exists (idempotent backstop to 0011b).
 -- ===========================================================================
--- Live anchor rows must have a non-null code at this point — reconcile.ts
--- INSERTs ON CONFLICT (code) DO NOTHING. If the column wasn't backfilled
--- yet (e.g. staging that skipped 0011b), this will fail loud and the
--- operator must run 0011b first. That's intentional.
+-- code is NULLABLE on purpose: historically-soft-deleted rows (deleted_at
+-- IS NOT NULL) carry code=NULL so they don't collide with active codes in
+-- the UNIQUE index. Active rows (deleted_at IS NULL) all have non-null code
+-- per 0011b's backfill; reconcile.ts INSERTs always supply a real code.
+-- ON CONFLICT (code) DO NOTHING works against the UNIQUE INDEX with multiple
+-- NULLs because conflict is only triggered between equal non-null values.
 
-ALTER TABLE platform_model_templates
-  ALTER COLUMN code SET NOT NULL;
-
--- The unique constraint is required for ON CONFLICT (code) to work; idempotent.
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-      FROM pg_constraint
-     WHERE conrelid = 'platform_model_templates'::regclass
-       AND conname = 'platform_model_templates_code_key'
-  ) THEN
-    ALTER TABLE platform_model_templates
-      ADD CONSTRAINT platform_model_templates_code_key UNIQUE (code);
-  END IF;
-END $$;
-
--- Btree index on code stays (we keep idx_platform_model_templates_code; not
--- redundant with the UNIQUE constraint because the UNIQUE is also btree but
--- naming convention separates the two — leave both).
+CREATE UNIQUE INDEX IF NOT EXISTS platform_model_templates_code_unique
+  ON platform_model_templates(code);
+CREATE INDEX IF NOT EXISTS idx_platform_model_templates_code
+  ON platform_model_templates(code);
 
 -- ===========================================================================
 -- Final shape:

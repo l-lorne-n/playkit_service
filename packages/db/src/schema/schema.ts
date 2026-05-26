@@ -1331,10 +1331,12 @@ export const iap_products = pgTable("iap_products", {
 // (one Model definition aggregates its bindings).
 export const platform_model_templates = pgTable("platform_model_templates", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	// Catalog binding code (e.g. "gpt-4o@openai"). NOT NULL + UNIQUE after
-	// 0013. Stable identifier mirrored from the code-defined catalog;
-	// `reconcileAnchors` INSERTs ON CONFLICT (code) DO NOTHING.
-	code: text("code").notNull().unique(),
+	// Catalog binding code (e.g. "gpt-4o@openai"). Nullable: active rows
+	// (deleted_at IS NULL) all have a non-null code per 0011b's backfill and
+	// reconcile.ts always supplies one; historically soft-deleted rows carry
+	// code=NULL to avoid colliding with active codes in the UNIQUE index
+	// (multiple NULLs are allowed by standard SQL UNIQUE semantics).
+	code: text("code"),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
 	deleted_at: timestamp({ withTimezone: true, mode: 'string' }),
 }, (table) => [
