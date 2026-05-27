@@ -4,16 +4,9 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { useUser, useClerk } from "@clerk/nextjs"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -23,7 +16,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@playkit/ui"
-import { LogOut, UserCircle, Gamepad2, Users, Settings, ChevronsUpDown } from "lucide-react"
+import { Gamepad2, Users } from "lucide-react"
 import { DASHBOARD_NAV } from "./dashboard-nav-data"
 import { buildScopeUrl, parseScope } from "@/lib/dashboard/scope"
 
@@ -49,8 +42,6 @@ function isActive(pathname: string, href: string): boolean {
  * resolveScope redirect dance whenever they navigate between configure pages.
  */
 export function DashboardSidebar() {
-  const { user } = useUser()
-  const { signOut } = useClerk()
   const { state } = useSidebar()
   const pathname = usePathname() ?? "/"
   const searchParams = useSearchParams()
@@ -152,68 +143,13 @@ export function DashboardSidebar() {
         ) : null}
       </SidebarContent>
 
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            {/*
-              Footer = user menu trigger. Click opens a dropdown with Settings
-              + Sign out. We intentionally do NOT bind the whole row's onClick
-              to signOut — that's a footgun (users click their name expecting
-              profile/settings, accidentally log out). Sign out is also still
-              available via the header UserButton; this footer keeps the user
-              identity visible at the bottom of the sidebar and gives a quick
-              entry to settings without leaving the sidebar.
-            */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton
-                  size="lg"
-                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                >
-                  <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-muted">
-                    <UserCircle className="size-4 text-muted-foreground" />
-                  </div>
-                  {!isCollapsed ? (
-                    <>
-                      <div className="flex flex-1 flex-col gap-0.5 leading-none text-left">
-                        <span className="truncate text-xs font-medium">
-                          {user?.fullName || user?.primaryEmailAddress?.emailAddress || t("sidebar.user")}
-                        </span>
-                        {user?.primaryEmailAddress?.emailAddress && user.fullName ? (
-                          <span className="truncate text-xs text-muted-foreground">
-                            {user.primaryEmailAddress.emailAddress}
-                          </span>
-                        ) : null}
-                      </div>
-                      <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
-                    </>
-                  ) : null}
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                side="top"
-                className="w-56"
-              >
-                <DropdownMenuItem asChild>
-                  <Link href={withScope("/settings")} className="gap-2">
-                    <Settings className="size-4" />
-                    <span>{t("sidebar.account.settings")}</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => signOut()}
-                  className="gap-2 text-destructive focus:text-destructive"
-                >
-                  <LogOut className="size-4" />
-                  <span>{t("sidebar.signOut")}</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
+      {/*
+        No SidebarFooter. Account identity + Sign out + Manage account live in
+        the header's <UserNav /> (Clerk's UserButton) — that's the single,
+        canonical surface. Putting a user menu in the sidebar footer too
+        created two account buttons in different corners and a "Settings" link
+        that was inadvertently game-scoped (withScope adds ?channel=).
+      */}
     </Sidebar>
   )
 }

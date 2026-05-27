@@ -91,8 +91,11 @@ export function DashboardHeader({ titles, orgRole, viewMode }: Props) {
   return (
     <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex min-w-0 flex-1 items-center">
-        {/* Sidebar toggle */}
-        <SidebarTrigger className="shrink-0" />
+        {/* Sidebar toggle — desktop only. On mobile, shadcn's Sidebar would
+            otherwise auto-render as a Sheet drawer when this trigger fires,
+            which competes with the bottom pill-bar drill-down nav. Mobile
+            users open nav via the pill-bar's menu button instead. */}
+        <SidebarTrigger className="hidden shrink-0 md:flex" />
 
         <Slash />
 
