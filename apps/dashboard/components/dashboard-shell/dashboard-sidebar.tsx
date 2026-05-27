@@ -135,8 +135,19 @@ export function DashboardSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="overflow-hidden">
+        {/*
+          AnimatePresence intentionally has NO `mode` prop. `mode="wait"`
+          held the exiting level for its full 200ms exit before mounting the
+          enterer — net effect was a ~400ms blank gap on every cross-group
+          navigation, which the user reads as "section flickers and then
+          reappears." Default mode lets exit+enter overlap; the motion.div
+          is positioned absolute so the two children share the same slot
+          during the swap instead of stacking vertically.
+          `initial={false}` skips the first-ever-mount slide so the sidebar
+          renders settled on first paint.
+        */}
         <div className="relative h-full overflow-hidden">
-          <AnimatePresence mode="wait" custom={slideDirection}>
+          <AnimatePresence initial={false} custom={slideDirection}>
             <motion.div
               key={navLevel}
               custom={slideDirection}
@@ -145,7 +156,7 @@ export function DashboardSidebar() {
               animate="center"
               exit="exit"
               transition={{ duration: 0.2, ease: "easeInOut" }}
-              className="flex flex-col"
+              className="absolute inset-0 flex flex-col overflow-y-auto"
             >
               {navLevel === "top" ? (
                 <TopLevel

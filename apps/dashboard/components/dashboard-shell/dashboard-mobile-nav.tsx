@@ -209,9 +209,13 @@ export function DashboardMobileNav({ titles }: Props) {
 
               {/* Animated level container — AnimatePresence mode="wait" so the
                   exiting level finishes before the new one enters; otherwise
-                  both children render simultaneously and overlap. */}
+                  both children render simultaneously and overlap. The
+                  overlay is closed most of the time, so the 200ms gap that
+                  bit the desktop sidebar isn't perceptible here.
+                  `initial={false}` so opening the overlay doesn't slide
+                  the current level in from the side. */}
               <div className="relative overflow-hidden">
-                <AnimatePresence mode="wait" custom={slideDirection}>
+                <AnimatePresence initial={false} mode="wait" custom={slideDirection}>
                   <motion.div
                     key={navLevel}
                     custom={slideDirection}
