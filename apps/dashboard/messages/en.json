@@ -639,12 +639,31 @@
         "subtitle": "{count, plural, =0 {No models available yet} =1 {1 model available} other {# models available}}",
         "tab": {
           "models": "Models",
-          "playground": "Playground"
+          "playground": "Playground",
+          "presetsText": "Text Presets",
+          "presetsImage": "Image Presets",
+          "voices": "Custom Voices"
         },
         "playground": {
           "noChannel": {
             "title": "Select a Channel first",
             "body": "Playground calls use the active game's developer token and budget. Pick a game from the Title/Channel switcher above first."
+          }
+        },
+        "comingSoon": {
+          "badge": "Coming soon",
+          "notifyMe": "Notify me",
+          "presetsText": {
+            "title": "Text Presets",
+            "body": "One-click templates that pair a tuned prompt with the right model for common game text scenarios — dialogue, lore, UI copy."
+          },
+          "presetsImage": {
+            "title": "Image Presets",
+            "body": "Curated prompt + model bundles for the assets your game needs most — character portraits, scene art, UI icons."
+          },
+          "voices": {
+            "title": "Custom Voices",
+            "body": "Upload a few voice samples to train your own AI voice — give every NPC a consistent, branded voice across the game."
           }
         }
       }

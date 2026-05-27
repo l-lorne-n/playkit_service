@@ -739,12 +739,31 @@
         "subtitle": "{count, plural, =0 {暫無可用模型} other {共 # 個可用模型}}",
         "tab": {
           "models": "模型目錄",
-          "playground": "Playground"
+          "playground": "Playground",
+          "presetsText": "預調文字生成",
+          "presetsImage": "預調圖像生成",
+          "voices": "自訂音色"
         },
         "playground": {
           "noChannel": {
             "title": "請先選擇一個 Channel",
             "body": "Playground 呼叫會使用當前遊戲的開發者 token 與餘額。請先在頂部 Title/Channel 切換器選擇一個遊戲。"
+          }
+        },
+        "comingSoon": {
+          "badge": "敬請期待",
+          "notifyMe": "上線時通知我",
+          "presetsText": {
+            "title": "預調文字生成",
+            "body": "為劇情、對白、UI 文案等常見遊戲場景預調好的提示詞 + 模型組合，一鍵產生高品質文字，不用自己研究 prompt。"
+          },
+          "presetsImage": {
+            "title": "預調圖像生成",
+            "body": "針對角色立繪、場景、UI 素材等遊戲常用圖像類型，預設好提示詞與模型組合，一鍵產出可用素材。"
+          },
+          "voices": {
+            "title": "自訂音色",
+            "body": "上傳少量樣本即可訓練你的專屬 AI 語音模型，讓遊戲內 NPC 使用統一的定製音色。"
           }
         }
       }

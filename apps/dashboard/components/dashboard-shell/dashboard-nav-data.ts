@@ -7,6 +7,8 @@ import {
   Box,
   Boxes,
   FlaskConical,
+  Sparkles,
+  AudioWaveform,
   Key,
   ShieldCheck,
   Bell,
@@ -77,6 +79,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { href: "/models/text?tab=models", titleKey: "models.tab.models", icon: Boxes },
       { href: "/models/text?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
+      { href: "/models/text?tab=presets", titleKey: "models.tab.presetsText", icon: Sparkles },
     ],
   },
   {
@@ -85,6 +88,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { href: "/models/image?tab=models", titleKey: "models.tab.models", icon: Boxes },
       { href: "/models/image?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
+      { href: "/models/image?tab=presets", titleKey: "models.tab.presetsImage", icon: Sparkles },
     ],
   },
   {
@@ -93,6 +97,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { href: "/models/voice?tab=models", titleKey: "models.tab.models", icon: Boxes },
       { href: "/models/voice?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
+      { href: "/models/voice?tab=voices", titleKey: "models.tab.voices", icon: AudioWaveform },
     ],
   },
   {

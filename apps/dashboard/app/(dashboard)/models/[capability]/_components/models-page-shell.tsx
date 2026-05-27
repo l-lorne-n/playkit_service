@@ -2,23 +2,22 @@
 
 import * as React from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useTranslations } from "next-intl"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@playkit/ui"
-import { Boxes, FlaskConical } from "lucide-react"
 import { ModelBrowser } from "./model-browser"
 import { PlaygroundTab } from "./playground-tab"
 import { SDKProvider } from "./sdk-provider"
+import { ComingSoonSection, type ComingSoonVariant } from "./coming-soon-section"
 import {
-  CAPABILITY_LABELS,
   type ModelCapability,
   type ModelRow,
   type StudioBootstrap,
 } from "../_types"
 
+export type ModelTab = "models" | "playground" | "presets" | "voices"
+
 interface Props {
   bootstrap: StudioBootstrap
   capability: ModelCapability
-  initialTab: "models" | "playground"
+  initialTab: ModelTab
   hasChannel: boolean
   /** SDK config — only used if/when the user opens the Playground tab. */
   sdkBaseURL: string
@@ -27,15 +26,21 @@ interface Props {
 }
 
 /**
- * Two-tab Models page shell (Portal-style `AIModelsSection`, but scoped to one
- * capability):
+ * Models capability page shell.
  *
- *   Models tab    — browse the catalog for {capability}. No SDK needed.
- *   Playground tab — exercise a selected model with the JS SDK. Requires a
- *                    selected channel; renders an empty state otherwise.
+ * The user-visible tab nav is the **sidebar drill** (see `dashboard-sidebar.tsx`
+ * and `dashboard-mobile-nav.tsx`) — not in-page `<Tabs>`. This shell just
+ * switches on `?tab=` to render exactly one of:
  *
- * `?tab=models|playground` is URL-synced so tabs survive refresh / sharing.
- * Selected model is per-capability and persisted in `?model=`.
+ *   models     → <ModelBrowser>           (catalog, default)
+ *   playground → <PlaygroundTab>          (lazy SDK init)
+ *   presets    → <ComingSoonSection presets ...>  (text + image only)
+ *   voices     → <ComingSoonSection voices ...>   (voice only)
+ *
+ * Selected model is per-capability and persisted in `?model=`. Picking a card
+ * in the catalog navigates to `?tab=playground&model=<picked>` so the
+ * Playground mounts pre-selected. SDKProvider stays mounted once visited so
+ * tab toggles don't re-run the "Connecting to PlayKit API…" init each time.
  */
 export function ModelsPageShell({
   bootstrap,
@@ -49,13 +54,11 @@ export function ModelsPageShell({
   const router = useRouter()
   const pathname = usePathname() ?? `/models/${capability}`
   const searchParams = useSearchParams()
-  const t = useTranslations("dashboard.shell")
 
-  const [tab, setTab] = React.useState<"models" | "playground">(initialTab)
+  const tab = initialTab
 
-  // Once the user opens Playground, keep SDKProvider mounted so flipping back
-  // to Models and over again doesn't re-init the SDK (which would re-trigger
-  // the "Connecting to PlayKit API…" placeholder every time).
+  // Mount SDKProvider once Playground has been opened so flipping between
+  // catalog → playground → catalog doesn't re-init on every visit.
   const [playgroundOpened, setPlaygroundOpened] = React.useState(
     initialTab === "playground",
   )
@@ -96,14 +99,11 @@ export function ModelsPageShell({
     })
   }, [])
 
-  // Keep URL in sync with tab + selected model. Skip write when nothing changed.
+  // Sync `?model=` whenever selectedModel changes (tab is URL-owned now —
+  // sidebar drill links handle that, no setState needed here).
   React.useEffect(() => {
     const next = new URLSearchParams(searchParams?.toString() ?? "")
     let dirty = false
-    if ((next.get("tab") ?? "models") !== tab) {
-      next.set("tab", tab)
-      dirty = true
-    }
     const curModel = next.get("model")
     if (selectedModel) {
       if (curModel !== selectedModel) {
@@ -117,86 +117,79 @@ export function ModelsPageShell({
     if (dirty) {
       router.replace(`${pathname}?${next.toString()}`, { scroll: false })
     }
-  }, [tab, selectedModel, pathname, router, searchParams])
+  }, [selectedModel, pathname, router, searchParams])
 
-  const onPickFromBrowser = React.useCallback((m: ModelRow) => {
-    setSelectedModel(m.modelName)
-    // Switch to playground when a model is picked (Portal-style "Test" CTA).
-    setTab("playground")
-  }, [])
+  // Clicking a card in the catalog jumps to Playground with that model
+  // pre-selected — Portal-style "click to test" CTA.
+  const onPickFromBrowser = React.useCallback(
+    (m: ModelRow) => {
+      setSelectedModel(m.modelName)
+      const next = new URLSearchParams(searchParams?.toString() ?? "")
+      next.set("tab", "playground")
+      next.set("model", m.modelName)
+      router.push(`${pathname}?${next.toString()}`, { scroll: false })
+    },
+    [pathname, router, searchParams],
+  )
 
   const selectedRow: ModelRow | null = React.useMemo(() => {
     if (!selectedModel) return null
     return visibleModels.find((m) => m.modelName === selectedModel) ?? null
   }, [visibleModels, selectedModel])
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-baseline justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">{CAPABILITY_LABELS[capability]}</h1>
-          <p className="text-[12px] text-muted-foreground">
-            {t("models.subtitle", { count: visibleModels.length })}
-          </p>
-        </div>
+  // --------------------------- render ---------------------------
+
+  if (tab === "presets" || tab === "voices") {
+    return (
+      <ComingSoonSection
+        variant={tab as ComingSoonVariant}
+        capability={capability}
+      />
+    )
+  }
+
+  if (tab === "playground") {
+    const playground = (
+      <PlaygroundTab
+        capability={capability}
+        model={selectedRow}
+        hasChannel={hasChannel}
+        gameId={bootstrap.currentChannelId || null}
+      />
+    )
+    return (
+      <div className="rounded-lg border bg-card">
+        {playgroundOpened ? (
+          sdkReady && sdkToken && sdkGameId ? (
+            <SDKProvider
+              gameId={sdkGameId}
+              token={sdkToken}
+              baseURL={sdkBaseURL}
+            >
+              {playground}
+            </SDKProvider>
+          ) : (
+            playground
+          )
+        ) : null}
       </div>
+    )
+  }
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as "models" | "playground")}>
-        <TabsList>
-          <TabsTrigger value="models" className="gap-1.5">
-            <Boxes className="h-3.5 w-3.5" />
-            {t("models.tab.models")}
-          </TabsTrigger>
-          <TabsTrigger value="playground" className="gap-1.5">
-            <FlaskConical className="h-3.5 w-3.5" />
-            {t("models.tab.playground")}
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="models" className="mt-3">
-          <div className="rounded-lg border bg-card">
-            <ModelBrowser
-              models={visibleModels}
-              capability={capability}
-              selectedModel={selectedModel}
-              search={search}
-              onSearch={setSearch}
-              favorites={favorites}
-              onToggleFavorite={handleToggleFavorite}
-              platformDefaults={bootstrap.platformDefaults}
-              onSelect={onPickFromBrowser}
-            />
-          </div>
-        </TabsContent>
-
-        <TabsContent value="playground" className="mt-3">
-          <div className="rounded-lg border bg-card">
-            {playgroundOpened ? (
-              sdkReady && sdkToken && sdkGameId ? (
-                <SDKProvider
-                  gameId={sdkGameId}
-                  token={sdkToken}
-                  baseURL={sdkBaseURL}
-                >
-                  <PlaygroundTab
-                    capability={capability}
-                    model={selectedRow}
-                    hasChannel={hasChannel}
-                    gameId={bootstrap.currentChannelId || null}
-                  />
-                </SDKProvider>
-              ) : (
-                <PlaygroundTab
-                  capability={capability}
-                  model={selectedRow}
-                  hasChannel={hasChannel}
-                  gameId={bootstrap.currentChannelId || null}
-                />
-              )
-            ) : null}
-          </div>
-        </TabsContent>
-      </Tabs>
+  // Default: catalog
+  return (
+    <div className="rounded-lg border bg-card">
+      <ModelBrowser
+        models={visibleModels}
+        capability={capability}
+        selectedModel={selectedModel}
+        search={search}
+        onSearch={setSearch}
+        favorites={favorites}
+        onToggleFavorite={handleToggleFavorite}
+        platformDefaults={bootstrap.platformDefaults}
+        onSelect={onPickFromBrowser}
+      />
     </div>
   )
 }

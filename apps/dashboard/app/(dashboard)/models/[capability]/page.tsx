@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation"
 import { requireRole } from "@playkit/auth/server"
 import { getTitlesWithGamesByOwner } from "@playkit/db"
 import { loadStudioBootstrap } from "./_loaders"
-import { ModelsPageShell } from "./_components/models-page-shell"
+import { ModelsPageShell, type ModelTab } from "./_components/models-page-shell"
 import { mintPlaygroundToken } from "./_lib/token"
 import { buildScopeUrl, resolveScope } from "@/lib/dashboard/scope"
 import { getOwnerContext } from "@/utils/owner"
@@ -105,6 +105,11 @@ export default async function ModelCapabilityPage({
     searchCapability: capability,
   })
 
+  // Parse `?tab=`. Each capability allows a different set of tabs — sidebar
+  // drill leaves are the canonical source of truth (see dashboard-nav-data.ts).
+  // Unknown / disallowed values fall back to "models" (the catalog).
+  const initialTab = resolveInitialTab(capability, search.tab)
+
   // SDKProvider used to wrap the whole shell here, which forced the Models
   // catalog tab to wait on `sdk.initialize()` even though it never touches
   // the SDK. ModelsPageShell now lazy-mounts SDKProvider only inside the
@@ -113,11 +118,23 @@ export default async function ModelCapabilityPage({
     <ModelsPageShell
       bootstrap={bootstrap}
       capability={capability}
-      initialTab={search.tab === "playground" ? "playground" : "models"}
+      initialTab={initialTab}
       hasChannel={Boolean(channelId)}
       sdkBaseURL={baseURL}
       sdkToken={token}
       sdkGameId={channelId}
     />
   )
+}
+
+function resolveInitialTab(
+  capability: ModelCapability,
+  raw: string | undefined,
+): ModelTab {
+  if (raw === "playground") return "playground"
+  if (raw === "presets" && (capability === "text" || capability === "image")) {
+    return "presets"
+  }
+  if (raw === "voices" && capability === "voice") return "voices"
+  return "models"
 }
