@@ -4,49 +4,61 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { AnimatePresence, motion } from "framer-motion"
 import {
   Sidebar,
   SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
+  cn,
 } from "@playkit/ui"
-import { Gamepad2, Users } from "lucide-react"
-import { DASHBOARD_NAV } from "./dashboard-nav-data"
+import {
+  ChevronLeft,
+  ChevronRight,
+  Gamepad2,
+  Home,
+  Users,
+} from "lucide-react"
+import {
+  DASHBOARD_NAV,
+  type DashboardNavGroup,
+  type DashboardNavItem,
+} from "./dashboard-nav-data"
+import {
+  GROUP_KEY_BY_TITLE,
+  isLeafActive,
+  isLeafActiveWithQuery,
+  isModelsGroup,
+  pathnameToGroup,
+  slideVariants,
+  type GroupKey,
+  type NavLevel,
+} from "./_drill-shared"
 import { buildScopeUrl, parseScope } from "@/lib/dashboard/scope"
 
-function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/"
-  return pathname === href || pathname.startsWith(`${href}/`)
-}
-
 /**
- * Dashboard sidebar — Portal-style nested IA + Linear-style collapse behavior.
+ * Desktop dashboard sidebar with Portal-style drill-down: shares the same
+ * NavLevel state machine with `dashboard-mobile-nav.tsx` (see
+ * `_drill-shared.ts`).
  *
- * Sections (top→bottom):
- *   1. Models     — platform-level, always visible (Text/Image/Voice/3D)
- *   2. Title-scoped — Overview / Observe / Configure / Monetize / Microbackend
- *      hidden when no ?channel= in URL (no game selected)
- *   3. Account-level — Tokens / SDK / Wallet / Organization / Settings
+ * Top-level layout:
+ *   1. Brand row (header).
+ *   2. Models zone — 4 capability drills (Text / Image / Voice / 3D). Each
+ *      drills into a sub-level with `Models list` + `Playground` leaves.
+ *   3. Title-scoped zone (only when ?channel= is set):
+ *        Overview leaf, Observe / Configure / Monetize / Microbackend drills,
+ *        Game Members leaf.
+ *   4. Account zone — Tokens / SDK / Wallet / Org / Settings (always flat).
  *
- * Active item visual: left 2px primary edge + soft bg tint (handled by the
- * shadcn Sidebar primitive's data-[active=true] styling).
- *
- * Scope carry: every internal link preserves `?title=&channel=` via
- * `buildScopeUrl`. Without this the user gets bounced back through the
- * resolveScope redirect dance whenever they navigate between configure pages.
+ * `collapsible="none"` per plan PR7: slide-drill + icon-only collapse conflict
+ * (icon mode has no room for chevron, back label, or sub-level rendering).
  */
 export function DashboardSidebar() {
-  const { state } = useSidebar()
   const pathname = usePathname() ?? "/"
   const searchParams = useSearchParams()
   const t = useTranslations("dashboard.shell")
-  const isCollapsed = state === "collapsed"
 
   const scope = React.useMemo(
     () => parseScope(searchParams ?? new URLSearchParams()),
@@ -58,16 +70,50 @@ export function DashboardSidebar() {
     [scope],
   )
 
-  // Skip title-scoped groups entirely when no channel is selected. Avoids
-  // showing "Configure" with all items in a dead/grayed state which hides the
-  // simpler "Models + Account" path the user can actually take right now.
+  const [navLevel, setNavLevel] = React.useState<NavLevel>(() =>
+    pathnameToGroup(pathname),
+  )
+  const [slideDirection, setSlideDirection] = React.useState<1 | -1>(1)
+
+  // Sync drill level when URL changes (deep link or sub-leaf click navigating
+  // to another capability). Forward direction always — coming from a route
+  // change, not a user-initiated back gesture.
+  React.useEffect(() => {
+    const level = pathnameToGroup(pathname)
+    if (level !== navLevel) {
+      setSlideDirection(1)
+      setNavLevel(level)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
+
+  const enterSubLevel = React.useCallback((key: GroupKey) => {
+    setSlideDirection(1)
+    setNavLevel(key)
+  }, [])
+
+  const goBack = React.useCallback(() => {
+    setSlideDirection(-1)
+    setNavLevel("top")
+  }, [])
+
   const visibleGroups = React.useMemo(
     () => DASHBOARD_NAV.filter((g) => !g.requiresScope || hasChannel),
     [hasChannel],
   )
 
+  const groupByKey = React.useMemo(() => {
+    const map = new Map<GroupKey, DashboardNavGroup>()
+    for (const g of visibleGroups) {
+      if (!g.titleKey) continue
+      const key = GROUP_KEY_BY_TITLE[g.titleKey]
+      if (key) map.set(key, g)
+    }
+    return map
+  }, [visibleGroups])
+
   return (
-    <Sidebar collapsible="icon" variant="inset">
+    <Sidebar collapsible="none" variant="inset">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -76,80 +122,308 @@ export function DashboardSidebar() {
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <Gamepad2 className="size-4" />
                 </div>
-                {!isCollapsed ? (
-                  <div className="flex flex-1 flex-col gap-0.5 leading-none text-left">
-                    <span className="text-sm font-semibold">PlayKit</span>
-                    <span className="text-xs text-muted-foreground">
-                      {t("sidebar.brandSubtitle")}
-                    </span>
-                  </div>
-                ) : null}
+                <div className="flex flex-1 flex-col gap-0.5 leading-none text-left">
+                  <span className="text-sm font-semibold">PlayKit</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("sidebar.brandSubtitle")}
+                  </span>
+                </div>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
-        {visibleGroups.map((group, idx) => (
-          <SidebarGroup key={group.titleKey ?? `group-${idx}`}>
-            {group.titleKey && !isCollapsed ? (
-              <SidebarGroupLabel>{t(group.titleKey)}</SidebarGroupLabel>
-            ) : null}
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => (
-                  <SidebarMenuItem key={`${group.titleKey}-${item.href}`}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive(pathname, item.href)}
-                      tooltip={t(item.titleKey)}
-                    >
-                      <Link href={withScope(item.href)}>
-                        <item.icon className="size-4" />
-                        {!isCollapsed ? <span>{t(item.titleKey)}</span> : null}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
-
-        {/* Game Members — title-scoped, dynamic href baked from current channel */}
-        {hasChannel ? (
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isActive(
-                      pathname,
-                      `/games/${scope.channelId}/members`,
-                    )}
-                    tooltip={t("sidebar.gameMembers")}
-                  >
-                    <Link href={`/games/${scope.channelId}/members`}>
-                      <Users className="size-4" />
-                      {!isCollapsed ? <span>{t("sidebar.gameMembers")}</span> : null}
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ) : null}
+      <SidebarContent className="overflow-hidden">
+        <div className="relative h-full overflow-hidden">
+          <AnimatePresence mode="wait" custom={slideDirection}>
+            <motion.div
+              key={navLevel}
+              custom={slideDirection}
+              variants={slideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.2, ease: "easeInOut" }}
+              className="flex flex-col"
+            >
+              {navLevel === "top" ? (
+                <TopLevel
+                  pathname={pathname}
+                  groups={visibleGroups}
+                  hasChannel={hasChannel}
+                  channelId={scope.channelId ?? null}
+                  onEnterSub={enterSubLevel}
+                  withScope={withScope}
+                  t={t}
+                />
+              ) : (
+                <SubLevel
+                  pathname={pathname}
+                  searchParams={searchParams}
+                  group={groupByKey.get(navLevel)}
+                  navLevel={navLevel}
+                  onBack={goBack}
+                  withScope={withScope}
+                  t={t}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </SidebarContent>
-
-      {/*
-        No SidebarFooter. Account identity + Sign out + Manage account live in
-        the header's <UserNav /> (Clerk's UserButton) — that's the single,
-        canonical surface. Putting a user menu in the sidebar footer too
-        created two account buttons in different corners and a "Settings" link
-        that was inadvertently game-scoped (withScope adds ?channel=).
-      */}
     </Sidebar>
   )
+}
+
+// ============================================================
+// Sub-components
+// ============================================================
+
+interface TopLevelProps {
+  pathname: string
+  groups: DashboardNavGroup[]
+  hasChannel: boolean
+  channelId: string | null
+  onEnterSub: (key: GroupKey) => void
+  withScope: (href: string) => string
+  t: (key: string) => string
+}
+
+function TopLevel({
+  pathname,
+  groups,
+  hasChannel,
+  channelId,
+  onEnterSub,
+  withScope,
+  t,
+}: TopLevelProps) {
+  const rowsModels: React.ReactNode[] = []
+  const rowsTitle: React.ReactNode[] = []
+  const rowsAccount: React.ReactNode[] = []
+
+  for (const group of groups) {
+    const items = group.items.filter((i) => i.href !== "/")
+    const hasOverviewLeaf = group.items.some((i) => i.href === "/")
+    const titleKey = group.titleKey
+    const key = titleKey ? GROUP_KEY_BY_TITLE[titleKey] : null
+
+    // Title-scoped Overview row (titleKey null + "/" item).
+    if (!titleKey && hasOverviewLeaf) {
+      rowsTitle.push(
+        <LeafLink
+          key="__overview"
+          href={withScope("/")}
+          label={t("sidebar.overview")}
+          Icon={Home}
+          active={pathname === "/"}
+        />,
+      )
+      for (const item of items) {
+        rowsTitle.push(
+          <LeafLink
+            key={item.href}
+            href={withScope(item.href)}
+            label={t(item.titleKey)}
+            Icon={item.icon}
+            active={isLeafActive(pathname, item.href)}
+          />,
+        )
+      }
+      continue
+    }
+
+    if (!key) {
+      // Unmapped group — flat fallback into rowsAccount.
+      for (const item of items) {
+        rowsAccount.push(
+          <LeafLink
+            key={item.href}
+            href={withScope(item.href)}
+            label={t(item.titleKey)}
+            Icon={item.icon}
+            active={isLeafActive(pathname, item.href)}
+          />,
+        )
+      }
+      continue
+    }
+
+    if (key === "account") {
+      // Account zone: always flat (outlet shortcuts stay visible).
+      for (const item of items) {
+        rowsAccount.push(
+          <LeafLink
+            key={item.href}
+            href={withScope(item.href)}
+            label={t(item.titleKey)}
+            Icon={item.icon}
+            active={isLeafActive(pathname, item.href)}
+          />,
+        )
+      }
+      continue
+    }
+
+    // Multi-item group → drill-in cover button. Cover icon prefers
+    // `group.icon` (set for model capabilities where items share generic
+    // List/Playground icons) and falls back to items[0].icon.
+    const CoverIcon = group.icon ?? items[0]?.icon
+    if (!CoverIcon) continue
+
+    const drill = (
+      <DrillDownButton
+        key={`__group_${key}`}
+        label={t(titleKey!)}
+        Icon={CoverIcon}
+        onClick={() => onEnterSub(key)}
+      />
+    )
+    if (isModelsGroup(key)) {
+      rowsModels.push(drill)
+    } else {
+      rowsTitle.push(drill)
+    }
+  }
+
+  // Title-scoped Game Members leaf (dynamic href, not in DASHBOARD_NAV).
+  if (hasChannel && channelId) {
+    rowsTitle.push(
+      <LeafLink
+        key="__game_members"
+        href={`/games/${channelId}/members`}
+        label={t("sidebar.gameMembers")}
+        Icon={Users}
+        active={isLeafActive(pathname, `/games/${channelId}/members`)}
+      />,
+    )
+  }
+
+  return (
+    <SidebarMenu className="gap-0.5 px-1.5 py-2">
+      {rowsModels}
+      {rowsModels.length > 0 && rowsTitle.length > 0 ? <Separator /> : null}
+      {rowsTitle}
+      {(rowsModels.length > 0 || rowsTitle.length > 0) &&
+      rowsAccount.length > 0 ? (
+        <Separator />
+      ) : null}
+      {rowsAccount}
+    </SidebarMenu>
+  )
+}
+
+interface SubLevelProps {
+  pathname: string
+  searchParams: URLSearchParams | null
+  group: DashboardNavGroup | undefined
+  navLevel: NavLevel
+  onBack: () => void
+  withScope: (href: string) => string
+  t: (key: string) => string
+}
+
+function SubLevel({
+  pathname,
+  searchParams,
+  group,
+  navLevel,
+  onBack,
+  withScope,
+  t,
+}: SubLevelProps) {
+  // Model capabilities use `?tab=models|playground` to drive active state
+  // since both leaves under one capability share the same pathname.
+  const useQueryActive =
+    navLevel !== "top" && isModelsGroup(navLevel as GroupKey)
+
+  return (
+    <SidebarMenu className="gap-0.5 px-1.5 py-2">
+      <SidebarMenuItem>
+        <SidebarMenuButton onClick={onBack} className="mb-1">
+          <ChevronLeft className="size-4" />
+          <span className="font-medium">
+            {group?.titleKey ? t(group.titleKey) : t("sidebar.overview")}
+          </span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+
+      {group?.items.map((item) => {
+        const active = useQueryActive
+          ? isLeafActiveWithQuery(pathname, searchParams, item.href)
+          : isLeafActive(pathname, item.href)
+        // Model capability leaves keep `?tab=` raw — withScope (which only
+        // touches title/channel) doesn't strip it. Non-models groups never
+        // carry `?` so this is a no-op for them.
+        return (
+          <LeafLink
+            key={item.href}
+            href={withScope(item.href)}
+            label={t(item.titleKey)}
+            Icon={item.icon}
+            active={active}
+          />
+        )
+      })}
+    </SidebarMenu>
+  )
+}
+
+interface LeafLinkProps {
+  href: string
+  label: string
+  Icon: DashboardNavItem["icon"]
+  active: boolean
+}
+
+function LeafLink({ href, label, Icon, active }: LeafLinkProps) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        asChild
+        isActive={active}
+        tooltip={label}
+        className="relative"
+      >
+        <Link href={href}>
+          {active && (
+            <span
+              aria-hidden
+              className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-r bg-primary"
+            />
+          )}
+          <Icon
+            className={cn(
+              "size-4",
+              active ? "text-primary" : "text-muted-foreground",
+            )}
+          />
+          <span>{label}</span>
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
+interface DrillDownButtonProps {
+  label: string
+  Icon: DashboardNavItem["icon"]
+  onClick: () => void
+}
+
+function DrillDownButton({ label, Icon, onClick }: DrillDownButtonProps) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton onClick={onClick} tooltip={label}>
+        <Icon className="size-4 text-muted-foreground" />
+        <span className="flex-1 text-left">{label}</span>
+        <ChevronRight className="size-4 text-muted-foreground/60" />
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
+function Separator() {
+  return <div role="separator" className="my-1.5 h-px bg-border/60" />
 }

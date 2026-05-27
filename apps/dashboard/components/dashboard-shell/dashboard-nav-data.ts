@@ -5,6 +5,8 @@ import {
   Image,
   Mic,
   Box,
+  Boxes,
+  FlaskConical,
   Key,
   ShieldCheck,
   Bell,
@@ -36,37 +38,69 @@ export type DashboardNavItem = {
 export type DashboardNavGroup = {
   /** i18n key for the group label; null = ungrouped (no label rendered). */
   titleKey: string | null
+  /**
+   * Optional explicit icon for the group's drill-down cover button. When
+   * omitted the cover falls back to `items[0].icon`. Provide this whenever
+   * the items inside the group share generic icons (e.g. List / Playground)
+   * and the cover should carry the group's identity instead.
+   */
+  icon?: LucideIcon
   items: DashboardNavItem[]
   /** When true, hide the entire group unless a title/channel is selected. */
   requiresScope?: boolean
 }
 
 /**
- * Sidebar IA. Three logical sections, top to bottom:
+ * Sidebar IA.
  *
- * 1. **Models** (platform-level) — model catalog is a PlayKit-wide resource;
- *    playground is bound to current game's token + budget but lives here for
- *    discoverability. Always visible.
- * 2. **Title-scoped** (current game) — Overview / Observe / Configure /
- *    Monetize / Microbackend / Game members. Only renders when ?channel= is
- *    set (i.e. user has picked a game).
- * 3. **Account-level** — Tokens / SDK / Wallet / Organization / Settings.
- *    Always visible; not tied to a specific game.
+ * **Models — 4 capability groups, each its own drill-down**:
+ *   text / image / voice / 3d
+ * Each capability sub-level has two leaves: `Models list` + `Playground`,
+ * URL-synced via `?tab=models|playground` against the existing capability
+ * route (`/models/[capability]/page.tsx`). Drill cover icons mirror Portal
+ * (MessageSquare/Image/Mic/Box).
  *
- * `/ai`, `/marketplace`, `/support` are removed:
- * - `/ai`     → replaced by 4 capability routes under `/models/*` (PR2 B-段)
- * - `/marketplace` → folded into Models tab of each `/models/[capability]`
- * - `/support` → feature removed (DB schema kept; UI gone in PR3)
+ * **Title-scoped** (current game) — Overview / Observe / Configure /
+ * Monetize / Microbackend / Game members. Only renders when ?channel= is
+ * set.
+ *
+ * **Account-level** — Tokens / SDK / Wallet / Org / Settings. Always
+ * visible, flat (no drill — these are top-level shortcuts).
+ *
+ * `/ai`, `/marketplace`, `/support` are removed.
  */
 export const DASHBOARD_NAV: DashboardNavGroup[] = [
-  // ─── Models (platform-level) ───
+  // ─── Models — 4 capability groups (each drills to List + Playground) ───
   {
-    titleKey: "sidebar.group.models",
+    titleKey: "sidebar.models.text",
+    icon: MessageSquare,
     items: [
-      { href: "/models/text", titleKey: "sidebar.models.text", icon: MessageSquare },
-      { href: "/models/image", titleKey: "sidebar.models.image", icon: Image },
-      { href: "/models/voice", titleKey: "sidebar.models.voice", icon: Mic },
-      { href: "/models/3d", titleKey: "sidebar.models.threeD", icon: Box },
+      { href: "/models/text?tab=models", titleKey: "models.tab.models", icon: Boxes },
+      { href: "/models/text?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
+    ],
+  },
+  {
+    titleKey: "sidebar.models.image",
+    icon: Image,
+    items: [
+      { href: "/models/image?tab=models", titleKey: "models.tab.models", icon: Boxes },
+      { href: "/models/image?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
+    ],
+  },
+  {
+    titleKey: "sidebar.models.voice",
+    icon: Mic,
+    items: [
+      { href: "/models/voice?tab=models", titleKey: "models.tab.models", icon: Boxes },
+      { href: "/models/voice?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
+    ],
+  },
+  {
+    titleKey: "sidebar.models.threeD",
+    icon: Box,
+    items: [
+      { href: "/models/3d?tab=models", titleKey: "models.tab.models", icon: Boxes },
+      { href: "/models/3d?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
     ],
   },
 
@@ -115,9 +149,8 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { href: "/dev/usage", titleKey: "sidebar.dev.usage", icon: Gauge, requiresScope: true },
     ],
   },
-  // PR3 will add `Game Members` under title-scoped (route /games/[gameId]/members)
 
-  // ─── Account-level (always visible) ───
+  // ─── Account-level (always visible, flat) ───
   {
     titleKey: "sidebar.group.account",
     items: [

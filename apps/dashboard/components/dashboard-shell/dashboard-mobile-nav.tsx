@@ -27,6 +27,16 @@ import {
   type DashboardNavGroup,
   type DashboardNavItem,
 } from "./dashboard-nav-data"
+import {
+  GROUP_KEY_BY_TITLE,
+  isLeafActive,
+  isLeafActiveWithQuery,
+  isModelsGroup,
+  pathnameToGroup,
+  slideVariants,
+  type GroupKey,
+  type NavLevel,
+} from "./_drill-shared"
 import { buildScopeUrl, parseScope } from "@/lib/dashboard/scope"
 
 interface Props {
@@ -59,62 +69,6 @@ interface Props {
  * the top level as leaf items. Title-scoped groups are hidden entirely when
  * no channel is selected (mirrors desktop sidebar).
  */
-
-type GroupKey =
-  | "models"
-  | "observe"
-  | "configure"
-  | "monetize"
-  | "microbackend"
-  | "account"
-
-type NavLevel = "top" | GroupKey
-
-/** Map sidebar group titleKey → NavLevel key (drives drill-down identity). */
-const GROUP_KEY_BY_TITLE: Record<string, GroupKey> = {
-  "sidebar.group.models": "models",
-  "sidebar.group.observe": "observe",
-  "sidebar.group.configure": "configure",
-  "sidebar.group.monetize": "monetize",
-  "sidebar.group.microbackend": "microbackend",
-  "sidebar.group.account": "account",
-}
-
-/** Maps a URL pathname back to which group it lives in (for level restore). */
-function pathnameToGroup(pathname: string): NavLevel {
-  for (const group of DASHBOARD_NAV) {
-    if (!group.titleKey) continue
-    const key = GROUP_KEY_BY_TITLE[group.titleKey]
-    if (!key) continue
-    for (const item of group.items) {
-      if (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)) {
-        return key
-      }
-    }
-  }
-  return "top"
-}
-
-function isLeafActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/"
-  return pathname === href || pathname.startsWith(`${href}/`)
-}
-
-// Animation variants — bi-directional horizontal slide. direction > 0 means
-// "entering a sub-level" (slide right→left); direction < 0 means "going back"
-// (slide left→right). The same value powers exit so two motion children
-// always slide as if they were one timeline.
-const slideVariants = {
-  enter: (direction: number) => ({
-    x: direction > 0 ? "100%" : "-100%",
-    opacity: 0,
-  }),
-  center: { x: 0, opacity: 1 },
-  exit: (direction: number) => ({
-    x: direction > 0 ? "-100%" : "100%",
-    opacity: 0,
-  }),
-}
 
 export function DashboardMobileNav({ titles }: Props) {
   const pathname = usePathname() ?? "/"
@@ -282,7 +236,9 @@ export function DashboardMobileNav({ titles }: Props) {
                     ) : (
                       <SubLevel
                         pathname={pathname}
+                        searchParams={searchParams}
                         group={groupByKey.get(navLevel)}
+                        navLevel={navLevel}
                         onBack={goBack}
                         onLeafClick={closeNav}
                         withScope={withScope}
@@ -447,13 +403,15 @@ function TopLevel({
       continue
     }
 
-    // Multi-item group → drill-down button (uses first item's icon as the
-    // group's visual identity, matching how the sidebar does it).
+    // Multi-item group → drill-down button. Cover icon prefers `group.icon`
+    // (set on model-capability groups whose items share generic Boxes /
+    // FlaskConical icons) and falls back to items[0].icon.
+    const CoverIcon = group.icon ?? items[0].icon
     rows.push(
       <DrillDownButton
         key={`__group_${key}`}
         label={t(group.titleKey)}
-        Icon={items[0].icon}
+        Icon={CoverIcon}
         onClick={() => onEnterSub(key)}
       />,
     )
@@ -478,7 +436,9 @@ function TopLevel({
 
 interface SubLevelProps {
   pathname: string
+  searchParams: URLSearchParams | null
   group: DashboardNavGroup | undefined
+  navLevel: NavLevel
   onBack: () => void
   onLeafClick: () => void
   withScope: (href: string) => string
@@ -487,12 +447,19 @@ interface SubLevelProps {
 
 function SubLevel({
   pathname,
+  searchParams,
   group,
+  navLevel,
   onBack,
   onLeafClick,
   withScope,
   t,
 }: SubLevelProps) {
+  // Model capability sub-leaves share a pathname (`/models/<cap>`), so we
+  // rely on `?tab=models|playground` to drive active state.
+  const useQueryActive =
+    navLevel !== "top" && isModelsGroup(navLevel as GroupKey)
+
   return (
     <div className="py-1">
       <button
@@ -504,16 +471,21 @@ function SubLevel({
         <span>{group?.titleKey ? t(group.titleKey) : t("sidebar.overview")}</span>
       </button>
 
-      {group?.items.map((item) => (
-        <LeafLink
-          key={item.href}
-          href={withScope(item.href)}
-          label={t(item.titleKey)}
-          Icon={item.icon}
-          active={isLeafActive(pathname, item.href)}
-          onClick={onLeafClick}
-        />
-      ))}
+      {group?.items.map((item) => {
+        const active = useQueryActive
+          ? isLeafActiveWithQuery(pathname, searchParams, item.href)
+          : isLeafActive(pathname, item.href)
+        return (
+          <LeafLink
+            key={item.href}
+            href={withScope(item.href)}
+            label={t(item.titleKey)}
+            Icon={item.icon}
+            active={active}
+            onClick={onLeafClick}
+          />
+        )
+      })}
     </div>
   )
 }

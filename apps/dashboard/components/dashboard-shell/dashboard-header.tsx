@@ -5,7 +5,6 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { OrganizationSwitcher } from "@clerk/nextjs"
-import { SidebarTrigger } from "@playkit/ui"
 import { CommandPaletteTrigger } from "./command-palette"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { UserNav } from "@/components/user-nav"
@@ -90,14 +89,10 @@ export function DashboardHeader({ titles, orgRole, viewMode }: Props) {
 
   return (
     <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex min-w-0 flex-1 items-center">
-        {/* Sidebar toggle — desktop only. On mobile, shadcn's Sidebar would
-            otherwise auto-render as a Sheet drawer when this trigger fires,
-            which competes with the bottom pill-bar drill-down nav. Mobile
-            users open nav via the pill-bar's menu button instead. */}
-        <SidebarTrigger className="hidden shrink-0 md:flex" />
-
-        <Slash />
+      <div className="flex min-w-0 flex-1 items-center pl-2">
+        {/* No sidebar toggle: with PR7 the desktop sidebar uses
+            `collapsible="none"` (drill-down state machine; nothing to
+            collapse into icons), and mobile uses the bottom pill bar. */}
 
         {/* Brand — always visible, links to dashboard home */}
         <Link
