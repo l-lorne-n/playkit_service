@@ -1,6 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server"
 import { NextRequest, NextResponse } from "next/server"
 import { PRIMARY_DOMAIN, shouldRedirectDomain } from "@/lib/domain-config"
+import { handleCorsOptions } from "@/lib/cors"
 
 // Routes that require Clerk authentication
 // Supports both /api/X and /X (flattened) paths
@@ -50,8 +51,25 @@ const clerkHandler = clerkMiddleware(async (auth, req) => {
   // Public routes: no protection needed
 })
 
-// Main middleware: 域名跳转优先于 Clerk 认证
+// Main middleware: OPTIONS preflight → CORS short-circuit → domain redirect → Clerk
 export default async function middleware(req: NextRequest) {
+  // CORS preflight bypass — MUST run before clerkMiddleware. Clerk's session
+  // resolution rejects cross-origin OPTIONS (no cookies on preflight, by
+  // browser spec) as 401, so each route's own OPTIONS export never runs.
+  //
+  // OPTIONS carries no data and no side effects; returning a permissive
+  // CORS response here just tells the browser "you may attempt the real
+  // request" — the actual GET/POST that follows still goes through Clerk
+  // (or the route's custom auth) for authorisation.
+  //
+  // allowAll=true mirrors what device-auth/initiate and other public SDK
+  // entry points already do at the route level. Internal admin routes that
+  // want stricter Origin checking can keep returning a tighter OPTIONS
+  // response themselves; this middleware bypass is preflight-only.
+  if (req.method === 'OPTIONS') {
+    return handleCorsOptions(req, true)
+  }
+
   const host = req.headers.get('host') || ''
   const pathname = req.nextUrl.pathname
 
