@@ -1,0 +1,129 @@
+import type { Metadata } from "next"
+import { notFound, redirect } from "next/navigation"
+import { requireRole } from "@playkit/auth/server"
+import { getTitlesWithGamesByOwner } from "@playkit/db"
+import { loadStudioBootstrap } from "./_loaders"
+import { ModelsPageShell } from "./_components/models-page-shell"
+import { SDKProvider } from "./_components/sdk-provider"
+import { mintPlaygroundToken } from "./_lib/token"
+import { buildScopeUrl, resolveScope } from "@/lib/dashboard/scope"
+import { getOwnerContext } from "@/utils/owner"
+import type { ModelCapability } from "./_types"
+
+const VALID_CAPABILITIES = ["text", "image", "voice", "3d"] as const
+function isValidCapability(c: string): c is ModelCapability {
+  return (VALID_CAPABILITIES as readonly string[]).includes(c)
+}
+
+export const dynamic = "force-dynamic"
+
+const TITLE_BY_CAPABILITY: Record<ModelCapability, string> = {
+  text: "Text Models · PlayKit",
+  image: "Image Models · PlayKit",
+  voice: "Voice Models · PlayKit",
+  "3d": "3D Models · PlayKit",
+}
+
+type RouteParams = { capability: string }
+type SearchParams = {
+  model?: string
+  channel?: string
+  title?: string
+  tab?: string
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<RouteParams>
+}): Promise<Metadata> {
+  const { capability } = await params
+  if (!isValidCapability(capability)) return { title: "Models · PlayKit" }
+  return { title: TITLE_BY_CAPABILITY[capability] }
+}
+
+export default async function ModelCapabilityPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<RouteParams>
+  searchParams: Promise<SearchParams>
+}) {
+  const { capability: rawCapability } = await params
+  if (!isValidCapability(rawCapability)) notFound()
+  const capability: ModelCapability = rawCapability
+
+  const { userId, userRole } = await requireRole([
+    "developer",
+    "maintainer",
+    "administrator",
+    "super_admin",
+    "creator",
+  ])
+
+  const search = await searchParams
+
+  // Resolve Title/Channel scope against the active owner (org or personal).
+  // Must use ownerId — same redirect-loop concern as the old /ai page.
+  const { ownerId } = await getOwnerContext()
+  const titles = await getTitlesWithGamesByOwner(ownerId).catch(() => [])
+  const titleOptions = titles.map((t) => ({
+    id: t.id,
+    channels: (t.games ?? []).map((g) => ({ id: g.id })),
+  }))
+  const resolved = resolveScope(titleOptions, {
+    titleId: search.title,
+    channelId: search.channel,
+  })
+
+  if (resolved) {
+    const needsRedirect =
+      resolved.titleId !== search.title ||
+      (resolved.channelId ?? undefined) !== search.channel
+    if (needsRedirect) {
+      const extras: Record<string, string> = {}
+      if (search.model) extras.model = search.model
+      if (search.tab) extras.tab = search.tab
+      redirect(buildScopeUrl(`/models/${capability}`, resolved, extras))
+    }
+  }
+
+  // No channel selected (owner has no games at all): empty-state view.
+  // We still render the page in "Models tab" mode so users can browse the
+  // catalog; Playground tab handles the missing-game case on its own.
+  const channelId = resolved?.channelId ?? null
+
+  // Token + SDK provider only mount when we have a game to scope to.
+  const token = channelId ? await mintPlaygroundToken(channelId, userId) : null
+  const baseURL = process.env.NEXT_PUBLIC_API_URL ?? "https://api.playkit.ai"
+
+  const bootstrap = await loadStudioBootstrap({
+    userId,
+    role: userRole,
+    currentChannelId: channelId ?? "",
+    searchModel: search.model ?? null,
+    // capability comes from the URL segment, not a query param
+    searchCapability: capability,
+  })
+
+  const shell = (
+    <ModelsPageShell
+      bootstrap={bootstrap}
+      capability={capability}
+      initialTab={search.tab === "playground" ? "playground" : "models"}
+      hasChannel={Boolean(channelId)}
+    />
+  )
+
+  if (token && channelId) {
+    return (
+      <SDKProvider gameId={channelId} token={token} baseURL={baseURL}>
+        {shell}
+      </SDKProvider>
+    )
+  }
+
+  // No channel = no SDK. Page still renders; Playground tab shows
+  // "select a channel first" inside.
+  return shell
+}

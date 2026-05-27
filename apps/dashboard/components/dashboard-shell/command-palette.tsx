@@ -93,7 +93,7 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
   )
 }
 
-export function CommandPaletteTrigger() {
+export function CommandPaletteTrigger({ className }: { className?: string }) {
   const ctx = React.useContext(PaletteContext)
   const t = useTranslations("dashboard.shell")
   const [isMac, setIsMac] = React.useState(true)
@@ -111,7 +111,7 @@ export function CommandPaletteTrigger() {
       variant="outline"
       size="sm"
       onClick={() => ctx.setOpen(true)}
-      className="h-7 gap-2 px-2 text-[12px] text-muted-foreground"
+      className={className ?? "h-7 gap-2 px-2 text-[12px] text-muted-foreground"}
     >
       <Search className="h-3.5 w-3.5" />
       <span>{t("palette.trigger")}</span>

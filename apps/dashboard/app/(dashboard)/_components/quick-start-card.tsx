@@ -19,13 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@playkit/ui"
-import { ArrowRight } from "lucide-react"
-import {
-  PxCode,
-  PxKey,
-  PxSparkles,
-  PxScroll,
-} from "@/components/icons/pixel-icons"
+import { ArrowRight, FileCode, Key, Sparkles, ScrollText } from "lucide-react"
 
 type QuickStartCardProps = {
   /** Wrap an internal href with the current channel scope (e.g. `?channel=...`). */
@@ -47,25 +41,25 @@ export function QuickStartCard({ withScope }: QuickStartCardProps) {
       <CardContent>
         <div className="space-y-3">
           <QuickLink
-            icon={PxCode}
+            icon={FileCode}
             label={t("downloadSdk")}
             href={withScope("/sdk")}
           />
           <QuickLink
-            icon={PxScroll}
+            icon={ScrollText}
             label={t("readDocs")}
             href="https://docs.playkit.ai"
             external
           />
           <QuickLink
-            icon={PxKey}
+            icon={Key}
             label={t("viewApiKeys")}
             href={withScope("/configure/auth")}
           />
           <QuickLink
-            icon={PxSparkles}
+            icon={Sparkles}
             label={t("tryPlayground")}
-            href={withScope("/ai")}
+            href={withScope("/models/text")}
           />
         </div>
       </CardContent>

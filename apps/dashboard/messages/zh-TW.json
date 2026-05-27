@@ -660,16 +660,20 @@
         "user": "已登入",
         "signOut": "登出",
         "overview": "總覽",
-        "aiStudio": "AI Studio",
-        "marketplace": "模型市場",
         "sdk": "SDK",
         "tokens": "API Tokens",
-        "support": "支援工單",
+        "models": {
+          "text": "文字模型",
+          "image": "影像模型",
+          "voice": "語音模型",
+          "threeD": "3D 模型"
+        },
         "group": {
+          "models": "模型",
           "configure": "設定",
           "monetize": "營收",
           "observe": "觀測",
-          "dev": "開發",
+          "microbackend": "微後端",
           "account": "帳號"
         },
         "configure": {
@@ -704,6 +708,23 @@
         "trigger": "搜尋……",
         "placeholder": "輸入命令或搜尋……",
         "empty": "沒有相符項目"
+      },
+      "mobileNav": {
+        "openMenu": "開啟選單",
+        "closeMenu": "關閉選單"
+      },
+      "models": {
+        "subtitle": "{count, plural, =0 {暫無可用模型} other {共 # 個可用模型}}",
+        "tab": {
+          "models": "模型目錄",
+          "playground": "Playground"
+        },
+        "playground": {
+          "noChannel": {
+            "title": "請先選擇一個 Channel",
+            "body": "Playground 呼叫會使用當前遊戲的開發者 token 與餘額。請先在頂部 Title/Channel 切換器選擇一個遊戲。"
+          }
+        }
       }
     },
     "scope": {

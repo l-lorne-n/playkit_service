@@ -77,9 +77,7 @@ export function LoadingState({
       {children}
       {showSlowMessage && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/50 animate-in fade-in duration-300">
-          <span
-            className="text-sm bg-gradient-to-r from-muted-foreground via-foreground to-muted-foreground bg-[length:200%_100%] bg-clip-text text-transparent animate-text-shimmer"
-          >
+          <span className="shiny-text text-sm">
             {defaultSlowText}
           </span>
         </div>

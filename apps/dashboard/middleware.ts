@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server"
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server"
 
 // Routes that require Clerk authentication
@@ -14,20 +15,43 @@ const isProtectedRoute = createRouteMatcher([
   "/api/survey(.*)",
   "/payment(.*)",
   "/invitationRegister(.*)",
-  // (dashboard) shell 路径
-  "/ai(.*)",
+  // (dashboard) shell paths
+  "/models(.*)",
   "/configure(.*)",
   "/monetize(.*)",
   "/observe(.*)",
+  "/dev(.*)",
   "/sdk(.*)",
   "/wallet(.*)",
   "/org(.*)",
   "/settings(.*)",
+  "/tokens(.*)",
   // Player portal
   "/welcome(.*)",
 ])
 
+/**
+ * Legacy URL → new `/models/text` redirects.
+ *
+ * `/ai` and `/marketplace` were the pre-PR2 entry points for AI playground and
+ * model browsing. Both got folded into `/models/[capability]` so old bookmarks
+ * land somewhere reasonable. Preserves query string (channel/title/model).
+ */
+function rewriteLegacy(req: Request): NextResponse | null {
+  const url = new URL(req.url)
+  if (url.pathname === "/ai" || url.pathname.startsWith("/ai/") ||
+      url.pathname === "/marketplace" || url.pathname.startsWith("/marketplace/")) {
+    const dest = new URL("/models/text", url)
+    dest.search = url.search
+    return NextResponse.redirect(dest, 308)
+  }
+  return null
+}
+
 export default clerkMiddleware(async (auth, req) => {
+  const legacy = rewriteLegacy(req)
+  if (legacy) return legacy
+
   if (isProtectedRoute(req)) {
     await auth.protect()
   }

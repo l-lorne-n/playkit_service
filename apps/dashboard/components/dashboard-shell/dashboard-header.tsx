@@ -19,7 +19,11 @@ import {
  * Used to display the current page label after the Title/Channel switcher.
  */
 const PAGE_LABEL_KEY: Record<string, string> = {
-  ai: "sidebar.aiStudio",
+  models: "sidebar.group.models",
+  text: "sidebar.models.text",
+  image: "sidebar.models.image",
+  voice: "sidebar.models.voice",
+  "3d": "sidebar.models.threeD",
   configure: "sidebar.group.configure",
   auth: "sidebar.configure.auth",
   safety: "sidebar.configure.safety",
@@ -33,8 +37,12 @@ const PAGE_LABEL_KEY: Record<string, string> = {
   logs: "sidebar.observe.logs",
   activity: "sidebar.observe.activity",
   spend: "sidebar.observe.spend",
+  dev: "sidebar.group.microbackend",
+  workflows: "sidebar.dev.workflows",
+  storage: "sidebar.dev.storage",
+  usage: "sidebar.dev.usage",
   sdk: "sidebar.sdk",
-  support: "sidebar.support",
+  tokens: "sidebar.tokens",
   wallet: "sidebar.account.wallet",
   org: "sidebar.account.org",
   settings: "sidebar.account.settings",
@@ -42,9 +50,11 @@ const PAGE_LABEL_KEY: Record<string, string> = {
 
 /** Default href for group-level sections (first item in each group). */
 const SECTION_DEFAULT_HREF: Record<string, string> = {
+  models: "/models/text",
   configure: "/configure/auth",
   monetize: "/monetize/mode",
   observe: "/observe/activity",
+  dev: "/dev/workflows",
 }
 
 /** Thin `/` separator styled to be very subtle (Vercel-style). */

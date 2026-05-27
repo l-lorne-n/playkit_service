@@ -13,9 +13,6 @@ const config: Config = {
   ],
   theme: {
   	extend: {
-      fontFamily: {
-        pixel: ['DinkieBitmap', 'monospace'],
-      },
   		colors: {
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
@@ -103,27 +100,15 @@ const config: Config = {
   					height: '0'
   				}
   			},
-            'scanline': {
-                '0%': { backgroundPosition: '0% 0%' },
-                '100%': { backgroundPosition: '0% 100%' },
-            },
             'shimmer': {
                 '0%': { transform: 'translateX(-100%)' },
                 '100%': { transform: 'translateX(100%)' },
-            },
-            'text-shimmer': {
-                '0%': { backgroundPosition: '200% 0' },
-                '100%': { backgroundPosition: '-200% 0' },
             }
   		},
   		animation: {
   			'accordion-down': 'accordion-down 0.2s ease-out',
   			'accordion-up': 'accordion-up 0.2s ease-out',
-            'spin-slow': 'spin 8s linear infinite',
-            'reverse-spin': 'spin 6s linear infinite reverse',
-            'scanline': 'scanline 4s linear infinite',
             'shimmer': 'shimmer 2s infinite',
-            'text-shimmer': 'text-shimmer 2s ease-in-out infinite',
   		}
   	}
   },

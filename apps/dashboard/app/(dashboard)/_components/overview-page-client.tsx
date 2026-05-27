@@ -244,7 +244,7 @@ function KpiCard({
       <CardContent className="pt-4">
         <p className="text-xs text-muted-foreground">{label}</p>
         <p
-          className={`mt-1 font-pixel text-2xl font-bold tracking-tight ${
+          className={`mt-1 text-2xl font-bold tracking-tight tabular-nums ${
             variant === "destructive"
               ? "text-destructive"
               : variant === "warning"

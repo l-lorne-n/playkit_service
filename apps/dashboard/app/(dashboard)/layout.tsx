@@ -4,6 +4,7 @@ import { getTitlesWithGamesByOwner } from "@playkit/db"
 import { ErrorBoundary, SidebarInset, SidebarProvider } from "@playkit/ui"
 import { DashboardSidebar } from "@/components/dashboard-shell/dashboard-sidebar"
 import { DashboardHeader } from "@/components/dashboard-shell/dashboard-header"
+import { DashboardMobileNav } from "@/components/dashboard-shell/dashboard-mobile-nav"
 import { getOwnerContext } from "@/utils/owner"
 import { CommandPaletteProvider } from "@/components/dashboard-shell/command-palette"
 import type { TitleOption } from "@/components/dashboard-shell/title-channel-switcher"
@@ -73,9 +74,10 @@ export default async function StudioLayout({
           <DashboardSidebar />
           <SidebarInset>
             <DashboardHeader titles={titleOptions} />
-            <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-5 lg:p-5">
+            <div className="flex flex-1 flex-col gap-4 p-4 pb-20 lg:gap-5 lg:p-5 lg:pb-5">
               <ErrorBoundary name="StudioContent">{children}</ErrorBoundary>
             </div>
+            <DashboardMobileNav titles={titleOptions} />
           </SidebarInset>
         </SidebarProvider>
       </CommandPaletteProvider>
