@@ -81,7 +81,7 @@ Target DB    : $masked_url
 Repo root    : $REPO_ROOT
 Skip regen   : $SKIP_REGEN
 
-This will apply 7 migrations:
+This will apply 8 migrations:
   0008  ALTER FK CASCADE → RESTRICT on model_usage + generation_tasks
   0009  DROP requires_unlock / unlock_price_usd from model_provider_groups
   0010  CREATE TABLE model_display
@@ -92,6 +92,9 @@ This will apply 7 migrations:
   0013  DROP model_provider_groups, DROP title/pending_model_unlocks,
         DROP channel_default_models, SLIM platform_model_templates
         (single-direction; requires pgdump backup if this is prod)
+  ─── post-slim dashboard migrations ───
+  0014  CREATE TABLE game_members + backfill from games.user_id
+        (per-game collaboration model for PR3; idempotent)
 
 EOF
 
@@ -187,6 +190,33 @@ echo ""
 echo "--- Applying 0013_slim_model_tables.sql ---"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q -f "packages/db/migrations/0013_slim_model_tables.sql"
 echo "    ok"
+
+# ---------------------------------------------------------------------------
+# phase 4: post-catalog dashboard migrations
+# ---------------------------------------------------------------------------
+# These are additive (no DROPs), idempotent, and decoupled from the catalog
+# work. They run after 0013 so the slim catalog state is the baseline.
+# Add new dashboard migrations here in order.
+
+MIGRATIONS_POST_SLIM=(
+  "0014_create_game_members.sql"   # PR3: per-game collaboration + role
+)
+
+if [[ ${#MIGRATIONS_POST_SLIM[@]} -gt 0 ]]; then
+  echo ""
+  echo "--- Phase 4: post-catalog dashboard migrations ---"
+  for migration in "${MIGRATIONS_POST_SLIM[@]}"; do
+    path="packages/db/migrations/$migration"
+    if [[ ! -f "$path" ]]; then
+      echo "ERROR: migration file not found: $path" >&2
+      exit 1
+    fi
+    echo ""
+    echo "--- Applying $migration ---"
+    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q -f "$path"
+    echo "    ok"
+  done
+fi
 
 echo ""
 echo "========================================================================"
