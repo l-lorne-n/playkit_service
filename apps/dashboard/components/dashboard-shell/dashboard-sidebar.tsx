@@ -252,11 +252,14 @@ function TopLevel({
 
     if (key === "account") {
       // Account zone: always flat (outlet shortcuts stay visible).
+      // Account leaves are scope-free — do NOT call withScope here, otherwise
+      // ?channel= would leak in and e.g. `/settings` would render the
+      // game-scoped settings page instead of the account settings page.
       for (const item of items) {
         rowsAccount.push(
           <LeafLink
             key={item.href}
-            href={withScope(item.href)}
+            href={item.href}
             label={t(item.titleKey)}
             Icon={item.icon}
             active={isLeafActive(pathname, item.href)}

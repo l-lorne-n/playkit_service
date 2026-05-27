@@ -57,29 +57,18 @@
       "noDataDesc": "Usage data will appear here once you start making API calls"
     },
     "settings": {
-      "title": "Settings",
-      "description": "Manage your game configuration",
-      "basicInfo": "Basic Info",
-      "basicInfoDesc": "General information about your game",
-      "gameName": "Game Name",
-      "gameId": "Game ID",
-      "gameDescription": "Description",
-      "createdAt": "Created At",
-      "editInfo": "Edit Info",
-      "featureSettings": "Feature Settings",
-      "featureSettingsDesc": "Configure optional features for your game",
-      "enableSteamAuth": "Enable Steam Authentication",
-      "steamAuthHelp": "Allow players to authenticate via Steam",
-      "steamAuth": "Steam Auth",
-      "steamDescription": "Configure Steam integration for your game",
-      "steamAppId": "Steam App ID",
-      "steamWebApiKey": "Steam Web API Key",
-      "save": "Save",
-      "proxyRequest": "Proxy Requests",
-      "proxyDescription": "Configure request proxying",
-      "copied": "Copied!",
-      "copyId": "Copy ID",
-      "noDescription": "No description"
+      "title": "Account Settings",
+      "description": "Preferences that apply across all your games and organizations.",
+      "language": {
+        "title": "Language",
+        "description": "Choose the display language for the dashboard."
+      },
+      "profile": {
+        "title": "Profile",
+        "description": "Manage your name, email and avatar.",
+        "openProfile": "Open profile",
+        "hint": "Use the avatar in the top right to open your Clerk-managed profile."
+      }
     },
     "workflows": {
       "title": "Workflows",

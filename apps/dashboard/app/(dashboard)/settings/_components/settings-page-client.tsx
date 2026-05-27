@@ -1,7 +1,6 @@
 "use client"
 
-import * as React from "react"
-import { useTranslations, useLocale } from "next-intl"
+import { useTranslations } from "next-intl"
 import {
   Card,
   CardContent,
@@ -9,124 +8,50 @@ import {
   CardHeader,
   CardTitle,
 } from "@playkit/ui"
-import { Check, Copy, Settings } from "lucide-react"
-import { ChannelPicker } from "../../configure/_lib/no-channel"
-import { formatDbTimestamp } from "@/lib/date-utils"
-import type { SettingsBundle } from "../_types"
+import { Globe, UserRound } from "lucide-react"
+import { LanguageSwitcher } from "@/components/language-switcher"
 
-type Props = {
-  bundle: SettingsBundle
-  channels: { id: string; name: string; channelType: string | null }[]
-}
-
-export function SettingsPageClient({ bundle, channels }: Props) {
+export function SettingsPageClient() {
   const t = useTranslations("dashboard.settings")
 
   return (
-    <div className="space-y-4">
-      <ChannelPicker channels={channels} currentChannelId={bundle.channelId} />
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight lg:text-2xl">
+          {t("title")}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+      </div>
 
       <Card>
         <CardHeader className="pb-3 lg:pb-4">
           <CardTitle className="flex items-center gap-2 text-base lg:text-lg">
-            <Settings className="h-5 w-5" />
-            {t("basicInfo")}
+            <Globe className="h-5 w-5" />
+            {t("language.title")}
           </CardTitle>
-          <CardDescription className="text-sm lg:text-base">
-            {t("basicInfoDesc")}
+          <CardDescription className="text-sm">
+            {t("language.description")}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {/* Game Name */}
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">
-                {t("gameName")}
-              </label>
-              <div className="mt-1 rounded border bg-muted/30 p-2 text-sm">
-                {bundle.gameName}
-              </div>
-            </div>
+          <LanguageSwitcher />
+        </CardContent>
+      </Card>
 
-            {/* Game ID */}
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">
-                {t("gameId")}
-              </label>
-              <div className="mt-1 flex items-center gap-2">
-                <code className="flex-1 truncate rounded border bg-muted/30 p-2 text-sm">
-                  {bundle.gameId}
-                </code>
-                <CopyButton text={bundle.gameId} label={t("copyId")} />
-              </div>
-            </div>
-
-            {/* Description */}
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">
-                {t("gameDescription")}
-              </label>
-              <div className="mt-1 rounded border bg-muted/30 p-2 text-sm text-muted-foreground">
-                {bundle.description || t("noDescription")}
-              </div>
-            </div>
-
-            {/* Created At */}
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">
-                {t("createdAt")}
-              </label>
-              <div className="mt-1 rounded border bg-muted/30 p-2 text-sm">
-                <FormattedDate timestamp={bundle.createdAt} />
-              </div>
-            </div>
-          </div>
+      <Card>
+        <CardHeader className="pb-3 lg:pb-4">
+          <CardTitle className="flex items-center gap-2 text-base lg:text-lg">
+            <UserRound className="h-5 w-5" />
+            {t("profile.title")}
+          </CardTitle>
+          <CardDescription className="text-sm">
+            {t("profile.description")}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">{t("profile.hint")}</p>
         </CardContent>
       </Card>
     </div>
   )
-}
-
-/* ------------------------------------------------------------------ */
-/*  Inline CopyButton                                                  */
-/* ------------------------------------------------------------------ */
-
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = React.useState(false)
-  const t = useTranslations("dashboard.settings")
-
-  const handleCopy = React.useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // Fallback noop
-    }
-  }, [text])
-
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      title={copied ? t("copied") : label}
-    >
-      {copied ? (
-        <Check className="h-4 w-4 text-green-500" />
-      ) : (
-        <Copy className="h-4 w-4" />
-      )}
-    </button>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/*  Date display (uses locale)                                         */
-/* ------------------------------------------------------------------ */
-
-function FormattedDate({ timestamp }: { timestamp: string }) {
-  const locale = useLocale()
-  const formatted = formatDbTimestamp(timestamp, locale)
-  return <>{formatted ?? timestamp}</>
 }

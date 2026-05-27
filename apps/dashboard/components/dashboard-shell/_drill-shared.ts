@@ -57,12 +57,17 @@ export function isModelsGroup(key: GroupKey): boolean {
  * always starting from "top". Falls back to "top" for paths outside any
  * drill group (e.g. /, /games/<id>/members). Query-string is ignored —
  * nav-data items may carry `?tab=...` but routing happens by pathname.
+ *
+ * Account-level paths (Tokens / SDK / Wallet / Org / Settings) always
+ * resolve to "top": the account zone is rendered flat on both sidebar and
+ * mobile-nav, so there is no "account" sub-level to land in.
  */
 export function pathnameToGroup(pathname: string): NavLevel {
   for (const group of DASHBOARD_NAV) {
     if (!group.titleKey) continue
     const key = GROUP_KEY_BY_TITLE[group.titleKey]
     if (!key) continue
+    if (key === "account") continue
     for (const item of group.items) {
       const itemPath = item.href.split("?")[0]
       const hit =

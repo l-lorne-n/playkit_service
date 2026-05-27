@@ -16,7 +16,6 @@ import {
 import { OrganizationSwitcher } from "@clerk/nextjs"
 import { cn } from "@playkit/ui"
 import { CommandPaletteTrigger } from "./command-palette"
-import { LanguageSwitcher } from "@/components/language-switcher"
 import { UserNav } from "@/components/user-nav"
 import {
   TitleChannelSwitcher,
@@ -249,10 +248,10 @@ export function DashboardMobileNav({ titles }: Props) {
                 </AnimatePresence>
               </div>
 
-              {/* Footer — lang + user, always in same place regardless of
-                  drill-down level. */}
-              <div className="flex items-center justify-between border-t px-4 py-3">
-                <LanguageSwitcher />
+              {/* Footer — user, always in same place regardless of drill-down
+                  level. Language preference lives on the account settings
+                  page (/settings), not in the overlay footer. */}
+              <div className="flex items-center justify-end border-t px-4 py-3">
                 <UserNav />
               </div>
             </motion.div>
@@ -400,6 +399,24 @@ function TopLevel({
           onClick={onLeafClick}
         />,
       )
+      continue
+    }
+
+    // Account zone — flat at top level (matches desktop sidebar). Leaves use
+    // bare href (no withScope) since account pages are scope-free.
+    if (key === "account") {
+      for (const item of items) {
+        rows.push(
+          <LeafLink
+            key={item.href}
+            href={item.href}
+            label={t(item.titleKey)}
+            Icon={item.icon}
+            active={isLeafActive(pathname, item.href)}
+            onClick={onLeafClick}
+          />,
+        )
+      }
       continue
     }
 

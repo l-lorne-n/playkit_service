@@ -57,29 +57,18 @@
       "noDataDesc": "开始调用 API 后，使用数据将显示在这里"
     },
     "settings": {
-      "title": "设置",
-      "description": "管理游戏配置",
-      "basicInfo": "基本信息",
-      "basicInfoDesc": "游戏的基本信息",
-      "gameName": "游戏名称",
-      "gameId": "游戏 ID",
-      "gameDescription": "描述",
-      "createdAt": "创建时间",
-      "editInfo": "编辑信息",
-      "featureSettings": "功能设置",
-      "featureSettingsDesc": "配置游戏的可选功能",
-      "enableSteamAuth": "启用 Steam 认证",
-      "steamAuthHelp": "允许玩家通过 Steam 进行认证",
-      "steamAuth": "Steam 认证",
-      "steamDescription": "为游戏配置 Steam 集成",
-      "steamAppId": "Steam App ID",
-      "steamWebApiKey": "Steam Web API Key",
-      "save": "保存",
-      "proxyRequest": "代理请求",
-      "proxyDescription": "配置请求代理",
-      "copied": "已复制！",
-      "copyId": "复制 ID",
-      "noDescription": "无描述"
+      "title": "账户设置",
+      "description": "适用于你所有游戏和组织的偏好设置。",
+      "language": {
+        "title": "界面语言",
+        "description": "选择控制台的显示语言。"
+      },
+      "profile": {
+        "title": "个人资料",
+        "description": "管理你的姓名、邮箱与头像。",
+        "openProfile": "打开个人资料",
+        "hint": "点击右上角头像可以打开 Clerk 托管的个人资料页。"
+      }
     },
     "workflows": {
       "title": "工作流",

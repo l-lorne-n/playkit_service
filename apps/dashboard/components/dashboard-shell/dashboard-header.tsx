@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { OrganizationSwitcher } from "@clerk/nextjs"
 import { CommandPaletteTrigger } from "./command-palette"
-import { LanguageSwitcher } from "@/components/language-switcher"
 import { UserNav } from "@/components/user-nav"
 import {
   TitleChannelSwitcher,
@@ -83,12 +82,13 @@ interface Props {
  *
  *   Mobile (`flex md:hidden`): brand + title/channel switcher + role badge +
  *     UserNav. No breadcrumb segments — they don't fit on 375px screens and
- *     the bottom pill-bar already exposes nav. OrgSwitcher / LanguageSwitcher
- *     live inside the mobile-nav overlay (see dashboard-mobile-nav.tsx), so
- *     they're not duplicated here.
+ *     the bottom pill-bar already exposes nav. OrgSwitcher lives inside the
+ *     mobile-nav overlay (see dashboard-mobile-nav.tsx). Language preference
+ *     lives on the account settings page (/settings).
  *
  *   Desktop (`hidden md:flex`): full Vercel-style inline breadcrumb +
- *     CommandPaletteTrigger / OrgSwitcher / LanguageSwitcher / UserNav.
+ *     CommandPaletteTrigger / OrgSwitcher / UserNav. Language preference
+ *     lives on the account settings page (/settings), not in the header.
  */
 export function DashboardHeader({ titles, orgRole, viewMode }: Props) {
   const t = useTranslations("dashboard.shell")
@@ -185,7 +185,6 @@ export function DashboardHeader({ titles, orgRole, viewMode }: Props) {
               },
             }}
           />
-          <LanguageSwitcher />
           <UserNav />
         </div>
       </div>
