@@ -618,6 +618,23 @@
         "banner": "⚠️ Admin override active — viewing {count, plural, =0 {0 games} =1 {1 game} other {# games}} you don't have explicit access to",
         "exit": "Exit"
       },
+      "roleBadge": {
+        "owner": "Owner",
+        "editor": "Editor",
+        "viewer": "Viewer",
+        "adminOverride": "Admin override",
+        "adminOverrideHint": "You aren't a member of this game, but org admin lets you access it temporarily"
+      },
+      "roleHint": {
+        "viewer": {
+          "title": "Read-only mode",
+          "body": "You're a Viewer on this game — you can browse but not modify. Ask an Owner to upgrade your role."
+        },
+        "adminOverride": {
+          "title": "Admin override editing",
+          "body": "You aren't a collaborator on this game, but org admin still lets you change settings. Every write is logged in the audit trail."
+        }
+      },
       "models": {
         "subtitle": "{count, plural, =0 {No models available yet} =1 {1 model available} other {# models available}}",
         "tab": {

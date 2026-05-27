@@ -718,6 +718,23 @@
         "banner": "⚠️ 臨時越權瀏覽：你正在看 {count, plural, =0 {0 個} other {# 個}} 你未加入的遊戲",
         "exit": "退出"
       },
+      "roleBadge": {
+        "owner": "Owner",
+        "editor": "Editor",
+        "viewer": "Viewer",
+        "adminOverride": "Admin 越權",
+        "adminOverrideHint": "你不是這個遊戲的成員，但身為 org admin 暫時擁有存取權"
+      },
+      "roleHint": {
+        "viewer": {
+          "title": "唯讀模式",
+          "body": "你在這個遊戲是 Viewer 角色，可瀏覽但不能修改。需編輯權限請聯絡 Owner。"
+        },
+        "adminOverride": {
+          "title": "Admin 越權編輯",
+          "body": "你不是這個遊戲的協作者，但身為 org admin 仍可修改設定。所有寫入都會記入 audit log。"
+        }
+      },
       "models": {
         "subtitle": "{count, plural, =0 {暫無可用模型} other {共 # 個可用模型}}",
         "tab": {

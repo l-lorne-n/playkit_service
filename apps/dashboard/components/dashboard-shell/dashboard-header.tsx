@@ -13,6 +13,7 @@ import {
   TitleChannelSwitcher,
   type TitleOption,
 } from "./title-channel-switcher"
+import { HeaderRoleBadge } from "./role-badge"
 
 /**
  * Map the *last* URL segment to a human-readable i18n key.
@@ -111,6 +112,7 @@ export function DashboardHeader({ titles, orgRole, viewMode }: Props) {
           orgRole={orgRole}
           viewMode={viewMode}
         />
+        <HeaderRoleBadge />
 
         {/* Breadcrumb labels for recognised URL segments */}
         {breadcrumbs.map((crumb, i) => (
