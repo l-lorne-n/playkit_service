@@ -71,9 +71,11 @@ function Slash() {
 
 interface Props {
   titles: TitleOption[]
+  orgRole: string | null
+  viewMode: "my" | "all"
 }
 
-export function DashboardHeader({ titles }: Props) {
+export function DashboardHeader({ titles, orgRole, viewMode }: Props) {
   const t = useTranslations("dashboard.shell")
   const pathname = usePathname() ?? "/"
   const segments = pathname.split("/").filter(Boolean)
@@ -104,7 +106,11 @@ export function DashboardHeader({ titles }: Props) {
         <Slash />
 
         {/* Title / Channel switcher (Vercel-style inline selector) */}
-        <TitleChannelSwitcher titles={titles} />
+        <TitleChannelSwitcher
+          titles={titles}
+          orgRole={orgRole}
+          viewMode={viewMode}
+        />
 
         {/* Breadcrumb labels for recognised URL segments */}
         {breadcrumbs.map((crumb, i) => (

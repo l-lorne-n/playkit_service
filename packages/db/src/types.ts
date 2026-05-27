@@ -723,6 +723,21 @@ export type EnginePreference = 'unity' | 'javascript'
 export type ExperienceLevel = 'experienced' | 'no_experience'
 export type ReferralSource = 'xiaohongshu' | 'friend' | 'class'
 
+// ============================================================================
+// Per-game collaboration (added in migration 0014)
+// ============================================================================
+
+export type GameRole = 'owner' | 'editor' | 'viewer'
+
+export interface GameMember {
+  id: string
+  game_id: string
+  user_id: string                // Clerk user_xxx
+  game_role: GameRole
+  invited_by: string             // user_xxx who granted access
+  invited_at: string             // ISO timestamp
+}
+
 /** @deprecated 使用 UserSurveyResponse 代替 */
 export interface DeveloperProfile {
   id: string

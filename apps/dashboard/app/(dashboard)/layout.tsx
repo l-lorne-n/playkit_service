@@ -1,23 +1,28 @@
+import { cookies } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import { requireRole } from "@playkit/auth/server"
-import { getTitlesWithGamesByOwner } from "@playkit/db"
+import { getTitlesWithAccessibleGames } from "@playkit/db"
 import { ErrorBoundary, SidebarInset, SidebarProvider } from "@playkit/ui"
 import { DashboardSidebar } from "@/components/dashboard-shell/dashboard-sidebar"
 import { DashboardHeader } from "@/components/dashboard-shell/dashboard-header"
 import { DashboardMobileNav } from "@/components/dashboard-shell/dashboard-mobile-nav"
+import { ViewAllBanner } from "@/components/dashboard-shell/view-all-banner"
 import { getOwnerContext } from "@/utils/owner"
 import { CommandPaletteProvider } from "@/components/dashboard-shell/command-palette"
 import type { TitleOption } from "@/components/dashboard-shell/title-channel-switcher"
 
+const VIEW_MODE_COOKIE = "gameSwitcherViewMode"
+
 /**
- * 新版 PlayKit 外壳：任务驱动侧栏 + 紧凑面包屑顶栏 + Cmd+K。
+ * Dashboard shell. Resolves which titles + channels the user can see based on:
+ *   1. `getOwnerContext()` → ownerId (org or personal) + orgRole
+ *   2. `getTitlesWithAccessibleGames(ownerId, userId, viewMode)` filtered by
+ *      explicit game_members rows (default 'my' mode for everyone, including
+ *      admins — see plan PR3.B2 decision).
  *
- * 这一层负责拉 Titles + Channels (games) 列表并传给 client-side
- * `<TitleChannelSwitcher>`。当前 scope 的实际解析交给 switcher：它读取
- * `?title=&channel=` 并在缺失时调用 `router.replace` 回写默认值，这样对任何
- * pathname（/ai、/configure/auth、/sdk、…）行为统一。
- *
- * 每个需要 channelId 的 page（如 /ai/page.tsx）自行读取 searchParams.channel。
+ * Admin override: org:admin can flip `gameSwitcherViewMode` cookie to 'all' to
+ * see every game in the org regardless of membership. UI shows a warning
+ * banner while in this mode.
  */
 export default async function StudioLayout({
   children,
@@ -46,9 +51,17 @@ export default async function StudioLayout({
     throw error
   }
 
-  const { ownerId } = await getOwnerContext()
+  const ctx = await getOwnerContext()
+  const isAdmin = ctx.orgRole === "org:admin" || ctx.orgRole === null
+  const requestedMode = (await cookies()).get(VIEW_MODE_COOKIE)?.value
+  const viewMode: "my" | "all" =
+    isAdmin && requestedMode === "all" ? "all" : "my"
 
-  const titles = await getTitlesWithGamesByOwner(ownerId).catch(() => [])
+  const titles = await getTitlesWithAccessibleGames(
+    ctx.ownerId,
+    userId,
+    viewMode,
+  ).catch(() => [])
 
   const titleOptions: TitleOption[] = titles.map((t) => ({
     id: t.id,
@@ -59,6 +72,11 @@ export default async function StudioLayout({
       channelType: (g as { channel_type?: string | null }).channel_type ?? null,
     })),
   }))
+
+  const accessibleGameCount = titleOptions.reduce(
+    (acc, t) => acc + t.channels.length,
+    0,
+  )
 
   return (
     <ErrorBoundary name="StudioLayout">
@@ -73,7 +91,14 @@ export default async function StudioLayout({
         >
           <DashboardSidebar />
           <SidebarInset>
-            <DashboardHeader titles={titleOptions} />
+            <DashboardHeader
+              titles={titleOptions}
+              orgRole={ctx.orgRole}
+              viewMode={viewMode}
+            />
+            {viewMode === "all" && isAdmin ? (
+              <ViewAllBanner gameCount={accessibleGameCount} />
+            ) : null}
             <div className="flex flex-1 flex-col gap-4 p-4 pb-20 lg:gap-5 lg:p-5 lg:pb-5">
               <ErrorBoundary name="StudioContent">{children}</ErrorBoundary>
             </div>

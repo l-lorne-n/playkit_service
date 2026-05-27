@@ -562,6 +562,7 @@
         "overview": "Overview",
         "sdk": "SDK",
         "tokens": "API Tokens",
+        "gameMembers": "Members",
         "models": {
           "text": "Text Models",
           "image": "Image Models",
@@ -613,6 +614,10 @@
         "openMenu": "Open menu",
         "closeMenu": "Close menu"
       },
+      "viewAll": {
+        "banner": "⚠️ Admin override active — viewing {count, plural, =0 {0 games} =1 {1 game} other {# games}} you don't have explicit access to",
+        "exit": "Exit"
+      },
       "models": {
         "subtitle": "{count, plural, =0 {No models available yet} =1 {1 model available} other {# models available}}",
         "tab": {
@@ -627,6 +632,50 @@
         }
       }
     },
+    "gameMembers": {
+      "title": "Collaborators",
+      "subtitle": "{game} · {count, plural, =0 {no members} =1 {1 member} other {# members}}",
+      "inviteButton": "Invite member",
+      "empty": "No members yet",
+      "youBadge": "You",
+      "soleOwnerHint": "At least one owner must remain",
+      "personalWorkspaceHint": "This is your personal workspace — you can't invite anyone else. Switch to an organization to collaborate.",
+      "col": {
+        "member": "Member",
+        "role": "Role"
+      },
+      "role": {
+        "owner": "Owner",
+        "editor": "Editor",
+        "viewer": "Viewer"
+      },
+      "roleDesc": {
+        "owner": "Full access: settings, tokens, members, delete game",
+        "editor": "Can edit settings + tokens; cannot manage members or delete",
+        "viewer": "Read-only; can use existing tokens in Playground"
+      },
+      "dropdown": {
+        "changeRole": "Change role",
+        "remove": "Remove from game",
+        "leave": "Leave this game"
+      },
+      "toast": {
+        "invited": "Invitation sent",
+        "roleUpdated": "Role updated",
+        "removed": "Member removed"
+      },
+      "invite": {
+        "title": "Invite a collaborator",
+        "description": "Pick someone from your organization to grant access to this game",
+        "searchLabel": "Search",
+        "searchPlaceholder": "Search by name or email…",
+        "noMatches": "No members match",
+        "noCandidates": "Everyone in your org is already in this game. Add more people to the org first.",
+        "roleLabel": "Role",
+        "submit": "Invite",
+        "cancel": "Cancel"
+      }
+    },
     "scope": {
       "selectTitle": "Select title",
       "selectChannel": "Select channel",
@@ -637,7 +686,9 @@
       "titleLabel": "Title",
       "channelLabel": "Channel",
       "titleBadge": "Title-level",
-      "channelBadge": "Channel-level"
+      "channelBadge": "Channel-level",
+      "viewAllOrg": "View all org games",
+      "viewMyOnly": "Only games I'm in"
     },
     "placeholder": {
       "comingSoon": "Coming soon",

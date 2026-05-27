@@ -19,6 +19,7 @@ import {
   Gamepad2,
   Radio,
   Plus,
+  Globe,
 } from "lucide-react"
 import {
   buildScopeUrl,
@@ -26,6 +27,7 @@ import {
   resolveScope,
   type DashboardScope,
 } from "@/lib/dashboard/scope"
+import { setGameViewModeAction } from "./view-mode-actions"
 
 /**
  * Shape passed from the RSC layout. Mirrors `getTitlesWithGamesByOwner`,
@@ -47,6 +49,10 @@ export type ChannelOption = {
 
 interface Props {
   titles: TitleOption[]
+  /** Clerk org role — needed to show admin-only "view all" toggle. */
+  orgRole?: string | null
+  /** Current view mode — admin override or default 'my'. */
+  viewMode?: "my" | "all"
 }
 
 /**
@@ -59,7 +65,9 @@ interface Props {
  *   - Changing either value uses `router.replace` on the *current* pathname,
  *     preserving any other query params.
  */
-export function TitleChannelSwitcher({ titles }: Props) {
+export function TitleChannelSwitcher({ titles, orgRole, viewMode = "my" }: Props) {
+  const isAdmin = orgRole === "org:admin" || orgRole == null
+  const [pendingToggle, startToggle] = React.useTransition()
   const t = useTranslations("dashboard.scope")
   const router = useRouter()
   const pathname = usePathname() ?? "/"
@@ -187,7 +195,7 @@ export function TitleChannelSwitcher({ titles }: Props) {
             </ul>
           </ScrollArea>
           <Separator />
-          <div className="p-1">
+          <div className="flex flex-col gap-0.5 p-1">
             <Button
               asChild
               variant="ghost"
@@ -199,6 +207,28 @@ export function TitleChannelSwitcher({ titles }: Props) {
                 {t("createTitle")}
               </Link>
             </Button>
+            {isAdmin && orgRole !== undefined ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 w-full justify-start gap-2 text-[12px]"
+                disabled={pendingToggle}
+                onClick={() => {
+                  setTitleOpen(false)
+                  startToggle(async () => {
+                    await setGameViewModeAction(viewMode === "all" ? "my" : "all")
+                  })
+                }}
+              >
+                <Globe className="h-3.5 w-3.5" />
+                <span className="flex-1 text-left">
+                  {viewMode === "all" ? t("viewMyOnly") : t("viewAllOrg")}
+                </span>
+                {viewMode === "all" ? (
+                  <Check className="h-3 w-3 text-amber-500" />
+                ) : null}
+              </Button>
+            ) : null}
           </div>
         </PopoverContent>
       </Popover>

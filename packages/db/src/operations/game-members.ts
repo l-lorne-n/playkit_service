@@ -1,0 +1,228 @@
+// Per-game membership operations (added in migration 0014).
+//
+// game_members rows grant a user explicit access to a single game with a
+// role (`owner` / `editor` / `viewer`). Replaces the prior "same org → see
+// all org games" model. Org admins are implicitly elevated — see
+// `apps/dashboard/utils/game-permissions.ts` — so they do not need rows here
+// to read/edit/delete any game in their org.
+
+import { and, eq, inArray, desc, isNull, sql } from "drizzle-orm"
+import { db } from "../drizzle"
+import { game_members, games, titles } from "../schema/schema"
+import type { Game, GameMember, GameRole } from "../types"
+
+/** Returns the role this user has on the given game, or null if no row. */
+export async function getGameMembership(
+  gameId: string,
+  userId: string,
+): Promise<GameRole | null> {
+  const rows = await db
+    .select({ game_role: game_members.game_role })
+    .from(game_members)
+    .where(
+      and(eq(game_members.game_id, gameId), eq(game_members.user_id, userId)),
+    )
+    .limit(1)
+  if (rows.length === 0) return null
+  return rows[0].game_role as GameRole
+}
+
+/** List all members of a game, oldest invited first. */
+export async function listGameMembers(gameId: string): Promise<GameMember[]> {
+  const rows = await db
+    .select()
+    .from(game_members)
+    .where(eq(game_members.game_id, gameId))
+    .orderBy(game_members.invited_at)
+  return rows as GameMember[]
+}
+
+/**
+ * Grant a user a role on a game. Idempotent: re-inviting with a different
+ * role updates the role in place; same role leaves the row unchanged.
+ */
+export async function addGameMember(
+  gameId: string,
+  userId: string,
+  gameRole: GameRole,
+  invitedBy: string,
+): Promise<GameMember> {
+  const inserted = await db
+    .insert(game_members)
+    .values({
+      game_id: gameId,
+      user_id: userId,
+      game_role: gameRole,
+      invited_by: invitedBy,
+    })
+    .onConflictDoUpdate({
+      target: [game_members.game_id, game_members.user_id],
+      set: { game_role: gameRole, invited_by: invitedBy },
+    })
+    .returning()
+  return inserted[0] as GameMember
+}
+
+/** Change an existing member's role. Returns false if no matching row. */
+export async function updateGameMemberRole(
+  gameId: string,
+  userId: string,
+  gameRole: GameRole,
+): Promise<boolean> {
+  const result = await db
+    .update(game_members)
+    .set({ game_role: gameRole })
+    .where(
+      and(eq(game_members.game_id, gameId), eq(game_members.user_id, userId)),
+    )
+    .returning({ id: game_members.id })
+  return result.length > 0
+}
+
+/** Remove a user's access to a game. */
+export async function removeGameMember(
+  gameId: string,
+  userId: string,
+): Promise<boolean> {
+  const result = await db
+    .delete(game_members)
+    .where(
+      and(eq(game_members.game_id, gameId), eq(game_members.user_id, userId)),
+    )
+    .returning({ id: game_members.id })
+  return result.length > 0
+}
+
+/** Count of distinct members on this game by role. */
+export async function countGameMembersByRole(
+  gameId: string,
+): Promise<Record<GameRole, number>> {
+  const rows = await db
+    .select({
+      role: game_members.game_role,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(game_members)
+    .where(eq(game_members.game_id, gameId))
+    .groupBy(game_members.game_role)
+  const out: Record<GameRole, number> = { owner: 0, editor: 0, viewer: 0 }
+  for (const r of rows) {
+    const role = r.role as string
+    if (role === "owner" || role === "editor" || role === "viewer") {
+      out[role as GameRole] = Number(r.count)
+    }
+  }
+  return out
+}
+
+/**
+ * Games the user has explicit access to within an owner (org or personal).
+ * Equivalent to:
+ *   SELECT g.* FROM games g JOIN game_members m ON m.game_id = g.id
+ *   WHERE m.user_id = $userId AND g.owner_id = $ownerId AND g.deleted_at IS NULL
+ *
+ * Used by TitleChannelSwitcher in "my games" mode (default for both members
+ * and admins). Admins can opt into "all org games" via a switcher toggle,
+ * which calls `getGamesByOwner` directly instead.
+ */
+export async function getGamesByMember(
+  userId: string,
+  ownerId: string,
+): Promise<Game[]> {
+  const rows = await db
+    .select({ games })
+    .from(game_members)
+    .innerJoin(games, eq(games.id, game_members.game_id))
+    .where(
+      and(
+        eq(game_members.user_id, userId),
+        eq(games.owner_id, ownerId),
+        isNull(games.deleted_at),
+      ),
+    )
+    .orderBy(desc(games.created_at))
+  return rows.map((r) => r.games as unknown as Game)
+}
+
+/**
+ * Titles + their accessible games for the user. Mirrors
+ * `getTitlesWithGamesByOwner` but filters games via game_members.
+ *
+ * @param viewMode `'my'` (default; both members and admins see only games
+ *                  they explicitly joined) or `'all'` (admin override — pulls
+ *                  every org game regardless of membership).
+ */
+export async function getTitlesWithAccessibleGames(
+  ownerId: string,
+  userId: string,
+  viewMode: "my" | "all",
+): Promise<Array<{ id: string; name: string; games: Game[]; channel_count: number }>> {
+  const titlesResult = await db
+    .select()
+    .from(titles)
+    .where(and(eq(titles.owner_id, ownerId), isNull(titles.deleted_at)))
+    .orderBy(desc(titles.created_at))
+
+  if (titlesResult.length === 0) return []
+
+  const titleIds = titlesResult.map((t) => t.id)
+  let gamesResult: Game[]
+  if (viewMode === "all") {
+    const rows = await db
+      .select()
+      .from(games)
+      .where(and(inArray(games.title_id, titleIds), isNull(games.deleted_at)))
+    gamesResult = rows as unknown as Game[]
+  } else {
+    const rows = await db
+      .select({ games })
+      .from(game_members)
+      .innerJoin(games, eq(games.id, game_members.game_id))
+      .where(
+        and(
+          eq(game_members.user_id, userId),
+          inArray(games.title_id, titleIds),
+          isNull(games.deleted_at),
+        ),
+      )
+    gamesResult = rows.map((r) => r.games as unknown as Game)
+  }
+
+  // Sort games by channel_type priority within each title (same order as
+  // getTitlesWithGamesByOwner).
+  gamesResult.sort((a, b) => {
+    const order = (ct: string | null | undefined) => {
+      switch (ct) {
+        case "standalone":
+          return 1
+        case "steam_release":
+          return 2
+        case "steam_demo":
+          return 3
+        case "steam_playtest":
+          return 4
+        default:
+          return 99
+      }
+    }
+    return order(a.channel_type) - order(b.channel_type)
+  })
+
+  const gamesByTitle = new Map<string, Game[]>()
+  for (const game of gamesResult) {
+    if (!game.title_id) continue
+    const list = gamesByTitle.get(game.title_id) || []
+    list.push(game)
+    gamesByTitle.set(game.title_id, list)
+  }
+
+  return titlesResult
+    .map((title) => ({
+      id: title.id,
+      name: title.name,
+      games: gamesByTitle.get(title.id) || [],
+      channel_count: gamesByTitle.get(title.id)?.length || 0,
+    }))
+    // In 'my' mode, drop titles where the user has no accessible games.
+    .filter((t) => viewMode === "all" || t.games.length > 0)
+}

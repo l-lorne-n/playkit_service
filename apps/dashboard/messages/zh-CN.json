@@ -562,6 +562,7 @@
         "overview": "概览",
         "sdk": "SDK",
         "tokens": "API Tokens",
+        "gameMembers": "协作者",
         "models": {
           "text": "文本模型",
           "image": "图像模型",
@@ -613,6 +614,10 @@
         "openMenu": "打开菜单",
         "closeMenu": "关闭菜单"
       },
+      "viewAll": {
+        "banner": "⚠️ 临时越权浏览：你正在看 {count, plural, =0 {0 个} other {# 个}} 你未加入的游戏",
+        "exit": "退出"
+      },
       "models": {
         "subtitle": "{count, plural, =0 {暂无可用模型} other {共 # 个可用模型}}",
         "tab": {
@@ -627,6 +632,50 @@
         }
       }
     },
+    "gameMembers": {
+      "title": "协作者",
+      "subtitle": "{game} · 共 {count, plural, =0 {0 位成员} other {# 位成员}}",
+      "inviteButton": "邀请协作者",
+      "empty": "暂无协作者",
+      "youBadge": "你",
+      "soleOwnerHint": "至少要保留一名 Owner",
+      "personalWorkspaceHint": "当前是个人空间，只能为这个游戏添加你自己。要邀请其他人需要先切换到组织。",
+      "col": {
+        "member": "成员",
+        "role": "角色"
+      },
+      "role": {
+        "owner": "Owner",
+        "editor": "Editor",
+        "viewer": "Viewer"
+      },
+      "roleDesc": {
+        "owner": "可改一切：设置 / Token / 成员 / 删除游戏",
+        "editor": "可改设置 + Token；不能改成员或删游戏",
+        "viewer": "只读，仅能用现有 token 调 Playground"
+      },
+      "dropdown": {
+        "changeRole": "改变角色",
+        "remove": "从游戏移除",
+        "leave": "离开此游戏"
+      },
+      "toast": {
+        "invited": "已邀请",
+        "roleUpdated": "角色已更新",
+        "removed": "已移除"
+      },
+      "invite": {
+        "title": "邀请协作者",
+        "description": "从你所在组织的成员中选择一位，授予该游戏的访问权限",
+        "searchLabel": "搜索",
+        "searchPlaceholder": "按姓名或邮箱搜索…",
+        "noMatches": "没有匹配的成员",
+        "noCandidates": "组织里没有其他成员可以邀请。先在组织管理里加人，再回来。",
+        "roleLabel": "角色",
+        "submit": "邀请",
+        "cancel": "取消"
+      }
+    },
     "scope": {
       "selectTitle": "选择作品",
       "selectChannel": "选择渠道",
@@ -637,7 +686,9 @@
       "titleLabel": "作品",
       "channelLabel": "渠道",
       "titleBadge": "作品级",
-      "channelBadge": "渠道级"
+      "channelBadge": "渠道级",
+      "viewAllOrg": "查看组织全部游戏",
+      "viewMyOnly": "只看我加入的游戏"
     },
     "placeholder": {
       "comingSoon": "即将上线",

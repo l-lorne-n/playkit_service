@@ -18,7 +18,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@playkit/ui"
-import { LogOut, UserCircle, Gamepad2 } from "lucide-react"
+import { LogOut, UserCircle, Gamepad2, Users } from "lucide-react"
 import { DASHBOARD_NAV } from "./dashboard-nav-data"
 import { buildScopeUrl, parseScope } from "@/lib/dashboard/scope"
 
@@ -120,6 +120,31 @@ export function DashboardSidebar() {
             </SidebarGroupContent>
           </SidebarGroup>
         ))}
+
+        {/* Game Members — title-scoped, dynamic href baked from current channel */}
+        {hasChannel ? (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={isActive(
+                      pathname,
+                      `/games/${scope.channelId}/members`,
+                    )}
+                    tooltip={t("sidebar.gameMembers")}
+                  >
+                    <Link href={`/games/${scope.channelId}/members`}>
+                      <Users className="size-4" />
+                      {!isCollapsed ? <span>{t("sidebar.gameMembers")}</span> : null}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ) : null}
       </SidebarContent>
 
       <SidebarFooter>

@@ -1459,3 +1459,33 @@ export const model_display = pgTable("model_display", {
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updated_by: text(),
 });
+
+// ============================================================================
+// game_members — per-game collaboration + role
+// ----------------------------------------------------------------------------
+// Each row grants a user a role on a single game. Replaces the prior coarse
+// "same org → see all org games, owners-only via game.user_id" model.
+// `game_role` is enforced by SQL CHECK constraint; Drizzle does not model
+// column-level CHECK so we omit the type-level enum.
+// Org admins are implicitly elevated (handled in dashboard's
+// game-permissions.ts), so admins do not need rows here to manage games.
+// FK to games is ON DELETE CASCADE: deleting a game cleans up memberships.
+// ============================================================================
+
+export const game_members = pgTable("game_members", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	game_id: uuid().notNull(),
+	user_id: text().notNull(),         // Clerk user_xxx
+	game_role: text().notNull(),       // 'owner' | 'editor' | 'viewer' (SQL CHECK)
+	invited_by: text().notNull(),
+	invited_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.game_id],
+		foreignColumns: [games.id],
+		name: "game_members_game_id_fkey",
+	}).onDelete("cascade"),
+	unique("game_members_unique").on(table.game_id, table.user_id),
+	index("idx_game_members_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_game_members_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
+]);

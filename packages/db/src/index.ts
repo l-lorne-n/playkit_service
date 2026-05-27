@@ -118,6 +118,18 @@ export {
   getGameSteamConfig,
 } from "./operations/games"
 
+// Per-game collaboration (migration 0014)
+export {
+  getGameMembership,
+  listGameMembers,
+  addGameMember,
+  updateGameMemberRole,
+  removeGameMember,
+  countGameMembersByRole,
+  getGamesByMember,
+  getTitlesWithAccessibleGames,
+} from "./operations/game-members"
+
 // Export platform model functions
 // Stage 5: create/update/delete/test/toggle helpers are retired (admin model
 // management moved to PR + Redis overrides). getPlatformModelTemplates /
