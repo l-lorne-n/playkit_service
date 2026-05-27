@@ -109,7 +109,7 @@ export default async function StudioLayout({
             {viewMode === "all" && isAdmin ? (
               <ViewAllBanner gameCount={accessibleGameCount} />
             ) : null}
-            <div className="flex flex-1 flex-col gap-4 p-4 pb-20 lg:gap-5 lg:p-5 lg:pb-5">
+            <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 pb-20 lg:gap-5 lg:p-5 lg:pb-5">
               <ErrorBoundary name="StudioContent">{children}</ErrorBoundary>
             </div>
             <DashboardMobileNav titles={titleOptions} />

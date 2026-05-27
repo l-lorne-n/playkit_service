@@ -280,9 +280,9 @@ export function TokensPageClient({ bundle }: Props) {
         </CardHeader>
         <CardContent className="space-y-3">
           {bundle.games.length > 0 && (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
               <Select value={scopeFilter} onValueChange={setScopeFilter}>
-                <SelectTrigger className="w-[220px]">
+                <SelectTrigger className="w-full sm:w-[220px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

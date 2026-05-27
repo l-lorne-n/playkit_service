@@ -146,7 +146,7 @@ export function TitleChannelSwitcher({ titles, orgRole, viewMode = "my" }: Props
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 max-w-[10rem] gap-1.5 px-2 text-[12px] font-medium"
+            className="h-7 max-w-[7rem] gap-1.5 px-2 text-[12px] font-medium sm:max-w-[10rem]"
             aria-label={t("selectTitle")}
           >
             <Gamepad2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -241,7 +241,7 @@ export function TitleChannelSwitcher({ titles, orgRole, viewMode = "my" }: Props
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 max-w-[10rem] gap-1.5 px-2 text-[12px] font-medium"
+            className="h-7 max-w-[7rem] gap-1.5 px-2 text-[12px] font-medium sm:max-w-[10rem]"
             aria-label={t("selectChannel")}
             disabled={!currentTitle}
           >

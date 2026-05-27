@@ -281,14 +281,14 @@ export function LogsPageClient({ result }: Props) {
             />
           ) : (
             <>
-              <div className="rounded-md border">
+              <div className="-mx-4 overflow-x-auto rounded-md border sm:mx-0">
                 <table className="w-full table-fixed caption-bottom text-sm">
                   <thead className="border-b bg-muted/50">
                     <tr>
-                      <th className="h-10 w-[180px] px-4 text-left font-medium text-muted-foreground">
+                      <th className="h-10 min-w-[140px] px-4 text-left font-medium text-muted-foreground sm:w-[180px]">
                         {t("columns.time")}
                       </th>
-                      <th className="h-10 w-[150px] px-4 text-left font-medium text-muted-foreground">
+                      <th className="h-10 min-w-[120px] px-4 text-left font-medium text-muted-foreground sm:w-[150px]">
                         {t("columns.action")}
                       </th>
                       <th className="h-10 px-4 text-left font-medium text-muted-foreground">
@@ -327,7 +327,7 @@ export function LogsPageClient({ result }: Props) {
                           </td>
                           <td className="px-4 py-2.5">
                             <div className="flex items-center justify-between">
-                              <span className="max-w-[300px] truncate text-sm text-muted-foreground">
+                              <span className="max-w-[180px] truncate text-sm text-muted-foreground sm:max-w-[300px]">
                                 {getDetailsSummary(row)}
                               </span>
                               <Button variant="ghost" size="sm" className="ml-2 h-7 w-7 p-0">

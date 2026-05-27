@@ -180,12 +180,16 @@ function CommandPalette({
                 className="gap-2"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>{item.label}</span>
+                <span className="min-w-0 truncate">{item.label}</span>
                 {item.hint && (
-                  <span className="ml-auto text-[10px] text-muted-foreground">{item.hint}</span>
+                  <span className="ml-auto min-w-0 max-w-[45%] truncate text-[10px] text-muted-foreground">
+                    {item.hint}
+                  </span>
                 )}
                 {item.shortcut && (
-                  <CommandShortcut className="text-[10px]">{item.shortcut}</CommandShortcut>
+                  <CommandShortcut className="min-w-0 max-w-[45%] truncate text-[10px]">
+                    {item.shortcut}
+                  </CommandShortcut>
                 )}
               </CommandItem>
             ))}
@@ -203,8 +207,10 @@ function CommandPalette({
                 className="gap-2"
               >
                 <item.icon className="h-4 w-4" />
-                <span>{t(item.titleKey)}</span>
-                <CommandShortcut className="text-[10px]">{item.href}</CommandShortcut>
+                <span className="min-w-0 truncate">{t(item.titleKey)}</span>
+                <CommandShortcut className="min-w-0 max-w-[45%] truncate text-[10px]">
+                  {item.href}
+                </CommandShortcut>
               </CommandItem>
             ))}
           </CommandGroup>
