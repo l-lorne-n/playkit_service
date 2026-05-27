@@ -32,11 +32,19 @@ export function SDKProvider({ gameId, token, baseURL, children }: SDKProviderPro
 
   React.useEffect(() => {
     let cancelled = false
+    // mode: "server" — dashboard playground is a first-party, trusted-token
+    // environment. We mint a developerToken server-side in /ai/_lib/token.ts
+    // and hand it to the SDK directly. We do NOT want the SDK's browser-mode
+    // fallback path (device-auth flow on token failure → triggers
+    // OPTIONS /api/device-auth/initiate which hits a CORS preflight 401).
+    // Server mode disables: device-auth fallback, auto token refresh, the
+    // developer-token UI indicator. Token failures throw cleanly instead of
+    // silently re-routing to a player login UI we'd never want here.
     const instance = new PlayKitSDK({
       gameId,
       developerToken: token,
       baseURL,
-      mode: "browser",
+      mode: "server",
     })
     instance
       .initialize()
