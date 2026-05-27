@@ -75,6 +75,21 @@ interface Props {
   viewMode: "my" | "all"
 }
 
+/**
+ * Dashboard header.
+ *
+ * Two distinct branches (mirrors Portal's pattern in
+ * `developer_services/components/dashboard-header.tsx:127,325`):
+ *
+ *   Mobile (`flex md:hidden`): brand + title/channel switcher + role badge +
+ *     UserNav. No breadcrumb segments — they don't fit on 375px screens and
+ *     the bottom pill-bar already exposes nav. OrgSwitcher / LanguageSwitcher
+ *     live inside the mobile-nav overlay (see dashboard-mobile-nav.tsx), so
+ *     they're not duplicated here.
+ *
+ *   Desktop (`hidden md:flex`): full Vercel-style inline breadcrumb +
+ *     CommandPaletteTrigger / OrgSwitcher / LanguageSwitcher / UserNav.
+ */
 export function DashboardHeader({ titles, orgRole, viewMode }: Props) {
   const t = useTranslations("dashboard.shell")
   const pathname = usePathname() ?? "/"
@@ -89,69 +104,90 @@ export function DashboardHeader({ titles, orgRole, viewMode }: Props) {
 
   return (
     <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center border-b bg-background/95 px-2 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex min-w-0 flex-1 items-center pl-2">
-        {/* No sidebar toggle: with PR7 the desktop sidebar uses
-            `collapsible="none"` (drill-down state machine; nothing to
-            collapse into icons), and mobile uses the bottom pill bar. */}
-
-        {/* Brand — always visible, links to dashboard home */}
+      {/* ============================================================ */}
+      {/* Mobile branch — compact, no breadcrumb, no duplicate switchers */}
+      {/* ============================================================ */}
+      <div className="flex w-full min-w-0 items-center gap-1 pl-2 md:hidden">
         <Link
           href="/"
           className="shrink-0 text-sm font-semibold text-foreground transition-colors hover:text-foreground/80"
         >
           PlayKit
         </Link>
-
         <Slash />
-
-        {/* Title / Channel switcher (Vercel-style inline selector) */}
-        <TitleChannelSwitcher
-          titles={titles}
-          orgRole={orgRole}
-          viewMode={viewMode}
-        />
-        <HeaderRoleBadge />
-
-        {/* Breadcrumb labels for recognised URL segments */}
-        {breadcrumbs.map((crumb, i) => (
-          <React.Fragment key={crumb.segment}>
-            <Slash />
-            {i < breadcrumbs.length - 1 ? (
-              <Link
-                href={SECTION_DEFAULT_HREF[crumb.segment] ?? `/${crumb.segment}`}
-                className="text-[13px] text-muted-foreground transition-colors hover:text-foreground/80"
-              >
-                {crumb.label}
-              </Link>
-            ) : (
-              <span className="truncate text-[13px] text-muted-foreground">
-                {crumb.label}
-              </span>
-            )}
-          </React.Fragment>
-        ))}
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <TitleChannelSwitcher
+            titles={titles}
+            orgRole={orgRole}
+            viewMode={viewMode}
+          />
+          <HeaderRoleBadge />
+        </div>
+        <div className="flex shrink-0 items-center">
+          <UserNav />
+        </div>
       </div>
 
-      {/* Right side: command palette + org switcher + lang + user */}
-      <div className="flex shrink-0 items-center gap-1 pl-2">
-        <CommandPaletteTrigger />
-        <OrganizationSwitcher
-          hidePersonal={false}
-          afterCreateOrganizationUrl="/"
-          afterLeaveOrganizationUrl="/"
-          afterSelectOrganizationUrl="/"
-          afterSelectPersonalUrl="/"
-          appearance={{
-            elements: {
-              rootBox: "flex items-center",
-              organizationSwitcherTrigger:
-                "h-8 gap-1.5 rounded-md px-2 text-[13px] hover:bg-accent",
-              organizationSwitcherTriggerIcon: "text-muted-foreground",
-            },
-          }}
-        />
-        <LanguageSwitcher />
-        <UserNav />
+      {/* ============================================================ */}
+      {/* Desktop branch — full breadcrumb + action bar                  */}
+      {/* ============================================================ */}
+      <div className="hidden w-full items-center md:flex">
+        <div className="flex min-w-0 flex-1 items-center pl-2">
+          <Link
+            href="/"
+            className="shrink-0 text-sm font-semibold text-foreground transition-colors hover:text-foreground/80"
+          >
+            PlayKit
+          </Link>
+
+          <Slash />
+
+          <TitleChannelSwitcher
+            titles={titles}
+            orgRole={orgRole}
+            viewMode={viewMode}
+          />
+          <HeaderRoleBadge />
+
+          {breadcrumbs.map((crumb, i) => (
+            <React.Fragment key={crumb.segment}>
+              <Slash />
+              {i < breadcrumbs.length - 1 ? (
+                <Link
+                  href={SECTION_DEFAULT_HREF[crumb.segment] ?? `/${crumb.segment}`}
+                  className="text-[13px] text-muted-foreground transition-colors hover:text-foreground/80"
+                >
+                  {crumb.label}
+                </Link>
+              ) : (
+                <span className="truncate text-[13px] text-muted-foreground">
+                  {crumb.label}
+                </span>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 pl-2">
+          <CommandPaletteTrigger />
+          <OrganizationSwitcher
+            hidePersonal={false}
+            afterCreateOrganizationUrl="/"
+            afterLeaveOrganizationUrl="/"
+            afterSelectOrganizationUrl="/"
+            afterSelectPersonalUrl="/"
+            appearance={{
+              elements: {
+                rootBox: "flex items-center",
+                organizationSwitcherTrigger:
+                  "h-8 gap-1.5 rounded-md px-2 text-[13px] hover:bg-accent",
+                organizationSwitcherTriggerIcon: "text-muted-foreground",
+              },
+            }}
+          />
+          <LanguageSwitcher />
+          <UserNav />
+        </div>
       </div>
     </header>
   )

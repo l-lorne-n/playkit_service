@@ -78,27 +78,27 @@ export function OverviewPageClient({ bundle }: Props) {
         </CardHeader>
         <CardContent className="pt-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">
+            <span className="shrink-0 text-xs text-muted-foreground">
               {t("gameId")}
             </span>
             <button
               onClick={handleCopyId}
               title={t("clickToCopy")}
-              className="flex items-center gap-1.5 rounded border bg-muted/50 px-2 py-1 font-mono text-xs transition-colors hover:bg-muted"
+              className="flex min-w-0 max-w-full items-start gap-1.5 rounded border bg-muted/50 px-2 py-1 text-left font-mono text-xs transition-colors hover:bg-muted"
             >
-              <code>{bundle.channelId}</code>
+              <code className="min-w-0 flex-1 break-all">{bundle.channelId}</code>
               {copied ? (
-                <Check className="h-3 w-3 text-green-600" />
+                <Check className="mt-0.5 h-3 w-3 shrink-0 text-green-600" />
               ) : (
-                <Copy className="h-3 w-3 text-muted-foreground" />
+                <Copy className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
               )}
             </button>
           </div>
         </CardContent>
       </Card>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* KPI Cards — mobile-first: stack on <sm, 2-col on sm+, 4-col on lg+ */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <KpiCard
           label={t("requests")}
           value={bundle.requests24h.toLocaleString()}
@@ -135,8 +135,8 @@ export function OverviewPageClient({ bundle }: Props) {
         hidden={!hasData}
       />
 
-      {/* Bottom row: Top Models / Recent Logs / Quick Start */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {/* Bottom row: Top Models / Recent Logs / Quick Start — mobile-first */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/* Top Models */}
         <Card>
           <CardHeader className="pb-2">
