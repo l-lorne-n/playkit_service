@@ -1,5 +1,5 @@
 import type React from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
@@ -13,6 +13,18 @@ import { BrowserCheckProvider } from "@/components/browser-check-provider";
 import { isCN } from "@/lib/region-utils";
 
 const inter = Inter({ subsets: ["latin"] });
+
+// Next.js does NOT inject a viewport meta tag automatically. Without
+// `width=device-width, initial-scale=1`, mobile browsers (including
+// DevTools' device emulation) fall back to a virtual ~980px viewport and
+// shrink the page down to fit — that's the "整体缩放" the user reported.
+// initialScale=1 + width=device-width is the standard contract for
+// responsive pages. We deliberately do NOT set maximumScale / userScalable
+// so users with low vision can still pinch-zoom (a11y).
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   title: "PlayKit.ai: AI Infra for Games",
