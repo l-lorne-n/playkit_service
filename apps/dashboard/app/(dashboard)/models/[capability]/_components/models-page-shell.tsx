@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@playkit/ui"
 import { Boxes, FlaskConical } from "lucide-react"
 import { ModelBrowser } from "./model-browser"
 import { PlaygroundTab } from "./playground-tab"
+import { SDKProvider } from "./sdk-provider"
 import {
   CAPABILITY_LABELS,
   type ModelCapability,
@@ -19,6 +20,10 @@ interface Props {
   capability: ModelCapability
   initialTab: "models" | "playground"
   hasChannel: boolean
+  /** SDK config — only used if/when the user opens the Playground tab. */
+  sdkBaseURL: string
+  sdkToken: string | null
+  sdkGameId: string | null
 }
 
 /**
@@ -37,6 +42,9 @@ export function ModelsPageShell({
   capability,
   initialTab,
   hasChannel,
+  sdkBaseURL,
+  sdkToken,
+  sdkGameId,
 }: Props) {
   const router = useRouter()
   const pathname = usePathname() ?? `/models/${capability}`
@@ -44,6 +52,18 @@ export function ModelsPageShell({
   const t = useTranslations("dashboard.shell")
 
   const [tab, setTab] = React.useState<"models" | "playground">(initialTab)
+
+  // Once the user opens Playground, keep SDKProvider mounted so flipping back
+  // to Models and over again doesn't re-init the SDK (which would re-trigger
+  // the "Connecting to PlayKit API…" placeholder every time).
+  const [playgroundOpened, setPlaygroundOpened] = React.useState(
+    initialTab === "playground",
+  )
+  React.useEffect(() => {
+    if (tab === "playground") setPlaygroundOpened(true)
+  }, [tab])
+
+  const sdkReady = Boolean(sdkToken && sdkGameId)
 
   const visibleModels = React.useMemo(
     () => bootstrap.models.filter((m) => m.modelType === capability),
@@ -151,12 +171,29 @@ export function ModelsPageShell({
 
         <TabsContent value="playground" className="mt-3">
           <div className="rounded-lg border bg-card">
-            <PlaygroundTab
-              capability={capability}
-              model={selectedRow}
-              hasChannel={hasChannel}
-              gameId={bootstrap.currentChannelId || null}
-            />
+            {playgroundOpened ? (
+              sdkReady && sdkToken && sdkGameId ? (
+                <SDKProvider
+                  gameId={sdkGameId}
+                  token={sdkToken}
+                  baseURL={sdkBaseURL}
+                >
+                  <PlaygroundTab
+                    capability={capability}
+                    model={selectedRow}
+                    hasChannel={hasChannel}
+                    gameId={bootstrap.currentChannelId || null}
+                  />
+                </SDKProvider>
+              ) : (
+                <PlaygroundTab
+                  capability={capability}
+                  model={selectedRow}
+                  hasChannel={hasChannel}
+                  gameId={bootstrap.currentChannelId || null}
+                />
+              )
+            ) : null}
           </div>
         </TabsContent>
       </Tabs>

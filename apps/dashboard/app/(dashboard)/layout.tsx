@@ -89,7 +89,17 @@ export default async function StudioLayout({
             } as React.CSSProperties
           }
         >
-          <DashboardSidebar />
+          {/*
+            Mobile uses the bottom pill-bar (DashboardMobileNav) for nav.
+            shadcn's Sidebar with `collapsible="none"` short-circuits before
+            its mobile-Sheet branch, so it would otherwise render as a real
+            240px-wide aside on mobile too. Wrap with `hidden md:block` —
+            matches Portal's pattern in
+            developer_services/app/dashboard/dashboard-new-client.tsx:388.
+          */}
+          <div className="hidden md:block">
+            <DashboardSidebar />
+          </div>
           <SidebarInset>
             <DashboardHeader
               titles={titleOptions}

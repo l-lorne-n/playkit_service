@@ -4,7 +4,6 @@ import { requireRole } from "@playkit/auth/server"
 import { getTitlesWithGamesByOwner } from "@playkit/db"
 import { loadStudioBootstrap } from "./_loaders"
 import { ModelsPageShell } from "./_components/models-page-shell"
-import { SDKProvider } from "./_components/sdk-provider"
 import { mintPlaygroundToken } from "./_lib/token"
 import { buildScopeUrl, resolveScope } from "@/lib/dashboard/scope"
 import { getOwnerContext } from "@/utils/owner"
@@ -106,24 +105,19 @@ export default async function ModelCapabilityPage({
     searchCapability: capability,
   })
 
-  const shell = (
+  // SDKProvider used to wrap the whole shell here, which forced the Models
+  // catalog tab to wait on `sdk.initialize()` even though it never touches
+  // the SDK. ModelsPageShell now lazy-mounts SDKProvider only inside the
+  // Playground tab the first time the user visits it — see the shell.
+  return (
     <ModelsPageShell
       bootstrap={bootstrap}
       capability={capability}
       initialTab={search.tab === "playground" ? "playground" : "models"}
       hasChannel={Boolean(channelId)}
+      sdkBaseURL={baseURL}
+      sdkToken={token}
+      sdkGameId={channelId}
     />
   )
-
-  if (token && channelId) {
-    return (
-      <SDKProvider gameId={channelId} token={token} baseURL={baseURL}>
-        {shell}
-      </SDKProvider>
-    )
-  }
-
-  // No channel = no SDK. Page still renders; Playground tab shows
-  // "select a channel first" inside.
-  return shell
 }
