@@ -36,7 +36,8 @@ import {
   type GroupKey,
   type NavLevel,
 } from "./_drill-shared"
-import { buildScopeUrl, parseScope } from "@/lib/dashboard/scope"
+import { buildScopeUrl, parseScope, resolveScope } from "@/lib/dashboard/scope"
+import type { TitleOption } from "./title-channel-switcher"
 
 /**
  * Desktop dashboard sidebar with Portal-style drill-down: shares the same
@@ -55,19 +56,49 @@ import { buildScopeUrl, parseScope } from "@/lib/dashboard/scope"
  * `collapsible="none"` per plan PR7: slide-drill + icon-only collapse conflict
  * (icon mode has no room for chevron, back label, or sub-level rendering).
  */
-export function DashboardSidebar() {
+interface DashboardSidebarProps {
+  titles: TitleOption[]
+}
+
+export function DashboardSidebar({ titles }: DashboardSidebarProps) {
   const pathname = usePathname() ?? "/"
   const searchParams = useSearchParams()
   const t = useTranslations("dashboard.shell")
 
-  const scope = React.useMemo(
+  // Visibility is keyed on "user has at least one game", not on "current URL
+  // happens to carry ?channel=". The two were tied earlier — clicking SDK
+  // (or any account-level link) stripped scope from the URL, the sidebar
+  // briefly read hasChannel=false and dropped the title-scoped section,
+  // then TitleChannelSwitcher's effect added ?title=&channel= back and the
+  // section reappeared. That window is the vanish/reappear the user saw.
+  //
+  // For link generation we use `resolveScope` (the same helper the switcher
+  // uses), which falls back to the first game when URL scope is absent.
+  // So title-scoped leaves remain clickable from account pages.
+  const requestedScope = React.useMemo(
     () => parseScope(searchParams ?? new URLSearchParams()),
     [searchParams],
   )
-  const hasChannel = Boolean(scope.channelId)
+  const resolvedScope = React.useMemo(
+    () =>
+      resolveScope(
+        titles.map((p) => ({
+          id: p.id,
+          channels: p.channels.map((c) => ({ id: c.id })),
+        })),
+        requestedScope,
+      ),
+    [titles, requestedScope],
+  )
+  const hasChannel = Boolean(resolvedScope?.channelId)
+  const channelId = resolvedScope?.channelId ?? null
   const withScope = React.useCallback(
-    (href: string) => buildScopeUrl(href, scope),
-    [scope],
+    (href: string) =>
+      buildScopeUrl(
+        href,
+        resolvedScope ?? {},
+      ),
+    [resolvedScope],
   )
 
   const [navLevel, setNavLevel] = React.useState<NavLevel>(() =>
@@ -163,7 +194,7 @@ export function DashboardSidebar() {
                   pathname={pathname}
                   groups={visibleGroups}
                   hasChannel={hasChannel}
-                  channelId={scope.channelId ?? null}
+                  channelId={channelId}
                   onEnterSub={enterSubLevel}
                   withScope={withScope}
                   t={t}

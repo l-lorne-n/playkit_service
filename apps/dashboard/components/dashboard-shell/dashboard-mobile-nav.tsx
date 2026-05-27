@@ -36,7 +36,7 @@ import {
   type GroupKey,
   type NavLevel,
 } from "./_drill-shared"
-import { buildScopeUrl, parseScope } from "@/lib/dashboard/scope"
+import { buildScopeUrl, parseScope, resolveScope } from "@/lib/dashboard/scope"
 
 interface Props {
   titles: TitleOption[]
@@ -78,14 +78,31 @@ export function DashboardMobileNav({ titles }: Props) {
   const [navLevel, setNavLevel] = React.useState<NavLevel>("top")
   const [slideDirection, setSlideDirection] = React.useState<1 | -1>(1)
 
-  const scope = React.useMemo(
+  // Same defense against vanish/reappear as in dashboard-sidebar.tsx:
+  // base visibility on "user has games" (server data, stable across the
+  // ?title=&channel= URL rewrite that TitleChannelSwitcher kicks off when
+  // landing on a scope-free account page like /sdk). Link hrefs use the
+  // resolved scope so title-scoped leaves stay clickable from those pages.
+  const requestedScope = React.useMemo(
     () => parseScope(searchParams ?? new URLSearchParams()),
     [searchParams],
   )
-  const hasChannel = Boolean(scope.channelId)
+  const resolvedScope = React.useMemo(
+    () =>
+      resolveScope(
+        titles.map((p) => ({
+          id: p.id,
+          channels: p.channels.map((c) => ({ id: c.id })),
+        })),
+        requestedScope,
+      ),
+    [titles, requestedScope],
+  )
+  const hasChannel = Boolean(resolvedScope?.channelId)
+  const channelId = resolvedScope?.channelId ?? null
   const withScope = React.useCallback(
-    (href: string) => buildScopeUrl(href, scope),
-    [scope],
+    (href: string) => buildScopeUrl(href, resolvedScope ?? {}),
+    [resolvedScope],
   )
 
   // pathname → level sync. Forward-only since we always come from a previous
@@ -230,7 +247,7 @@ export function DashboardMobileNav({ titles }: Props) {
                         pathname={pathname}
                         groups={visibleGroups}
                         hasChannel={hasChannel}
-                        scope={scope.channelId ?? null}
+                        scope={channelId}
                         onEnterSub={enterSubLevel}
                         onLeafClick={closeNav}
                         withScope={withScope}

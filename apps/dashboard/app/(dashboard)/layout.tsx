@@ -98,7 +98,7 @@ export default async function StudioLayout({
             developer_services/app/dashboard/dashboard-new-client.tsx:388.
           */}
           <div className="hidden md:block">
-            <DashboardSidebar />
+            <DashboardSidebar titles={titleOptions} />
           </div>
           <SidebarInset>
             <DashboardHeader
