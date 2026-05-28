@@ -121,6 +121,16 @@
 body {
   scrollbar-color: hsl(var(--muted)) transparent;
   scrollbar-width: thin;
+  /*
+    Defense-in-depth against mobile horizontal overflow. PR15-17 chased
+    individual overflow sources (header switcher, channel picker, game id
+    button, logs table); clipping at body-level guarantees that any
+    untreated wide-content (long unbreakable string, recharts cell, etc.)
+    cannot make the document wider than the viewport. Vertical scroll
+    unaffected; position:sticky/fixed unaffected (containing block is
+    still the viewport, not body, because no transform/filter exists).
+  */
+  overflow-x: hidden;
 }
 
 ::-webkit-scrollbar {
