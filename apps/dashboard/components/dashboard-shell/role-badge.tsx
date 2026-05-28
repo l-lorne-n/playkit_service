@@ -65,7 +65,7 @@ export function RoleBadge({ gameRole, adminOverride }: Props) {
   if (adminOverride) {
     return (
       <span
-        className="ml-2 inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-300"
+        className="ml-2 hidden items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 sm:inline-flex dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-300"
         title={t("adminOverrideHint")}
       >
         <ShieldCheck className="h-3 w-3" />
@@ -106,7 +106,7 @@ export function RoleBadge({ gameRole, adminOverride }: Props) {
   return (
     <span
       className={cn(
-        "ml-2 inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium",
+        "ml-2 hidden items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium sm:inline-flex",
         cfg.classes,
       )}
     >

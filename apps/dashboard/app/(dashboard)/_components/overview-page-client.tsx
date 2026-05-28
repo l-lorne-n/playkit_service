@@ -77,14 +77,20 @@ export function OverviewPageClient({ bundle }: Props) {
           </div>
         </CardHeader>
         <CardContent className="pt-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="shrink-0 text-xs text-muted-foreground">
+          {/* Stack label above the UUID button on its own row so the button
+              gets full container width and can wrap a 36-char UUID on
+              narrow viewports. Earlier sibling-flex layout left the button
+              with only the residual width after the label and an unbounded
+              intrinsic min-width, which forced the card past the viewport
+              edge on phone widths. */}
+          <div className="space-y-1.5">
+            <span className="block text-xs text-muted-foreground">
               {t("gameId")}
             </span>
             <button
               onClick={handleCopyId}
               title={t("clickToCopy")}
-              className="flex min-w-0 max-w-full items-start gap-1.5 rounded border bg-muted/50 px-2 py-1 text-left font-mono text-xs transition-colors hover:bg-muted"
+              className="flex w-full items-start gap-1.5 rounded border bg-muted/50 px-2 py-1 text-left font-mono text-xs transition-colors hover:bg-muted"
             >
               <code className="min-w-0 flex-1 break-all">{bundle.channelId}</code>
               {copied ? (

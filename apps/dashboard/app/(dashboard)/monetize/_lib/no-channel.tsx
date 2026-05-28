@@ -42,11 +42,11 @@ export function ChannelPicker({
   const channel = current.channelType ?? "standalone"
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm">
-      <div className="flex items-center gap-2">
-        <PackageOpen className="h-4 w-4 text-muted-foreground" />
-        <span className="text-muted-foreground">{t("currentChannel")}</span>
-        <span className="font-medium">{current.name}</span>
-        <span className="rounded bg-muted px-1.5 py-0.5 text-xs uppercase text-muted-foreground">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <PackageOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <span className="shrink-0 text-muted-foreground">{t("currentChannel")}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">{current.name}</span>
+        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs uppercase text-muted-foreground">
           {channel}
         </span>
       </div>
