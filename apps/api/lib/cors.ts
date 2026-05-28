@@ -1,55 +1,45 @@
 import { NextRequest, NextResponse } from "next/server"
 
-// 允许的域名列表
-const ALLOWED_ORIGINS = [
-  'https://space.playkit.com',
-  'https://space.playkit.ai',
-  'https://playkit.ai',
-  'http://localhost:3000',
-  'http://localhost:3001',
-  'http://127.0.0.1:3000',
-  'http://127.0.0.1:3001',
-] as const
-
-// 基础CORS配置
+/**
+ * PlayKit-Services API CORS.
+ *
+ * Auth on this app is Bearer-token only (Clerk JWT / developer token /
+ * player token in the `Authorization` header). We do NOT use cookies for
+ * cross-origin auth. Therefore CORS does not need an origin allowlist —
+ * `Allow-Origin: *` with `Allow-Credentials: false` is correct and safe,
+ * and `Authorization` is forwarded fine under wildcard CORS because it's
+ * an explicit header, not a credentials-mode token.
+ *
+ * Previously maintained an `ALLOWED_ORIGINS` list of marketing /
+ * dashboard / localhost origins. Dropped — kept producing CORS
+ * failures every time a new front-end domain (dashboard.playkit.ai,
+ * dashboard-staging.playkit.ai, ...) needed access, with no security
+ * upside since auth happens at the Bearer-token check, not at the CORS
+ * layer.
+ *
+ * If a future endpoint genuinely needs cookie-based credentials cross
+ * origin (it shouldn't — Bearer is the contract), refactor on that
+ * endpoint only; do not reintroduce a project-wide allowlist.
+ */
 const BASE_CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With, X-Game-Id, X-Sdk-Type, X-Sdk-Version',
-  'Access-Control-Allow-Credentials': 'true',
+  'Access-Control-Allow-Headers':
+    'Content-Type, Authorization, X-Requested-With, X-Game-Id, X-Sdk-Type, X-Sdk-Version',
+  'Access-Control-Allow-Credentials': 'false',
   'Access-Control-Max-Age': '86400', // 24 hours
 } as const
 
 /**
- * 根据请求的Origin获取CORS头
- * @param request - NextRequest对象
- * @param allowAll - 是否允许所有来源（不检查ALLOWED_ORIGINS列表）
+ * Returns the standard wildcard CORS header set. The `request` and
+ * `allowAll` parameters are kept for source-compatibility with call
+ * sites that previously fed them in; both are now ignored.
  */
-function getCorsHeaders(request?: NextRequest, allowAll = false): Record<string, string> {
-  const origin = request?.headers.get('origin')
-
-  // 如果设置了allowAll，直接返回通配符CORS头
-  if (allowAll) {
-    return {
-      ...BASE_CORS_HEADERS,
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Credentials': 'false', // 通配符时必须为false
-    }
-  }
-
-  // 如果有Origin且在允许列表中，使用具体Origin
-  if (origin && ALLOWED_ORIGINS.includes(origin as any)) {
-    return {
-      ...BASE_CORS_HEADERS,
-      'Access-Control-Allow-Origin': origin,
-    }
-  }
-
-  // 否则使用通配符（但这意味着credentials不会工作）
-  return {
-    ...BASE_CORS_HEADERS,
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Credentials': 'false', // 通配符时必须为false
-  }
+function getCorsHeaders(
+  _request?: NextRequest,
+  _allowAll = false,
+): Record<string, string> {
+  return { ...BASE_CORS_HEADERS }
 }
 
 /**
