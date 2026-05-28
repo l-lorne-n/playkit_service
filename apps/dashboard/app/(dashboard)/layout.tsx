@@ -120,8 +120,8 @@ export default async function StudioLayout({
             <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-x-hidden p-4 pb-20 lg:gap-5 lg:p-5 lg:pb-5">
               <ErrorBoundary name="StudioContent">{children}</ErrorBoundary>
             </div>
-            <DashboardMobileNav titles={titleOptions} />
           </SidebarInset>
+          <DashboardMobileNav titles={titleOptions} />
         </SidebarProvider>
       </CommandPaletteProvider>
     </ErrorBoundary>
