@@ -510,6 +510,15 @@ function SubLevel({
       </button>
 
       {group?.items.map((item) => {
+        if (item.disabled) {
+          return (
+            <DisabledLeaf
+              key={item.href}
+              label={t(item.titleKey)}
+              Icon={item.icon}
+            />
+          )
+        }
         const active = useQueryActive
           ? isLeafActiveWithQuery(pathname, searchParams, item.href)
           : isLeafActive(pathname, item.href)
@@ -559,6 +568,20 @@ function LeafLink({ href, label, Icon, active, onClick }: LeafLinkProps) {
       />
       <span className="flex-1 text-left">{label}</span>
     </Link>
+  )
+}
+
+interface DisabledLeafProps {
+  label: string
+  Icon: DashboardNavItem["icon"]
+}
+
+function DisabledLeaf({ label, Icon }: DisabledLeafProps) {
+  return (
+    <div className="flex w-full cursor-not-allowed items-center gap-3 px-4 py-3 text-sm opacity-40">
+      <Icon className="size-[18px] shrink-0 text-muted-foreground" />
+      <span className="flex-1 text-left text-muted-foreground">{label}</span>
+    </div>
   )
 }
 

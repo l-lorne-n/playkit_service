@@ -18,6 +18,10 @@
  *      `dbIdLookup` map in `loadFromCatalog`.
  *   2. SELECT all rows, soft-delete (`deleted_at = now()`) any row whose
  *      `code` is no longer in the catalog (and isn't already soft-deleted).
+ *      Gated by `opts.softDelete` (default true): the build-time runner passes
+ *      `false` outside production so a preview build from a branch that removed
+ *      a model can never soft-delete that anchor in a shared/prod DB. INSERT
+ *      (step 1) is always safe and stays ungated.
  *   3. Warn (don't fail) on rows where `id !== uuidv5(code)`. Indicates a
  *      historical row that pre-dates the uuidv5 strategy.
  *
@@ -49,7 +53,10 @@ interface DbAnchorRow {
  * Idempotent reconcile pass. Safe to invoke from multiple processes
  * concurrently — every write is INSERT ... ON CONFLICT (code) DO NOTHING.
  */
-export async function reconcileAnchors(): Promise<ReconcileResult> {
+export async function reconcileAnchors(
+  opts: { softDelete?: boolean } = {},
+): Promise<ReconcileResult> {
+  const { softDelete = true } = opts
   const bindings = listAllResolvedBindings()
   if (bindings.length === 0) {
     return { inserted: 0, softDeleted: 0, mismatched: 0 }
@@ -129,16 +136,24 @@ export async function reconcileAnchors(): Promise<ReconcileResult> {
 
   let softDeleted = 0
   if (orphanIds.length > 0) {
-    // Stage 5: only deleted_at remains as a mutable column. `updated_at` /
-    // `is_active` are gone from the table.
-    const updated = await db
-      .update(platform_model_templates)
-      .set({
-        deleted_at: sql`CURRENT_TIMESTAMP`,
-      })
-      .where(inArray(platform_model_templates.id, orphanIds))
-      .returning({ id: platform_model_templates.id })
-    softDeleted = updated.length
+    if (softDelete) {
+      // Stage 5: only deleted_at remains as a mutable column. `updated_at` /
+      // `is_active` are gone from the table.
+      const updated = await db
+        .update(platform_model_templates)
+        .set({
+          deleted_at: sql`CURRENT_TIMESTAMP`,
+        })
+        .where(inArray(platform_model_templates.id, orphanIds))
+        .returning({ id: platform_model_templates.id })
+      softDeleted = updated.length
+    } else {
+      // softDelete disabled (non-prod build): report but don't mutate. These
+      // orphans get cleaned up by the next production build's reconcile.
+      console.warn(
+        `[catalog-reconcile] softDelete disabled — leaving ${orphanIds.length} orphan anchor(s) untouched: ${orphanIds.join(", ")}`,
+      )
+    }
   }
 
   return { inserted, softDeleted, mismatched }

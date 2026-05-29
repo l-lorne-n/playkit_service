@@ -3,6 +3,7 @@
 import * as React from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ModelBrowser } from "./model-browser"
+import { ModelDetailPanel } from "./model-detail-panel"
 import { PlaygroundTab } from "./playground-tab"
 import { SDKProvider } from "./sdk-provider"
 import { ComingSoonSection, type ComingSoonVariant } from "./coming-soon-section"
@@ -19,28 +20,25 @@ interface Props {
   capability: ModelCapability
   initialTab: ModelTab
   hasChannel: boolean
-  /** SDK config — only used if/when the user opens the Playground tab. */
   sdkBaseURL: string
   sdkToken: string | null
   sdkGameId: string | null
 }
 
 /**
- * Models capability page shell.
+ * Models capability page shell — master-detail split layout.
  *
- * The user-visible tab nav is the **sidebar drill** (see `dashboard-sidebar.tsx`
- * and `dashboard-mobile-nav.tsx`) — not in-page `<Tabs>`. This shell just
- * switches on `?tab=` to render exactly one of:
+ * Desktop (md+): ModelBrowser always mounted on the left. Right panel switches:
+ *   models     → ModelDetailPanel  (specs + "Try in Playground" CTA)
+ *   playground → PlaygroundTab     (SDK panel; SDKProvider mounted lazily)
  *
- *   models     → <ModelBrowser>           (catalog, default)
- *   playground → <PlaygroundTab>          (lazy SDK init)
- *   presets    → <ComingSoonSection presets ...>  (text + image only)
- *   voices     → <ComingSoonSection voices ...>   (voice only)
+ * Mobile (<md): single-panel view.
+ *   models, no selection → ModelBrowser list full-width
+ *   models, model picked → ModelDetailPanel with back button
+ *   playground           → PlaygroundTab full-width
  *
- * Selected model is per-capability and persisted in `?model=`. Picking a card
- * in the catalog navigates to `?tab=playground&model=<picked>` so the
- * Playground mounts pre-selected. SDKProvider stays mounted once visited so
- * tab toggles don't re-run the "Connecting to PlayKit API…" init each time.
+ * SDKProvider is mounted lazily (only once playground is first visited) so the
+ * catalog view never waits on SDK initialization.
  */
 export function ModelsPageShell({
   bootstrap,
@@ -57,8 +55,6 @@ export function ModelsPageShell({
 
   const tab = initialTab
 
-  // Mount SDKProvider once Playground has been opened so flipping between
-  // catalog → playground → catalog doesn't re-init on every visit.
   const [playgroundOpened, setPlaygroundOpened] = React.useState(
     initialTab === "playground",
   )
@@ -73,8 +69,6 @@ export function ModelsPageShell({
     [bootstrap.models, capability],
   )
 
-  // Initial model selection: prefer ?model= if it exists & matches capability,
-  // else first model in the filtered list.
   const [selectedModel, setSelectedModel] = React.useState<string | null>(
     () => {
       const wanted = bootstrap.initialModel
@@ -90,6 +84,11 @@ export function ModelsPageShell({
   )
   const [search, setSearch] = React.useState("")
 
+  // Mobile: track whether the detail panel is shown (list → card tap → detail).
+  const [mobileShowDetail, setMobileShowDetail] = React.useState(
+    initialTab === "playground",
+  )
+
   const handleToggleFavorite = React.useCallback((modelName: string) => {
     setFavorites((prev) => {
       const next = new Set(prev)
@@ -99,8 +98,7 @@ export function ModelsPageShell({
     })
   }, [])
 
-  // Sync `?model=` whenever selectedModel changes (tab is URL-owned now —
-  // sidebar drill links handle that, no setState needed here).
+  // Sync ?model= param when selectedModel changes.
   React.useEffect(() => {
     const next = new URLSearchParams(searchParams?.toString() ?? "")
     let dirty = false
@@ -119,26 +117,30 @@ export function ModelsPageShell({
     }
   }, [selectedModel, pathname, router, searchParams])
 
-  // Clicking a card in the catalog jumps to Playground with that model
-  // pre-selected — Portal-style "click to test" CTA.
-  const onPickFromBrowser = React.useCallback(
-    (m: ModelRow) => {
-      setSelectedModel(m.modelName)
-      const next = new URLSearchParams(searchParams?.toString() ?? "")
-      next.set("tab", "playground")
-      next.set("model", m.modelName)
-      router.push(`${pathname}?${next.toString()}`, { scroll: false })
-    },
-    [pathname, router, searchParams],
-  )
+  // Selecting a model from the browser: update detail panel (desktop) + show
+  // detail on mobile.
+  const onSelectModel = React.useCallback((m: ModelRow) => {
+    setSelectedModel(m.modelName)
+    setMobileShowDetail(true)
+  }, [])
+
+  // Navigate to playground tab (used by "Try in Playground" CTA and from
+  // playground-tab clicks when already on playground).
+  const navigateToPlayground = React.useCallback(() => {
+    const next = new URLSearchParams(searchParams?.toString() ?? "")
+    next.set("tab", "playground")
+    if (selectedModel) next.set("model", selectedModel)
+    router.push(`${pathname}?${next.toString()}`, { scroll: false })
+    setPlaygroundOpened(true)
+    setMobileShowDetail(true)
+  }, [pathname, router, searchParams, selectedModel])
 
   const selectedRow: ModelRow | null = React.useMemo(() => {
     if (!selectedModel) return null
     return visibleModels.find((m) => m.modelName === selectedModel) ?? null
   }, [visibleModels, selectedModel])
 
-  // --------------------------- render ---------------------------
-
+  // ── Coming Soon tabs (disabled in nav; only reachable via hand-typed URL) ──
   if (tab === "presets" || tab === "voices") {
     return (
       <ComingSoonSection
@@ -148,48 +150,71 @@ export function ModelsPageShell({
     )
   }
 
-  if (tab === "playground") {
-    const playground = (
-      <PlaygroundTab
-        capability={capability}
-        model={selectedRow}
-        hasChannel={hasChannel}
-        gameId={bootstrap.currentChannelId || null}
-      />
-    )
-    return (
-      <div className="rounded-lg border bg-card">
-        {playgroundOpened ? (
-          sdkReady && sdkToken && sdkGameId ? (
-            <SDKProvider
-              gameId={sdkGameId}
-              token={sdkToken}
-              baseURL={sdkBaseURL}
-            >
-              {playground}
-            </SDKProvider>
-          ) : (
-            playground
-          )
-        ) : null}
-      </div>
-    )
-  }
+  // ── Playground panel (wraps SDKProvider lazily) ──
+  const playgroundPanel = (
+    <PlaygroundTab
+      capability={capability}
+      model={selectedRow}
+      hasChannel={hasChannel}
+      gameId={bootstrap.currentChannelId || null}
+    />
+  )
 
-  // Default: catalog
+  const playgroundRight = playgroundOpened ? (
+    sdkReady && sdkToken && sdkGameId ? (
+      <SDKProvider gameId={sdkGameId} token={sdkToken} baseURL={sdkBaseURL}>
+        {playgroundPanel}
+      </SDKProvider>
+    ) : (
+      playgroundPanel
+    )
+  ) : null
+
+  // ── Browser (shared left panel) ──
+  const browser = (
+    <ModelBrowser
+      models={visibleModels}
+      capability={capability}
+      selectedModel={selectedModel}
+      search={search}
+      onSearch={setSearch}
+      favorites={favorites}
+      onToggleFavorite={handleToggleFavorite}
+      platformDefaults={bootstrap.platformDefaults}
+      onSelect={onSelectModel}
+    />
+  )
+
   return (
-    <div className="rounded-lg border bg-card">
-      <ModelBrowser
-        models={visibleModels}
-        capability={capability}
-        selectedModel={selectedModel}
-        search={search}
-        onSearch={setSearch}
-        favorites={favorites}
-        onToggleFavorite={handleToggleFavorite}
-        platformDefaults={bootstrap.platformDefaults}
-        onSelect={onPickFromBrowser}
-      />
+    <div className="flex h-[calc(100dvh-8rem)] min-h-[480px] overflow-hidden rounded-lg border bg-card">
+      {/* ── Desktop split layout (md+) ───────────────────────────────────── */}
+      <div className="hidden w-72 shrink-0 flex-col border-r md:flex">
+        {browser}
+      </div>
+
+      <div className="hidden flex-1 flex-col md:flex">
+        {tab === "playground" ? playgroundRight : (
+          <ModelDetailPanel
+            model={selectedRow}
+            onTryInPlayground={navigateToPlayground}
+          />
+        )}
+      </div>
+
+      {/* ── Mobile single-panel layout (<md) ─────────────────────────────── */}
+      <div className="flex flex-1 flex-col md:hidden">
+        {tab === "playground" ? (
+          playgroundRight
+        ) : mobileShowDetail ? (
+          <ModelDetailPanel
+            model={selectedRow}
+            onTryInPlayground={navigateToPlayground}
+            onBack={() => setMobileShowDetail(false)}
+          />
+        ) : (
+          browser
+        )}
+      </div>
     </div>
   )
 }

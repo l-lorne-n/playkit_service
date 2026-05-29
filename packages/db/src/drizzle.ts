@@ -47,6 +47,10 @@ try {
 
 export const db = drizzle({ client: pool, schema: { ...schema, ...relations } })
 
+// Export the underlying pg pool so one-shot scripts (e.g. the build-time anchor
+// reconcile) can `await pool.end()` and let the process exit cleanly. In the
+// serverless runtime the pool is kept warm and never explicitly ended.
+export { pool }
 
 // Re-export schema and relations for convenience
 export { schema, relations }

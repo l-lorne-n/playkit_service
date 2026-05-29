@@ -1,0 +1,3 @@
+{
+  "buildCommand": "pnpm --filter=@playkit/db reconcile:anchors && next build"
+}

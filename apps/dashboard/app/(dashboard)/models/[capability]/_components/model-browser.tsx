@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Star, StarOff, Search, Sparkles } from "lucide-react"
+import { Star, StarOff, Search } from "lucide-react"
 import { Badge, Button, Input, ScrollArea, cn } from "@playkit/ui"
 import { useAction } from "@playkit/console/hooks"
 import { addFavoriteAction, removeFavoriteAction } from "../_actions"
@@ -58,12 +58,6 @@ export function ModelBrowser({
     })
   }, [models, search])
 
-  const groups = React.useMemo(() => {
-    const platform = filtered.filter((m) => platformDefaultModelNames.has(m.modelName))
-    const rest = filtered.filter((m) => !platformDefaultModelNames.has(m.modelName))
-    return { platform, rest }
-  }, [filtered, platformDefaultModelNames])
-
   const handleToggleFav = React.useCallback(
     (modelName: string) => {
       onToggleFavorite(modelName)
@@ -92,69 +86,24 @@ export function ModelBrowser({
 
       <ScrollArea className="flex-1">
         <div className="px-2 py-2">
-          {groups.platform.length > 0 && (
-            <Section
-              title={t("browser.platformDefaults", { count: groups.platform.length })}
-              icon={<Sparkles className="h-3 w-3 text-primary" />}
-            >
-              {groups.platform.map((m) => (
-                <ModelRowItem
-                  key={m.id}
-                  model={m}
-                  selected={selectedModel === m.modelName}
-                  isFavorite={favorites.has(m.modelName)}
-                  isPlatformDefault
-                  onSelect={() => onSelect(m)}
-                  onToggleFav={() => handleToggleFav(m.modelName)}
-                />
-              ))}
-            </Section>
+          {filtered.length === 0 && (
+            <div className="p-3 text-center text-[12px] text-muted-foreground">
+              {t("browser.noResults")}
+            </div>
           )}
-
-          <Section title={t("browser.all", { count: groups.rest.length })}>
-            {groups.rest.length === 0 && (
-              <div className="p-3 text-center text-[12px] text-muted-foreground">
-                {t("browser.noResults")}
-              </div>
-            )}
-            {groups.rest.map((m) => (
-              <ModelRowItem
-                key={m.id}
-                model={m}
-                selected={selectedModel === m.modelName}
-                isFavorite={favorites.has(m.modelName)}
-                isPlatformDefault={false}
-                onSelect={() => onSelect(m)}
-                onToggleFav={() =>
-                  favorites.has(m.modelName)
-                    ? removeFav.run({ modelName: m.modelName })
-                    : addFav.run({ modelName: m.modelName })
-                }
-              />
-            ))}
-          </Section>
+          {filtered.map((m) => (
+            <ModelRowItem
+              key={m.id}
+              model={m}
+              selected={selectedModel === m.modelName}
+              isFavorite={favorites.has(m.modelName)}
+              isPlatformDefault={platformDefaultModelNames.has(m.modelName)}
+              onSelect={() => onSelect(m)}
+              onToggleFav={() => handleToggleFav(m.modelName)}
+            />
+          ))}
         </div>
       </ScrollArea>
-    </div>
-  )
-}
-
-function Section({
-  title,
-  icon,
-  children,
-}: {
-  title: string
-  icon?: React.ReactNode
-  children: React.ReactNode
-}) {
-  return (
-    <div className="mb-3">
-      <div className="mb-1 flex items-center gap-1 px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-        {icon}
-        <span>{title}</span>
-      </div>
-      <div className="flex flex-col">{children}</div>
     </div>
   )
 }

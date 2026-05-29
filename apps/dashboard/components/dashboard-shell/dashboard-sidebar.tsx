@@ -395,6 +395,15 @@ function SubLevel({
       </SidebarMenuItem>
 
       {group?.items.map((item) => {
+        if (item.disabled) {
+          return (
+            <DisabledLeaf
+              key={item.href}
+              label={t(item.titleKey)}
+              Icon={item.icon}
+            />
+          )
+        }
         const active = useQueryActive
           ? isLeafActiveWithQuery(pathname, searchParams, item.href)
           : isLeafActive(pathname, item.href)
@@ -464,6 +473,26 @@ function DrillDownButton({ label, Icon, onClick }: DrillDownButtonProps) {
         <Icon className="size-4 text-muted-foreground" />
         <span className="flex-1 text-left">{label}</span>
         <ChevronRight className="size-4 text-muted-foreground/60" />
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
+interface DisabledLeafProps {
+  label: string
+  Icon: DashboardNavItem["icon"]
+}
+
+function DisabledLeaf({ label, Icon }: DisabledLeafProps) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        disabled
+        tooltip={label}
+        className="cursor-not-allowed opacity-40"
+      >
+        <Icon className="size-4 text-muted-foreground" />
+        <span>{label}</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   )

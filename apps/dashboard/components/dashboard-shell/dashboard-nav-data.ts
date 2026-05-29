@@ -35,6 +35,8 @@ export type DashboardNavItem = {
   icon: LucideIcon
   /** When true, item is only meaningful within a selected title/channel scope. */
   requiresScope?: boolean
+  /** When true, item is shown but not interactive (coming-soon features). */
+  disabled?: boolean
 }
 
 export type DashboardNavGroup = {
@@ -79,7 +81,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { href: "/models/text?tab=models", titleKey: "models.tab.models", icon: Boxes },
       { href: "/models/text?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
-      { href: "/models/text?tab=presets", titleKey: "models.tab.presetsText", icon: Sparkles },
+      { href: "/models/text?tab=presets", titleKey: "models.tab.presetsText", icon: Sparkles, disabled: true },
     ],
   },
   {
@@ -88,7 +90,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { href: "/models/image?tab=models", titleKey: "models.tab.models", icon: Boxes },
       { href: "/models/image?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
-      { href: "/models/image?tab=presets", titleKey: "models.tab.presetsImage", icon: Sparkles },
+      { href: "/models/image?tab=presets", titleKey: "models.tab.presetsImage", icon: Sparkles, disabled: true },
     ],
   },
   {
@@ -97,7 +99,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { href: "/models/voice?tab=models", titleKey: "models.tab.models", icon: Boxes },
       { href: "/models/voice?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
-      { href: "/models/voice?tab=voices", titleKey: "models.tab.voices", icon: AudioWaveform },
+      { href: "/models/voice?tab=voices", titleKey: "models.tab.voices", icon: AudioWaveform, disabled: true },
     ],
   },
   {
