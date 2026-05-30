@@ -4,6 +4,11 @@ import * as React from "react"
 import { useTranslations } from "next-intl"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
+import {
   Badge,
   Button,
   Card,
@@ -51,9 +56,42 @@ type Props = {
 
 export function LogsPageClient({ result }: Props) {
   const t = useTranslations("dashboard.logs")
+  const tShell = useTranslations("dashboard.shell.sidebar")
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
+
+  useScrollToHash()
+
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("observe.logs")
+    const parentPath = [tShell("group.observe"), tShell("observe.logs")]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/observe/logs#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/observe/logs#${slug}`),
+    })
+    return [
+      mk("filters", "Filters", ["filter", "filters", "筛选", "过滤"]),
+      mk("audit-table", "Audit log table", [
+        "logs",
+        "audit",
+        "日志",
+        "审计",
+      ]),
+    ]
+  }, [router, tShell])
+
+  // palette registration: surface Logs sub-sections in Cmd+K
+  useCommandPaletteExtras("observe-logs", paletteItems)
 
   const [expandedId, setExpandedId] = React.useState<string | null>(null)
   const [searchDraft, setSearchDraft] = React.useState(
@@ -192,7 +230,7 @@ export function LogsPageClient({ result }: Props) {
         />
       )}
 
-      <Card>
+      <Card id="audit-table">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div>
@@ -219,7 +257,7 @@ export function LogsPageClient({ result }: Props) {
         </CardHeader>
         <CardContent>
           {/* Filter bar */}
-          <div className="mb-4 flex flex-wrap items-end gap-3">
+          <div id="filters" className="mb-4 flex flex-wrap items-end gap-3">
             <div className="w-48">
               <label className="mb-1 block text-xs font-medium text-muted-foreground">
                 {t("filters.userId")}

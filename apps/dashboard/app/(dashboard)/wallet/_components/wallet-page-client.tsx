@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { CreditCard, Gift, PlusCircle, TrendingDown, Wallet } from "lucide-react"
 import { USD_TO_CNY_DISPLAY_RATE } from "@/lib/currency-display"
@@ -24,6 +25,11 @@ import {
 } from "@playkit/console/components"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import { RechargeDialog } from "@/components/player/recharge-dialog"
+import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 import type {
   AvailableGift,
   ConsumptionRow,
@@ -38,11 +44,74 @@ type Props = {
 
 export function WalletPageClient({ bundle }: Props) {
   const t = useTranslations("dashboard.wallet")
+  const tShell = useTranslations("dashboard.shell.sidebar")
+  const router = useRouter()
+  const [historyTab, setHistoryTab] = React.useState<"recharges" | "consumptions">(
+    "recharges",
+  )
+
+  // Sync the active history tab with `#recharge` / `#consumption` hash so cmdk
+  // deep links actually switch the tab (Radix unmounts inactive TabsContent).
+  React.useEffect(() => {
+    if (typeof window === "undefined") return
+    function syncFromHash() {
+      const hash = decodeURIComponent(window.location.hash.slice(1))
+      if (hash === "recharge") setHistoryTab("recharges")
+      else if (hash === "consumption") setHistoryTab("consumptions")
+    }
+    syncFromHash()
+    window.addEventListener("hashchange", syncFromHash)
+    return () => window.removeEventListener("hashchange", syncFromHash)
+  }, [])
+
+  useScrollToHash([historyTab])
+
+  // palette registration: surface Wallet sub-sections in Cmd+K
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("account.wallet")
+    const parentPath = [tShell("group.account"), tShell("account.wallet")]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/wallet#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/wallet#${slug}`),
+    })
+    return [
+      mk("balance", "Balance", ["balance", "wallet", "余额", "钱包"]),
+      mk("gifts", "Gifts", ["gifts", "gift", "礼物", "赠送"]),
+      mk("recharge", "Recharge history", [
+        "recharge",
+        "top up",
+        "充值",
+      ]),
+      mk("consumption", "Consumption history", [
+        "consumption",
+        "history",
+        "消费",
+        "历史",
+      ]),
+    ]
+  }, [router, tShell])
+
+  useCommandPaletteExtras("account-wallet", paletteItems)
+
   return (
     <div className="space-y-4">
       <BalanceCard bundle={bundle} t={t} />
       <GiftsCard gifts={bundle.availableGifts} t={t} />
-      <HistoryTabs bundle={bundle} t={t} />
+      <HistoryTabs
+        bundle={bundle}
+        t={t}
+        value={historyTab}
+        onValueChange={setHistoryTab}
+      />
     </div>
   )
 }
@@ -59,7 +128,7 @@ function BalanceCard({
   const [rechargeOpen, setRechargeOpen] = React.useState(false)
 
   return (
-    <Card>
+    <Card id="balance">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -136,7 +205,7 @@ function GiftsCard({
   const [target, setTarget] = React.useState<AvailableGift | null>(null)
   if (gifts.length === 0) return null
   return (
-    <Card>
+    <Card id="gifts">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <Gift className="h-4 w-4" />
@@ -188,9 +257,13 @@ function GiftsCard({
 function HistoryTabs({
   bundle,
   t,
+  value,
+  onValueChange,
 }: {
   bundle: WalletBundle
   t: ReturnType<typeof useTranslations>
+  value: "recharges" | "consumptions"
+  onValueChange: (v: "recharges" | "consumptions") => void
 }) {
   const rechargeColumns: DataTableColumn<RechargeRow>[] = [
     {
@@ -275,13 +348,16 @@ function HistoryTabs({
     },
   ]
   return (
-    <Tabs defaultValue="recharges">
+    <Tabs
+      value={value}
+      onValueChange={(v) => onValueChange(v as "recharges" | "consumptions")}
+    >
       <TabsList>
         <TabsTrigger value="recharges">{t("recharges.tab")}</TabsTrigger>
         <TabsTrigger value="consumptions">{t("consumptions.tab")}</TabsTrigger>
       </TabsList>
       <TabsContent value="recharges">
-        <Card>
+        <Card id="recharge">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">{t("recharges.title")}</CardTitle>
           </CardHeader>
@@ -296,7 +372,7 @@ function HistoryTabs({
         </Card>
       </TabsContent>
       <TabsContent value="consumptions">
-        <Card>
+        <Card id="consumption">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <TrendingDown className="h-4 w-4" />

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import type { z } from "zod"
 import {
@@ -38,6 +39,11 @@ import {
   PageToolbar,
 } from "@playkit/console/components"
 import { useAction } from "@playkit/console/hooks"
+import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 import {
   DndContext,
   type DragEndEvent,
@@ -88,10 +94,53 @@ type Props = {
 
 export function IapPageClient({ bundle, channels }: Props) {
   const t = useTranslations("dashboard.monetize.iap")
+  const tShell = useTranslations("dashboard.shell.sidebar")
+  const router = useRouter()
   const [search, setSearch] = React.useState("")
   const [createOpen, setCreateOpen] = React.useState(false)
   const [editTarget, setEditTarget] = React.useState<IapRow | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<IapRow | null>(null)
+
+  useScrollToHash()
+
+  // palette registration: surface IAP sub-sections in Cmd+K
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("monetize.iap")
+    const parentPath = [tShell("group.monetize"), tShell("monetize.iap")]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+      kind: PaletteItem["kind"] = "navigate",
+    ): PaletteItem => ({
+      id: `nav:/monetize/iap#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind,
+      keywords,
+      onSelect: () => router.push(`/monetize/iap#${slug}`),
+    })
+    return [
+      mk("products", "Product list", [
+        "products",
+        "iap",
+        "list",
+        "table",
+        "内购",
+        "产品",
+        "列表",
+      ]),
+      mk("create-product", "Create product", [
+        "new product",
+        "create",
+        "add",
+        "新建",
+        "创建",
+      ]),
+    ]
+  }, [router, tShell])
+  useCommandPaletteExtras("monetize-iap", paletteItems)
 
   // Local ordered list — drives drag-drop reorder UI. Reset whenever the
   // server-sent product set changes (after create/update/delete revalidation).
@@ -280,22 +329,24 @@ export function IapPageClient({ bundle, channels }: Props) {
           <CardDescription>{t("description")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <PageToolbar
-            search={search}
-            onSearchChange={setSearch}
-            searchPlaceholder={t("searchPlaceholder")}
-            right={
-              bundle.isModifiable ? (
-                <Button size="sm" onClick={() => setCreateOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  {t("create")}
-                </Button>
-              ) : null
-            }
-          />
+          <div id="create-product">
+            <PageToolbar
+              search={search}
+              onSearchChange={setSearch}
+              searchPlaceholder={t("searchPlaceholder")}
+              right={
+                bundle.isModifiable ? (
+                  <Button size="sm" onClick={() => setCreateOpen(true)}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    {t("create")}
+                  </Button>
+                ) : null
+              }
+            />
+          </div>
 
           {/* Desktop table — sortable when drag-drop is enabled */}
-          <div className="hidden md:block">
+          <div id="products" className="hidden md:block">
             {dragEnabled ? (
               filtered.length === 0 ? (
                 <DataTable

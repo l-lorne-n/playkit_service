@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import {
   Alert,
@@ -17,6 +18,11 @@ import {
 } from "@playkit/ui"
 import { ArrowRight, Coins, Info, Lock } from "lucide-react"
 import { useAction } from "@playkit/console/hooks"
+import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 import { ChannelPicker } from "../../_lib/no-channel"
 import type { CurrencyBundle } from "../_types"
 import { setCurrencyAction } from "../_actions"
@@ -30,10 +36,42 @@ const PREVIEW_USDS = [1, 5, 10]
 
 export function CurrencyPageClient({ bundle, channels }: Props) {
   const t = useTranslations("dashboard.monetize.currency")
+  const tShell = useTranslations("dashboard.shell.sidebar")
+  const router = useRouter()
 
   const [rate, setRate] = React.useState<string>(
     String(bundle.usdToDisplayRate),
   )
+
+  useScrollToHash()
+
+  // palette registration: surface Currency sub-sections in Cmd+K
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("monetize.currency")
+    const parentPath = [tShell("group.monetize"), tShell("monetize.currency")]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/monetize/currency#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/monetize/currency#${slug}`),
+    })
+    return [
+      mk("exchange-rate", "Exchange rate", [
+        "exchange rate",
+        "rate",
+        "汇率",
+        "兑换",
+      ]),
+    ]
+  }, [router, tShell])
+  useCommandPaletteExtras("monetize-currency", paletteItems)
 
   React.useEffect(() => {
     setRate(String(bundle.usdToDisplayRate))
@@ -79,7 +117,7 @@ export function CurrencyPageClient({ bundle, channels }: Props) {
           ) : null}
 
           {/* Display rate */}
-          <section className="space-y-3">
+          <section id="exchange-rate" className="space-y-3">
             <div>
               <h3 className="text-sm font-semibold">{t("rate.title")}</h3>
               <p className="text-sm text-muted-foreground">

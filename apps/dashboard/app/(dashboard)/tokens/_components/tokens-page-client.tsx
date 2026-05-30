@@ -57,6 +57,11 @@ import {
   Wallet,
 } from "lucide-react"
 import { toast } from "sonner"
+import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 import type { AccountTokenRow, TokensBundle } from "../_types"
 
 type Props = { bundle: TokensBundle }
@@ -83,10 +88,69 @@ function truncate(id: string): string {
 export function TokensPageClient({ bundle }: Props) {
   const t = useTranslations("dashboard.tokensAccount")
   const tc = useTranslations("common")
+  const tShell = useTranslations("dashboard.shell.sidebar")
   const router = useRouter()
+
+  useScrollToHash()
+
+  // palette registration: surface Tokens sub-sections in Cmd+K
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("tokens")
+    const parentPath = [tShell("group.account"), tShell("tokens")]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/tokens#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/tokens#${slug}`),
+    })
+    return [
+      mk("token-table", "Tokens list", [
+        "tokens",
+        "api token",
+        "令牌",
+        "api密钥",
+      ]),
+      mk("filters", "Filter and search", [
+        "filter",
+        "search",
+        "筛选",
+        "搜索",
+      ]),
+      mk("create-token", "Create token", [
+        "new token",
+        "create",
+        "新建",
+        "创建",
+      ]),
+    ]
+  }, [router, tShell])
+
+  useCommandPaletteExtras("account-tokens", paletteItems)
 
   const [scopeFilter, setScopeFilter] = React.useState<string>("all")
   const [createOpen, setCreateOpen] = React.useState(false)
+
+  // Cmd+K "New API Token" action navigates to /tokens#create — pop the dialog
+  // when we see that hash, then strip it so refresh / back doesn't re-open.
+  React.useEffect(() => {
+    if (typeof window === "undefined") return
+    function maybeOpenFromHash() {
+      if (window.location.hash === "#create") {
+        setCreateOpen(true)
+        history.replaceState(null, "", window.location.pathname + window.location.search)
+      }
+    }
+    maybeOpenFromHash()
+    window.addEventListener("hashchange", maybeOpenFromHash)
+    return () => window.removeEventListener("hashchange", maybeOpenFromHash)
+  }, [])
   const [renameTarget, setRenameTarget] = React.useState<AccountTokenRow | null>(null)
   const [balanceTarget, setBalanceTarget] = React.useState<AccountTokenRow | null>(null)
   const [revokeTarget, setRevokeTarget] = React.useState<AccountTokenRow | null>(null)
@@ -249,7 +313,7 @@ export function TokensPageClient({ bundle }: Props) {
         </div>
       </div>
 
-      <Card>
+      <Card id="token-table">
         <CardHeader className="flex-row items-start justify-between space-y-0">
           <div>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -263,7 +327,7 @@ export function TokensPageClient({ bundle }: Props) {
               })}
             </CardDescription>
           </div>
-          <div className="flex gap-2">
+          <div id="create-token" className="flex gap-2">
             <Button variant="outline" size="sm" onClick={refresh}>
               <RefreshCw className="mr-1 h-3.5 w-3.5" />
               {t("refresh")}
@@ -280,7 +344,10 @@ export function TokensPageClient({ bundle }: Props) {
         </CardHeader>
         <CardContent className="space-y-3">
           {bundle.games.length > 0 && (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            <div
+              id="filters"
+              className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"
+            >
               <Select value={scopeFilter} onValueChange={setScopeFilter}>
                 <SelectTrigger className="w-full sm:w-[220px]">
                   <SelectValue />

@@ -618,6 +618,10 @@
           "open": "打开",
           "close": "关闭",
           "results": "{count, plural, =0 {无结果} other {# 项结果}}"
+        },
+        "actions": {
+          "group": "快速操作",
+          "newApiToken": "新建 API 令牌"
         }
       },
       "mobileNav": {

@@ -1,10 +1,18 @@
 "use client"
 
+import * as React from "react"
+import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@playkit/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@playkit/ui/avatar"
 import { Badge } from "@playkit/ui/badge"
 import { Separator } from "@playkit/ui/separator"
 import { Building2, User, Gamepad2, Wallet, Users, Calendar } from "lucide-react"
+import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 
 type OrgProps = {
   kind: "organization"
@@ -59,6 +67,52 @@ function StatItem({
 }
 
 export function OrgPageClient(props: Props) {
+  const tShell = useTranslations("dashboard.shell.sidebar")
+  const router = useRouter()
+
+  useScrollToHash()
+
+  // palette registration: surface Org sub-sections in Cmd+K
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("account.org")
+    const parentPath = [tShell("group.account"), tShell("account.org")]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/org#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/org#${slug}`),
+    })
+    return [
+      mk("profile", "Profile", [
+        "profile",
+        "organization",
+        "workspace",
+        "组织",
+        "工作区",
+        "资料",
+      ]),
+      mk("stats", "Stats", [
+        "stats",
+        "members",
+        "games",
+        "balance",
+        "成员",
+        "游戏",
+        "余额",
+        "统计",
+      ]),
+    ]
+  }, [router, tShell])
+
+  useCommandPaletteExtras("account-org", paletteItems)
+
   if (props.kind === "organization") {
     const createdDate = new Date(props.orgCreatedAt).toLocaleDateString("en-US", {
       year: "numeric",
@@ -68,7 +122,7 @@ export function OrgPageClient(props: Props) {
 
     return (
       <div className="space-y-4">
-        <Card>
+        <Card id="profile">
           <CardHeader>
             <div className="flex items-center gap-4">
               <Avatar className="h-16 w-16">
@@ -90,7 +144,10 @@ export function OrgPageClient(props: Props) {
           </CardHeader>
           <CardContent>
             <Separator className="mb-6" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div
+              id="stats"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+            >
               <StatItem icon={Users} label="Members" value={props.memberCount} />
               <StatItem icon={Gamepad2} label="Games" value={props.gamesCount} />
               <StatItem
@@ -109,7 +166,7 @@ export function OrgPageClient(props: Props) {
   // Personal workspace
   return (
     <div className="space-y-4">
-      <Card>
+      <Card id="profile">
         <CardHeader>
           <div className="flex items-center gap-4">
             <Avatar className="h-16 w-16">
@@ -131,7 +188,7 @@ export function OrgPageClient(props: Props) {
         </CardHeader>
         <CardContent>
           <Separator className="mb-6" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div id="stats" className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <StatItem icon={Gamepad2} label="Games" value={props.gamesCount} />
             <StatItem
               icon={Wallet}

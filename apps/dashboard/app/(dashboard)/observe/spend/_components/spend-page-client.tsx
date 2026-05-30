@@ -4,6 +4,11 @@ import * as React from "react"
 import { useTranslations, useLocale } from "next-intl"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
+import {
   CartesianGrid,
   Cell,
   LineChart,
@@ -65,10 +70,68 @@ type Props = {
 
 export function SpendPageClient({ bundle, channels }: Props) {
   const t = useTranslations("dashboard.observe.spend")
+  const tShell = useTranslations("dashboard.shell.sidebar")
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
   const locale = useLocale()
+
+  useScrollToHash()
+
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("observe.spend")
+    const parentPath = [tShell("group.observe"), tShell("observe.spend")]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/observe/spend#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/observe/spend#${slug}`),
+    })
+    return [
+      mk("channel-picker", "Channel picker", [
+        "channel",
+        "picker",
+        "渠道",
+        "游戏",
+      ]),
+      mk("range-picker", "Date range", [
+        "range",
+        "date",
+        "日期",
+        "区间",
+      ]),
+      mk("csv-export", "Export CSV", ["csv", "export", "导出"]),
+      mk("cost-cards", "Cost summary", [
+        "cost",
+        "spend",
+        "支出",
+        "成本",
+        "花费",
+      ]),
+      mk("timeline-chart", "Timeline chart", [
+        "timeline",
+        "trend",
+        "趋势",
+        "时间线",
+      ]),
+      mk("breakdown", "Model and provider breakdown", [
+        "breakdown",
+        "model breakdown",
+        "明细",
+        "细分",
+      ]),
+    ]
+  }, [router, tShell])
+
+  // palette registration: surface Spend sub-sections in Cmd+K
+  useCommandPaletteExtras("observe-spend", paletteItems)
 
   const setRange = React.useCallback(
     (next: SpendRange) => {
@@ -172,10 +235,12 @@ export function SpendPageClient({ bundle, channels }: Props) {
 
   return (
     <div className="space-y-4">
-      <ChannelPicker channels={channels} currentChannelId={bundle.channelId} />
+      <div id="channel-picker">
+        <ChannelPicker channels={channels} currentChannelId={bundle.channelId} />
+      </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
+        <div id="range-picker" className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">
             {t("rangeLabel")}
           </span>
@@ -195,6 +260,7 @@ export function SpendPageClient({ bundle, channels }: Props) {
           </div>
         </div>
         <Button
+          id="csv-export"
           size="sm"
           variant="outline"
           disabled={exportPending || bundle.byModel.length === 0}
@@ -211,7 +277,10 @@ export function SpendPageClient({ bundle, channels }: Props) {
       </div>
 
       {/* Totals */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        id="cost-cards"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      >
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
@@ -263,7 +332,7 @@ export function SpendPageClient({ bundle, channels }: Props) {
       </div>
 
       {/* Daily chart */}
-      <Card>
+      <Card id="timeline-chart">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <LineChartIcon className="h-4 w-4" />
@@ -325,7 +394,7 @@ export function SpendPageClient({ bundle, channels }: Props) {
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
+      <div id="breakdown" className="grid gap-3 lg:grid-cols-[2fr_1fr]">
         {/* By model table */}
         <Card>
           <CardHeader>

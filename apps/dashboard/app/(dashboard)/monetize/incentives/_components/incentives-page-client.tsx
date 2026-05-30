@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import {
   Alert,
@@ -18,6 +19,11 @@ import {
 } from "@playkit/ui"
 import { Gift, Lock } from "lucide-react"
 import { useAction } from "@playkit/console/hooks"
+import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 import { ChannelPicker } from "../../_lib/no-channel"
 import type { IncentivesBundle } from "../_types"
 import { setIncentivesAction } from "../_actions"
@@ -29,6 +35,8 @@ type Props = {
 
 export function IncentivesPageClient({ bundle, channels }: Props) {
   const t = useTranslations("dashboard.monetize.currency")
+  const tShell = useTranslations("dashboard.shell.sidebar")
+  const router = useRouter()
 
   const [welcomeEnabled, setWelcomeEnabled] = React.useState(
     bundle.welcomeBonusEnabled,
@@ -54,6 +62,51 @@ export function IncentivesPageClient({ bundle, channels }: Props) {
     successToast: t("saveSuccess"),
     errorToast: true,
   })
+
+  useScrollToHash()
+
+  // palette registration: surface Incentives sub-sections in Cmd+K
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("monetize.incentives")
+    const parentPath = [
+      tShell("group.monetize"),
+      tShell("monetize.incentives"),
+    ]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/monetize/incentives#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/monetize/incentives#${slug}`),
+    })
+    return [
+      mk("welcome-bonus", "Welcome bonus", [
+        "welcome",
+        "bonus",
+        "incentives",
+        "reward",
+        "新人",
+        "欢迎",
+        "奖励",
+        "激励",
+      ]),
+      mk("daily-bonus", "Daily bonus", [
+        "daily",
+        "bonus",
+        "reward",
+        "每日",
+        "签到",
+        "奖励",
+      ]),
+    ]
+  }, [router, tShell])
+  useCommandPaletteExtras("monetize-incentives", paletteItems)
 
   const numericRate = bundle.usdToDisplayRate
   const numericWelcome = Number(welcomeUsd) || 0
@@ -97,36 +150,40 @@ export function IncentivesPageClient({ bundle, channels }: Props) {
           ) : null}
 
           {/* Welcome bonus */}
-          <BonusField
-            enabled={welcomeEnabled}
-            amount={welcomeUsd}
-            onEnabledChange={setWelcomeEnabled}
-            onAmountChange={setWelcomeUsd}
-            disabled={!bundle.isModifiable || isPending}
-            title={t("welcome.title")}
-            description={t("welcome.description")}
-            previewLabel={t("welcome.preview")}
-            unit={t("rate.unit")}
-            rate={numericRate}
-            billingMode={bundle.billingMode}
-          />
+          <div id="welcome-bonus">
+            <BonusField
+              enabled={welcomeEnabled}
+              amount={welcomeUsd}
+              onEnabledChange={setWelcomeEnabled}
+              onAmountChange={setWelcomeUsd}
+              disabled={!bundle.isModifiable || isPending}
+              title={t("welcome.title")}
+              description={t("welcome.description")}
+              previewLabel={t("welcome.preview")}
+              unit={t("rate.unit")}
+              rate={numericRate}
+              billingMode={bundle.billingMode}
+            />
+          </div>
 
           <Separator />
 
           {/* Daily bonus */}
-          <BonusField
-            enabled={dailyEnabled}
-            amount={dailyUsd}
-            onEnabledChange={setDailyEnabled}
-            onAmountChange={setDailyUsd}
-            disabled={!bundle.isModifiable || isPending}
-            title={t("daily.title")}
-            description={t("daily.description")}
-            previewLabel={t("daily.preview")}
-            unit={t("rate.unit")}
-            rate={numericRate}
-            billingMode={bundle.billingMode}
-          />
+          <div id="daily-bonus">
+            <BonusField
+              enabled={dailyEnabled}
+              amount={dailyUsd}
+              onEnabledChange={setDailyEnabled}
+              onAmountChange={setDailyUsd}
+              disabled={!bundle.isModifiable || isPending}
+              title={t("daily.title")}
+              description={t("daily.description")}
+              previewLabel={t("daily.preview")}
+              unit={t("rate.unit")}
+              rate={numericRate}
+              billingMode={bundle.billingMode}
+            />
+          </div>
 
           <div className="flex items-center justify-end gap-2">
             <Button

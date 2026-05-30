@@ -4,6 +4,11 @@ import * as React from "react"
 import { useTranslations, useLocale } from "next-intl"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
+import {
   BarChart,
   Bar,
   CartesianGrid,
@@ -42,10 +47,49 @@ type Props = {
 
 export function ActivityPageClient({ bundle, channels }: Props) {
   const t = useTranslations("dashboard.observe.activity")
+  const tShell = useTranslations("dashboard.shell.sidebar")
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
   const locale = useLocale()
+
+  useScrollToHash()
+
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("observe.activity")
+    const parentPath = [tShell("group.observe"), tShell("observe.activity")]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/observe/activity#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/observe/activity#${slug}`),
+    })
+    return [
+      mk("range-picker", "Time range", [
+        "range",
+        "24h",
+        "7d",
+        "区间",
+        "范围",
+      ]),
+      mk("chart", "Activity chart", [
+        "activity",
+        "chart",
+        "活动",
+        "图表",
+      ]),
+    ]
+  }, [router, tShell])
+
+  // palette registration: surface Activity sub-sections in Cmd+K
+  useCommandPaletteExtras("observe-activity", paletteItems)
 
   const setRange = React.useCallback(
     (next: ActivityRange) => {
@@ -97,7 +141,7 @@ export function ActivityPageClient({ bundle, channels }: Props) {
 
       {/* Top toolbar: time range chips + totals */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
+        <div id="range-picker" className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">
             {t("rangeLabel")}
           </span>
@@ -144,7 +188,7 @@ export function ActivityPageClient({ bundle, channels }: Props) {
       </div>
 
       {/* Main chart: DAU trend */}
-      <Card>
+      <Card id="chart">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <LineChartIcon className="h-4 w-4" />

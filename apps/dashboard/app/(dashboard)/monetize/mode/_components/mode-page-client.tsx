@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import {
   Alert,
@@ -28,6 +29,11 @@ import {
   Wallet,
 } from "lucide-react"
 import { useAction } from "@playkit/console/hooks"
+import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 import { ChannelPicker } from "../../_lib/no-channel"
 import type {
   BillingMode,
@@ -48,9 +54,56 @@ const BILLING_MODES: BillingMode[] = ["on_demand", "iap"]
 
 export function ModePageClient({ bundle, channels }: Props) {
   const t = useTranslations("dashboard.monetize.mode")
+  const tShell = useTranslations("dashboard.shell.sidebar")
+  const router = useRouter()
   const [payer, setPayer] = React.useState<PayerOption>(bundle.billingTo)
   const [mode, setMode] = React.useState<BillingMode>(bundle.billingMode)
   const [blockPlayerAi, setBlockPlayerAi] = React.useState(bundle.blockPlayerAiAccess)
+
+  useScrollToHash()
+
+  // palette registration: surface Mode sub-sections in Cmd+K
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("monetize.mode")
+    const parentPath = [tShell("group.monetize"), tShell("monetize.mode")]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/monetize/mode#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/monetize/mode#${slug}`),
+    })
+    return [
+      mk("payer", "Payer", [
+        "payer",
+        "developer",
+        "player",
+        "付费方",
+        "开发者",
+        "玩家",
+      ]),
+      mk("billing-mode", "Billing mode", [
+        "billing",
+        "mode",
+        "strategy",
+        "账单",
+        "计费模式",
+      ]),
+      mk("block-ai", "Block player AI access", [
+        "block",
+        "ai access",
+        "禁用",
+        "ai访问",
+      ]),
+    ]
+  }, [router, tShell])
+  useCommandPaletteExtras("monetize-mode", paletteItems)
 
   React.useEffect(() => {
     setPayer(bundle.billingTo)
@@ -111,7 +164,7 @@ export function ModePageClient({ bundle, channels }: Props) {
           ) : null}
 
           {/* Step 1: Who pays? */}
-          <section className="space-y-3">
+          <section id="payer" className="space-y-3">
             <div>
               <h3 className="text-sm font-semibold">{t("payer.title")}</h3>
               <p className="text-sm text-muted-foreground">
@@ -151,7 +204,7 @@ export function ModePageClient({ bundle, channels }: Props) {
 
           {/* Step 2: Billing strategy (only when player pays) */}
           {payer === "player" ? (
-            <section className="space-y-3">
+            <section id="billing-mode" className="space-y-3">
               <div>
                 <h3 className="text-sm font-semibold">{t("strategy.title")}</h3>
                 <p className="text-sm text-muted-foreground">
@@ -195,7 +248,7 @@ export function ModePageClient({ bundle, channels }: Props) {
           <Separator />
 
           {/* Developer-only AI access */}
-          <section className="space-y-3">
+          <section id="block-ai" className="space-y-3">
             <div>
               <h3 className="text-sm font-semibold">{t("devOnly.title")}</h3>
               <p className="text-sm text-muted-foreground">{t("devOnly.description")}</p>

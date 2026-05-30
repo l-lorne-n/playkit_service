@@ -718,6 +718,10 @@
           "open": "開啟",
           "close": "關閉",
           "results": "{count, plural, =0 {無結果} other {# 項結果}}"
+        },
+        "actions": {
+          "group": "快速操作",
+          "newApiToken": "新增 API 權杖"
         }
       },
       "mobileNav": {

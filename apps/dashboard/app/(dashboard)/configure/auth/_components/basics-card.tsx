@@ -45,7 +45,7 @@ export function BasicsCard({ bundle }: { bundle: AuthBundle }) {
   }
 
   return (
-    <Card>
+    <Card id="basics" tabIndex={-1}>
       <CardHeader className="flex-row items-start justify-between space-y-0">
         <div>
           <CardTitle className="flex items-center gap-2 text-base">

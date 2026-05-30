@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import {
   Alert,
@@ -18,6 +19,11 @@ import {
 } from "@playkit/ui"
 import { useAction } from "@playkit/console/hooks"
 import { Info, Shield, ShieldCheck } from "lucide-react"
+import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 import { ChannelPicker } from "../../_lib/no-channel"
 import type { ModerationStrategy, SafetyBundle } from "../_types"
 import {
@@ -34,6 +40,55 @@ type Direction = "input" | "output"
 
 export function SafetyPageClient({ bundle, channels }: Props) {
   const t = useTranslations("dashboard.configure.safety")
+  const tShell = useTranslations("dashboard.shell.sidebar")
+  const router = useRouter()
+
+  useScrollToHash()
+
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("configure.safety")
+    const parentPath = [tShell("group.configure"), tShell("configure.safety")]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/configure/safety#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/configure/safety#${slug}`),
+    })
+    return [
+      mk("input-moderation", "Input moderation", [
+        "input",
+        "content filter",
+        "moderation",
+        "safety",
+        "prompt",
+        "输入",
+        "内容过滤",
+        "审核",
+        "安全",
+      ]),
+      mk("output-moderation", "Output moderation", [
+        "output",
+        "content filter",
+        "moderation",
+        "safety",
+        "response",
+        "输出",
+        "内容过滤",
+        "审核",
+        "安全",
+      ]),
+    ]
+  }, [router, tShell])
+
+  // palette registration: surface Safety sub-sections in Cmd+K
+  useCommandPaletteExtras("configure-safety", paletteItems)
 
   return (
     <div className="space-y-4">
@@ -116,7 +171,7 @@ function ModerationCard({
   const dirty = enabled !== initialEnabled || strategy !== initialStrategy
 
   return (
-    <Card>
+    <Card id={`${direction}-moderation`} tabIndex={-1}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           {icon}

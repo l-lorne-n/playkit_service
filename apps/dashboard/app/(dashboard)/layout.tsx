@@ -9,6 +9,7 @@ import { DashboardMobileNav } from "@/components/dashboard-shell/dashboard-mobil
 import { ViewAllBanner } from "@/components/dashboard-shell/view-all-banner"
 import { getOwnerContext } from "@/utils/owner"
 import { CommandPaletteProvider } from "@/components/dashboard-shell/command-palette"
+import { PaletteGlobalActions } from "@/components/dashboard-shell/palette-global-actions"
 import type { TitleOption } from "@/components/dashboard-shell/title-channel-switcher"
 
 const VIEW_MODE_COOKIE = "gameSwitcherViewMode"
@@ -81,6 +82,7 @@ export default async function StudioLayout({
   return (
     <ErrorBoundary name="StudioLayout">
       <CommandPaletteProvider>
+        <PaletteGlobalActions />
         <SidebarProvider
           style={
             {

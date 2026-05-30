@@ -216,7 +216,7 @@ function ParameterControls({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <div>
+      <div id="param-temperature" tabIndex={-1}>
         <div className="mb-1 flex items-center justify-between">
           <Label className="text-[12px]">Temperature</Label>
           <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -231,7 +231,7 @@ function ParameterControls({
           step={0.05}
         />
       </div>
-      <div>
+      <div id="param-max-tokens" tabIndex={-1}>
         <div className="mb-1 flex items-center justify-between">
           <Label className="text-[12px]">Max Tokens</Label>
           <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -246,7 +246,7 @@ function ParameterControls({
           step={128}
         />
       </div>
-      <div>
+      <div id="param-system-prompt" tabIndex={-1}>
         <Label className="mb-1 block text-[12px]">System Prompt</Label>
         <Textarea
           value={systemPrompt}

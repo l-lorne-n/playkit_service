@@ -1,8 +1,14 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { AlertTriangle, Bell, Info, Pencil, Save } from "lucide-react"
+import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 import {
   Badge,
   Button,
@@ -56,7 +62,67 @@ type Props = {
 
 export function NotificationsPageClient({ bundle }: Props) {
   const t = useTranslations("dashboard.configure.notifications")
+  const tShell = useTranslations("dashboard.shell.sidebar")
+  const router = useRouter()
   const [alertOpen, setAlertOpen] = React.useState(false)
+
+  useScrollToHash()
+
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    const group = tShell("configure.notifications")
+    const parentPath = [
+      tShell("group.configure"),
+      tShell("configure.notifications"),
+    ]
+    const mk = (
+      slug: string,
+      label: string,
+      keywords: string[],
+    ): PaletteItem => ({
+      id: `nav:/configure/notifications#${slug}`,
+      label,
+      group,
+      parentPath,
+      kind: "navigate",
+      keywords,
+      onSelect: () => router.push(`/configure/notifications#${slug}`),
+    })
+    return [
+      mk("alerts", "Alert preferences", [
+        "alert",
+        "webhook",
+        "email",
+        "budget",
+        "spend",
+        "threshold",
+        "告警",
+        "邮件",
+        "预算",
+        "阈值",
+      ]),
+      mk("prefs", "Notification channels", [
+        "notification",
+        "preferences",
+        "billing",
+        "dev gifts",
+        "model availability",
+        "通知",
+        "偏好",
+        "账单",
+      ]),
+      mk("history", "Notification history", [
+        "history",
+        "log",
+        "notifications",
+        "历史",
+        "记录",
+        "通知历史",
+      ]),
+    ]
+  }, [router, tShell])
+
+  // palette registration: surface Notifications sub-sections in Cmd+K
+  useCommandPaletteExtras("configure-notifications", paletteItems)
 
   return (
     <div className="space-y-4">
@@ -172,7 +238,7 @@ function AlertPrefsCard({
     alerts.spendThresholdUsd > 0 ||
     alerts.dailyBudgetUsd > 0
   return (
-    <Card>
+    <Card id="alerts" tabIndex={-1}>
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-3">
         <div className="space-y-1">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -248,7 +314,7 @@ function NotificationPrefsCard({
   }
 
   return (
-    <Card>
+    <Card id="prefs" tabIndex={-1}>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <Bell className="h-4 w-4" />
@@ -321,7 +387,7 @@ function HistoryCard({
   t: ReturnType<typeof useTranslations>
 }) {
   return (
-    <Card>
+    <Card id="history" tabIndex={-1}>
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base">
           <Info className="h-4 w-4" />

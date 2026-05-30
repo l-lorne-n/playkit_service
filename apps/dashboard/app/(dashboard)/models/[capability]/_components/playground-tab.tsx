@@ -1,12 +1,18 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { TextPanel } from "./text-panel"
 import { ImagePanel } from "./image-panel"
 import { VoicePanel } from "./voice-panel"
 import { ThreeDPanel } from "./three-d-panel"
 import type { ModelCapability, ModelRow } from "../_types"
+import {
+  useCommandPaletteExtras,
+  type PaletteItem,
+} from "@/components/dashboard-shell/command-palette"
+import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 
 interface Props {
   capability: ModelCapability
@@ -24,6 +30,48 @@ interface Props {
  */
 export function PlaygroundTab({ capability, model, hasChannel, gameId }: Props) {
   const t = useTranslations("dashboard.shell")
+  const tShell = useTranslations("dashboard.shell.sidebar")
+  const router = useRouter()
+
+  useScrollToHash([capability, hasChannel, gameId])
+
+  const paletteItems = React.useMemo<PaletteItem[]>(() => {
+    if (!hasChannel) return []
+    if (capability !== "text") return []
+    const route = `/models/text?tab=playground`
+    const parent = [tShell("models.text"), "Playground"]
+    return [
+      {
+        id: `nav:/models/text?tab=playground#param-temperature`,
+        label: "Temperature",
+        group: "Playground",
+        parentPath: parent,
+        kind: "navigate",
+        keywords: ["temperature", "temp", "randomness", "温度", "随机性"],
+        onSelect: () => router.push(`${route}#param-temperature`),
+      },
+      {
+        id: `nav:/models/text?tab=playground#param-max-tokens`,
+        label: "Max Tokens",
+        group: "Playground",
+        parentPath: parent,
+        kind: "navigate",
+        keywords: ["max", "tokens", "length", "最大", "tokens", "长度"],
+        onSelect: () => router.push(`${route}#param-max-tokens`),
+      },
+      {
+        id: `nav:/models/text?tab=playground#param-system-prompt`,
+        label: "System Prompt",
+        group: "Playground",
+        parentPath: parent,
+        kind: "navigate",
+        keywords: ["system", "prompt", "instruction", "系统", "提示词", "指令"],
+        onSelect: () => router.push(`${route}#param-system-prompt`),
+      },
+    ]
+  }, [capability, hasChannel, router, tShell])
+
+  useCommandPaletteExtras(`playground-${capability}`, paletteItems)
 
   if (!hasChannel || !gameId) {
     return (
