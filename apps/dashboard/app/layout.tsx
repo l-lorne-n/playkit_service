@@ -108,8 +108,11 @@ export default async function RootLayout({
       publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
       signInFallbackRedirectUrl="/"
       signUpFallbackRedirectUrl="/"
-      signInUrl="/sign-in"
-      signUpUrl="/sign-up"
+      // signInUrl/signUpUrl come from NEXT_PUBLIC_CLERK_SIGN_IN_URL /
+      // NEXT_PUBLIC_CLERK_SIGN_UP_URL (→ central authenticator). Set them via
+      // env, not props, so the middleware (which can't read provider props) and
+      // client components agree. localization still applies to in-app Clerk UI
+      // (e.g. UserButton).
       localization={clerkLocalization}
     >
       <html lang={locale} suppressHydrationWarning>

@@ -43,7 +43,13 @@ export default async function StudioLayout({
   } catch (error) {
     if (error instanceof Error) {
       if (error.message === "Unauthorized") {
-        redirect("/sign-in")
+        // Belt-and-suspenders: middleware normally intercepts unauthenticated
+        // requests first. Send to the central authenticator (same target the
+        // middleware uses), not the local /sign-in.
+        redirect(
+          process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ??
+            "https://authenticator.playkit.ai/sign-in",
+        )
       }
       if (error.message === "Insufficient permissions") {
         notFound()
