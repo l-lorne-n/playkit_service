@@ -552,6 +552,7 @@
         "sdk": "SDK",
         "tokens": "API Tokens",
         "gameMembers": "协作者",
+        "gameSettings": "游戏设置",
         "models": {
           "text": "文本模型",
           "image": "图像模型",
@@ -597,7 +598,27 @@
       "palette": {
         "trigger": "搜索……",
         "placeholder": "输入命令或搜索……",
-        "empty": "没有匹配项"
+        "empty": "没有匹配项",
+        "section": {
+          "actions": "动作",
+          "recent": "最近使用",
+          "results": "结果"
+        },
+        "scope": {
+          "clear": "清除作用域"
+        },
+        "filter": {
+          "all": "全部",
+          "pages": "页面",
+          "actions": "动作",
+          "settings": "设置"
+        },
+        "footer": {
+          "navigate": "导航",
+          "open": "打开",
+          "close": "关闭",
+          "results": "{count, plural, =0 {无结果} other {# 项结果}}"
+        }
       },
       "mobileNav": {
         "openMenu": "打开菜单",
@@ -656,6 +677,15 @@
           }
         }
       }
+    },
+    "gameSettings": {
+      "title": "游戏设置",
+      "description": "{game} 的基础信息。",
+      "basicInfo": "基础信息",
+      "name": "游戏名称",
+      "gameId": "游戏 ID",
+      "gameDescription": "游戏描述",
+      "createdAt": "创建时间"
     },
     "gameMembers": {
       "title": "协作者",

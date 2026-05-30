@@ -652,6 +652,7 @@
         "sdk": "SDK",
         "tokens": "API Tokens",
         "gameMembers": "協作者",
+        "gameSettings": "遊戲設定",
         "models": {
           "text": "文字模型",
           "image": "影像模型",
@@ -697,7 +698,27 @@
       "palette": {
         "trigger": "搜尋……",
         "placeholder": "輸入命令或搜尋……",
-        "empty": "沒有相符項目"
+        "empty": "沒有相符項目",
+        "section": {
+          "actions": "動作",
+          "recent": "最近使用",
+          "results": "結果"
+        },
+        "scope": {
+          "clear": "清除範圍"
+        },
+        "filter": {
+          "all": "全部",
+          "pages": "頁面",
+          "actions": "動作",
+          "settings": "設定"
+        },
+        "footer": {
+          "navigate": "導覽",
+          "open": "開啟",
+          "close": "關閉",
+          "results": "{count, plural, =0 {無結果} other {# 項結果}}"
+        }
       },
       "mobileNav": {
         "openMenu": "開啟選單",
@@ -756,6 +777,15 @@
           }
         }
       }
+    },
+    "gameSettings": {
+      "title": "遊戲設定",
+      "description": "{game} 的基礎資訊。",
+      "basicInfo": "基礎資訊",
+      "name": "遊戲名稱",
+      "gameId": "遊戲 ID",
+      "gameDescription": "遊戲描述",
+      "createdAt": "建立時間"
     },
     "gameMembers": {
       "title": "協作者",
