@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { FlaskConical, ChevronLeft } from "lucide-react"
+import { FlaskConical, ChevronLeft, Copy, Check } from "lucide-react"
 import { useLocale } from "next-intl"
 import { Badge, Button, cn } from "@playkit/ui"
 import { getLocalizedText } from "@/lib/i18n-utils"
@@ -33,6 +33,12 @@ function formatUsd(n: number): string {
 
 export function ModelDetailPanel({ model, onTryInPlayground, onBack, inline = false }: Props) {
   const locale = useLocale()
+  const [copied, setCopied] = React.useState(false)
+  const copyModelId = React.useCallback((id: string) => {
+    void navigator.clipboard?.writeText(id)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1500)
+  }, [])
   if (!model) {
     return (
       <div className="flex h-full items-center justify-center p-8 text-center">
@@ -104,8 +110,21 @@ export function ModelDetailPanel({ model, onTryInPlayground, onBack, inline = fa
     <div className="space-y-5 p-5">
       {/* Header */}
           <div className="space-y-2">
-            <div className="flex flex-wrap items-start gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base font-semibold leading-tight">{model.modelName}</h1>
+              <button
+                type="button"
+                onClick={() => copyModelId(model.modelName)}
+                title="复制模型 ID"
+                aria-label="复制模型 ID"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </button>
               {model.isRecommended && (
                 <Badge className="shrink-0 text-[10px]">推荐</Badge>
               )}

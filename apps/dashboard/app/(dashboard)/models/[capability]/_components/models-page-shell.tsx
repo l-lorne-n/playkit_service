@@ -170,20 +170,28 @@ export function ModelsPageShell({
 
   // ── Merged right pane: model detail (top) + inline Playground (bottom) ──
   // "通用模型" / out-of-box: pick a model on the left, see its specs and try it
-  // in one scroll. The whole pane scrolls; the Playground keeps its own size.
-  const detailWithPlayground = (onBack?: () => void) => (
-    <div className="flex h-full flex-col overflow-y-auto">
-      <ModelDetailPanel model={selectedRow} inline onBack={onBack} />
-      {selectedRow && (
-        <div className="border-t">
-          <p className="px-5 pb-2 pt-4 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+  // in one view. Detail sits up top (capped, scrolls if long); the Playground
+  // fills the rest so its message composer stays pinned at the visible bottom
+  // (the affordance that signals "type here"). Empty selection → just the
+  // detail empty-state, full height.
+  const detailWithPlayground = (onBack?: () => void) => {
+    if (!selectedRow) {
+      return <ModelDetailPanel model={null} inline onBack={onBack} />
+    }
+    return (
+      <div className="flex h-full flex-col">
+        <div className="max-h-[45%] shrink-0 overflow-y-auto">
+          <ModelDetailPanel model={selectedRow} inline onBack={onBack} />
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col border-t">
+          <p className="shrink-0 px-5 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             {t("models.tab.playground")}
           </p>
-          <div className="px-3 pb-3">{playgroundWrapped}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto">{playgroundWrapped}</div>
         </div>
-      )}
-    </div>
-  )
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-[calc(100dvh-8rem)] min-h-[480px] overflow-hidden rounded-lg border bg-card">
