@@ -15,13 +15,13 @@ import {
   isActor,
   ok,
   requireActorRole,
+  requireScopeAction,
   validate,
   writeAudit,
   type ActionResult,
   type Actor,
 } from "@playkit/console/server"
 import { getOwnerContext } from "@/utils/owner"
-import { canManageMembersWithRole } from "@/utils/game-roles"
 import {
   InviteMemberSchema,
   RemoveMemberSchema,
@@ -74,12 +74,12 @@ async function guard(gameId: string): Promise<GuardOk | GuardFail> {
   }
 
   const myRole = await getGameMembership(gameId, actor.userId)
-  if (!canManageMembersWithRole(ctx.orgRole, myRole)) {
-    return {
-      ok: false,
-      result: fail("FORBIDDEN", "Only org admins or game owners can manage members"),
-    }
-  }
+  const denial = requireScopeAction(
+    { userId: actor.userId, orgRole: ctx.orgRole, gameRole: myRole },
+    "members:manage",
+    { gameId },
+  )
+  if (denial) return { ok: false, result: denial }
 
   // isActor narrows the type — this assertion is just for clarity.
   return { ok: true, actor, ctx }

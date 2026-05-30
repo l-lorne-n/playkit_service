@@ -1,10 +1,10 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { requireRole } from "@playkit/auth/server"
+import { hasScope } from "@playkit/auth/scopes"
 import { loadMembersBootstrap } from "./_loaders"
 import { MembersPageClient } from "./_components/members-page-client"
 import { getOwnerContext } from "@/utils/owner"
-import { canManageMembersWithRole } from "@/utils/game-roles"
 
 export const metadata: Metadata = { title: "Game Members · PlayKit" }
 export const dynamic = "force-dynamic"
@@ -36,7 +36,11 @@ export default async function GameMembersPage({
 
   if (!bootstrap) notFound()
 
-  const canManage = canManageMembersWithRole(ctx.orgRole, bootstrap.myRole)
+  const canManage = hasScope(
+    { userId, orgRole: ctx.orgRole, gameRole: bootstrap.myRole },
+    "members:manage",
+    { gameId },
+  )
 
   return (
     <MembersPageClient

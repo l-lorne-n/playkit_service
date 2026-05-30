@@ -2,12 +2,8 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { clerkClient } from "@clerk/nextjs/server"
 import { requireRole } from "@playkit/auth/server"
+import { hasScope } from "@playkit/auth/scopes"
 import { getGameById, getGameMembership } from "@playkit/db"
-import {
-  canDeleteGameWithRole,
-  canEditGameWithRole,
-  canTransferGameWithRole,
-} from "@/utils/game-roles"
 import { getOwnerContext } from "@/utils/owner"
 import { GameSettingsClient } from "./_components/game-settings-client"
 
@@ -37,13 +33,13 @@ export default async function GameSettingsPage({
   if (!game) notFound()
 
   const myGameRole = await getGameMembership(gameId, userId)
-  const canEdit = canEditGameWithRole(ctx.orgRole, myGameRole)
-  const canDelete = canDeleteGameWithRole(ctx.orgRole, myGameRole)
-  // Transfer is workspace-level (changes billing/tokens/team scope), so it
-  // requires source-side org:admin specifically — game-level 'owner' is not
-  // enough. Destination admin is *not* required; the recipient workspace's
-  // own admins inherit access via canDeleteGameWithRole's role precedence.
-  const canTransfer = canTransferGameWithRole(ctx.orgRole)
+  const authCtx = { userId, orgRole: ctx.orgRole, gameRole: myGameRole }
+  const canEdit = hasScope(authCtx, "game:edit", { gameId })
+  const canDelete = hasScope(authCtx, "game:delete", { gameId })
+  // Workspace-level scope — only granted to org admins / personal workspace
+  // owners through ROLE_SCOPES.admin. A per-game 'owner' role does not grant
+  // game:transfer (see packages/auth/src/scopes.ts).
+  const canTransfer = hasScope(authCtx, "game:transfer", { gameId })
 
   // Destinations: every workspace this user can land in — their personal
   // workspace plus every Clerk organization they're a member of — minus the

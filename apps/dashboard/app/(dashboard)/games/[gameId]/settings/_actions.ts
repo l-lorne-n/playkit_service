@@ -14,16 +14,12 @@ import {
   isActor,
   ok,
   requireActorRole,
+  requireScopeAction,
   validate,
   writeAudit,
   type ActionResult,
   type Actor,
 } from "@playkit/console/server"
-import {
-  canDeleteGameWithRole,
-  canEditGameWithRole,
-  canTransferGameWithRole,
-} from "@/utils/game-roles"
 import { getOwnerContext } from "@/utils/owner"
 import {
   DeleteGameSchema,
@@ -85,9 +81,12 @@ export async function updateGameSettingsAction(
 
   const g = await guard(parsed.data.gameId)
   if (!g.ok) return g.result
-  if (!canEditGameWithRole(g.ctx.orgRole, g.myGameRole)) {
-    return fail("FORBIDDEN", "You don't have permission to edit this game")
-  }
+  const denial = requireScopeAction(
+    { userId: g.actor.userId, orgRole: g.ctx.orgRole, gameRole: g.myGameRole },
+    "game:edit",
+    { gameId: parsed.data.gameId },
+  )
+  if (denial) return denial
 
   try {
     await updateGame(parsed.data.gameId, {
@@ -118,9 +117,12 @@ export async function transferGameAction(
 
   const g = await guard(parsed.data.gameId)
   if (!g.ok) return g.result
-  if (!canTransferGameWithRole(g.ctx.orgRole)) {
-    return fail("FORBIDDEN", "Only the source workspace's admin can transfer")
-  }
+  const denial = requireScopeAction(
+    { userId: g.actor.userId, orgRole: g.ctx.orgRole, gameRole: g.myGameRole },
+    "game:transfer",
+    { gameId: parsed.data.gameId },
+  )
+  if (denial) return denial
   if (parsed.data.confirmName.trim() !== g.game.name) {
     return fail("VALIDATION", "Confirmation text does not match game name")
   }
@@ -192,9 +194,12 @@ export async function deleteGameAction(
 
   const g = await guard(parsed.data.gameId)
   if (!g.ok) return g.result
-  if (!canDeleteGameWithRole(g.ctx.orgRole, g.myGameRole)) {
-    return fail("FORBIDDEN", "Only org admins or game owners can delete")
-  }
+  const denial = requireScopeAction(
+    { userId: g.actor.userId, orgRole: g.ctx.orgRole, gameRole: g.myGameRole },
+    "game:delete",
+    { gameId: parsed.data.gameId },
+  )
+  if (denial) return denial
   if (parsed.data.confirmName.trim() !== g.game.name) {
     return fail("VALIDATION", "Confirmation text does not match game name")
   }
