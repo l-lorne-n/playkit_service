@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@clerk/localizations": "^3.20.8",
     "@clerk/nextjs": "^6.39.1",
     "@playkit/auth": "workspace:*",
     "@playkit/common": "workspace:*",

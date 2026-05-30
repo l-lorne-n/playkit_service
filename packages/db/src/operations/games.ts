@@ -479,6 +479,91 @@ export async function createGameTransfer(
   return transfer
 }
 
+/**
+ * Transfer a game between owner workspaces (org → org, org → personal, etc.).
+ *
+ * Multi-tenant model uses `games.owner_id`, not the legacy `games.user_id`;
+ * this flips owner_id, writes an audit row to game_transfers, and — to keep
+ * the transferring user from being locked out of a game they used to manage
+ * implicitly via org:admin — inserts a `game_members.role='owner'` row for
+ * them if they don't already have one. Existing game_members rows persist
+ * across the transfer (the table is keyed by game_id, not owner).
+ *
+ * All steps run inside one transaction so the owner flip + audit + safety
+ * net commit together or not at all.
+ */
+export async function transferGameOwner(
+  gameId: string,
+  fromOwnerId: string,
+  toOwnerId: string,
+  transferredByUserId: string,
+  reason?: string,
+): Promise<GameTransfer> {
+  if (fromOwnerId === toOwnerId) {
+    throw new Error("Source and destination workspace are the same")
+  }
+
+  const { game_members } = await import("../schema/schema")
+
+  return await db.transaction(async (tx) => {
+    const gameRows = await tx
+      .select()
+      .from(games)
+      .where(and(eq(games.id, gameId), isNull(games.deleted_at)))
+      .limit(1)
+
+    const game = gameRows[0] as unknown as Game | undefined
+    if (!game) throw new Error("Game not found or already deleted")
+    if (game.owner_id !== fromOwnerId) {
+      throw new Error("Game is not owned by the source workspace")
+    }
+    if (game.is_hosted) {
+      throw new Error("Game is currently hosted by the platform. Cannot transfer.")
+    }
+    if (game.is_suspended) {
+      throw new Error("Cannot transfer a suspended game. Contact support.")
+    }
+
+    await tx
+      .update(games)
+      .set({ owner_id: toOwnerId, updated_at: sql`CURRENT_TIMESTAMP` })
+      .where(eq(games.id, gameId))
+
+    const transferRows = await tx
+      .insert(game_transfers)
+      .values({
+        game_id: gameId,
+        from_user_id: fromOwnerId,
+        to_user_id: toOwnerId,
+        transferred_by: transferredByUserId,
+        transfer_reason: reason || null,
+      })
+      .returning()
+
+    const existingMembership = await tx
+      .select({ id: game_members.id })
+      .from(game_members)
+      .where(
+        and(
+          eq(game_members.game_id, gameId),
+          eq(game_members.user_id, transferredByUserId),
+        ),
+      )
+      .limit(1)
+
+    if (existingMembership.length === 0) {
+      await tx.insert(game_members).values({
+        game_id: gameId,
+        user_id: transferredByUserId,
+        game_role: "owner",
+        invited_by: transferredByUserId,
+      })
+    }
+
+    return transferRows[0] as unknown as GameTransfer
+  })
+}
+
 export async function getGameTransfers(gameId: string): Promise<GameTransfer[]> {
   return await db
     .select()

@@ -689,7 +689,48 @@
       "name": "Game Name",
       "gameId": "Game ID",
       "gameDescription": "Description",
-      "createdAt": "Created"
+      "createdAt": "Created",
+      "noDescription": "No description yet",
+      "edit": {
+        "button": "Edit",
+        "description": "Update your game name and description.",
+        "descriptionPlaceholder": "What is this game about? Visible to your team.",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "toastSaved": "Saved"
+      },
+      "danger": {
+        "title": "Danger Zone",
+        "description": "These actions affect billing, tokens, and team access. Read the small print."
+      },
+      "transfer": {
+        "title": "Transfer to another workspace",
+        "description": "Move ownership to one of your organizations or your personal workspace. Existing per-game members keep their roles.",
+        "button": "Transfer…",
+        "noDestinations": "No other workspaces available to receive this game.",
+        "dialogTitle": "Transfer {game}",
+        "dialogDescription": "Choose the destination workspace, then type the game name to confirm. This is immediate and not reversible from the dashboard.",
+        "destinationLabel": "Destination workspace",
+        "personalWorkspace": "Personal workspace",
+        "confirmLabel": "Type \"{game}\" to confirm",
+        "confirmMismatch": "Doesn't match the game name.",
+        "confirmButton": "Transfer",
+        "transferring": "Transferring…",
+        "toastDone": "Game transferred"
+      },
+      "delete": {
+        "title": "Delete this game",
+        "description": "Soft delete — the game disappears from the dashboard but is retained in storage. Recovery requires support.",
+        "button": "Delete…",
+        "dialogTitle": "Delete {game}",
+        "dialogDescription": "This removes the game from your workspace immediately. Tokens stop working, members lose access, and billing for this game stops. There is no recovery UI.",
+        "confirmLabel": "Type \"{game}\" to confirm",
+        "confirmMismatch": "Doesn't match the game name.",
+        "confirmButton": "Delete",
+        "deleting": "Deleting…",
+        "toastDone": "Game deleted"
+      }
     },
     "gameMembers": {
       "title": "Collaborators",
