@@ -5,7 +5,7 @@ export default defineModel({
   modelType: "text" as const,
   modelsDevId: "google/gemini-2.5-flash",
   display: {
-    description: "Gemini 2.5 Flash是一个均衡了响应速度和响应质量的模型，非常适合需要即时反馈的AI游戏玩法。",
+    description: "{\"zh-CN\":\"Google 在速度与质量间取得平衡的高性价比模型，主打低延迟、高并发并支持推理；可输入文本、图片、音频与视频，上下文 100 万 token。非常适合需要即时反馈的 AI 游戏玩法。\",\"en\":\"Google's best price-performance model — built for low-latency, high-volume tasks and capable of reasoning. Accepts text, image, audio, and video input, with a 1M-token context. A great fit for AI gameplay that needs instant responses.\",\"zh-TW\":\"Google 在速度與品質間取得平衡的高性價比模型，主打低延遲、高並發並支援推理；可輸入文字、圖片、音訊與影片，上下文 100 萬 token。非常適合需要即時回饋的 AI 遊戲玩法。\"}",
     icon: "google",
     series: "Gemini",
   },

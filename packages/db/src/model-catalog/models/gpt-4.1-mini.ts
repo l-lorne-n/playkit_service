@@ -5,7 +5,7 @@ export default defineModel({
   modelType: "text" as const,
   modelsDevId: "openai/gpt-4.1-mini",
   display: {
-    description: "gpt-4.1-mini是gpt4o-mini的上位替代，响应速度快，价格便宜，回复风格多样。",
+    description: "{\"zh-CN\":\"OpenAI GPT-4.1 的小型版，响应快、成本低，擅长指令遵循与工具调用，图像理解尤为出色（多项图像基准优于 GPT-4o）；上下文约 100 万 token，支持图片输入。适合需要快速、低成本对话的游戏场景。\",\"en\":\"OpenAI's smaller, faster GPT-4.1: low latency and low cost, strong at instruction following and tool calling, with notably strong image understanding (beats GPT-4o on several image benchmarks). ~1M-token context with image input. Good for fast, cost-efficient in-game dialogue.\",\"zh-TW\":\"OpenAI GPT-4.1 的小型版，回應快、成本低，擅長指令遵循與工具呼叫，影像理解尤為出色（多項影像基準優於 GPT-4o）；上下文約 100 萬 token，支援圖片輸入。適合需要快速、低成本對話的遊戲場景。\"}",
     series: "OpenAI",
   },
   capability: {

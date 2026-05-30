@@ -4,7 +4,7 @@ export default defineModel({
   modelName: "flux-1-schnell",
   modelType: "image" as const,
   display: {
-    description: "曾经文生图开源SOTA，擅长多种风格的模型，包括游戏开发中经常需要的像素风。可以使用中文作为提示词。",
+    description: "{\"zh-CN\":\"Black Forest Labs 的开源文生图模型（Apache-2.0，可商用），经蒸馏仅需 1–4 步即可出图，速度快、画质高，适合快速生成游戏概念图与美术草图。\",\"en\":\"Black Forest Labs' open-source text-to-image model (Apache-2.0, commercial use OK). The distilled \\\"schnell\\\" (fast) variant generates in just 1–4 steps — quick and high-quality, ideal for rapidly drafting game concept art.\",\"zh-TW\":\"Black Forest Labs 的開源文生圖模型（Apache-2.0，可商用），經蒸餾僅需 1–4 步即可出圖，速度快、畫質高，適合快速生成遊戲概念圖與美術草圖。\"}",
     series: "Flux",
   },
   capability: {

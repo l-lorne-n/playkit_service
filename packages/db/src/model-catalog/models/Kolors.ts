@@ -4,7 +4,7 @@ export default defineModel({
   modelName: "Kolors",
   modelType: "image" as const,
   display: {
-    description: "Kolors是快手开源的图像生成模型，擅长realistic风格，可以使用中文提示词",
+    description: "{\"zh-CN\":\"快手开源的文生图模型（基于 SDXL），擅长写实风格，中英文提示词与画面内中英文字渲染都支持良好。\",\"en\":\"Kuaishou's open-source text-to-image model (SDXL-based); strong at photorealistic generation and handles both Chinese and English prompts and in-image text.\",\"zh-TW\":\"快手開源的文生圖模型（基於 SDXL），擅長寫實風格，中英文提示詞與畫面內中英文字渲染都支援良好。\"}",
     series: "Kolors",
   },
   capability: {

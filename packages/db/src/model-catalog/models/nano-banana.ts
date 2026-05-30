@@ -4,7 +4,7 @@ export default defineModel({
   modelName: "nano-banana",
   modelType: "image" as const,
   display: {
-    description: "{\"zh-CN\":\"具有优异性能的图像生成和编辑模型。\",\"en\":\"An image generation and editing model with outstanding performance.\",\"zh-TW\":\"An image generation and editing model with outstanding performance.\"}",
+    description: "{\"zh-CN\":\"具有优异性能的图像生成和编辑模型。\",\"en\":\"An image generation and editing model with outstanding performance.\",\"zh-TW\":\"具有優異效能的圖像生成與編輯模型。\"}",
     icon: "google",
     series: "Gemini",
   },

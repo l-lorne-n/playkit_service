@@ -5,7 +5,7 @@ export default defineModel({
   modelType: "text" as const,
   modelsDevId: "deepseek/deepseek-v4-pro",
   display: {
-    description: "DeepSeek V4 Pro：推理与复杂任务能力更强的旗舰对话模型。",
+    description: "{\"zh-CN\":\"DeepSeek V4 的旗舰版（开源，1.6T/49B MoE），数学、STEM 与代码能力领先开源模型，整体对标顶尖闭源模型，在 Agentic Coding 上达到开源 SOTA；上下文 100 万 token。适合规则生成、复杂逻辑等对质量要求高的玩法。\",\"en\":\"The flagship tier of DeepSeek V4 (open-source, 1.6T/49B MoE): leads open models in math, STEM, and coding, rivals top closed-source models overall, and is open-source SOTA on agentic-coding benchmarks, with a 1M-token context. Suited to higher-stakes gameplay like rule generation and complex logic.\",\"zh-TW\":\"DeepSeek V4 的旗艦版（開源，1.6T/49B MoE），數學、STEM 與程式能力領先開源模型，整體對標頂尖閉源模型，在 Agentic Coding 上達到開源 SOTA；上下文 100 萬 token。適合規則生成、複雜邏輯等對品質要求高的玩法。\"}",
     icon: "deepseek",
     series: "DeepSeek",
   },

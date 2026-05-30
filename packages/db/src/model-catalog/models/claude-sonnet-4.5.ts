@@ -5,7 +5,7 @@ export default defineModel({
   modelType: "text" as const,
   modelsDevId: "anthropic/claude-sonnet-4-5",
   display: {
-    description: "{}",
+    description: "{\"zh-CN\":\"Anthropic Claude 4 家族的 Sonnet 档，兼顾速度与智能。官方称其为“最强的编码模型”，也是构建复杂 Agent 的首选；支持扩展思考、工具调用与图片输入，上下文 20 万 token。适合规则生成、复杂逻辑与 Agent 化玩法。\",\"en\":\"The Sonnet tier of Anthropic's Claude 4 family — balancing speed and intelligence. Anthropic calls it its best coding model and the strongest for building complex agents; supports extended thinking, tool use, and image input, with a 200k-token context. Suited to rule generation, complex logic, and agentic gameplay.\",\"zh-TW\":\"Anthropic Claude 4 家族的 Sonnet 檔，兼顧速度與智慧。官方稱其為「最強的程式模型」，也是建構複雜 Agent 的首選；支援延伸思考、工具呼叫與圖片輸入，上下文 20 萬 token。適合規則生成、複雜邏輯與 Agent 化玩法。\"}",
     icon: "claude",
     series: "Claude",
   },

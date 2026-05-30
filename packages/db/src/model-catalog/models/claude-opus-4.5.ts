@@ -5,7 +5,7 @@ export default defineModel({
   modelType: "text" as const,
   modelsDevId: "anthropic/claude-opus-4-5",
   display: {
-    description: "{\"en\":\"A large language model with superior literary expression capabilities. Beyond this, should the game incorporate rule-based generation or other logical gameplay mechanics, this model would also prove well-suited.\",\"zh-CN\":\"一个在文学表现上较好的大语言模型，除此之外如果游戏中有规则的生成等逻辑化的玩法，本模型也较为适合。\",\"zh-TW\":\"A large language model with superior literary expression capabilities. Beyond this, should the game incorporate rule-based generation or other logical gameplay mechanics, this model would also prove well-suited.\"}",
+    description: "{\"zh-CN\":\"一个在文学表现上较好的大语言模型，除此之外如果游戏中有规则的生成等逻辑化的玩法，本模型也较为适合。\",\"en\":\"A large language model with superior literary expression capabilities. Beyond this, should the game incorporate rule-based generation or other logical gameplay mechanics, this model would also prove well-suited.\",\"zh-TW\":\"一個在文學表現上較好的大型語言模型，除此之外如果遊戲中有規則的生成等邏輯化的玩法，本模型也較為適合。\"}",
     icon: "claude",
     series: "Claude",
     speed: 3,
