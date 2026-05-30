@@ -627,7 +627,7 @@
       "models": {
         "subtitle": "{count, plural, =0 {暂无可用模型} other {共 # 个可用模型}}",
         "tab": {
-          "models": "模型目录",
+          "models": "通用模型",
           "playground": "Playground",
           "presetsText": "预调文本生成",
           "presetsImage": "预调图像生成",

@@ -6,8 +6,7 @@ import {
   Mic,
   Box,
   Boxes,
-  FlaskConical,
-  Sparkles,
+  Martini,
   AudioWaveform,
   Key,
   ShieldCheck,
@@ -59,10 +58,12 @@ export type DashboardNavGroup = {
  *
  * **Models — 4 capability groups, each its own drill-down**:
  *   text / image / voice / 3d
- * Each capability sub-level has two leaves: `Models list` + `Playground`,
- * URL-synced via `?tab=models|playground` against the existing capability
- * route (`/models/[capability]/page.tsx`). Drill cover icons mirror Portal
- * (MessageSquare/Image/Mic/Box).
+ * Each capability drills to `通用模型` (general/out-of-box: browse + try; the
+ * Playground is reached in-page via "Try in Playground", not a separate leaf)
+ * plus the `预调` presets leaf (developer-tuned — "bartended"; Martini icon)
+ * where applicable. URL-synced via `?tab=models|presets|voices` against the
+ * capability route (`/models/[capability]/page.tsx`). Drill cover icons mirror
+ * Portal (MessageSquare/Image/Mic/Box).
  *
  * **Title-scoped** (current game) — Overview / Observe / Configure /
  * Monetize / Microbackend / Game members. Only renders when ?channel= is
@@ -80,8 +81,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     icon: MessageSquare,
     items: [
       { href: "/models/text?tab=models", titleKey: "models.tab.models", icon: Boxes },
-      { href: "/models/text?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
-      { href: "/models/text?tab=presets", titleKey: "models.tab.presetsText", icon: Sparkles, disabled: true },
+      { href: "/models/text?tab=presets", titleKey: "models.tab.presetsText", icon: Martini, disabled: true },
     ],
   },
   {
@@ -89,8 +89,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     icon: Image,
     items: [
       { href: "/models/image?tab=models", titleKey: "models.tab.models", icon: Boxes },
-      { href: "/models/image?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
-      { href: "/models/image?tab=presets", titleKey: "models.tab.presetsImage", icon: Sparkles, disabled: true },
+      { href: "/models/image?tab=presets", titleKey: "models.tab.presetsImage", icon: Martini, disabled: true },
     ],
   },
   {
@@ -98,7 +97,6 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     icon: Mic,
     items: [
       { href: "/models/voice?tab=models", titleKey: "models.tab.models", icon: Boxes },
-      { href: "/models/voice?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
       { href: "/models/voice?tab=voices", titleKey: "models.tab.voices", icon: AudioWaveform, disabled: true },
     ],
   },
@@ -107,7 +105,6 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     icon: Box,
     items: [
       { href: "/models/3d?tab=models", titleKey: "models.tab.models", icon: Boxes },
-      { href: "/models/3d?tab=playground", titleKey: "models.tab.playground", icon: FlaskConical },
     ],
   },
 

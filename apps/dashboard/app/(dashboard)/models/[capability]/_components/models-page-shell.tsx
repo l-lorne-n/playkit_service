@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { ModelBrowser } from "./model-browser"
 import { ModelDetailPanel } from "./model-detail-panel"
 import { PlaygroundTab } from "./playground-tab"
@@ -53,14 +54,8 @@ export function ModelsPageShell({
   const pathname = usePathname() ?? `/models/${capability}`
   const searchParams = useSearchParams()
 
+  const t = useTranslations("dashboard.shell")
   const tab = initialTab
-
-  const [playgroundOpened, setPlaygroundOpened] = React.useState(
-    initialTab === "playground",
-  )
-  React.useEffect(() => {
-    if (tab === "playground") setPlaygroundOpened(true)
-  }, [tab])
 
   const sdkReady = Boolean(sdkToken && sdkGameId)
 
@@ -84,9 +79,9 @@ export function ModelsPageShell({
   )
   const [search, setSearch] = React.useState("")
 
-  // Mobile: track whether the detail panel is shown (list → card tap → detail).
+  // Mobile: track whether the detail+playground pane is shown (list → tap → pane).
   const [mobileShowDetail, setMobileShowDetail] = React.useState(
-    initialTab === "playground",
+    Boolean(bootstrap.initialModel),
   )
 
   const handleToggleFavorite = React.useCallback((modelName: string) => {
@@ -124,17 +119,6 @@ export function ModelsPageShell({
     setMobileShowDetail(true)
   }, [])
 
-  // Navigate to playground tab (used by "Try in Playground" CTA and from
-  // playground-tab clicks when already on playground).
-  const navigateToPlayground = React.useCallback(() => {
-    const next = new URLSearchParams(searchParams?.toString() ?? "")
-    next.set("tab", "playground")
-    if (selectedModel) next.set("model", selectedModel)
-    router.push(`${pathname}?${next.toString()}`, { scroll: false })
-    setPlaygroundOpened(true)
-    setMobileShowDetail(true)
-  }, [pathname, router, searchParams, selectedModel])
-
   const selectedRow: ModelRow | null = React.useMemo(() => {
     if (!selectedModel) return null
     return visibleModels.find((m) => m.modelName === selectedModel) ?? null
@@ -150,7 +134,8 @@ export function ModelsPageShell({
     )
   }
 
-  // ── Playground panel (wraps SDKProvider lazily) ──
+  // ── Playground (rendered inline below the detail; SDKProvider is
+  //    non-blocking — it shows "Connecting…" until the SDK initializes). ──
   const playgroundPanel = (
     <PlaygroundTab
       capability={capability}
@@ -159,8 +144,7 @@ export function ModelsPageShell({
       gameId={bootstrap.currentChannelId || null}
     />
   )
-
-  const playgroundRight = playgroundOpened ? (
+  const playgroundWrapped =
     sdkReady && sdkToken && sdkGameId ? (
       <SDKProvider gameId={sdkGameId} token={sdkToken} baseURL={sdkBaseURL}>
         {playgroundPanel}
@@ -168,7 +152,6 @@ export function ModelsPageShell({
     ) : (
       playgroundPanel
     )
-  ) : null
 
   // ── Browser (shared left panel) ──
   const browser = (
@@ -185,35 +168,38 @@ export function ModelsPageShell({
     />
   )
 
+  // ── Merged right pane: model detail (top) + inline Playground (bottom) ──
+  // "通用模型" / out-of-box: pick a model on the left, see its specs and try it
+  // in one scroll. The whole pane scrolls; the Playground keeps its own size.
+  const detailWithPlayground = (onBack?: () => void) => (
+    <div className="flex h-full flex-col overflow-y-auto">
+      <ModelDetailPanel model={selectedRow} inline onBack={onBack} />
+      {selectedRow && (
+        <div className="border-t">
+          <p className="px-5 pb-2 pt-4 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            {t("models.tab.playground")}
+          </p>
+          <div className="px-3 pb-3">{playgroundWrapped}</div>
+        </div>
+      )}
+    </div>
+  )
+
   return (
     <div className="flex h-[calc(100dvh-8rem)] min-h-[480px] overflow-hidden rounded-lg border bg-card">
       {/* ── Desktop split layout (md+) ───────────────────────────────────── */}
       <div className="hidden w-72 shrink-0 flex-col border-r md:flex">
         {browser}
       </div>
-
       <div className="hidden flex-1 flex-col md:flex">
-        {tab === "playground" ? playgroundRight : (
-          <ModelDetailPanel
-            model={selectedRow}
-            onTryInPlayground={navigateToPlayground}
-          />
-        )}
+        {detailWithPlayground()}
       </div>
 
       {/* ── Mobile single-panel layout (<md) ─────────────────────────────── */}
       <div className="flex flex-1 flex-col md:hidden">
-        {tab === "playground" ? (
-          playgroundRight
-        ) : mobileShowDetail ? (
-          <ModelDetailPanel
-            model={selectedRow}
-            onTryInPlayground={navigateToPlayground}
-            onBack={() => setMobileShowDetail(false)}
-          />
-        ) : (
-          browser
-        )}
+        {mobileShowDetail
+          ? detailWithPlayground(() => setMobileShowDetail(false))
+          : browser}
       </div>
     </div>
   )

@@ -627,7 +627,7 @@
       "models": {
         "subtitle": "{count, plural, =0 {No models available yet} =1 {1 model available} other {# models available}}",
         "tab": {
-          "models": "Models",
+          "models": "General Models",
           "playground": "Playground",
           "presetsText": "Text Presets",
           "presetsImage": "Image Presets",

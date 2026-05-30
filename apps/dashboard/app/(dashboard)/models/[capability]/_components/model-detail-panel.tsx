@@ -9,8 +9,14 @@ import type { ModelRow } from "../_types"
 
 interface Props {
   model: ModelRow | null
-  onTryInPlayground: () => void
+  /** Only the standalone (full) layout renders the CTA. */
+  onTryInPlayground?: () => void
   onBack?: () => void
+  /**
+   * Inline mode: render just the detail content (no full height, no bottom
+   * CTA) so it can stack above an inline Playground in the merged pane.
+   */
+  inline?: boolean
 }
 
 function formatTokens(n: number): string {
@@ -25,7 +31,7 @@ function formatUsd(n: number): string {
   return `$${n.toFixed(2)}`
 }
 
-export function ModelDetailPanel({ model, onTryInPlayground, onBack }: Props) {
+export function ModelDetailPanel({ model, onTryInPlayground, onBack, inline = false }: Props) {
   const locale = useLocale()
   if (!model) {
     return (
@@ -83,22 +89,20 @@ export function ModelDetailPanel({ model, onTryInPlayground, onBack }: Props) {
     capabilities.push(model.maxInputImages ? `图像输入 (max ${model.maxInputImages})` : "图像输入")
   }
 
-  return (
-    <div className="flex h-full flex-col">
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex shrink-0 items-center gap-1 border-b px-3 py-2 text-[12px] text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ChevronLeft className="h-3.5 w-3.5" />
-          返回模型列表
-        </button>
-      )}
+  const backBtn = onBack ? (
+    <button
+      type="button"
+      onClick={onBack}
+      className="flex shrink-0 items-center gap-1 border-b px-3 py-2 text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <ChevronLeft className="h-3.5 w-3.5" />
+      返回模型列表
+    </button>
+  ) : null
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="space-y-5 p-5">
-          {/* Header */}
+  const content = (
+    <div className="space-y-5 p-5">
+      {/* Header */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-start gap-2">
               <h1 className="text-base font-semibold leading-tight">{model.modelName}</h1>
@@ -153,15 +157,29 @@ export function ModelDetailPanel({ model, onTryInPlayground, onBack }: Props) {
             </div>
           )}
         </div>
-      </div>
+  )
 
-      {/* CTA */}
-      <div className="shrink-0 border-t p-4">
-        <Button className="w-full gap-2" onClick={onTryInPlayground}>
-          <FlaskConical className="h-4 w-4" />
-          在 Playground 中测试
-        </Button>
+  if (inline) {
+    return (
+      <div className="flex flex-col">
+        {backBtn}
+        {content}
       </div>
+    )
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      {backBtn}
+      <div className="min-h-0 flex-1 overflow-y-auto">{content}</div>
+      {onTryInPlayground && (
+        <div className="shrink-0 border-t p-4">
+          <Button className="w-full gap-2" onClick={onTryInPlayground}>
+            <FlaskConical className="h-4 w-4" />
+            在 Playground 中测试
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
