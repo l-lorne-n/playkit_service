@@ -2,7 +2,9 @@
 
 import * as React from "react"
 import { FlaskConical, ChevronLeft } from "lucide-react"
+import { useLocale } from "next-intl"
 import { Badge, Button, cn } from "@playkit/ui"
+import { getLocalizedText } from "@/lib/i18n-utils"
 import type { ModelRow } from "../_types"
 
 interface Props {
@@ -24,6 +26,7 @@ function formatUsd(n: number): string {
 }
 
 export function ModelDetailPanel({ model, onTryInPlayground, onBack }: Props) {
+  const locale = useLocale()
   if (!model) {
     return (
       <div className="flex h-full items-center justify-center p-8 text-center">
@@ -31,6 +34,10 @@ export function ModelDetailPanel({ model, onTryInPlayground, onBack }: Props) {
       </div>
     )
   }
+
+  // Description is stored as an i18n JSON string ({"zh-CN":…,"en":…,"zh-TW":…});
+  // getLocalizedText picks the active locale (and passes plain strings through).
+  const description = getLocalizedText(model.description, locale)
 
   const specs: { label: string; value: React.ReactNode }[] = []
 
@@ -106,9 +113,9 @@ export function ModelDetailPanel({ model, onTryInPlayground, onBack }: Props) {
               )}
               <Badge variant="outline" className="text-[11px]">{model.modelType}</Badge>
             </div>
-            {model.description && (
+            {description && (
               <p className="text-[12px] leading-relaxed text-muted-foreground">
-                {model.description}
+                {description}
               </p>
             )}
           </div>

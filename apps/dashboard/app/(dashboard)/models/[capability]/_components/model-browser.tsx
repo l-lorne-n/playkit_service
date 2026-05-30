@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Star, StarOff, Search } from "lucide-react"
 import { Badge, Button, Input, ScrollArea, cn } from "@playkit/ui"
+import { getLocalizedText } from "@/lib/i18n-utils"
 import { useAction } from "@playkit/console/hooks"
 import { addFavoriteAction, removeFavoriteAction } from "../_actions"
 import {
@@ -37,6 +38,7 @@ export function ModelBrowser({
   onSearch,
 }: Props) {
   const t = useTranslations("dashboard.aiStudio")
+  const locale = useLocale()
 
   const addFav = useAction(addFavoriteAction, { errorToast: true })
   const removeFav = useAction(removeFavoriteAction, { errorToast: true })
@@ -53,10 +55,10 @@ export function ModelBrowser({
       return (
         m.modelName.toLowerCase().includes(lower) ||
         (m.series ?? "").toLowerCase().includes(lower) ||
-        (m.description ?? "").toLowerCase().includes(lower)
+        getLocalizedText(m.description, locale).toLowerCase().includes(lower)
       )
     })
-  }, [models, search])
+  }, [models, search, locale])
 
   const handleToggleFav = React.useCallback(
     (modelName: string) => {
