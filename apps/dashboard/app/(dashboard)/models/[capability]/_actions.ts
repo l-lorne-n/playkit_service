@@ -9,7 +9,7 @@ import {
   fail,
   isActor,
   ok,
-  requireActorRole,
+  requireActorPlatformRole,
   validate,
   writeAudit,
   type ActionResult,
@@ -35,7 +35,7 @@ function revalidate() {
 export async function addFavoriteAction(
   input: ToggleFavoriteInput,
 ): Promise<ActionResult<{ modelName: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ToggleFavoriteSchema, input)
@@ -60,7 +60,7 @@ export async function addFavoriteAction(
 export async function removeFavoriteAction(
   input: ToggleFavoriteInput,
 ): Promise<ActionResult<{ modelName: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ToggleFavoriteSchema, input)

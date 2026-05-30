@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@/lib/utils/roles"
+import { requirePlatformRole } from "@/lib/utils/roles"
 import { getOwnerContext } from "@/lib/utils/owner"
 import { mbDb, workflow_definitions, workflow_executions } from "@playkit/microbackend-db"
 import { eq, and, isNull } from "@playkit/db/orm"
@@ -12,7 +12,7 @@ export async function POST(
   { params }: { params: Promise<{ workflowId: string }> }
 ) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId, userId } = await getOwnerContext()
     const { workflowId } = await params
 

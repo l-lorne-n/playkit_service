@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { createReroute, getReroutes, getRerouteStats, checkRerouteLoop } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 // GET /api/admin/model-reroutes - 获取所有重路由规则
 export async function GET(request: NextRequest) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { searchParams } = new URL(request.url)
     const isActive = searchParams.get("isActive")
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
 // POST /api/admin/model-reroutes - 创建新的重路由规则
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const body = await request.json()
     const { sourceModelName, targetModelName, reason, isActive = true } = body

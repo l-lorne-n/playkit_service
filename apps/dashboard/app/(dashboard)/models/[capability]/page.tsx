@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getTitlesWithGamesByOwner } from "@playkit/db"
 import { loadStudioBootstrap } from "./_loaders"
 import { ModelsPageShell, type ModelTab } from "./_components/models-page-shell"
@@ -52,7 +52,7 @@ export default async function ModelCapabilityPage({
   if (!isValidCapability(rawCapability)) notFound()
   const capability: ModelCapability = rawCapability
 
-  const { userId, userRole } = await requireRole([
+  const { userId, userRole } = await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

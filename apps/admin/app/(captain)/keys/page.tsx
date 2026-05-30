@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { listKeys, listProviderOptions } from "./_loaders"
 import { KeysPageClient } from "./_components/keys-page-client"
 
@@ -17,7 +17,7 @@ export default async function KeysPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requireRole(["administrator", "super_admin", "creator"])
+  await requirePlatformRole(["administrator", "super_admin", "creator"])
   const params = await searchParams
   const search = params.q ?? ""
   const provider = params.provider ?? ""

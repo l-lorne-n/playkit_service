@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { loadSafetyView } from "./_loaders"
 import { SafetyPageClient } from "./_components/safety-page-client"
 import { NoBuildState } from "../_lib/no-channel"
@@ -16,7 +16,7 @@ export default async function SafetyPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requireRole([
+  await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import {
   updateProviderKey,
   deleteProviderKey,
@@ -15,7 +15,7 @@ export async function PUT(
   try {
     const { keyId } = await params
     console.log("[KEY-VAULT] PUT request received for keyId:", keyId)
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     console.log("[KEY-VAULT] PUT Auth successful, userId:", userId, "role:", userRole)
 
     const body = await request.json()
@@ -95,7 +95,7 @@ export async function DELETE(
   const { keyId } = await params
   try {
     console.log("[KEY-VAULT] DELETE request received for keyId:", keyId)
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     console.log("[KEY-VAULT] DELETE Auth successful, userId:", userId, "role:", userRole)
 
     // 删除密钥

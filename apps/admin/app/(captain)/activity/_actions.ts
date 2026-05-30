@@ -31,7 +31,7 @@ import {
   type UpdateRechargePromotionInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { requireActorRole, isActor } from "@playkit/console/server"
+import { requireActorPlatformRole, isActor } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -57,7 +57,7 @@ export async function createGiftCodeAction(
     expiresAt: string | null
   }>
 > {
-  const actor = await requireActorRole([...GIFT_CODE_ROLES])
+  const actor = await requireActorPlatformRole([...GIFT_CODE_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateGiftCodeSchema, input)
@@ -108,7 +108,7 @@ export async function createGiftCodeAction(
 export async function deactivateGiftCodeAction(
   input: DeactivateGiftCodeInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...GIFT_CODE_ROLES])
+  const actor = await requireActorPlatformRole([...GIFT_CODE_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(DeactivateGiftCodeSchema, input)
@@ -136,7 +136,7 @@ export async function deactivateGiftCodeAction(
 export async function createDeveloperGiftTypeAction(
   input: CreateDeveloperGiftTypeInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ADMIN_ROLES])
+  const actor = await requireActorPlatformRole([...ADMIN_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateDeveloperGiftTypeSchema, input)
@@ -187,7 +187,7 @@ export async function createDeveloperGiftTypeAction(
 export async function updateDeveloperGiftTypeAction(
   input: UpdateDeveloperGiftTypeInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ADMIN_ROLES])
+  const actor = await requireActorPlatformRole([...ADMIN_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateDeveloperGiftTypeSchema, input)
@@ -247,7 +247,7 @@ export async function updateDeveloperGiftTypeAction(
 export async function deleteDeveloperGiftTypeAction(
   input: DeleteDeveloperGiftTypeInput,
 ): Promise<ActionResult<{ id: string; disabled: boolean }>> {
-  const actor = await requireActorRole([...ADMIN_ROLES])
+  const actor = await requireActorPlatformRole([...ADMIN_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(DeleteDeveloperGiftTypeSchema, input)
@@ -306,7 +306,7 @@ export async function deleteDeveloperGiftTypeAction(
 export async function createRechargePromotionAction(
   input: CreateRechargePromotionInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ADMIN_ROLES])
+  const actor = await requireActorPlatformRole([...ADMIN_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateRechargePromotionSchema, input)
@@ -361,7 +361,7 @@ export async function createRechargePromotionAction(
 export async function updateRechargePromotionAction(
   input: UpdateRechargePromotionInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ADMIN_ROLES])
+  const actor = await requireActorPlatformRole([...ADMIN_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateRechargePromotionSchema, input)
@@ -422,7 +422,7 @@ export async function updateRechargePromotionAction(
 export async function toggleRechargePromotionAction(
   input: TogglePromotionInput,
 ): Promise<ActionResult<{ id: string; isActive: boolean }>> {
-  const actor = await requireActorRole([...ADMIN_ROLES])
+  const actor = await requireActorPlatformRole([...ADMIN_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(TogglePromotionSchema, input)
@@ -457,7 +457,7 @@ export async function toggleRechargePromotionAction(
 export async function deleteRechargePromotionAction(
   input: DeletePromotionInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ADMIN_ROLES])
+  const actor = await requireActorPlatformRole([...ADMIN_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(DeletePromotionSchema, input)

@@ -15,7 +15,7 @@ import {
   type UpdateDefaultModelInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { isActor, requireActorRole } from "@playkit/console/server"
+import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -29,7 +29,7 @@ function invalidate() {
 export async function createDefaultModelAction(
   input: CreateDefaultModelInput,
 ): Promise<ActionResult<{ rerouteId: string }>> {
-  const actor = await requireActorRole([...ADMINS])
+  const actor = await requireActorPlatformRole([...ADMINS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateDefaultModelSchema, input)
@@ -70,7 +70,7 @@ export async function createDefaultModelAction(
 export async function updateDefaultModelAction(
   input: UpdateDefaultModelInput,
 ): Promise<ActionResult<{ rerouteId: string }>> {
-  const actor = await requireActorRole([...ADMINS])
+  const actor = await requireActorPlatformRole([...ADMINS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateDefaultModelSchema, input)
@@ -104,7 +104,7 @@ export async function updateDefaultModelAction(
 export async function deleteDefaultModelAction(
   input: DeleteDefaultModelInput,
 ): Promise<ActionResult<{ rerouteId: string }>> {
-  const actor = await requireActorRole([...ADMINS])
+  const actor = await requireActorPlatformRole([...ADMINS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(DeleteDefaultModelSchema, input)

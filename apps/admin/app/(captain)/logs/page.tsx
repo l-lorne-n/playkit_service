@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import type { Roles } from "@playkit/auth"
 import { listAdminActions, listSystemLogs, loadGamesList } from "./_loaders"
 import { LogsPageClient } from "./_components/logs-page-client"
@@ -37,7 +37,7 @@ export default async function LogsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  const { userRole } = await requireRole(ADMIN_ACTION_ROLES)
+  const { userRole } = await requirePlatformRole(ADMIN_ACTION_ROLES)
   const params = await searchParams
 
   // maintainer 不允许查看系统请求日志

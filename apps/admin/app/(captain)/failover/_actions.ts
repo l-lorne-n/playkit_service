@@ -23,7 +23,7 @@ import {
   type UpdateCircuitBreakerInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { isActor, requireActorRole } from "@playkit/console/server"
+import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -42,7 +42,7 @@ function revalidate(): void {
 export async function updateCircuitBreakerAction(
   input: UpdateCircuitBreakerInput,
 ): Promise<ActionResult<{ ok: true }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateCircuitBreakerSchema, input)
@@ -90,7 +90,7 @@ export async function updateCircuitBreakerAction(
 export async function setGlobalLastResortEnabledAction(
   input: SetGlobalLastResortEnabledInput,
 ): Promise<ActionResult<{ enabled: boolean }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(SetGlobalLastResortEnabledSchema, input)
@@ -120,7 +120,7 @@ export async function setGlobalLastResortSlotAction(
 ): Promise<
   ActionResult<{ modelType: ModelType; templateId: string | null }>
 > {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(SetGlobalLastResortSlotSchema, input)
@@ -151,7 +151,7 @@ export async function setGlobalLastResortSlotAction(
 export async function resetCircuitAction(
   input: ResetCircuitInput,
 ): Promise<ActionResult<{ modelName: string | null; deleted: number }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ResetCircuitSchema, input)

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { createTitle, getTitlesByOwner, createGameWithTitle } from "@playkit/db"
-import { requireRole } from "@/utils/roles"
+import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { moderateText } from "@/lib/moderation"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
@@ -15,7 +15,7 @@ import type { DistributionChannel } from "@playkit/db"
 export async function POST(request: NextRequest) {
   try {
     // Require developer or higher role
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     // Get owner context (organization or personal workspace)
     const { ownerId, userId } = await getOwnerContext()
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     // Require developer or higher role
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     // Get owner context
     const { ownerId } = await getOwnerContext()

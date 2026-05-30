@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@/lib/utils/roles"
+import { requirePlatformRole } from "@/lib/utils/roles"
 import { getOwnerContext } from "@/lib/utils/owner"
 import { mbDb, workflow_definitions } from "@playkit/microbackend-db"
 import { eq, and, isNull, desc } from "@playkit/db/orm"
@@ -7,7 +7,7 @@ import { captureApiError } from "@playkit/common/sentry"
 
 export async function GET(request: NextRequest) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
 
     const gameId = request.nextUrl.searchParams.get('gameId')
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
 
     const body = await request.json()

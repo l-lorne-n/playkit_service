@@ -11,7 +11,7 @@
  */
 
 import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { ensureWallet, getWallet, getTransactions } from "@playkit/db"
 import { getWalletBalanceBreakdown, getAllExclusiveBalances } from "@playkit/db"
 import { getGameById } from "@playkit/db"
@@ -27,7 +27,7 @@ export async function GET(
   { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
-    const { userId: adminUserId } = await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId: adminUserId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { userId } = await params
 

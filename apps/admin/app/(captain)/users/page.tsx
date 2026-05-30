@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { listUsers } from "./_loaders"
 import { UsersPageClient } from "./_components/users-page-client"
 
@@ -16,7 +16,7 @@ export default async function UsersPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  const { userRole } = await requireRole([
+  const { userRole } = await requirePlatformRole([
     "administrator",
     "super_admin",
     "creator",

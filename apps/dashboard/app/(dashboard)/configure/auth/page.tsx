@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { loadAuthView } from "./_loaders"
 import { AuthPageClient } from "./_components/auth-page-client"
 import { NoBuildState } from "../_lib/no-channel"
@@ -16,7 +16,7 @@ export default async function AuthPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requireRole([
+  await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

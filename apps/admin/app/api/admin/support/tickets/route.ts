@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getTickets } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 // GET /api/admin/support/tickets - 管理员获取所有工单
 export async function GET(request: NextRequest) {
   try {
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     console.log("[ADMIN] Support tickets request from:", userId, "role:", userRole)
 
     const { searchParams } = new URL(request.url)

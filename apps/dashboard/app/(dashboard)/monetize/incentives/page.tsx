@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { loadIncentivesView } from "./_loaders"
 import { IncentivesPageClient } from "./_components/incentives-page-client"
 import { NoBuildState } from "../_lib/no-channel"
@@ -14,7 +14,7 @@ export default async function IncentivesPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requireRole([
+  await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

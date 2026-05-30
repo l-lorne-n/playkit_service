@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { loadNotificationsView } from "./_loaders"
 import { NotificationsPageClient } from "./_components/notifications-page-client"
 import { NoBuildState } from "../_lib/no-channel"
@@ -16,7 +16,7 @@ export default async function NotificationsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requireRole([
+  await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

@@ -6,7 +6,7 @@ import {
   fail,
   isActor,
   ok,
-  requireActorRole,
+  requireActorPlatformRole,
   validate,
   writeAudit,
   type ActionResult,
@@ -34,7 +34,7 @@ export async function exportLogsCsvAction(
 ): Promise<
   ActionResult<{ csv: string; filename: string; rowCount: number }>
 > {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ExportLogsSchema, input)

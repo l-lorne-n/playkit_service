@@ -7,7 +7,7 @@
 
 import { type NextRequest, NextResponse } from "next/server"
 import { createClerkClient } from "@clerk/backend"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getOwnerFullSummary } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -44,7 +44,7 @@ export async function GET(
   { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { userId } = await params
 

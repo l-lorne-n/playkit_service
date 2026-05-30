@@ -6,7 +6,7 @@
  */
 
 import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getAllPlayerGameBonuses } from "@playkit/db"
 import { getGameById } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
@@ -17,7 +17,7 @@ export async function GET(
   { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
-    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { userId } = await params
 

@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { adjustBalance, ensureWallet } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   console.warn("[DEPRECATED] /api/admin/developer-account/balance is deprecated. Use /api/admin/wallet/adjust instead.")
 
   try {
-    const { userId: currentUserId } = await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId: currentUserId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { userId, amount, operation } = await request.json()
 

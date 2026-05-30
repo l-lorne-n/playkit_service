@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getGameById, getGameMembership } from "@playkit/db"
 import { getOwnerContext } from "@/utils/owner"
 
@@ -20,7 +20,7 @@ export async function GET(
   const { gameId } = await params
 
   try {
-    const { userId } = await requireRole([
+    const { userId } = await requirePlatformRole([
       "developer",
       "maintainer",
       "administrator",

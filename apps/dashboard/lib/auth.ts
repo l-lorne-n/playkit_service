@@ -2,7 +2,7 @@ import { auth, currentUser } from "@clerk/nextjs/server"
 
 export type UserRole = "player" | "developer" | "maintainer" | "super_admin" | "administrator" | "creator"
 
-export async function getCurrentRole(): Promise<UserRole> {
+export async function getCurrentPlatformRole(): Promise<UserRole> {
   const user = await currentUser()
   if (!user) return "player"
 
@@ -14,14 +14,14 @@ export async function getCurrentRole(): Promise<UserRole> {
   return "player"
 }
 
-export async function requireRole(allowedRoles: UserRole[]) {
+export async function requirePlatformRole(allowedRoles: UserRole[]) {
   const { userId } = await auth()
   if (!userId) {
     console.error("[SERVER] Authentication required but no user found")
     throw new Error("Unauthorized")
   }
 
-  const userRole = await getCurrentRole()
+  const userRole = await getCurrentPlatformRole()
   if (!allowedRoles.includes(userRole)) {
     console.error(`[SERVER] Access denied - user ${userId} has role ${userRole}, required: ${allowedRoles.join(", ")}`)
     throw new Error("Insufficient permissions")

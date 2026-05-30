@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getProviderKeys, getActiveProviderKeys } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -7,7 +7,7 @@ import { captureApiError } from "@playkit/common/sentry"
 export async function GET(request: NextRequest) {
   try {
     console.log("[KEY-VAULT] PROVIDERS request received")
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     console.log("[KEY-VAULT] PROVIDERS Auth successful, userId:", userId, "role:", userRole)
 
     const { searchParams } = new URL(request.url)

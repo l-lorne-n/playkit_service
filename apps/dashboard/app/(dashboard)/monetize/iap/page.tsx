@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { loadIapView } from "./_loaders"
 import { IapPageClient } from "./_components/iap-page-client"
 import { NoBuildState } from "../_lib/no-channel"
@@ -14,7 +14,7 @@ export default async function IapPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requireRole([
+  await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

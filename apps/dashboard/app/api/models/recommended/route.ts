@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getRecommendedTemplates } from "@playkit/db"
 
 /**
@@ -8,7 +8,7 @@ import { getRecommendedTemplates } from "@playkit/db"
  */
 export async function GET(request: NextRequest) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     const { searchParams } = new URL(request.url)
     const modelType = searchParams.get("type") as 'text' | 'image' | 'transcription' | null

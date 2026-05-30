@@ -6,7 +6,7 @@
  */
 
 import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { setWalletActive, ensureWallet } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -22,7 +22,7 @@ interface StatusRequest {
  */
 export async function POST(request: NextRequest) {
   try {
-    const { userId: adminUserId } = await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId: adminUserId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const body: StatusRequest = await request.json()
     const { userId, isActive } = body

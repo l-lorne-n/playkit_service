@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@/lib/utils/roles"
+import { requirePlatformRole } from "@/lib/utils/roles"
 import { getOwnerContext } from "@/lib/utils/owner"
 import { listBlobs } from "@/lib/microbackend/storage/blob-store"
 import { captureApiError } from "@playkit/common/sentry"
@@ -9,7 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     await getOwnerContext()
     const { gameId } = await params
 

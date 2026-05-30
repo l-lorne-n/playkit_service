@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { db } from "@playkit/db"
 import { sql, eq } from "@playkit/db/orm"
 import { ticket_categories, tickets } from "@playkit/db/schema"
@@ -11,7 +11,7 @@ export async function PUT(
   { params }: { params: Promise<{ categoryId: string }> }
 ) {
   try {
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { categoryId } = await params
     const body = await request.json()
     const { name, description, icon, color, sort_order, is_active } = body
@@ -83,7 +83,7 @@ export async function DELETE(
   { params }: { params: Promise<{ categoryId: string }> }
 ) {
   try {
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { categoryId } = await params
 
     // 检查分类是否存在以及是否有关联的工单

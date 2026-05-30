@@ -6,7 +6,7 @@ import {
   fail,
   isActor,
   ok,
-  requireActorRole,
+  requireActorPlatformRole,
   validate,
   writeAudit,
   type ActionResult,
@@ -33,7 +33,7 @@ function revalidate() {
 export async function redeemDeveloperGiftAction(
   input: RedeemGiftInput,
 ): Promise<ActionResult<{ amountUsd: number; giftName: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(RedeemGiftSchema, input)
@@ -72,7 +72,7 @@ export async function redeemDeveloperGiftAction(
 export async function createStripeCheckoutAction(
   input: StripeCheckoutInput,
 ): Promise<ActionResult<{ url: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(StripeCheckoutSchema, input)

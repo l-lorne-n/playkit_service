@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { listSDKVersions } from "./_loaders"
 import { SDKVersionsPageClient } from "./_components/sdk-versions-page-client"
 
@@ -15,7 +15,7 @@ export default async function SDKVersionsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  const { userRole } = await requireRole([
+  const { userRole } = await requirePlatformRole([
     "maintainer",
     "administrator",
     "super_admin",

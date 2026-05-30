@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { createGiftCode, getGiftCodes, deactivateGiftCode } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
   console.log("[API] POST /api/admin/gift-codes - Starting request")
 
   try {
-    const { userId, userRole } = await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
     console.log("[API] Current user:", userId, "Role:", userRole)
 
     const body = await request.json()
@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
   console.log("[API] GET /api/admin/gift-codes - Starting gift codes fetch")
 
   try {
-    const { userId, userRole } = await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
     console.log("[API] Current user:", userId, "Role:", userRole)
 
     console.log("[API] Fetching gift codes from database...")
@@ -176,7 +176,7 @@ export async function DELETE(request: NextRequest) {
   console.log("[API] DELETE /api/admin/gift-codes - Starting gift code deactivation")
 
   try {
-    const { userId, userRole } = await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
     console.log("[API] Current user:", userId, "Role:", userRole)
 
     const { searchParams } = new URL(request.url)

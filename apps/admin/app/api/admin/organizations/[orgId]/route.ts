@@ -7,7 +7,7 @@
 
 import { type NextRequest, NextResponse } from "next/server"
 import { createClerkClient } from "@clerk/backend"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getOwnerFullSummary } from "@playkit/db"
 import { getWallet, updateMaxOverdraft, ensureWallet } from "@playkit/db"
 import { getGamesByOwner } from "@playkit/db"
@@ -62,7 +62,7 @@ export async function GET(
   { params }: { params: Promise<{ orgId: string }> }
 ) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { orgId } = await params
 
@@ -183,7 +183,7 @@ export async function PUT(
 ) {
   try {
     // 只有 super_admin 和 creator 可以修改透支额度
-    await requireRole(["super_admin", "creator"])
+    await requirePlatformRole(["super_admin", "creator"])
 
     const { orgId } = await params
     const body = await request.json()

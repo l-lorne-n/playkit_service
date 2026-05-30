@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { testProviderKey } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -11,7 +11,7 @@ export async function POST(
   try {
     const { keyId } = await params
     console.log("[KEY-VAULT] TEST request received for keyId:", keyId)
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     console.log("[KEY-VAULT] TEST Auth successful, userId:", userId, "role:", userRole)
 
     // 测试密钥

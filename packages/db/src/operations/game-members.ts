@@ -11,6 +11,38 @@ import { db } from "../drizzle"
 import { game_members, games, titles } from "../schema/schema"
 import type { Game, GameMember, GameRole } from "../types"
 
+/**
+ * Returns a map of gameId → game_role for every game the user has explicit
+ * membership on within the given owner workspace. Use when computing
+ * per-game capability flags for a list response — saves N+1 lookups.
+ */
+export async function getGameMembershipsByUser(
+  userId: string,
+  ownerId: string,
+): Promise<Map<string, GameRole>> {
+  const rows = await db
+    .select({
+      gameId: game_members.game_id,
+      role: game_members.game_role,
+    })
+    .from(game_members)
+    .innerJoin(games, eq(games.id, game_members.game_id))
+    .where(
+      and(
+        eq(game_members.user_id, userId),
+        eq(games.owner_id, ownerId),
+        isNull(games.deleted_at),
+      ),
+    )
+  const out = new Map<string, GameRole>()
+  for (const r of rows) {
+    if (r.role === "owner" || r.role === "editor" || r.role === "viewer") {
+      out.set(r.gameId, r.role as GameRole)
+    }
+  }
+  return out
+}
+
 /** Returns the role this user has on the given game, or null if no row. */
 export async function getGameMembership(
   gameId: string,

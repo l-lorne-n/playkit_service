@@ -7,7 +7,7 @@ import {
   fail,
   isActor,
   ok,
-  requireActorRole,
+  requireActorPlatformRole,
   validate,
   writeAudit,
   type ActionResult,
@@ -41,7 +41,7 @@ function revalidate() {
 export async function updateInputModerationAction(
   input: UpdateInputModerationInput,
 ): Promise<ActionResult<{ enabled: boolean; strategy: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateInputModerationSchema, input)
@@ -81,7 +81,7 @@ export async function updateInputModerationAction(
 export async function updateOutputModerationAction(
   input: UpdateOutputModerationInput,
 ): Promise<ActionResult<{ enabled: boolean; strategy: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateOutputModerationSchema, input)
@@ -125,7 +125,7 @@ export async function updateOutputModerationAction(
 export async function setBlockPlayerAccessAction(
   input: SetBlockPlayerAccessInput,
 ): Promise<ActionResult<{ blocked: boolean }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(SetBlockPlayerAccessSchema, input)

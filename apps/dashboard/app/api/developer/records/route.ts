@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@/utils/roles"
+import { requirePlatformRole } from "@/utils/roles"
 import { getDeveloperRecords } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 import { getOwnerContext } from "@/utils/owner"
@@ -7,7 +7,7 @@ import { getOwnerContext } from "@/utils/owner"
 // GET - 获取开发者消费记录
 export async function GET(request: NextRequest) {
   try {
-    const { userId, userRole } = await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     // Get owner context (organization or personal workspace)
     const { ownerId } = await getOwnerContext()

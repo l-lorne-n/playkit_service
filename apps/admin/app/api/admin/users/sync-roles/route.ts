@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { createClerkClient } from "@clerk/nextjs/server"
 import { createAdminAction, syncUserRole, getAllUsersWithRoles } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
@@ -10,7 +10,7 @@ const clerkClient = createClerkClient({
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId: adminUserId } = await requireRole(["creator"])
+    const { userId: adminUserId } = await requirePlatformRole(["creator"])
     
     const { userIds, syncAll } = await request.json()
     

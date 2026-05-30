@@ -4,13 +4,15 @@
 export type { Roles, UserRole } from "./types"
 export { ROLE_HIERARCHY } from "./types"
 
-// Server-side functions (for API routes and server components)
+// Server-side functions (for API routes and server components).
+// All platform-role helpers carry the `Platform` suffix to disambiguate from
+// per-org role and per-game role concerns (which live in @playkit/auth/scopes).
 export {
-  checkRole,
-  hasAnyRole,
-  getCurrentRole,
-  hasMinimumRole,
-  requireRole,
+  checkPlatformRole,
+  hasAnyPlatformRole,
+  getCurrentPlatformRole,
+  hasMinimumPlatformRole,
+  requirePlatformRole,
   canAccessDashboard,
   canAccessLogs,
   canManageAllGames,
@@ -19,8 +21,8 @@ export {
   canViewGameLogs,
   hasSuperAdminAccess,
   canModifyUserRole,
-  getRoleLevel,
-  compareRoles,
+  getPlatformRoleLevel,
+  comparePlatformRoles,
 } from "./server"
 
 // Client-side exports

@@ -1,6 +1,6 @@
 import { cookies } from "next/headers"
 import { notFound, redirect } from "next/navigation"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getTitlesWithAccessibleGames } from "@playkit/db"
 import { ErrorBoundary, SidebarInset, SidebarProvider } from "@playkit/ui"
 import { DashboardSidebar } from "@/components/dashboard-shell/dashboard-sidebar"
@@ -32,7 +32,7 @@ export default async function StudioLayout({
 }) {
   let userId: string
   try {
-    const auth = await requireRole([
+    const auth = await requirePlatformRole([
       "developer",
       "maintainer",
       "administrator",

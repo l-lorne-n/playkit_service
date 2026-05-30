@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { assignTicket, getTicketById, createTicketReply } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -9,7 +9,7 @@ export async function PATCH(
   { params }: { params: Promise<{ ticketId: string }> }
 ) {
   try {
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { ticketId } = await params
     const body = await request.json()
     const { assignedTo } = body

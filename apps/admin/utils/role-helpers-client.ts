@@ -6,7 +6,7 @@ import { Roles } from '@playkit/auth'
 /**
  * 获取角色级别数字（客户端版本）
  */
-export const getRoleLevel = (role: Roles): number => {
+export const getPlatformRoleLevel = (role: Roles): number => {
   const roleHierarchy: Record<Roles, number> = {
     'player': 1,
     'developer': 2,
@@ -24,13 +24,13 @@ export const getRoleLevel = (role: Roles): number => {
  * @param targetRole 目标角色
  * @returns 比较结果
  */
-export const compareRoles = (currentRole: Roles, targetRole: Roles): {
+export const comparePlatformRoles = (currentRole: Roles, targetRole: Roles): {
   shouldUpgrade: boolean
   isDowngrade: boolean
   isSameOrLower: boolean
 } => {
-  const currentLevel = getRoleLevel(currentRole)
-  const targetLevel = getRoleLevel(targetRole)
+  const currentLevel = getPlatformRoleLevel(currentRole)
+  const targetLevel = getPlatformRoleLevel(targetRole)
 
   return {
     shouldUpgrade: targetLevel > currentLevel,

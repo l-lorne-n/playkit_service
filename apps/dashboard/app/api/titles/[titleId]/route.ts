@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getTitleWithGames, updateTitle, deleteTitle, isTitleOwner } from "@playkit/db"
-import { requireRole } from "@/utils/roles"
+import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { moderateText } from "@/lib/moderation"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
@@ -15,7 +15,7 @@ export async function GET(
   { params }: { params: Promise<{ titleId: string }> }
 ) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
     const { titleId } = await params
 
@@ -62,7 +62,7 @@ export async function PATCH(
   { params }: { params: Promise<{ titleId: string }> }
 ) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
     const { titleId } = await params
 
@@ -145,7 +145,7 @@ export async function DELETE(
   { params }: { params: Promise<{ titleId: string }> }
 ) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
     const { titleId } = await params
 

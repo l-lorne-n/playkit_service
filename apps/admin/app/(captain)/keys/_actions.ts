@@ -22,7 +22,7 @@ import {
 } from "./_schemas"
 import type { TemplateUsingKey, TestKeyResult } from "./_types"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { isActor, requireActorRole } from "@playkit/console/server"
+import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -36,7 +36,7 @@ function invalidateKeys() {
 export async function createKeyAction(
   input: CreateKeyInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateKeySchema, input)
@@ -77,7 +77,7 @@ export async function createKeyAction(
 export async function updateKeyAction(
   input: UpdateKeyInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateKeySchema, input)
@@ -129,7 +129,7 @@ export async function deleteKeyAction(
       }
   >
 > {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(DeleteKeySchema, input)
@@ -174,7 +174,7 @@ export async function deleteKeyAction(
 export async function migrateAndDeleteKeyAction(
   input: MigrateAndDeleteKeyInput,
 ): Promise<ActionResult<{ migratedCount: number }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(MigrateAndDeleteKeySchema, input)
@@ -224,7 +224,7 @@ export async function migrateAndDeleteKeyAction(
 export async function testKeyAction(
   input: TestKeyInput,
 ): Promise<ActionResult<TestKeyResult>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(TestKeySchema, input)

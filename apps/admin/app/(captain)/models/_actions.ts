@@ -26,7 +26,7 @@ import {
   ok,
   type ActionResult,
 } from "@playkit/console/server"
-import { isActor, requireActorRole } from "@playkit/console/server"
+import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -71,7 +71,7 @@ async function invalidate(): Promise<void> {
 export async function toggleBindingAction(
   input: BindingOverrideInput,
 ): Promise<ActionResult<{ code: string; enabled: boolean }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(BindingOverrideSchema, input)
@@ -106,7 +106,7 @@ export async function toggleBindingAction(
 export async function updateBindingWeightAction(
   input: BindingOverrideInput,
 ): Promise<ActionResult<{ code: string; weight: number }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(BindingOverrideSchema, input)
@@ -141,7 +141,7 @@ export async function updateBindingWeightAction(
 export async function resetBindingOverrideAction(
   input: ResetBindingOverrideInput,
 ): Promise<ActionResult<{ code: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ResetBindingOverrideSchema, input)
@@ -173,7 +173,7 @@ export async function resetBindingOverrideAction(
 export async function toggleModelGroupActiveAction(
   input: ModelOverrideInput,
 ): Promise<ActionResult<{ modelName: string; enabled: boolean }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ModelOverrideSchema, input)
@@ -208,7 +208,7 @@ export async function toggleModelGroupActiveAction(
 export async function updateModelGroupFailoverAction(
   input: ModelOverrideInput,
 ): Promise<ActionResult<{ modelName: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ModelOverrideSchema, input)
@@ -254,7 +254,7 @@ export async function updateModelGroupFailoverAction(
 export async function resetModelOverrideAction(
   input: ResetModelOverrideInput,
 ): Promise<ActionResult<{ modelName: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ResetModelOverrideSchema, input)
@@ -286,7 +286,7 @@ export async function resetModelOverrideAction(
 export async function upsertModelDisplayAction(
   input: ModelDisplayInput,
 ): Promise<ActionResult<{ code: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ModelDisplaySchema, input)

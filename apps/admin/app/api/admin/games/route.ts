@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import {
   getAllGames,
   deleteGame,
@@ -18,7 +18,7 @@ import { captureApiError } from "@playkit/common/sentry"
 
 export async function GET(request: NextRequest) {
   try {
-    const { userId, userRole } = await requireRole(["maintainer", "administrator", "super_admin","creator"])
+    const { userId, userRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin","creator"])
 
     const { searchParams } = new URL(request.url)
     const page = Number.parseInt(searchParams.get("page") || "1")
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { gameId } = await request.json()
 
@@ -76,7 +76,7 @@ export async function DELETE(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const { userId, userRole } = await requireRole(["maintainer", "administrator", "super_admin","creator"])
+    const { userId, userRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin","creator"])
 
     const { gameId, action, reason, revokeTokens, discountRate } = await request.json()
 

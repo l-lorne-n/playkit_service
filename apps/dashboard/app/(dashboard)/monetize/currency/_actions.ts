@@ -6,7 +6,7 @@ import {
   fail,
   isActor,
   ok,
-  requireActorRole,
+  requireActorPlatformRole,
   validate,
   writeAudit,
   type ActionResult,
@@ -28,7 +28,7 @@ const ALLOWED_ROLES = [
 export async function setCurrencyAction(
   input: SetCurrencyInput,
 ): Promise<ActionResult<{ channelId: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(SetCurrencySchema, input)

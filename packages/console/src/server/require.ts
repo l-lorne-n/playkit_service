@@ -12,7 +12,16 @@ export async function getActor(): Promise<Actor | ActionFail> {
   return { userId, role }
 }
 
-export async function requireActorRole(
+/**
+ * Gate a server action on the caller's PlayKit platform role
+ * (player / developer / maintainer / administrator / super_admin / creator).
+ * Returns the resolved Actor or an ActionFail to surface directly.
+ *
+ * Per-tenant authz (can THIS user edit THIS specific game) lives in
+ * `@playkit/auth/scopes` via requireScopeAction — these two helpers stack:
+ * platform role at the door, scope at the action.
+ */
+export async function requireActorPlatformRole(
   allowed: Roles[],
 ): Promise<Actor | ActionFail> {
   const actor = await getActor()
@@ -23,7 +32,7 @@ export async function requireActorRole(
   return actor
 }
 
-export async function requireMinRole(
+export async function requireActorMinPlatformRole(
   min: Roles,
 ): Promise<Actor | ActionFail> {
   const actor = await getActor()

@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { createClerkClient } from "@clerk/nextjs/server"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -11,7 +11,7 @@ const clerkClient = createClerkClient({
 // 封禁用户
 export async function POST(request: NextRequest) {
   try {
-    const { userId: adminUserId } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { userId } = await request.json()
 
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 获取管理员角色信息
-    const { userRole: adminRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     // 获取目标用户信息
     const targetUser = await clerkClient.users.getUser(userId)
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
 // 解封用户
 export async function DELETE(request: NextRequest) {
   try {
-    const { userId: adminUserId } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { userId } = await request.json()
 
@@ -78,7 +78,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // 获取管理员角色信息
-    const { userRole: adminRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     // 获取目标用户信息
     const targetUser = await clerkClient.users.getUser(userId)

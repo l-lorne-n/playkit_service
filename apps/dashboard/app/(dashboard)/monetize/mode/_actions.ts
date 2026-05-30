@@ -7,7 +7,7 @@ import {
   fail,
   isActor,
   ok,
-  requireActorRole,
+  requireActorPlatformRole,
   validate,
   writeAudit,
   type ActionResult,
@@ -37,7 +37,7 @@ export async function setBillingModeAction(
     blockPlayerAiAccess: boolean
   }>
 > {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(SetBillingModeSchema, input)

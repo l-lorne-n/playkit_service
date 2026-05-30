@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import {
   getAllActiveSimulations,
   enableSimulation,
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Require maintainer+ role
-    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const simulations = await getAllActiveSimulations()
 
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Require maintainer+ role
-    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const body = await request.json()
     const { templateId, mode, errorType } = body as {
@@ -132,7 +132,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Require maintainer+ role
-    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const count = await clearAllSimulations()
 

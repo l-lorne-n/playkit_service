@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
 import { db } from "@playkit/db"
 import { recharge_promotion_claims, recharge_promotions } from "@playkit/db/schema"
@@ -8,7 +8,7 @@ import { desc, sql } from "@playkit/db/orm"
 // GET - 获取所有充值活动使用记录
 export async function GET() {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const claims = await db.execute(sql`
       SELECT

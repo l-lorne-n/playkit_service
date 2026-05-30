@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import {
   getGroupTemplates,
   getProviderHealthInfo,
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { searchParams } = new URL(request.url)
     const groupId = searchParams.get("groupId")
@@ -87,7 +87,7 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { searchParams } = new URL(request.url)
     const groupId = searchParams.get("groupId")

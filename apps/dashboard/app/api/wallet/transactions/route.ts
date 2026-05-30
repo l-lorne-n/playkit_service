@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getTransactions, transactionToApiResponse, type TransactionType } from "@playkit/db"
-import { requireRole } from "@/utils/roles"
+import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -10,7 +10,7 @@ import { captureApiError } from "@playkit/common/sentry"
  */
 export async function GET(request: NextRequest) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     const { ownerId } = await getOwnerContext()
 

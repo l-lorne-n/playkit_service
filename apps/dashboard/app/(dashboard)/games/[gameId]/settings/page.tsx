@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { clerkClient } from "@clerk/nextjs/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { hasScope } from "@playkit/auth/scopes"
 import { getGameById, getGameMembership } from "@playkit/db"
 import { getOwnerContext } from "@/utils/owner"
@@ -19,7 +19,7 @@ export default async function GameSettingsPage({
 }) {
   const { gameId } = await params
 
-  const auth = await requireRole([
+  const auth = await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

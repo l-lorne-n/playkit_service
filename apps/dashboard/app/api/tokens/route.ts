@@ -19,14 +19,14 @@ import {
   deleteToken,
 } from "@playkit/db"
 import { setTokenBalance } from "@playkit/db"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getOwnerContext } from "@/utils/owner"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
 export async function GET(request: NextRequest) {
   try {
-    const { userId, userRole } = await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
 
     const tokens = await getDeveloperTokensByOwner(ownerId)
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
     const { name, maxBudget } = await request.json()
 
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    const { userId } = await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { tokenId, action, name, balance } = await request.json()
 
     if (!tokenId || !action) {
@@ -154,7 +154,7 @@ export async function PUT(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const { userId } = await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { tokenId } = await request.json()
 
     if (!tokenId) {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { db } from "@playkit/db"
 import { registered_clients } from "@playkit/db/schema"
 import { eq } from '@playkit/db/orm'
@@ -9,7 +9,7 @@ import { randomBytes } from 'crypto'
 // POST - 重新生成 secret
 export async function POST(request: NextRequest) {
   try {
-    await requireRole(['administrator', 'super_admin', 'creator'])
+    await requirePlatformRole(['administrator', 'super_admin', 'creator'])
 
     const body = await request.json()
     const { id } = body

@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { SdkPageClient } from "./_components/sdk-page-client"
 
 export const metadata: Metadata = { title: "SDK · PlayKit" }
 
 export default async function SdkPage() {
-  await requireRole([
+  await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

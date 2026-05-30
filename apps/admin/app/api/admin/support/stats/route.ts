@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getTicketStats } from "@playkit/db"
 import { db } from "@playkit/db"
 import { sql } from "@playkit/db/orm"
@@ -9,7 +9,7 @@ import { captureApiError } from "@playkit/common/sentry"
 // GET /api/admin/support/stats - 管理员获取工单统计
 export async function GET(request: NextRequest) {
   try {
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     console.log("[ADMIN] Support stats request from:", userId, "role:", userRole)
 
     // 获取基础统计数据

@@ -7,7 +7,7 @@
 
 import { type NextRequest, NextResponse } from "next/server"
 import { createClerkClient } from "@clerk/backend"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getWallet, getTransactions, adjustBalance, ensureWallet, transactionToApiResponse } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -21,7 +21,7 @@ export async function GET(
   { params }: { params: Promise<{ orgId: string }> }
 ) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { orgId } = await params
     const { searchParams } = new URL(request.url)
@@ -88,7 +88,7 @@ export async function POST(
   { params }: { params: Promise<{ orgId: string }> }
 ) {
   try {
-    const { userId: adminUserId } = await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId: adminUserId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { orgId } = await params
     const body = await request.json()

@@ -7,7 +7,7 @@ import {
   fail,
   isActor,
   ok,
-  requireActorRole,
+  requireActorPlatformRole,
   validate,
   writeAudit,
   type ActionResult,
@@ -46,7 +46,7 @@ function revalidate() {
 export async function updateAlertPrefsAction(
   input: UpdateAlertPrefsInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateAlertPrefsSchema, input)
@@ -101,7 +101,7 @@ export async function updateAlertPrefsAction(
 export async function updateNotificationPrefsAction(
   input: UpdateNotificationPrefsInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateNotificationPrefsSchema, input)

@@ -5,7 +5,7 @@ import {
   walletToApiResponse,
   getGameById,
 } from "@playkit/db"
-import { requireRole } from "@/utils/roles"
+import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { isChineseRegion } from "@/lib/geo-utils"
 import { captureApiError } from "@playkit/common/sentry"
@@ -16,7 +16,7 @@ import { captureApiError } from "@playkit/common/sentry"
  */
 export async function GET(request: NextRequest) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     const { searchParams } = new URL(request.url)
     const gameId = searchParams.get("gameId")

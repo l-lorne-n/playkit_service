@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { db } from "@playkit/db"
 import { sql, eq } from "@playkit/db/orm"
 import { ticket_categories } from "@playkit/db/schema"
@@ -8,7 +8,7 @@ import { captureApiError } from "@playkit/common/sentry"
 // GET /api/admin/support/categories - 管理员获取分类列表
 export async function GET(request: NextRequest) {
   try {
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     console.log("[ADMIN] Categories request from:", userId, "role:", userRole)
 
     const categories = await db
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
 // POST /api/admin/support/categories - 创建分类或创建默认分类
 export async function POST(request: NextRequest) {
   try {
-    const { userId, userRole } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     console.log("[ADMIN] Create category request from:", userId, "role:", userRole)
 
     const body = await request.json()

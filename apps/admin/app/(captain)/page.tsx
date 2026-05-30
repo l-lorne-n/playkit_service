@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { AdminStatsOverview } from "@/components/admin-stats-overview"
 
 export const metadata: Metadata = {
@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 }
 
 export default async function OverviewPage() {
-  const { userRole } = await requireRole([
+  const { userRole } = await requirePlatformRole([
     "maintainer",
     "administrator",
     "super_admin",

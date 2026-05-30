@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@/utils/roles"
+import { requirePlatformRole } from "@/utils/roles"
 import {
   getAvailableGiftsForUser,
   getUserGiftClaims,
@@ -11,7 +11,7 @@ import { captureApiError } from "@playkit/common/sentry"
 // GET - 获取用户可领取的礼品和已领取记录  
 export async function GET() {
   try {
-    const { userId, userRole } = await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     
     // 获取可领取的礼品
     const availableGifts = await getAvailableGiftsForUser(userId, userRole)
@@ -37,7 +37,7 @@ export async function GET() {
 // POST - 领取礼品
 export async function POST(request: NextRequest) {
   try {
-    const { userId, userRole } = await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     const { giftName } = await request.json()
 

@@ -15,7 +15,7 @@ import {
   fail,
   isActor,
   ok,
-  requireActorRole,
+  requireActorPlatformRole,
   validate,
   writeAudit,
   type ActionResult,
@@ -56,7 +56,7 @@ function revalidate() {
 export async function updateAuthBasicsAction(
   input: UpdateAuthBasicsInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateAuthBasicsSchema, input)
@@ -120,7 +120,7 @@ export async function updateAuthBasicsAction(
 export async function createTokenAction(
   input: CreateTokenInput,
 ): Promise<ActionResult<{ id: string; name: string | null }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateTokenSchema, input)
@@ -171,7 +171,7 @@ export async function createTokenAction(
 export async function revokeTokenAction(
   input: RevokeTokenInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(RevokeTokenSchema, input)
@@ -220,7 +220,7 @@ export async function revokeTokenAction(
 export async function enableSteamAuthAction(
   input: EnableSteamAuthInput,
 ): Promise<ActionResult<{ enabled: boolean }>> {
-  const actor = await requireActorRole([...STEAM_TOGGLE_ROLES])
+  const actor = await requireActorPlatformRole([...STEAM_TOGGLE_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(EnableSteamAuthSchema, input)
@@ -259,7 +259,7 @@ export async function enableSteamAuthAction(
 export async function updateSteamConfigAction(
   input: UpdateSteamConfigInput,
 ): Promise<ActionResult<{ appId: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateSteamConfigSchema, input)

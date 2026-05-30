@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { loadActivityView, parseRange } from "./_loaders"
 import { ActivityPageClient } from "./_components/activity-page-client"
 import { NoBuildState } from "../../monetize/_lib/no-channel"
@@ -14,7 +14,7 @@ export default async function ActivityPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requireRole([
+  await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

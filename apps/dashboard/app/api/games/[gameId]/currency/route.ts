@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
+import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
-import { requireGameOwnership } from "@/utils/game-permissions"
+import { gateGameAccess } from "@/app/api/_lib/game-gate"
 import {
-  getGameCurrencyConfig,
   ensureGameCurrencyConfig,
   updateGameCurrencyConfig,
   STANDALONE_DISPLAY_RATE,
@@ -20,31 +19,30 @@ export async function GET(
   context: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    const { userId } = await auth()
-    if (!userId) {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED },
-        { status: 401 }
-      )
-    }
-
-    const { ownerId } = await getOwnerContext()
+    const { userId, userRole } = await requirePlatformRole([
+      "developer",
+      "maintainer",
+      "administrator",
+      "super_admin",
+      "creator",
+    ])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { gameId } = await context.params
 
-    // Verify ownership
-    const { result, game } = await requireGameOwnership(gameId, ownerId)
-    if (!result.allowed) {
-      return NextResponse.json(
-        { error: result.errorMessage, code: result.errorCode },
-        { status: result.statusCode || 404 }
-      )
-    }
+    const g = await gateGameAccess({
+      gameId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "game:read",
+    })
+    if (!g.ok) return g.response
 
-    // Get or create currency config
     const config = await ensureGameCurrencyConfig(gameId)
 
     // For standalone games, force display rate to 1
-    const isStandalone = !game?.channel_type || game.channel_type === 'standalone'
+    const isStandalone = !g.game.channel_type || g.game.channel_type === "standalone"
     if (isStandalone) {
       config.usd_to_display_rate = STANDALONE_DISPLAY_RATE
     }
@@ -69,44 +67,30 @@ export async function PATCH(
   context: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    const { userId } = await auth()
-    if (!userId) {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED },
-        { status: 401 }
-      )
-    }
-
-    const { ownerId } = await getOwnerContext()
+    const { userId, userRole } = await requirePlatformRole([
+      "developer",
+      "maintainer",
+      "administrator",
+      "super_admin",
+      "creator",
+    ])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { gameId } = await context.params
     const body = await request.json()
 
-    // Verify ownership
-    const { result, game } = await requireGameOwnership(gameId, ownerId)
-    if (!result.allowed) {
-      return NextResponse.json(
-        { error: result.errorMessage, code: result.errorCode },
-        { status: result.statusCode || 404 }
-      )
-    }
-
-    // Check if game is modifiable
-    if (game?.is_suspended) {
-      return NextResponse.json(
-        { error: "Game is suspended. Cannot update settings.", code: ERROR_CODES.GAME_SUSPENDED },
-        { status: 403 }
-      )
-    }
-
-    if (game?.is_hosted) {
-      return NextResponse.json(
-        { error: "Game is hosted by the platform. Cannot update settings.", code: ERROR_CODES.GAME_HOSTED },
-        { status: 403 }
-      )
-    }
+    const g = await gateGameAccess({
+      gameId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "game:edit",
+      requireModifiable: true,
+    })
+    if (!g.ok) return g.response
 
     // For standalone games, ignore usd_to_display_rate modifications
-    const isStandalone = !game?.channel_type || game.channel_type === 'standalone'
+    const isStandalone = !g.game.channel_type || g.game.channel_type === "standalone"
     if (isStandalone) {
       delete body.usd_to_display_rate
     }

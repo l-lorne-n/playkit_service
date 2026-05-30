@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { clerkClient, currentUser } from "@clerk/nextjs/server"
 import { getOwnerContext } from "@/utils/owner"
 import { getGamesByOwner, getWallet } from "@playkit/db"
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic"
 
 export default async function OrgPage() {
-  await requireRole([
+  await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

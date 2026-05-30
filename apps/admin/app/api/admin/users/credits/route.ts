@@ -6,7 +6,7 @@
  */
 
 import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { adjustBalance, ensureWallet, getWallet } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   console.warn("[DEPRECATED] /api/admin/users/credits is deprecated. Use /api/admin/wallet/adjust instead.")
 
   try {
-    const { userId: adminUserId } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { userId, amount, operation } = await request.json()
 
@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
   console.warn("[DEPRECATED] /api/admin/users/credits is deprecated. Use /api/admin/wallet/[userId] instead.")
 
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { searchParams } = new URL(request.url)
     const userId = searchParams.get("userId")

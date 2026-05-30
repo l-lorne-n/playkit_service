@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@/lib/utils/roles"
+import { requirePlatformRole } from "@/lib/utils/roles"
 import { getOwnerContext } from "@/lib/utils/owner"
 import { mbDb, workflow_definitions } from "@playkit/microbackend-db"
 import { eq, and, isNull } from "@playkit/db/orm"
@@ -26,7 +26,7 @@ export async function GET(
   { params }: { params: Promise<{ workflowId: string }> }
 ) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
     const { workflowId } = await params
 
@@ -50,7 +50,7 @@ export async function PUT(
   { params }: { params: Promise<{ workflowId: string }> }
 ) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
     const { workflowId } = await params
 
@@ -104,7 +104,7 @@ export async function DELETE(
   { params }: { params: Promise<{ workflowId: string }> }
 ) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
     const { workflowId } = await params
 

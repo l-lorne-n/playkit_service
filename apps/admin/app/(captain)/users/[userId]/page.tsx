@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { ROLE_HIERARCHY } from "@playkit/auth"
 import { getUserDetail, getUserWallet } from "../_loaders"
 import { UserDetailClient } from "../_components/user-detail-client"
@@ -12,7 +12,7 @@ export default async function UserDetailPage({
 }: {
   params: Promise<{ userId: string }>
 }) {
-  const { userRole } = await requireRole([
+  const { userRole } = await requirePlatformRole([
     "administrator",
     "super_admin",
     "creator",

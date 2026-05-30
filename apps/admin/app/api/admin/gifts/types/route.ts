@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
 import { db } from "@playkit/db"
 import { developer_gift_types } from "@playkit/db/schema"
@@ -8,7 +8,7 @@ import { desc, eq, sql } from "@playkit/db/orm"
 // GET - 获取所有礼物类型
 export async function GET() {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const giftTypes = await db
       .select()
@@ -36,7 +36,7 @@ export async function GET() {
 // POST - 创建新的礼物类型
 export async function POST(request: NextRequest) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const {
       name,

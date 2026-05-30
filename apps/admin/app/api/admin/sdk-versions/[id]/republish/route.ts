@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { republishSDKVersion, getSDKVersionById } from "@playkit/db"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { ERROR_CODES } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -10,7 +10,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { userId } = await requireRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { id } = await params
 

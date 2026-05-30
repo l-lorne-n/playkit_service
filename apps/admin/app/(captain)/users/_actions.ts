@@ -22,7 +22,7 @@ import {
   type WalletStatusInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { requireActorRole, isActor } from "@playkit/console/server"
+import { requireActorPlatformRole, isActor } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -38,7 +38,7 @@ const MANAGERS: Roles[] = [
 export async function updateUserRole(
   input: UpdateUserRoleInput,
 ): Promise<ActionResult<{ userId: string; role: Roles }>> {
-  const actor = await requireActorRole(MANAGERS)
+  const actor = await requireActorPlatformRole(MANAGERS)
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateUserRoleSchema, input)
@@ -115,7 +115,7 @@ export async function updateUserRole(
 export async function setUserBan(
   input: SetBanInput,
 ): Promise<ActionResult<{ userId: string; banned: boolean }>> {
-  const actor = await requireActorRole(MANAGERS)
+  const actor = await requireActorPlatformRole(MANAGERS)
   if (!isActor(actor)) return actor
 
   const parsed = validate(SetBanSchema, input)
@@ -158,7 +158,7 @@ export async function setUserBan(
 export async function adjustUserWallet(
   input: AdjustWalletInput,
 ): Promise<ActionResult<{ balanceUsd: number }>> {
-  const actor = await requireActorRole([
+  const actor = await requireActorPlatformRole([
     "maintainer",
     "administrator",
     "super_admin",
@@ -208,7 +208,7 @@ export async function adjustUserWallet(
 export async function setUserWalletStatus(
   input: WalletStatusInput,
 ): Promise<ActionResult<{ isActive: boolean }>> {
-  const actor = await requireActorRole([
+  const actor = await requireActorPlatformRole([
     "maintainer",
     "administrator",
     "super_admin",

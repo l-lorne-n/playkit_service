@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { createNotification, getNotifications, getNotificationStats } from "@playkit/db"
 import { NotificationConditions } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
@@ -7,7 +7,7 @@ import { captureApiError } from "@playkit/common/sentry"
 // GET /api/admin/notifications - 获取所有通知
 export async function GET(request: NextRequest) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { searchParams } = new URL(request.url)
     const isActive = searchParams.get("isActive")
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
 // POST /api/admin/notifications - 创建新通知
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const body = await request.json()
     const {

@@ -122,6 +122,7 @@ export {
 // Per-game collaboration (migration 0014)
 export {
   getGameMembership,
+  getGameMembershipsByUser,
   listGameMembers,
   addGameMember,
   updateGameMemberRole,

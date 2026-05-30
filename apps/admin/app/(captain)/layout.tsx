@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { ErrorBoundary, SidebarInset, SidebarProvider } from "@playkit/ui"
 import { CaptainHeader } from "@/components/captain/captain-header"
 import { CaptainSidebar } from "@/components/captain/captain-sidebar"
@@ -13,7 +13,7 @@ export default async function CaptainLayout({
 }) {
   let userRole
   try {
-    const session = await requireRole([
+    const session = await requirePlatformRole([
       "maintainer",
       "administrator",
       "super_admin",

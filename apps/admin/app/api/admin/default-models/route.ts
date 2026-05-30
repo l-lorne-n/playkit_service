@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import {
   getDefaultModelMappings,
   createDefaultModelMapping,
@@ -13,7 +13,7 @@ import { captureApiError } from "@playkit/common/sentry"
  */
 export async function GET(request: NextRequest) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     const { searchParams } = new URL(request.url)
     const modelType = searchParams.get("type") as 'text' | 'image' | 'transcription' | null
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await requireRole(["administrator", "super_admin", "creator"])
+    const { userId } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { virtualName, templateName, reason } = await request.json()
 

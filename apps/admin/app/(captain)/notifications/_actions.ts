@@ -21,7 +21,7 @@ import {
   type UpdateNotificationInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { requireActorRole, isActor } from "@playkit/console/server"
+import { requireActorPlatformRole, isActor } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 import type { NotificationConditionsDTO, NotificationRow, NotificationType } from "./_types"
@@ -74,7 +74,7 @@ function toRow(n: SystemNotification): NotificationRow {
 export async function createNotificationAction(
   input: CreateNotificationInput,
 ): Promise<ActionResult<NotificationRow>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateNotificationSchema, input)
@@ -117,7 +117,7 @@ export async function createNotificationAction(
 export async function updateNotificationAction(
   input: UpdateNotificationInput,
 ): Promise<ActionResult<NotificationRow>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateNotificationSchema, input)
@@ -163,7 +163,7 @@ export async function updateNotificationAction(
 export async function deleteNotificationAction(
   input: DeleteNotificationInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(DeleteNotificationSchema, input)
@@ -191,7 +191,7 @@ export async function deleteNotificationAction(
 export async function toggleNotificationAction(
   input: ToggleNotificationInput,
 ): Promise<ActionResult<{ id: string; isActive: boolean }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ToggleNotificationSchema, input)

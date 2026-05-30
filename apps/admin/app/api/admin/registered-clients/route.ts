@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { db } from "@playkit/db"
 import { registered_clients } from "@playkit/db/schema"
 import { eq } from '@playkit/db/orm'
@@ -9,7 +9,7 @@ import { randomBytes } from 'crypto'
 // GET - 获取所有 registered clients
 export async function GET(request: NextRequest) {
   try {
-    await requireRole(['administrator', 'super_admin', 'creator'])
+    await requirePlatformRole(['administrator', 'super_admin', 'creator'])
 
     const clients = await db
       .select({
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 // POST - 创建新 client
 export async function POST(request: NextRequest) {
   try {
-    await requireRole(['administrator', 'super_admin', 'creator'])
+    await requirePlatformRole(['administrator', 'super_admin', 'creator'])
 
     const body = await request.json()
     const { client_id, client_name, auto_consent, allowed_scopes, allowed_game_ids, notes } = body
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
 // PATCH - 更新 client
 export async function PATCH(request: NextRequest) {
   try {
-    await requireRole(['administrator', 'super_admin', 'creator'])
+    await requirePlatformRole(['administrator', 'super_admin', 'creator'])
 
     const body = await request.json()
     const { id, ...updates } = body
@@ -111,7 +111,7 @@ export async function PATCH(request: NextRequest) {
 // DELETE - 删除 client
 export async function DELETE(request: NextRequest) {
   try {
-    await requireRole(['administrator', 'super_admin', 'creator'])
+    await requirePlatformRole(['administrator', 'super_admin', 'creator'])
 
     const body = await request.json()
     const { id } = body

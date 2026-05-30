@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getGamesByTitle, createChannelVersion, isTitleOwner, getUsedChannels } from "@playkit/db"
-import { requireRole } from "@/utils/roles"
+import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -16,7 +16,7 @@ export async function GET(
   { params }: { params: Promise<{ titleId: string }> }
 ) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
     const { titleId } = await params
 
@@ -68,7 +68,7 @@ export async function POST(
   { params }: { params: Promise<{ titleId: string }> }
 ) {
   try {
-    await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId, userId } = await getOwnerContext()
     const { titleId } = await params
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getOwnerContext } from "@/utils/owner"
 import { loadLogs } from "./_loaders"
 import { LogsPageClient } from "./_components/logs-page-client"
@@ -24,7 +24,7 @@ export default async function LogsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requireRole([
+  await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

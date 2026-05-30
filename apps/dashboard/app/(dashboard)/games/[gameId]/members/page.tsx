@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { hasScope } from "@playkit/auth/scopes"
 import { loadMembersBootstrap } from "./_loaders"
 import { MembersPageClient } from "./_components/members-page-client"
@@ -18,7 +18,7 @@ export default async function GameMembersPage({
 }) {
   const { gameId } = await params
 
-  const { userId } = await requireRole([
+  const { userId } = await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

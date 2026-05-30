@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { getCurrentRole } from "@/utils/roles"
+import { getCurrentPlatformRole } from "@/utils/roles"
 import { auth } from "@clerk/nextjs/server"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -12,7 +12,7 @@ export async function GET() {
       return NextResponse.json({ error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED }, { status: 401 })
     }
 
-    const role = await getCurrentRole()
+    const role = await getCurrentPlatformRole()
     return NextResponse.json({ role })
   } catch (error) {
     console.error("[SERVER] Failed to get user role:", error)

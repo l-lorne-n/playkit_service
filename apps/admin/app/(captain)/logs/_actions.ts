@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { isActor, requireActorRole } from "@playkit/console/server"
+import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
 /**
@@ -13,7 +13,7 @@ import { writeAudit } from "@playkit/console/server"
 export async function refreshLogsAction(
   input: { tab: "system" | "admin" },
 ): Promise<ActionResult<{ tab: "system" | "admin" }>> {
-  const actor = await requireActorRole([
+  const actor = await requireActorPlatformRole([
     "maintainer",
     "administrator",
     "super_admin",

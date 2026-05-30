@@ -23,7 +23,7 @@ import {
   type UpdateSDKVersionInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { isActor, requireActorRole } from "@playkit/console/server"
+import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -55,7 +55,7 @@ function nonEmpty(s: string): string | undefined {
 export async function createSDKVersionAction(
   input: CreateSDKVersionInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateSDKVersionSchema, input)
@@ -111,7 +111,7 @@ export async function createSDKVersionAction(
 export async function updateSDKVersionAction(
   input: UpdateSDKVersionInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateSDKVersionSchema, input)
@@ -155,7 +155,7 @@ export async function updateSDKVersionAction(
 export async function publishSDKVersionAction(
   input: IdOnlyInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(IdOnlySchema, input)
@@ -188,7 +188,7 @@ export async function publishSDKVersionAction(
 export async function deprecateSDKVersionAction(
   input: DeprecateInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(DeprecateSchema, input)
@@ -226,7 +226,7 @@ export async function deprecateSDKVersionAction(
 export async function republishSDKVersionAction(
   input: IdOnlyInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(IdOnlySchema, input)
@@ -259,7 +259,7 @@ export async function republishSDKVersionAction(
 export async function setRecommendedSDKVersionAction(
   input: IdOnlyInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(IdOnlySchema, input)
@@ -292,7 +292,7 @@ export async function setRecommendedSDKVersionAction(
 export async function unsetRecommendedSDKVersionAction(
   input: IdOnlyInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...MAINTAINERS])
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(IdOnlySchema, input)
@@ -323,7 +323,7 @@ export async function unsetRecommendedSDKVersionAction(
 export async function deleteSDKVersionAction(
   input: IdOnlyInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ADMINS])
+  const actor = await requireActorPlatformRole([...ADMINS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(IdOnlySchema, input)

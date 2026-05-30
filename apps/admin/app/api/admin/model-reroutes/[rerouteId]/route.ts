@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getRerouteById, updateReroute, deleteReroute, toggleRerouteStatus, checkRerouteLoop } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -9,7 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ rerouteId: string }> }
 ) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { rerouteId } = await params
 
     const reroute = await getRerouteById(rerouteId)
@@ -35,7 +35,7 @@ export async function PUT(
   { params }: { params: Promise<{ rerouteId: string }> }
 ) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { rerouteId } = await params
 
     const body = await request.json()
@@ -125,7 +125,7 @@ export async function DELETE(
   { params }: { params: Promise<{ rerouteId: string }> }
 ) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { rerouteId } = await params
 
     const success = await deleteReroute(rerouteId)

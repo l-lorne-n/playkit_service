@@ -5,7 +5,7 @@ import { auth } from '@clerk/nextjs/server'
  * 检查当前用户是否拥有指定角色
  * 使用sessionClaims进行快速权限检查，无需额外网络请求
  */
-export const checkRole = async (role: Roles): Promise<boolean> => {
+export const checkPlatformRole = async (role: Roles): Promise<boolean> => {
   const { sessionClaims } = await auth()
   return sessionClaims?.metadata?.role === role
 }
@@ -13,7 +13,7 @@ export const checkRole = async (role: Roles): Promise<boolean> => {
 /**
  * 检查当前用户是否拥有指定角色列表中的任一角色
  */
-export const hasAnyRole = async (roles: Roles[]): Promise<boolean> => {
+export const hasAnyPlatformRole = async (roles: Roles[]): Promise<boolean> => {
   const { sessionClaims } = await auth()
   const userRole = sessionClaims?.metadata?.role
   return userRole ? roles.includes(userRole) : false
@@ -22,7 +22,7 @@ export const hasAnyRole = async (roles: Roles[]): Promise<boolean> => {
 /**
  * 获取当前用户角色
  */
-export const getCurrentRole = async (): Promise<Roles> => {
+export const getCurrentPlatformRole = async (): Promise<Roles> => {
   const { sessionClaims } = await auth()
   return sessionClaims?.metadata?.role || 'player'
 }
@@ -31,7 +31,7 @@ export const getCurrentRole = async (): Promise<Roles> => {
  * 权限级别检查 - 检查用户权限是否满足最低要求
  * 权限级别: player < developer < maintainer < administrator < super_admin < creator
  */
-export const hasMinimumRole = async (minimumRole: Roles): Promise<boolean> => {
+export const hasMinimumPlatformRole = async (minimumRole: Roles): Promise<boolean> => {
   const roleHierarchy: Record<Roles, number> = {
     'player': 1,
     'developer': 2,
@@ -41,7 +41,7 @@ export const hasMinimumRole = async (minimumRole: Roles): Promise<boolean> => {
     'creator': 6
   }
 
-  const userRole = await getCurrentRole()
+  const userRole = await getCurrentPlatformRole()
   const userLevel = roleHierarchy[userRole]
   const requiredLevel = roleHierarchy[minimumRole]
 
@@ -52,7 +52,7 @@ export const hasMinimumRole = async (minimumRole: Roles): Promise<boolean> => {
  * 要求特定角色的装饰器函数
  * 如果用户没有权限则抛出错误
  */
-export const requireRole = async (allowedRoles: Roles[]): Promise<{
+export const requirePlatformRole = async (allowedRoles: Roles[]): Promise<{
   userId: string
   userRole: Roles
 }> => {
@@ -75,29 +75,29 @@ export const requireRole = async (allowedRoles: Roles[]): Promise<{
 
 // 便捷权限检查函数 - 基于新的角色权限定义
 export const canAccessDashboard = async (): Promise<boolean> => {
-  return await hasMinimumRole('developer')
+  return await hasMinimumPlatformRole('developer')
 }
 
 export const canAccessLogs = async (): Promise<boolean> => {
-  return await hasMinimumRole('administrator')
+  return await hasMinimumPlatformRole('administrator')
 }
 
 export const canManageAllGames = async (): Promise<boolean> => {
   // Administrator, Super_Admin, Creator 可以管理所有游戏
-  return await hasMinimumRole('administrator')
+  return await hasMinimumPlatformRole('administrator')
 }
 
 export const canDeleteGames = async (): Promise<boolean> => {
-  return await hasMinimumRole('administrator')
+  return await hasMinimumPlatformRole('administrator')
 }
 
 export const canViewAllGames = async (): Promise<boolean> => {
   // Maintainer 及以上可以查看所有游戏（只读）
-  return await hasMinimumRole('maintainer')
+  return await hasMinimumPlatformRole('maintainer')
 }
 
 export const canViewGameLogs = async (): Promise<boolean> => {
-  return await hasMinimumRole('administrator')
+  return await hasMinimumPlatformRole('administrator')
 }
 
 /**
@@ -106,7 +106,7 @@ export const canViewGameLogs = async (): Promise<boolean> => {
  * Creator: 全部权限
  */
 export const hasSuperAdminAccess = async (): Promise<boolean> => {
-  return await hasMinimumRole('super_admin')
+  return await hasMinimumPlatformRole('super_admin')
 }
 
 /**
@@ -115,7 +115,7 @@ export const hasSuperAdminAccess = async (): Promise<boolean> => {
  * @param newRole 要设置的新角色
  */
 export const canModifyUserRole = async (targetRole: Roles, newRole?: Roles): Promise<boolean> => {
-  const currentRole = await getCurrentRole()
+  const currentRole = await getCurrentPlatformRole()
 
   if (currentRole === 'creator') {
     // Creator 可以修改任何人的角色
@@ -140,7 +140,7 @@ export const canModifyUserRole = async (targetRole: Roles, newRole?: Roles): Pro
 /**
  * 获取角色级别数字
  */
-export const getRoleLevel = (role: Roles): number => {
+export const getPlatformRoleLevel = (role: Roles): number => {
   const roleHierarchy: Record<Roles, number> = {
     'player': 1,
     'developer': 2,
@@ -158,13 +158,13 @@ export const getRoleLevel = (role: Roles): number => {
  * @param targetRole 目标角色
  * @returns 比较结果
  */
-export const compareRoles = (currentRole: Roles, targetRole: Roles): {
+export const comparePlatformRoles = (currentRole: Roles, targetRole: Roles): {
   shouldUpgrade: boolean
   isDowngrade: boolean
   isSameOrLower: boolean
 } => {
-  const currentLevel = getRoleLevel(currentRole)
-  const targetLevel = getRoleLevel(targetRole)
+  const currentLevel = getPlatformRoleLevel(currentRole)
+  const targetLevel = getPlatformRoleLevel(targetRole)
 
   return {
     shouldUpgrade: targetLevel > currentLevel,

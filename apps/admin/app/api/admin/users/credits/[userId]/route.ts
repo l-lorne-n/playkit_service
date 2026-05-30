@@ -6,7 +6,7 @@
  */
 
 import { type NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { ensureWallet } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -19,7 +19,7 @@ export async function GET(
   console.warn("[DEPRECATED] /api/admin/users/credits/[userId] is deprecated. Use /api/admin/wallet/[userId] instead.")
 
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { userId } = await params
 

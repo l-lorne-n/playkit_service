@@ -16,7 +16,7 @@ import {
   type UpdateDiscountInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { requireActorRole, isActor } from "@playkit/console/server"
+import { requireActorPlatformRole, isActor } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -29,7 +29,7 @@ const MANAGERS = [
 export async function toggleSuspendGame(
   input: SuspendGameInput,
 ): Promise<ActionResult<{ gameId: string; suspended: boolean }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(SuspendGameSchema, input)
@@ -63,7 +63,7 @@ export async function toggleSuspendGame(
 export async function deleteGameAction(
   input: DeleteGameInput,
 ): Promise<ActionResult<{ gameId: string }>> {
-  const actor = await requireActorRole(["administrator", "creator"])
+  const actor = await requireActorPlatformRole(["administrator", "creator"])
   if (!isActor(actor)) return actor
 
   const parsed = validate(DeleteGameSchema, input)
@@ -89,7 +89,7 @@ export async function deleteGameAction(
 export async function updateDiscountAction(
   input: UpdateDiscountInput,
 ): Promise<ActionResult<{ discountRate: number }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateDiscountSchema, input)

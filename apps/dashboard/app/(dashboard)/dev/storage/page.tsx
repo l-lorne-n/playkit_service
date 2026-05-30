@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getTitlesWithGamesByOwner } from "@playkit/db"
 import { getOwnerContext } from "@/utils/owner"
 import { buildScopeUrl, resolveScope } from "@/lib/dashboard/scope"
@@ -15,7 +15,7 @@ export default async function StoragePage({
 }: {
   searchParams: Promise<{ title?: string; channel?: string }>
 }) {
-  await requireRole([
+  await requirePlatformRole([
     "developer",
     "maintainer",
     "administrator",

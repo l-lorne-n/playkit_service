@@ -21,7 +21,7 @@ import {
   type UpdateClientInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { isActor, requireActorRole } from "@playkit/console/server"
+import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -62,7 +62,7 @@ function parseGameIds(raw: string | undefined): string[] | null {
 export async function createRegisteredClientAction(
   input: CreateClientInput,
 ): Promise<ActionResult<{ id: string; clientId: string; clientSecret: string }>> {
-  const actor = await requireActorRole([...ADMINS])
+  const actor = await requireActorPlatformRole([...ADMINS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateClientSchema, input)
@@ -116,7 +116,7 @@ export async function createRegisteredClientAction(
 export async function updateRegisteredClientAction(
   input: UpdateClientInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ADMINS])
+  const actor = await requireActorPlatformRole([...ADMINS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateClientSchema, input)
@@ -173,7 +173,7 @@ export async function updateRegisteredClientAction(
 export async function toggleRegisteredClientActiveAction(
   input: ToggleActiveInput,
 ): Promise<ActionResult<{ id: string; isActive: boolean }>> {
-  const actor = await requireActorRole([...ADMINS])
+  const actor = await requireActorPlatformRole([...ADMINS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ToggleActiveSchema, input)
@@ -206,7 +206,7 @@ export async function toggleRegisteredClientActiveAction(
 export async function regenerateRegisteredClientSecretAction(
   input: IdOnlyInput,
 ): Promise<ActionResult<{ id: string; clientSecret: string }>> {
-  const actor = await requireActorRole([...ADMINS])
+  const actor = await requireActorPlatformRole([...ADMINS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(IdOnlySchema, input)
@@ -239,7 +239,7 @@ export async function regenerateRegisteredClientSecretAction(
 export async function deleteRegisteredClientAction(
   input: IdOnlyInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ADMINS])
+  const actor = await requireActorPlatformRole([...ADMINS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(IdOnlySchema, input)

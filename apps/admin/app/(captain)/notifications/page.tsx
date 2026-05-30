@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { listNotifications, loadNotificationDropdowns } from "./_loaders"
 import { NotificationsPageClient } from "./_components/notifications-page-client"
 
@@ -12,7 +12,7 @@ export default async function NotificationsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requireRole(["administrator", "super_admin", "creator"])
+  await requirePlatformRole(["administrator", "super_admin", "creator"])
   const params = await searchParams
   const page = Math.max(1, Number(params.page) || 1)
   const pageSize = Math.min(100, Math.max(5, Number(params.pageSize) || 20))

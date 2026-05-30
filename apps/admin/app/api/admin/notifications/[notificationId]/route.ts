@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import { getNotificationById, updateNotification, deleteNotification, toggleNotificationStatus } from "@playkit/db"
 import { NotificationConditions } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
@@ -10,7 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ notificationId: string }> }
 ) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { notificationId } = await params
 
     const notification = await getNotificationById(notificationId)
@@ -36,7 +36,7 @@ export async function PUT(
   { params }: { params: Promise<{ notificationId: string }> }
 ) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { notificationId } = await params
 
     const body = await request.json()
@@ -126,7 +126,7 @@ export async function DELETE(
   { params }: { params: Promise<{ notificationId: string }> }
 ) {
   try {
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { notificationId } = await params
 
     const success = await deleteNotification(notificationId)

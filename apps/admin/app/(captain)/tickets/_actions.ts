@@ -24,7 +24,7 @@ import {
   type UpdateTicketStatusInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { requireActorRole, isActor } from "@playkit/console/server"
+import { requireActorPlatformRole, isActor } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -36,7 +36,7 @@ const clerk = () =>
 export async function assignTicketAction(
   input: AssignTicketInput,
 ): Promise<ActionResult<{ ticketId: string; assignedTo: string }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(AssignTicketSchema, input)
@@ -93,7 +93,7 @@ export async function assignTicketAction(
 export async function updateTicketStatusAction(
   input: UpdateTicketStatusInput,
 ): Promise<ActionResult<{ ticketId: string; status: string }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateTicketStatusSchema, input)
@@ -128,7 +128,7 @@ export async function updateTicketStatusAction(
 export async function addCategoryMaintainerAction(
   input: AddCategoryMaintainerInput,
 ): Promise<ActionResult<{ categoryId: string; userEmail: string }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(AddCategoryMaintainerSchema, input)
@@ -181,7 +181,7 @@ export async function addCategoryMaintainerAction(
 export async function removeCategoryMaintainerAction(
   input: RemoveCategoryMaintainerInput,
 ): Promise<ActionResult<{ categoryId: string; userId: string }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(RemoveCategoryMaintainerSchema, input)
@@ -209,7 +209,7 @@ export async function removeCategoryMaintainerAction(
 export async function expireInactiveTicketsAction(
   input: ExpireInactiveInput,
 ): Promise<ActionResult<{ expiredCount: number }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ExpireInactiveSchema, input)

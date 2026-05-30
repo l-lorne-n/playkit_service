@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requireRole } from "@playkit/auth/server"
+import { requirePlatformRole } from "@playkit/auth/server"
 import {
   updateDefaultModelMapping,
   deleteDefaultModelMapping,
@@ -17,7 +17,7 @@ export async function PATCH(
 ) {
   try {
     const { rerouteId } = await params
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { newTemplateName } = await request.json()
 
@@ -51,7 +51,7 @@ export async function DELETE(
 ) {
   try {
     const { rerouteId } = await params
-    await requireRole(["administrator", "super_admin", "creator"])
+    await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const success = await deleteDefaultModelMapping(rerouteId)
 

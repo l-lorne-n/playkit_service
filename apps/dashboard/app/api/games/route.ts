@@ -1,15 +1,20 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { getGamesByOwner, createGameWithTitle, createLog } from "@playkit/db"
-import { requireRole } from "@/utils/roles"
+import {
+  createGameWithTitle,
+  createLog,
+  getGameMembershipsByUser,
+  getGamesByOwner,
+} from "@playkit/db"
+import { hasScope } from "@playkit/auth/scopes"
+import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { moderateText } from "@/lib/moderation"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
-import { canManageGame, canDeleteGame } from "@/utils/org-permissions"
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId } = await getOwnerContext()
 
     const { name, description } = await request.json()
@@ -72,20 +77,27 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const { userId } = await requireRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
     const { ownerId, orgRole } = await getOwnerContext()
 
     // Get games by owner (organization or personal workspace)
     const games = await getGamesByOwner(ownerId)
+    const memberships = await getGameMembershipsByUser(userId, ownerId)
 
-    // Add permission flags for each game based on org role
-    // Also map channel_type to channel for SDK compatibility
-    const gamesWithPermissions = games.map((game: any) => ({
-      ...game,
-      channel: game.channel_type || 'standalone', // Map channel_type to channel, default to standalone
-      canEdit: canManageGame(orgRole, game.created_by, userId),
-      canDelete: canDeleteGame(orgRole),
-    }))
+    // Compute per-game capability flags via @playkit/auth/scopes. canEdit
+    // matches "game:edit" (admin OR per-game owner/editor); canDelete matches
+    // "game:delete" (admin OR per-game owner). map channel_type to channel
+    // for SDK compatibility.
+    const gamesWithPermissions = games.map((game: any) => {
+      const gameRole = memberships.get(game.id) ?? null
+      const ctx = { userId, orgRole, gameRole }
+      return {
+        ...game,
+        channel: game.channel_type || "standalone",
+        canEdit: hasScope(ctx, "game:edit", { gameId: game.id }),
+        canDelete: hasScope(ctx, "game:delete", { gameId: game.id }),
+      }
+    })
 
     return NextResponse.json(gamesWithPermissions)
   } catch (error) {

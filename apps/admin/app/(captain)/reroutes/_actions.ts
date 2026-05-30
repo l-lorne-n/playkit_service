@@ -21,7 +21,7 @@ import {
 } from "./_schemas"
 import type { RerouteRow } from "./_types"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
-import { isActor, requireActorRole } from "@playkit/console/server"
+import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
 import { writeAudit } from "@playkit/console/server"
 
@@ -59,7 +59,7 @@ function revalidate(): void {
 export async function createRerouteAction(
   input: CreateRerouteInput,
 ): Promise<ActionResult<RerouteRow>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateRerouteSchema, input)
@@ -109,7 +109,7 @@ export async function createRerouteAction(
 export async function updateRerouteAction(
   input: UpdateRerouteInput,
 ): Promise<ActionResult<RerouteRow>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateRerouteSchema, input)
@@ -172,7 +172,7 @@ export async function updateRerouteAction(
 export async function toggleRerouteAction(
   input: ToggleRerouteInput,
 ): Promise<ActionResult<RerouteRow>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ToggleRerouteSchema, input)
@@ -209,7 +209,7 @@ export async function toggleRerouteAction(
 export async function deleteRerouteAction(
   input: DeleteRerouteInput,
 ): Promise<ActionResult<{ rerouteId: string }>> {
-  const actor = await requireActorRole([...MANAGERS])
+  const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(DeleteRerouteSchema, input)

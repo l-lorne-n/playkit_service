@@ -14,7 +14,7 @@ import {
   fail,
   isActor,
   ok,
-  requireActorRole,
+  requireActorPlatformRole,
   requireScopeAction,
   validate,
   writeAudit,
@@ -60,7 +60,7 @@ type GuardFail = { ok: false; result: ActionResult<never> }
  * denial — caller passes that straight back.
  */
 async function guard(gameId: string): Promise<GuardOk | GuardFail> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return { ok: false, result: actor as ActionResult<never> }
 
   const ctx = await getOwnerContext()

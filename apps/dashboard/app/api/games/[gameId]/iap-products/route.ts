@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
+import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
-import { requireGameOwnership } from "@/utils/game-permissions"
+import { gateGameAccess } from "@/app/api/_lib/game-gate"
 import {
   getIapProducts,
   createIapProduct,
@@ -20,25 +20,25 @@ export async function GET(
   context: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    const { userId } = await auth()
-    if (!userId) {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED },
-        { status: 401 }
-      )
-    }
-
-    const { ownerId } = await getOwnerContext()
+    const { userId, userRole } = await requirePlatformRole([
+      "developer",
+      "maintainer",
+      "administrator",
+      "super_admin",
+      "creator",
+    ])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { gameId } = await context.params
 
-    // Verify ownership
-    const { result } = await requireGameOwnership(gameId, ownerId)
-    if (!result.allowed) {
-      return NextResponse.json(
-        { error: result.errorMessage, code: result.errorCode },
-        { status: result.statusCode || 404 }
-      )
-    }
+    const g = await gateGameAccess({
+      gameId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "game:read",
+    })
+    if (!g.ok) return g.response
 
     // Get query params
     const searchParams = request.nextUrl.searchParams
@@ -68,41 +68,27 @@ export async function POST(
   context: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    const { userId } = await auth()
-    if (!userId) {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED },
-        { status: 401 }
-      )
-    }
-
-    const { ownerId } = await getOwnerContext()
+    const { userId, userRole } = await requirePlatformRole([
+      "developer",
+      "maintainer",
+      "administrator",
+      "super_admin",
+      "creator",
+    ])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { gameId } = await context.params
     const body = await request.json()
 
-    // Verify ownership
-    const { result, game } = await requireGameOwnership(gameId, ownerId)
-    if (!result.allowed) {
-      return NextResponse.json(
-        { error: result.errorMessage, code: result.errorCode },
-        { status: result.statusCode || 404 }
-      )
-    }
-
-    // Check if game is modifiable
-    if (game?.is_suspended) {
-      return NextResponse.json(
-        { error: "Game is suspended. Cannot create products.", code: ERROR_CODES.GAME_SUSPENDED },
-        { status: 403 }
-      )
-    }
-
-    if (game?.is_hosted) {
-      return NextResponse.json(
-        { error: "Game is hosted by the platform. Cannot create products.", code: ERROR_CODES.GAME_HOSTED },
-        { status: 403 }
-      )
-    }
+    const g = await gateGameAccess({
+      gameId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "game:edit",
+      requireModifiable: true,
+    })
+    if (!g.ok) return g.response
 
     // Validate required fields
     const { sku, name, price_usd, recharge_rate, description, credits_amount, display_amount, platform_product_id, is_active, sort_order } = body
@@ -195,41 +181,27 @@ export async function PATCH(
   context: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    const { userId } = await auth()
-    if (!userId) {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED },
-        { status: 401 }
-      )
-    }
-
-    const { ownerId } = await getOwnerContext()
+    const { userId, userRole } = await requirePlatformRole([
+      "developer",
+      "maintainer",
+      "administrator",
+      "super_admin",
+      "creator",
+    ])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { gameId } = await context.params
     const body = await request.json()
 
-    // Verify ownership
-    const { result, game } = await requireGameOwnership(gameId, ownerId)
-    if (!result.allowed) {
-      return NextResponse.json(
-        { error: result.errorMessage, code: result.errorCode },
-        { status: result.statusCode || 404 }
-      )
-    }
-
-    // Check if game is modifiable
-    if (game?.is_suspended) {
-      return NextResponse.json(
-        { error: "Game is suspended. Cannot reorder products.", code: ERROR_CODES.GAME_SUSPENDED },
-        { status: 403 }
-      )
-    }
-
-    if (game?.is_hosted) {
-      return NextResponse.json(
-        { error: "Game is hosted by the platform. Cannot reorder products.", code: ERROR_CODES.GAME_HOSTED },
-        { status: 403 }
-      )
-    }
+    const g = await gateGameAccess({
+      gameId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "game:edit",
+      requireModifiable: true,
+    })
+    if (!g.ok) return g.response
 
     // Validate body: { order: Record<string, number> } where key is productId and value is sort_order
     const { order } = body

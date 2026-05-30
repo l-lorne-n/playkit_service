@@ -13,7 +13,7 @@ import {
   fail,
   isActor,
   ok,
-  requireActorRole,
+  requireActorPlatformRole,
   validate,
   writeAudit,
   type ActionResult,
@@ -47,7 +47,7 @@ function revalidate() {
 export async function createIapAction(
   input: CreateIapInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(CreateIapSchema, input)
@@ -97,7 +97,7 @@ export async function createIapAction(
 export async function updateIapAction(
   input: UpdateIapInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(UpdateIapSchema, input)
@@ -152,7 +152,7 @@ export async function updateIapAction(
 export async function toggleIapActiveAction(
   input: ToggleIapActiveInput,
 ): Promise<ActionResult<{ id: string; isActive: boolean }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ToggleIapActiveSchema, input)
@@ -188,7 +188,7 @@ export async function toggleIapActiveAction(
 export async function deleteIapAction(
   input: DeleteIapInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(DeleteIapSchema, input)
@@ -229,7 +229,7 @@ export async function deleteIapAction(
 export async function reorderIapAction(
   input: ReorderIapInput,
 ): Promise<ActionResult<{ ok: true }>> {
-  const actor = await requireActorRole([...ALLOWED_ROLES])
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
 
   const parsed = validate(ReorderIapSchema, input)
