@@ -63,6 +63,26 @@ export function canDeleteGameWithRole(
   return gameRole === "owner"
 }
 
+/**
+ * Can the user transfer this game OUT of the current workspace?
+ *
+ * Stricter than delete: only `org:admin` of the source workspace (or the
+ * sole owner of a personal workspace, which `isAdmin` treats equivalently)
+ * can move billing, tokens, and team access between orgs. A per-game
+ * `owner` role isn't enough — that role manages the game inside the org,
+ * not the org's relationship to it.
+ *
+ * The destination workspace has no such constraint: any workspace the
+ * caller is a member of can receive a transfer (see _actions.ts), since
+ * org-level perms in the destination are independent of org-level perms
+ * in the source.
+ */
+export function canTransferGameWithRole(
+  orgRole: string | null | undefined,
+): boolean {
+  return isAdmin(orgRole)
+}
+
 /** Can the user mint a new developer token for this game? */
 export function canCreateGameTokenWithRole(
   orgRole: string | null | undefined,

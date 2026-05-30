@@ -689,7 +689,48 @@
       "name": "游戏名称",
       "gameId": "游戏 ID",
       "gameDescription": "游戏描述",
-      "createdAt": "创建时间"
+      "createdAt": "创建时间",
+      "noDescription": "暂无描述",
+      "edit": {
+        "button": "编辑",
+        "description": "修改游戏名称和描述。",
+        "descriptionPlaceholder": "这个游戏是关于什么的？团队成员可见。",
+        "save": "保存",
+        "saving": "保存中……",
+        "cancel": "取消",
+        "toastSaved": "已保存"
+      },
+      "danger": {
+        "title": "危险操作",
+        "description": "这里的操作会影响计费、令牌和团队访问权。请仔细阅读说明。"
+      },
+      "transfer": {
+        "title": "转移到其他工作空间",
+        "description": "将所有权转给你所在的组织或你的个人工作空间。该游戏现有的成员角色会保留。",
+        "button": "转移……",
+        "noDestinations": "暂无可接收此游戏的其他工作空间。",
+        "dialogTitle": "转移 {game}",
+        "dialogDescription": "选择目标工作空间，然后输入游戏名称确认。操作立即生效，且无法在控制台撤销。",
+        "destinationLabel": "目标工作空间",
+        "personalWorkspace": "个人工作空间",
+        "confirmLabel": "输入「{game}」以确认",
+        "confirmMismatch": "与游戏名称不匹配。",
+        "confirmButton": "转移",
+        "transferring": "转移中……",
+        "toastDone": "已完成转移"
+      },
+      "delete": {
+        "title": "删除此游戏",
+        "description": "软删除——游戏会从控制台消失但仍保留在存储中。恢复需联系 support。",
+        "button": "删除……",
+        "dialogTitle": "删除 {game}",
+        "dialogDescription": "此操作会将游戏从你的工作空间立即移除。令牌停止生效、成员失去访问权、计费停止。控制台不提供恢复入口。",
+        "confirmLabel": "输入「{game}」以确认",
+        "confirmMismatch": "与游戏名称不匹配。",
+        "confirmButton": "删除",
+        "deleting": "删除中……",
+        "toastDone": "已删除"
+      }
     },
     "gameMembers": {
       "title": "协作者",
