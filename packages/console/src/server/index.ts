@@ -1,4 +1,5 @@
 export * from "./action-result"
 export * from "./require"
+export * from "./require-scope"
 export * from "./validate"
 export * from "./with-audit"
