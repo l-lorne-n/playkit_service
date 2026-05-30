@@ -51,25 +51,6 @@ export function getTokenTypeForScope(scope: TokenScope): 'player' | 'developer' 
   return SCOPE_METADATA[scope].tokenType
 }
 
-export function verifyScopeAccess(
-  tokenScope: TokenScope | null,
-  requiredScope: TokenScope
-): { allowed: boolean; error?: string } {
-  if (!tokenScope) return { allowed: true }
-  if (tokenScope === SCOPES.DEVELOPER_FULL) return { allowed: true }
-  if (tokenScope === requiredScope) return { allowed: true }
-  return {
-    allowed: false,
-    error: `Insufficient scope. Required: ${requiredScope}, Got: ${tokenScope}`,
-  }
-}
-
-export function canCallAIAPI(scope: TokenScope | null): boolean {
-  if (!scope) return true
-  return scope === SCOPES.PLAYER_PLAY || scope === SCOPES.DEVELOPER_FULL
-}
-
-export function hasDeveloperAccess(scope: TokenScope | null): boolean {
-  if (!scope) return false
-  return scope === SCOPES.DEVELOPER_FULL
-}
+// Note: action gating goes through `@playkit/auth/scopes` (hasScope /
+// requireScope). The helpers above validate SDK init scope bundle names for
+// the OAuth + device-auth flow. They are NOT a gating layer.

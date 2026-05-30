@@ -66,51 +66,7 @@ export function getTokenTypeForScope(scope: TokenScope): 'player' | 'developer' 
   return SCOPE_METADATA[scope].tokenType
 }
 
-/**
- * 验证 token 的 scope 是否满足所需权限
- *
- * 权限层级：
- * - developer:full 包含所有权限
- * - player:play 只包含玩家权限
- */
-export function verifyScopeAccess(
-  tokenScope: TokenScope | null,
-  requiredScope: TokenScope
-): { allowed: boolean; error?: string } {
-  // 无 scope 的 token（旧 token）默认允许
-  if (!tokenScope) {
-    return { allowed: true }
-  }
-
-  // developer:full 包含所有权限
-  if (tokenScope === SCOPES.DEVELOPER_FULL) {
-    return { allowed: true }
-  }
-
-  // 精确匹配
-  if (tokenScope === requiredScope) {
-    return { allowed: true }
-  }
-
-  return {
-    allowed: false,
-    error: `Insufficient scope. Required: ${requiredScope}, Got: ${tokenScope}`,
-  }
-}
-
-/**
- * 检查 token 是否有调用 AI API 的权限
- * player:play 和 developer:full 都可以调用
- */
-export function canCallAIAPI(scope: TokenScope | null): boolean {
-  if (!scope) return true  // 旧 token 兼容
-  return scope === SCOPES.PLAYER_PLAY || scope === SCOPES.DEVELOPER_FULL
-}
-
-/**
- * 检查 token 是否有开发者权限
- */
-export function hasDeveloperAccess(scope: TokenScope | null): boolean {
-  if (!scope) return false
-  return scope === SCOPES.DEVELOPER_FULL
-}
+// Note: action gating goes through `@playkit/auth/scopes` (hasScope /
+// requireScope). The helpers above stay here because they validate SDK init
+// scope bundle names for the OAuth + device-auth flow. They are NOT a
+// gating layer.
