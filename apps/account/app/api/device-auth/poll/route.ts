@@ -123,7 +123,11 @@ export async function GET(request: NextRequest) {
           expires_in: expiresIn,
           refresh_token: refreshToken.id,
           refresh_expires_in: refreshExpiresIn,
-          scope: token.scope || session.scope,
+          // OAuth response shape is a space-separated scope string. Tokens
+          // now hold a scope array (text[]); if it's a single bundle alias
+          // like 'developer:full' that round-trips byte-for-byte. Falls back
+          // to the session-requested scope when the token row is empty.
+          scope: token.scopes?.length ? token.scopes.join(" ") : session.scope,
         }, { status: 200 }, request, true)
       }
 

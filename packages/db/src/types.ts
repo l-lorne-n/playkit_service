@@ -227,7 +227,15 @@ export interface Token {
   token_type: 'player' | 'developer'  // 移除external类型
   channel: string | null  // 新增：token channel (backend, external, etc.)
   name: string | null
-  scope: TokenScope | null  // 权限范围: player:play 或 developer:full
+  /**
+   * Token scope set. Bundle aliases (`'developer:full'` / `'player:play'`)
+   * and canonical atoms (`'game:edit'`, `'token:read'`, …) can co-exist in
+   * the array; `@playkit/auth/scopes#resolveScopes` expands bundles at
+   * enforcement time. Empty array = no permissions. Existing rows migrated
+   * by `0016_token_scope_to_scopes.sql` map the legacy single value as a
+   * one-element array, preserving SDK init behaviour byte-for-byte.
+   */
+  scopes: string[]
   is_active: boolean
   created_at: string
   last_used_at: string | null

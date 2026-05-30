@@ -154,7 +154,7 @@ export async function GET(request: NextRequest) {
           expires_in: expiresIn,
           refresh_token: refreshToken.id,
           refresh_expires_in: refreshExpiresIn,
-          scope: token.scope || session.scope,
+          scope: token.scopes?.length ? token.scopes.join(" ") : session.scope,
         }, {}, request, true)
       }
 

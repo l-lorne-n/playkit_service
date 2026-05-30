@@ -2,13 +2,22 @@
 import { eq, and, or, desc, sql as drizzleSql, isNull, isNotNull } from "drizzle-orm"
 import { db } from "../drizzle"
 import { tokens, games } from "../schema/schema"
-import { Token, TokenScope } from "../types"
+import { Token } from "../types"
 import { getGameById } from "./games"
 import { createAdminAction } from "./admin"
 import { TOKEN_CONFIG } from "./token-config"
 import { SCOPES } from "../auth/scope"
 import { toNumericString, NUMERIC_PRECISION } from "../schema/custom-types"
 import { withDbRetry } from "./utils"
+
+/**
+ * Default scope set when callers don't specify. Matches the legacy single
+ * value behaviour (writing `'developer:full'` as the sole array entry);
+ * `@playkit/auth/scopes#resolveScopes` expands the bundle at enforcement
+ * time so the SDK contract stays identical.
+ */
+const DEFAULT_DEVELOPER_SCOPES: readonly string[] = [SCOPES.DEVELOPER_FULL]
+const DEFAULT_PLAYER_SCOPES: readonly string[] = [SCOPES.PLAYER_PLAY]
 
 /** Developer Token 默认可用余额 (USD) */
 const DEFAULT_DEVELOPER_TOKEN_BALANCE_USD = '10.00000000'
@@ -61,7 +70,7 @@ export async function createDeveloperToken(
   gameId: string | null,
   userId: string,
   tokenName: string,
-  scope: TokenScope = SCOPES.DEVELOPER_FULL,
+  scopes: readonly string[] = DEFAULT_DEVELOPER_SCOPES,
   ownerId?: string,
   initialBalanceUsd?: number
 ): Promise<Token> {
@@ -97,7 +106,7 @@ export async function createDeveloperToken(
       created_by: userId,
       token_type: 'developer',
       name: tokenName,
-      scope: scope,
+      scopes: [...scopes],
       expires_at: null,
       available_balance_usd: balanceUsd,
     })
@@ -122,7 +131,7 @@ export async function createDeveloperTokenWithExpiry(
   gameId: string,
   userId: string,
   channel: string = 'device_auth',
-  scope: TokenScope = SCOPES.DEVELOPER_FULL,
+  scopes: readonly string[] = DEFAULT_DEVELOPER_SCOPES,
   ownerId?: string,
   initialBalanceUsd?: number,
   clientId?: string
@@ -158,7 +167,7 @@ export async function createDeveloperTokenWithExpiry(
       created_by: userId,
       token_type: 'developer',
       channel: channel,
-      scope: scope,
+      scopes: [...scopes],
       expires_at: expiresAt.toISOString(),
       available_balance_usd: balanceUsd,
       client_id: clientId || null,
@@ -181,14 +190,14 @@ export async function createDeveloperTokenWithExpiry(
 export async function createGlobalDeveloperToken(
   userId: string,
   channel: string = 'device_auth',
-  scope: TokenScope = SCOPES.DEVELOPER_FULL,
+  scopes: readonly string[] = DEFAULT_DEVELOPER_SCOPES,
   ownerId?: string,
   initialBalanceUsd?: number
 ): Promise<Token> {
   // Use provided ownerId or fallback to userId
   const tokenOwnerId = ownerId || userId
 
-  console.log("[DATABASE] Creating global developer token for user:", userId, "owner:", tokenOwnerId, "channel:", channel, "scope:", scope)
+  console.log("[DATABASE] Creating global developer token for user:", userId, "owner:", tokenOwnerId, "channel:", channel, "scopes:", scopes)
 
   // Revoke existing global developer tokens for this owner in the same channel
   const existingTokens = await db
@@ -243,7 +252,7 @@ export async function createGlobalDeveloperToken(
       token_type: 'developer',
       channel: channel,
       name: 'Global Developer Token',
-      scope: scope,
+      scopes: [...scopes],
       expires_at: expiresAt.toISOString(),
       available_balance_usd: balanceUsd,
     })
@@ -257,7 +266,7 @@ export async function createPlayerToken(
   gameId: string,
   userUuid: string,
   channel: string = 'game_headless',
-  scope: TokenScope = SCOPES.PLAYER_PLAY,
+  scopes: readonly string[] = DEFAULT_PLAYER_SCOPES,
   clientId?: string,
   initialBalanceUsd?: number
 ): Promise<Token> {
@@ -286,7 +295,7 @@ export async function createPlayerToken(
       created_by: userUuid,
       token_type: 'player',
       channel: channel,
-      scope: scope,
+      scopes: [...scopes],
       expires_at: expiresAt.toISOString(),
       client_id: clientId || null,
       available_balance_usd: balanceUsd,
@@ -307,10 +316,10 @@ export async function createGlobalPlayerToken(
   userUuid: string,
   channel: string = 'external',
   name?: string,
-  scope: TokenScope = SCOPES.PLAYER_PLAY,
+  scopes: readonly string[] = DEFAULT_PLAYER_SCOPES,
   initialBalanceUsd?: number
 ): Promise<Token> {
-  console.log("[DATABASE] Creating global player token for user:", userUuid, "channel:", channel, "scope:", scope)
+  console.log("[DATABASE] Creating global player token for user:", userUuid, "channel:", channel, "scopes:", scopes)
 
   // Import channel utility dynamically to avoid circular dependency
   const { isExclusiveChannel, logDeprecatedChannelUsage } = await import('./token-channels')
@@ -384,7 +393,7 @@ export async function createGlobalPlayerToken(
       token_type: 'player',
       channel: channel,
       name: name || `Global Player Token (${channel})`,
-      scope: scope,
+      scopes: [...scopes],
       expires_at: expiresAt.toISOString(),
       available_balance_usd: balanceUsd,
     })
@@ -544,8 +553,11 @@ export async function regenerateToken(tokenId: string, userId: string): Promise<
     .set({ is_active: false })
     .where(eq(tokens.id, tokenId))
 
-  // 创建新Token，保留原 scope，重置余额为默认值
+  // 创建新Token，保留原 scopes，重置余额为默认值
   const newTokenId = `dev-${generateUUID()}`
+  const carriedScopes = oldToken.scopes && oldToken.scopes.length > 0
+    ? oldToken.scopes
+    : [...DEFAULT_DEVELOPER_SCOPES]
   const newTokenResult = await db
     .insert(tokens)
     .values({
@@ -554,7 +566,7 @@ export async function regenerateToken(tokenId: string, userId: string): Promise<
       user_uuid: oldToken.user_uuid,
       token_type: 'developer',
       name: oldToken.name,
-      scope: oldToken.scope || SCOPES.DEVELOPER_FULL,
+      scopes: carriedScopes,
       expires_at: null,
       available_balance_usd: DEFAULT_DEVELOPER_TOKEN_BALANCE_USD,
     })

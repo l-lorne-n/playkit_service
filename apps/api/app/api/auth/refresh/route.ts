@@ -44,9 +44,12 @@ export async function POST(request: NextRequest) {
 
     console.log(`[AUTH] Refresh token validated for user: ${rt.user_uuid}`)
 
-    // --- Get old token to preserve scope ---
+    // --- Get old token to preserve scope set ---
     const oldToken = await getTokenById(rt.access_token_id)
-    const oldScope = (oldToken?.scope as TokenScope) || SCOPES.PLAYER_PLAY
+    const oldScopes = oldToken?.scopes && oldToken.scopes.length > 0
+      ? oldToken.scopes
+      : [SCOPES.PLAYER_PLAY]
+    const primaryScope = oldScopes[0] as TokenScope
 
     // --- Revoke old access token ---
     console.log(`[AUTH] Revoking old access token: ${rt.access_token_id}`)
@@ -57,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     // --- Create new access token with preserved scope and remaining balance ---
     let newAccessToken
-    const tokenType = getTokenTypeForScope(oldScope)
+    const tokenType = getTokenTypeForScope(primaryScope)
 
     // Inherit remaining spending limit from old token (forward compatible: NULL = use default)
     const remainingBalance = oldToken?.available_balance_usd
@@ -66,11 +69,11 @@ export async function POST(request: NextRequest) {
 
     if (rt.game_id) {
       // Game-bound token
-      console.log(`[AUTH] Creating new game-bound access token for game: ${rt.game_id}, scope: ${oldScope}, remainingBalance: ${remainingBalance}`)
+      console.log(`[AUTH] Creating new game-bound access token for game: ${rt.game_id}, scopes: ${oldScopes.join(",")}, remainingBalance: ${remainingBalance}`)
       if (tokenType === 'developer') {
-        newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScope, undefined, remainingBalance)
+        newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScopes, undefined, remainingBalance)
       } else {
-        newAccessToken = await createPlayerToken(rt.game_id, rt.user_uuid, rt.channel, oldScope, undefined, remainingBalance)
+        newAccessToken = await createPlayerToken(rt.game_id, rt.user_uuid, rt.channel, oldScopes, undefined, remainingBalance)
       }
     } else {
       // Global token (player only, no global developer tokens)
@@ -88,7 +91,7 @@ export async function POST(request: NextRequest) {
     await revokeRefreshToken(refresh_token)
     const newRefreshToken = await createRefreshToken(newAccessToken.id, rt.user_uuid, rt.game_id, rt.channel)
 
-    console.log(`[AUTH] Token refresh successful with rotation, scope: ${newAccessToken.scope}`)
+    console.log(`[AUTH] Token refresh successful with rotation, scopes: ${newAccessToken.scopes.join(",")}`)
 
     return createCorsResponse({
       access_token: newAccessToken.id,
@@ -97,7 +100,9 @@ export async function POST(request: NextRequest) {
       refresh_token: newRefreshToken.id,
       refresh_expires_in: getRefreshTokenExpiresSec(),
       game_id: rt.game_id || null,
-      scope: newAccessToken.scope || oldScope,
+      scope: newAccessToken.scopes?.length
+        ? newAccessToken.scopes.join(" ")
+        : primaryScope,
     })
 
   } catch (error) {

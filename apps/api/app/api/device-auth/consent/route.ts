@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
       token = await createGlobalDeveloperToken(
         userId,
         'device_auth',
-        session.scope,
+        [session.scope],
         undefined,  // ownerId - use default
         initial_balance_usd  // Custom initial balance if provided
       )
@@ -138,12 +138,13 @@ export async function POST(request: NextRequest) {
       // 根据 scope 创建对应类型的 token
       const tokenType = getTokenTypeForScope(session.scope)
 
+      const requestedScopes = [session.scope]
       if (tokenType === 'developer') {
         token = await createDeveloperTokenWithExpiry(
           session.game_id!,
           userId,
           'device_auth',
-          session.scope,
+          requestedScopes,
           undefined,  // ownerId - use default
           initial_balance_usd  // Custom initial balance if provided
         )
@@ -152,7 +153,7 @@ export async function POST(request: NextRequest) {
           session.game_id!,
           userId,
           'device_auth',
-          session.scope,
+          requestedScopes,
           undefined,  // clientId
           initial_balance_usd  // Custom initial balance if provided
         )

@@ -139,12 +139,13 @@ export async function POST(request: NextRequest) {
         const tokenType = getTokenTypeForScope(scope as TokenScope)
         let token
 
+        const requestedScopes = [scope as TokenScope]
         if (tokenType === 'developer') {
           token = await createDeveloperTokenWithExpiry(
             game_id,
             'auto_consent',  // 特殊标记，表示非用户创建
             'auto_consent',
-            scope as TokenScope,
+            requestedScopes,
             undefined,
             undefined,
             client_id
@@ -154,7 +155,7 @@ export async function POST(request: NextRequest) {
             game_id,
             'auto_consent',
             'auto_consent',
-            scope as TokenScope,
+            requestedScopes,
             client_id
           )
         }

@@ -10,7 +10,7 @@ import { getOwnerContext } from "@/utils/owner"
 // DELETE FROM tokens WHERE channel='playground' AND created_at < now() - interval '1 day'
 // without affecting real developer tokens.
 const PLAYGROUND_CHANNEL = "playground"
-const PLAYGROUND_SCOPE = "developer:full"
+const PLAYGROUND_SCOPES = ["developer:full"] as const
 
 /**
  * Mint a per-game developer token for the AI Studio playground.
@@ -44,7 +44,7 @@ export async function mintPlaygroundToken(
     gameId,
     userId,
     PLAYGROUND_CHANNEL,
-    PLAYGROUND_SCOPE,
+    PLAYGROUND_SCOPES,
     ownerId,
     undefined, // initialBalanceUsd: use default
     "dashboard-playground", // clientId

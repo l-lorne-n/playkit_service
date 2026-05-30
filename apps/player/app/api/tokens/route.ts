@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
         expires_at: tokens.expires_at,
         name: tokens.name,
         channel: tokens.channel,
-        scope: tokens.scope,
+        scopes: tokens.scopes,
         owner_id: tokens.owner_id,
         created_by: tokens.created_by,
         game_name: games.name,

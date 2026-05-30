@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
           { status: 403 }
         )
       }
-      token = await createGlobalDeveloperToken(userId, 'device_auth', session.scope, undefined, initial_balance_usd)
+      token = await createGlobalDeveloperToken(userId, 'device_auth', [session.scope], undefined, initial_balance_usd)
     } else {
       const game = await getGameById(session.game_id!)
       if (!game) {
@@ -90,9 +90,9 @@ export async function POST(request: NextRequest) {
 
       const tokenType = getTokenTypeForScope(session.scope)
       if (tokenType === 'developer') {
-        token = await createDeveloperTokenWithExpiry(session.game_id!, userId, 'device_auth', session.scope, undefined, initial_balance_usd)
+        token = await createDeveloperTokenWithExpiry(session.game_id!, userId, 'device_auth', [session.scope], undefined, initial_balance_usd)
       } else {
-        token = await createPlayerToken(session.game_id!, userId, 'device_auth', session.scope)
+        token = await createPlayerToken(session.game_id!, userId, 'device_auth', [session.scope])
       }
     }
 

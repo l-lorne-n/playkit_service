@@ -93,11 +93,11 @@ export async function POST(request: NextRequest) {
         )
       }
       token = await createDeveloperTokenWithExpiry(
-        game_id, userId, 'external_auth', scope as TokenScope
+        game_id, userId, 'external_auth', [scope as TokenScope]
       )
     } else {
       token = await createPlayerToken(
-        game_id, userId, 'external_auth', scope as TokenScope
+        game_id, userId, 'external_auth', [scope as TokenScope]
       )
     }
 

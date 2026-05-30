@@ -177,7 +177,7 @@ async function handleDeviceCodeGrant(body: any, request: NextRequest) {
         expires_in: expiresIn,
         refresh_token: refreshToken.id,
         refresh_expires_in: refreshExpiresIn,
-        scope: token.scope || session.scope,
+        scope: token.scopes?.length ? token.scopes.join(" ") : session.scope,
       }, {}, request, true)
     }
 
@@ -229,22 +229,28 @@ async function handleRefreshTokenGrant(body: any, request: NextRequest) {
     )
   }
 
-  // Get old token to preserve scope
+  // Get old token to preserve scope set
   const oldToken = await getTokenById(rt.access_token_id)
-  const oldScope = (oldToken?.scope as TokenScope) || SCOPES.PLAYER_PLAY
+  const oldScopes = oldToken?.scopes && oldToken.scopes.length > 0
+    ? oldToken.scopes
+    : [SCOPES.PLAYER_PLAY]
+  // The OAuth init contract still surfaces a single bundle alias; the
+  // tokenType lookup needs that single value. resolveScopes accepts mixed
+  // sets so this only affects the legacy-shaped fields in the response.
+  const primaryScope = oldScopes[0] as TokenScope
 
   // Revoke old access token
   await db.update(tokens).set({ is_active: false }).where(eq(tokens.id, rt.access_token_id))
 
   // Create new access token
   let newAccessToken
-  const tokenType = getTokenTypeForScope(oldScope)
+  const tokenType = getTokenTypeForScope(primaryScope)
 
   if (rt.game_id) {
     if (tokenType === 'developer') {
-      newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScope)
+      newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScopes)
     } else {
-      newAccessToken = await createPlayerToken(rt.game_id, rt.user_uuid, rt.channel, oldScope)
+      newAccessToken = await createPlayerToken(rt.game_id, rt.user_uuid, rt.channel, oldScopes)
     }
   } else {
     logDeprecatedChannelUsage(rt.channel, `token refresh for user ${rt.user_uuid}`)
@@ -262,6 +268,8 @@ async function handleRefreshTokenGrant(body: any, request: NextRequest) {
     refresh_token: newRefreshToken.id,
     refresh_expires_in: getRefreshTokenExpiresSec(),
     game_id: rt.game_id || null,
-    scope: newAccessToken.scope || oldScope,
+    scope: newAccessToken.scopes?.length
+      ? newAccessToken.scopes.join(" ")
+      : primaryScope,
   }, {}, request, true)
 }
