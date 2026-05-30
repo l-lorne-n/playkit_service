@@ -34,6 +34,7 @@ import {
   listAllResolvedBindings,
 } from "./model-catalog/registry"
 import { projectBinding, projectModel } from "./model-catalog/projection"
+import { BUILTIN_REROUTES } from "./model-catalog/builtin-reroutes"
 import {
   applyBindingOverride,
   applyModelOverride,
@@ -247,9 +248,16 @@ export function selectProvider(
   available = healthy.length > 0 ? healthy : available
   if (available.length === 0) return null
 
-  // Weighted selection
-  const weighted = available.filter(t => t.weight > 0)
-  const pool = weighted.length > 0 ? weighted : available
+  // Failover tiers: only the lowest-priority tier that still has a usable
+  // binding is eligible. On failover the failed tier's ids land in excludeIds,
+  // so the next tier becomes the new minimum → automatic escalation. `priority`
+  // is decoupled from `weight` (which only distributes traffic within a tier).
+  const minPriority = Math.min(...available.map(t => t.priority ?? 1))
+  const tier = available.filter(t => (t.priority ?? 1) === minPriority)
+
+  // Weighted selection within the active tier
+  const weighted = tier.filter(t => t.weight > 0)
+  const pool = weighted.length > 0 ? weighted : tier
   const totalWeight = pool.reduce((sum, t) => sum + t.weight, 0)
 
   if (totalWeight > 0) {
@@ -402,7 +410,12 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
     }
 
     // ---- Reroutes (pre-expand chains) ---------------------------------------
+    // Builtin (code-defined) reroutes seed the map first; admin DB reroutes
+    // overlay them so an admin can still override a builtin alias if needed.
     const rawReroutes = new Map<string, string>()
+    for (const [source, target] of Object.entries(BUILTIN_REROUTES)) {
+      rawReroutes.set(source, target)
+    }
     for (const r of reroutes) rawReroutes.set(r.source, r.target)
     const rerouteMap = expandRerouteChains(rawReroutes)
 

@@ -1,6 +1,15 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { defineModel, defineProvider } from "../define"
+import { defineModel, defineProvider, type CatalogPricing } from "../define"
+
+// Model-level pricing (what the user pays) — shared across these throw-tests.
+const PRICING: CatalogPricing = {
+  billingMode: "token",
+  usdCostPerCall: "0",
+  inputUsdPerMtok: "0",
+  outputUsdPerMtok: "0",
+  billingEnabled: true,
+}
 
 test("defineProvider: accepts a well-formed definition", () => {
   const p = defineProvider({
@@ -78,6 +87,7 @@ test("defineModel: requires at least one binding", () => {
         modelType: "text",
         display: { description: "" },
         capability: {},
+        pricing: PRICING,
         failover: { enabled: true, maxAttempts: 1, delayMs: 0 },
         variantSupport: { kinds: [] },
         providers: [],
@@ -94,35 +104,12 @@ test("defineModel: rejects duplicate provider bindings", () => {
         modelType: "text",
         display: { description: "" },
         capability: {},
+        pricing: PRICING,
         failover: { enabled: true, maxAttempts: 1, delayMs: 0 },
         variantSupport: { kinds: [] },
         providers: [
-          {
-            provider: "p",
-            correspondingModelName: "y",
-            weight: 50,
-            enabled: true,
-            pricing: {
-              billingMode: "token",
-              usdCostPerCall: "0",
-              inputUsdPerMtok: "0",
-              outputUsdPerMtok: "0",
-              billingEnabled: true,
-            },
-          },
-          {
-            provider: "p",
-            correspondingModelName: "y2",
-            weight: 50,
-            enabled: true,
-            pricing: {
-              billingMode: "token",
-              usdCostPerCall: "0",
-              inputUsdPerMtok: "0",
-              outputUsdPerMtok: "0",
-              billingEnabled: true,
-            },
-          },
+          { provider: "p", correspondingModelName: "y", weight: 50, enabled: true },
+          { provider: "p", correspondingModelName: "y2", weight: 50, enabled: true },
         ],
       }),
     /duplicate binding/,
@@ -137,56 +124,34 @@ test("defineModel: rejects out-of-range weight", () => {
         modelType: "text",
         display: { description: "" },
         capability: {},
+        pricing: PRICING,
         failover: { enabled: true, maxAttempts: 1, delayMs: 0 },
         variantSupport: { kinds: [] },
         providers: [
-          {
-            provider: "p",
-            correspondingModelName: "y",
-            weight: 200,
-            enabled: true,
-            pricing: {
-              billingMode: "token",
-              usdCostPerCall: "0",
-              inputUsdPerMtok: "0",
-              outputUsdPerMtok: "0",
-              billingEnabled: true,
-            },
-          },
+          { provider: "p", correspondingModelName: "y", weight: 200, enabled: true },
         ],
       }),
     /weight/,
   )
 })
 
-test("defineModel: freezes the returned model and providers array", () => {
+test("defineModel: freezes the returned model, pricing, and providers array", () => {
   const m = defineModel({
     modelName: "x",
     modelType: "text",
     display: { description: "" },
     capability: {},
+    pricing: PRICING,
     failover: { enabled: true, maxAttempts: 1, delayMs: 0 },
     variantSupport: { kinds: ["voice_clone"] },
     providers: [
-      {
-        provider: "p",
-        correspondingModelName: "y",
-        weight: 50,
-        enabled: true,
-        pricing: {
-          billingMode: "token",
-          usdCostPerCall: "0",
-          inputUsdPerMtok: "0",
-          outputUsdPerMtok: "0",
-          billingEnabled: true,
-        },
-      },
+      { provider: "p", correspondingModelName: "y", weight: 50, enabled: true },
     ],
   })
   assert.ok(Object.isFrozen(m))
   assert.ok(Object.isFrozen(m.providers))
   assert.ok(Object.isFrozen(m.providers[0]))
-  assert.ok(Object.isFrozen(m.providers[0].pricing))
+  assert.ok(Object.isFrozen(m.pricing))
   assert.ok(Object.isFrozen(m.variantSupport))
   assert.equal(m.variantSupport.kinds[0], "voice_clone")
 })

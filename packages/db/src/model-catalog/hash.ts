@@ -76,6 +76,7 @@ interface CanonicalBindingFields {
   base_url: string
   key_reference: string
   weight: string
+  priority: string
   usd_cost_per_call: string
   input_cost_usd_per_mtok: string
   output_cost_usd_per_mtok: string
@@ -132,11 +133,12 @@ export function hashBinding(rb: ResolvedBinding): string {
     base_url: provider.baseUrl,
     key_reference: provider.keyRef,
     weight: String(binding.weight),
-    usd_cost_per_call: normPricing(binding.pricing.usdCostPerCall),
-    input_cost_usd_per_mtok: normPricing(binding.pricing.inputUsdPerMtok),
-    output_cost_usd_per_mtok: normPricing(binding.pricing.outputUsdPerMtok),
-    billing_enabled: normBool(binding.pricing.billingEnabled),
-    billing_mode: binding.pricing.billingMode,
+    priority: String(binding.priority ?? 1),
+    usd_cost_per_call: normPricing(model.pricing.usdCostPerCall),
+    input_cost_usd_per_mtok: normPricing(model.pricing.inputUsdPerMtok),
+    output_cost_usd_per_mtok: normPricing(model.pricing.outputUsdPerMtok),
+    billing_enabled: normBool(model.pricing.billingEnabled),
+    billing_mode: model.pricing.billingMode,
     model_type: model.modelType,
     is_multimodal_text_model: normBool(
       binding.isMultimodalTextModel ?? false,
@@ -172,6 +174,7 @@ export function hashDbTemplate(
     base_url: normString(row.base_url),
     key_reference: normString(row.key_reference),
     weight: normNum(row.weight),
+    priority: normNum(row.priority ?? 1),
     usd_cost_per_call: normPricing(row.usd_cost_per_call),
     input_cost_usd_per_mtok: normPricing(row.input_cost_usd_per_mtok),
     output_cost_usd_per_mtok: normPricing(row.output_cost_usd_per_mtok),

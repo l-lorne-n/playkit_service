@@ -51,10 +51,20 @@ export interface CatalogBinding {
   readonly provider: string
   /** Upstream model id sent to the provider (may differ from catalog modelName). */
   readonly correspondingModelName: string
-  /** 0..100 inclusive — used by routing-table for weighted random selection. */
+  /**
+   * Relative traffic share WITHIN the same `priority` tier (0..100). Pure
+   * distribution / load-balancing — NOT a failover signal anymore.
+   */
   readonly weight: number
+  /**
+   * Failover tier: 1 = primary, 2 = first backup, 3 = next, … (default 1).
+   * Selection always exhausts the lowest tier with a usable binding before
+   * escalating to the next. Decoupled from `weight` (which only distributes
+   * traffic within a tier). Lets a backup carry a real weight instead of the
+   * old "weight = 0 secretly means failover-only" overload.
+   */
+  readonly priority?: number
   readonly enabled: boolean
-  readonly pricing: CatalogPricing
   /** Optional per-binding capability override (e.g. GPT-4o image-out via text API). */
   readonly isMultimodalTextModel?: boolean
 }
@@ -72,6 +82,15 @@ export interface CatalogCapability {
   readonly maxInputImages?: number
   readonly supportsAudioInput?: boolean
   readonly maxInputAudios?: number
+  // --- models.dev-aligned specs (text/LLM only) ------------------------------
+  // Populated for text models by `pnpm catalog:sync-models-dev` from
+  // models.dev/api.json (see scripts/sync-models-dev.ts). Image/transcription/3d
+  // models leave these undefined — their per-type spec design is a separate TODO.
+  readonly contextWindow?: number
+  readonly maxOutputTokens?: number
+  readonly supportsReasoning?: boolean
+  readonly supportsToolCall?: boolean
+  readonly supportsStructuredOutput?: boolean
   /**
    * Size validation for image-output models.
    *  - `explicit` → caller may only request sizes in `allowedSizes`
@@ -97,8 +116,22 @@ export interface CatalogFailover {
 export interface CatalogModel {
   readonly modelName: string
   readonly modelType: ModelType
+  /**
+   * models.dev identity anchor, format `"providerId/modelId"` (e.g.
+   * `"openai/gpt-5"`). Drives `pnpm catalog:sync-models-dev` spec alignment.
+   * Set only on text models that exist in models.dev; omit otherwise. Anchor to
+   * the FIRST-PARTY provider entry (anthropic/openai/google), not a reseller.
+   */
+  readonly modelsDevId?: string
   readonly display: CatalogDisplay
   readonly capability: CatalogCapability
+  /**
+   * Model-level pricing = what the USER pays. Uniform across every provider
+   * binding: a model has one set of parameters, served by interchangeable
+   * suppliers; the supplier-side cost is irrelevant to the user. Initial value
+   * comes from models.dev (`cost.input`/`output`, per Mtok), human-editable.
+   */
+  readonly pricing: CatalogPricing
   readonly failover: CatalogFailover
   /**
    * Variant forward-compat hook. Even if the model has no variants today,
@@ -180,19 +213,26 @@ export function defineModel(model: CatalogModel): CatalogModel {
         `defineModel(${model.modelName}): binding '${b.provider}' weight ${b.weight} out of range [0,100]`,
       )
     }
+    if (
+      b.priority != null &&
+      (!Number.isInteger(b.priority) || b.priority < 1)
+    ) {
+      throw new Error(
+        `defineModel(${model.modelName}): binding '${b.provider}' priority ${b.priority} must be an integer >= 1`,
+      )
+    }
   }
   return Object.freeze({
     ...model,
     capability: Object.freeze({ ...model.capability }),
     display: Object.freeze({ ...model.display }),
+    pricing: Object.freeze({ ...model.pricing }),
     failover: Object.freeze({ ...model.failover }),
     variantSupport: Object.freeze({
       kinds: Object.freeze([...model.variantSupport.kinds]),
     }) as { readonly kinds: readonly VariantKind[] },
     providers: Object.freeze(
-      model.providers.map((b) =>
-        Object.freeze({ ...b, pricing: Object.freeze({ ...b.pricing }) }),
-      ),
+      model.providers.map((b) => Object.freeze({ ...b })),
     ),
   }) as CatalogModel
 }

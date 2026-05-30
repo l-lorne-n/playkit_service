@@ -31,6 +31,7 @@ export const fakeGoogle: ProviderDefinition = defineProvider({
 export const fakeGptModel: CatalogModel = defineModel({
   modelName: "fake-gpt-mini",
   modelType: "text",
+  modelsDevId: "fake-openai/gpt-4o-mini",
   display: {
     description: "Fake test text model",
     icon: "robot",
@@ -42,6 +43,19 @@ export const fakeGptModel: CatalogModel = defineModel({
     maxInputImages: 4,
     supportsAudioInput: false,
     sizeValidation: null,
+    // models.dev-aligned specs (normally written by catalog:sync-models-dev)
+    contextWindow: 128000,
+    maxOutputTokens: 16384,
+    supportsReasoning: true,
+    supportsToolCall: true,
+    supportsStructuredOutput: true,
+  },
+  pricing: {
+    billingMode: "token",
+    usdCostPerCall: "0",
+    inputUsdPerMtok: "0.15",
+    outputUsdPerMtok: "0.6",
+    billingEnabled: true,
   },
   failover: { enabled: true, maxAttempts: 3, delayMs: 500 },
   variantSupport: { kinds: [] },
@@ -51,26 +65,12 @@ export const fakeGptModel: CatalogModel = defineModel({
       correspondingModelName: "gpt-4o-mini",
       weight: 100,
       enabled: true,
-      pricing: {
-        billingMode: "token",
-        usdCostPerCall: "0",
-        inputUsdPerMtok: "0.15",
-        outputUsdPerMtok: "0.6",
-        billingEnabled: true,
-      },
     },
     {
       provider: "fake-google",
       correspondingModelName: "gemini-1.5-flash",
       weight: 50,
       enabled: true,
-      pricing: {
-        billingMode: "token",
-        usdCostPerCall: "0",
-        inputUsdPerMtok: "0.075",
-        outputUsdPerMtok: "0.3",
-        billingEnabled: true,
-      },
     },
   ],
 })
@@ -88,6 +88,13 @@ export const fakeImageModel: CatalogModel = defineModel({
       aspectRatioMap: { "1:1": "1024x1024", "16:9": "1792x1024" },
     },
   },
+  pricing: {
+    billingMode: "call",
+    usdCostPerCall: "0.04",
+    inputUsdPerMtok: "0",
+    outputUsdPerMtok: "0",
+    billingEnabled: true,
+  },
   failover: { enabled: false, maxAttempts: 1, delayMs: 0 },
   variantSupport: { kinds: [] },
   providers: [
@@ -96,13 +103,6 @@ export const fakeImageModel: CatalogModel = defineModel({
       correspondingModelName: "dall-e-3",
       weight: 100,
       enabled: true,
-      pricing: {
-        billingMode: "call",
-        usdCostPerCall: "0.04",
-        inputUsdPerMtok: "0",
-        outputUsdPerMtok: "0",
-        billingEnabled: true,
-      },
     },
   ],
 })

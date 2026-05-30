@@ -13,13 +13,15 @@
     "./balance-gate": "./src/balance-gate.ts",
     "./redis": "./src/redis.ts",
     "./orm": "./src/orm.ts",
-    "./model-catalog": "./src/model-catalog/index.ts"
+    "./model-catalog": "./src/model-catalog/index.ts",
+    "./models-dev": "./src/model-catalog/models-dev.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/model-catalog/__tests__/*.test.ts",
     "catalog:generate": "tsx scripts/generate-catalog.ts",
     "reconcile:anchors": "tsx scripts/reconcile-anchors.ts",
+    "catalog:sync-models-dev": "tsx scripts/sync-models-dev.ts",
     "db:pull": "drizzle-kit pull",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",

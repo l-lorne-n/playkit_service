@@ -151,6 +151,30 @@ test("projectBinding: pool flag false for explicit key name", () => {
   assert.equal(t.key_reference, "fake-google:primary")
 })
 
+test("projectBinding: models.dev-aligned specs flow from capability", () => {
+  const reg = buildRegistry([fakeOpenAi, fakeGoogle], [fakeGptModel])
+  const t = projectBinding(reg.bindingByCode.get("fake-gpt-mini@fake-openai")!)
+  assert.equal(t.context_window, 128000)
+  assert.equal(t.max_output_tokens, 16384)
+  assert.equal(t.supports_reasoning, true)
+  assert.equal(t.supports_tool_call, true)
+  assert.equal(t.supports_structured_output, true)
+  // modelsDevId split into the legacy anchor fields.
+  assert.equal(t.models_dev_provider_id, "fake-openai")
+  assert.equal(t.models_dev_model_id, "gpt-4o-mini")
+})
+
+test("projectBinding: missing models.dev specs default to null/false", () => {
+  // fakeImageModel declares no modelsDevId and no spec fields.
+  const reg = buildRegistry([fakeOpenAi], [fakeImageModel])
+  const t = projectBinding(reg.bindingByCode.get("fake-image-v1@fake-openai")!)
+  assert.equal(t.context_window, null)
+  assert.equal(t.max_output_tokens, null)
+  assert.equal(t.supports_reasoning, false)
+  assert.equal(t.models_dev_provider_id, null)
+  assert.equal(t.models_dev_model_id, null)
+})
+
 test("projectModel: emits all expected ModelProviderGroup fields", () => {
   const g = projectModel(fakeGptModel)
   const keys = new Set(Object.keys(g))

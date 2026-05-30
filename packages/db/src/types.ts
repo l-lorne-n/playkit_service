@@ -380,7 +380,8 @@ export interface PlatformModelTemplate {
 
   // Multi-provider support fields
   group_id: string | null               // Reference to model_provider_groups
-  weight: number                        // Weight for weighted selection (0-100)
+  weight: number                        // Traffic share WITHIN a failover tier (0-100)
+  priority?: number                     // Failover tier: 1=primary, 2=backup, … (default 1)
   // Health tracking is now in Redis (see lib/db/model-groups.ts for helpers)
 
   // Image input capability fields

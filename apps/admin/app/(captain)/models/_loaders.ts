@@ -73,12 +73,15 @@ export async function loadModelsPage(): Promise<ModelsPageData> {
         correspondingModelName: b.correspondingModelName,
         defaultWeight: b.weight,
         defaultEnabled: b.enabled,
+        // Pricing is MODEL-level now (uniform across providers); surfaced per
+        // binding row for the existing admin VM shape. TODO(admin): move pricing
+        // display to the model level.
         pricing: {
-          billingMode: b.pricing.billingMode,
-          usdCostPerCall: b.pricing.usdCostPerCall,
-          inputUsdPerMtok: b.pricing.inputUsdPerMtok,
-          outputUsdPerMtok: b.pricing.outputUsdPerMtok,
-          billingEnabled: b.pricing.billingEnabled,
+          billingMode: m.pricing.billingMode,
+          usdCostPerCall: m.pricing.usdCostPerCall,
+          inputUsdPerMtok: m.pricing.inputUsdPerMtok,
+          outputUsdPerMtok: m.pricing.outputUsdPerMtok,
+          billingEnabled: m.pricing.billingEnabled,
         },
         keyRef: keyRefById.get(b.provider) ?? "",
         baseUrl: provider?.baseUrl ?? "",

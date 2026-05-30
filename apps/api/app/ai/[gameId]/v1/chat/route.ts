@@ -327,7 +327,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // ========== 多模态输入验证 ==========
     // 从 group 读取输入能力配置（模型级别设置）
     const supportsImageInput = group?.supports_image_input ?? false
-    const maxInputImages = group?.max_input_images
+    // NOTE: no per-model input-image COUNT limit for text/LLM models (dropped
+    // with the shared-template cutover). Excess images are left to the upstream
+    // provider to reject. The IMAGE (edit) path still enforces max_input_images.
     const supportsAudioInput = group?.supports_audio_input ?? false
     const maxInputAudios = group?.max_input_audios
 
@@ -364,38 +366,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             error: {
               code: ERROR_CODES.IMAGE_INPUT_NOT_SUPPORTED,
               message: getErrorMessage(ERROR_CODES.IMAGE_INPUT_NOT_SUPPORTED),
-              traceId: errorLogId,
-            },
-          },
-          { status: 400 },
-          undefined,
-          true
-        )
-      }
-
-      // 检查图像数量是否超过限制
-      if (maxInputImages !== null && maxInputImages !== undefined && imageCount > maxInputImages) {
-        console.error("[AI Chat] Error:", ERROR_CODES.TOO_MANY_INPUT_IMAGES, `This model supports a maximum of ${maxInputImages} input images, but ${imageCount} were provided`)
-        const errorLogId = await logImmediately({
-          userId: tokenResult.user_uuid,
-          gameId,
-          action: "ai_error",
-          details: { 
-            error: { 
-              code: ERROR_CODES.TOO_MANY_INPUT_IMAGES, 
-              message: getErrorMessage(ERROR_CODES.TOO_MANY_INPUT_IMAGES),
-              maxAllowed: maxInputImages,
-              provided: imageCount,
-            } 
-          },
-          billedTo,
-          billingMode,
-        })
-        return createCorsResponse(
-          {
-            error: {
-              code: ERROR_CODES.TOO_MANY_INPUT_IMAGES,
-              message: getErrorMessage(ERROR_CODES.TOO_MANY_INPUT_IMAGES).replace('{max}', String(maxInputImages)),
               traceId: errorLogId,
             },
           },

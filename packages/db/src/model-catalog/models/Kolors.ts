@@ -13,6 +13,13 @@ export default defineModel({
       allowedSizes: ["256x256","512x512","1024x1024","1152x896","768x1024","1024x576","576x1024","1024x640","640x1024"] as const,
     },
   },
+  pricing: {
+    billingMode: "call" as const,
+    usdCostPerCall: "0.07142857",
+    inputUsdPerMtok: "0.00214286",
+    outputUsdPerMtok: "0.01071429",
+    billingEnabled: true,
+  },
   failover: {
     enabled: true,
     maxAttempts: 3,
@@ -25,13 +32,6 @@ export default defineModel({
       correspondingModelName: "Kolors",
       weight: 100,
       enabled: true,
-      pricing: {
-        billingMode: "call" as const,
-        usdCostPerCall: "0.07142857",
-        inputUsdPerMtok: "0.00214286",
-        outputUsdPerMtok: "0.01071429",
-        billingEnabled: true,
-      },
     },
   ],
 })

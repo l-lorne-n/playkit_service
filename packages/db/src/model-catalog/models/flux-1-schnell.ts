@@ -13,6 +13,13 @@ export default defineModel({
       allowedSizes: ["256x256","512x512","1024x1024","1024x768","768x1024","1024x576","576x1024","1024x640","640x1024"] as const,
     },
   },
+  pricing: {
+    billingMode: "call" as const,
+    usdCostPerCall: "0.00300000",
+    inputUsdPerMtok: "0.00214286",
+    outputUsdPerMtok: "0.01071429",
+    billingEnabled: true,
+  },
   failover: {
     enabled: true,
     maxAttempts: 3,
@@ -23,28 +30,15 @@ export default defineModel({
     {
       provider: "replicate",
       correspondingModelName: "black-forest-labs/flux-schnell",
-      weight: 0,
+      weight: 100,
+      priority: 2,
       enabled: true,
-      pricing: {
-        billingMode: "call" as const,
-        usdCostPerCall: "0.00300000",
-        inputUsdPerMtok: "0.00200000",
-        outputUsdPerMtok: "0.01000000",
-        billingEnabled: true,
-      },
     },
     {
       provider: "v36",
       correspondingModelName: "flux-1-schnell",
       weight: 100,
       enabled: true,
-      pricing: {
-        billingMode: "call" as const,
-        usdCostPerCall: "0.00300000",
-        inputUsdPerMtok: "0.00214286",
-        outputUsdPerMtok: "0.01071429",
-        billingEnabled: true,
-      },
     },
   ],
 })

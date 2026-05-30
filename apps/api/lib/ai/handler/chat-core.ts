@@ -284,7 +284,10 @@ export async function handleChatRequest(
   // ========== 5.6 Multimodal input validation ==========
   const group = modelResult.group
   const supportsImageInput = group?.supports_image_input ?? false
-  const maxInputImages = group?.max_input_images
+  // NOTE: no per-model input-image COUNT limit for text/LLM models. The shared
+  // template forced a one-size cap; post-catalog each model is its own row and
+  // the count cap is dropped — too-many-images is left to the upstream provider
+  // to reject. `max_input_images` is still enforced on the IMAGE (edit) path.
   const supportsAudioInput = group?.supports_audio_input ?? false
   const maxInputAudios = group?.max_input_audios
 
@@ -314,22 +317,6 @@ export async function handleChatRequest(
         details: { error: { code: ERROR_CODES.IMAGE_INPUT_NOT_SUPPORTED, message: getErrorMessage(ERROR_CODES.IMAGE_INPUT_NOT_SUPPORTED) } },
       }, request)
       return AIErrors.imageInputNotSupported(traceId || undefined)
-    }
-    if (maxInputImages !== null && maxInputImages !== undefined && imageCount > maxInputImages) {
-      const traceId = await logImmediately({
-        userId: ctx.token.user_uuid,
-        gameId: ctx.gameId,
-        action: "ai_error",
-        details: {
-          error: {
-            code: ERROR_CODES.TOO_MANY_INPUT_IMAGES,
-            message: getErrorMessage(ERROR_CODES.TOO_MANY_INPUT_IMAGES),
-            maxAllowed: maxInputImages,
-            provided: imageCount,
-          }
-        },
-      }, request)
-      return AIErrors.tooManyInputImages(maxInputImages, imageCount, traceId || undefined)
     }
   }
 

@@ -77,6 +77,26 @@ function mapSizeValidation(cap: CatalogCapability): {
 }
 
 /**
+ * Split a catalog `modelsDevId` ("providerId/modelId") into its parts for the
+ * legacy `models_dev_provider_id` / `models_dev_model_id` template fields.
+ * Returns nulls when absent or malformed (the anchor is optional metadata).
+ */
+function splitModelsDevId(modelsDevId: string | undefined): {
+  providerId: string | null
+  modelId: string | null
+} {
+  if (!modelsDevId) return { providerId: null, modelId: null }
+  const slash = modelsDevId.indexOf("/")
+  if (slash <= 0 || slash === modelsDevId.length - 1) {
+    return { providerId: null, modelId: null }
+  }
+  return {
+    providerId: modelsDevId.slice(0, slash),
+    modelId: modelsDevId.slice(slash + 1),
+  }
+}
+
+/**
  * Project one `ResolvedBinding` into a `PlatformModelTemplate` row shape.
  *
  * Shape contract: every property name MUST match `PlatformModelTemplate` in
@@ -119,17 +139,18 @@ export function projectBinding(
     api_key_pool: isPool,
     key_reference: provider.keyRef,
 
-    // Pricing — pass through catalog decimal strings; DB type accepts string|number.
-    usd_cost_per_call: binding.pricing.usdCostPerCall,
-    input_cost_usd_per_mtok: binding.pricing.inputUsdPerMtok,
-    output_cost_usd_per_mtok: binding.pricing.outputUsdPerMtok,
+    // Pricing — MODEL-level (what the user pays), uniform across providers.
+    // Pass through catalog decimal strings; DB type accepts string|number.
+    usd_cost_per_call: model.pricing.usdCostPerCall,
+    input_cost_usd_per_mtok: model.pricing.inputUsdPerMtok,
+    output_cost_usd_per_mtok: model.pricing.outputUsdPerMtok,
 
     // Activation: projection always emits true. Overrides layer flips this.
     is_active: true,
     // Display knobs default to safe values; display.ts overlay supplies real values.
     is_recommended: false,
-    billing_enabled: binding.pricing.billingEnabled,
-    billing_mode: binding.pricing.billingMode,
+    billing_enabled: model.pricing.billingEnabled,
+    billing_mode: model.pricing.billingMode,
     model_type: model.modelType,
     model_description: model.display.description,
     series: model.display.series ?? "",
@@ -152,6 +173,7 @@ export function projectBinding(
     // Group membership: catalog model name maps to a single MPG row id.
     group_id: modelNameToUuid(model.modelName),
     weight: binding.weight,
+    priority: binding.priority ?? 1,
 
     // Capability — model-level fields apply to all bindings.
     supports_image_input: model.capability.supportsImageInput ?? false,
@@ -160,14 +182,15 @@ export function projectBinding(
     is_multimodal_text_model:
       binding.isMultimodalTextModel ?? false,
 
-    // models.dev specs not modeled by catalog — runtime sync may fill later.
-    context_window: null,
-    max_output_tokens: null,
-    supports_reasoning: false,
-    supports_tool_call: false,
-    supports_structured_output: false,
-    models_dev_provider_id: null,
-    models_dev_model_id: null,
+    // models.dev-aligned specs — authored into the catalog by
+    // `pnpm catalog:sync-models-dev` (text models only). Undefined → null/false.
+    context_window: model.capability.contextWindow ?? null,
+    max_output_tokens: model.capability.maxOutputTokens ?? null,
+    supports_reasoning: model.capability.supportsReasoning ?? false,
+    supports_tool_call: model.capability.supportsToolCall ?? false,
+    supports_structured_output: model.capability.supportsStructuredOutput ?? false,
+    models_dev_provider_id: splitModelsDevId(model.modelsDevId).providerId,
+    models_dev_model_id: splitModelsDevId(model.modelsDevId).modelId,
     models_dev_snapshot: null,
     // Side-channel: code is not on PlatformModelTemplate type. The anchor uuid
     // is the link key; consumers that need the binding code can derive it via
@@ -205,6 +228,10 @@ export function projectModel(m: CatalogModel): ModelProviderGroup {
     ),
     supports_audio_input: m.capability.supportsAudioInput ?? false,
     max_input_audios: m.capability.maxInputAudios ?? null,
+    // NOTE: models.dev-aligned specs (context_window / max_output_tokens /
+    // supports_*) live on PlatformModelTemplate (see projectBinding), which is
+    // what feeds the dashboard via getActiveTemplates. ModelProviderGroup does
+    // not carry them, so projectModel intentionally omits them.
 
     size_validation_mode: sv.size_validation_mode ?? null,
     size_validation_max_width: null,

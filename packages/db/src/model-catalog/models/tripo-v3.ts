@@ -12,6 +12,13 @@ export default defineModel({
   capability: {
     sizeValidation: null,
   },
+  pricing: {
+    billingMode: "call" as const,
+    usdCostPerCall: "0.30000000",
+    inputUsdPerMtok: "0.00200000",
+    outputUsdPerMtok: "0.01000000",
+    billingEnabled: true,
+  },
   failover: {
     enabled: true,
     maxAttempts: 3,
@@ -24,13 +31,6 @@ export default defineModel({
       correspondingModelName: "v3.0-20250812",
       weight: 100,
       enabled: true,
-      pricing: {
-        billingMode: "call" as const,
-        usdCostPerCall: "0.30000000",
-        inputUsdPerMtok: "0.00200000",
-        outputUsdPerMtok: "0.01000000",
-        billingEnabled: true,
-      },
     },
   ],
 })

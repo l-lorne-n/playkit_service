@@ -10,6 +10,13 @@ export default defineModel({
   capability: {
     sizeValidation: null,
   },
+  pricing: {
+    billingMode: "call" as const,
+    usdCostPerCall: "0.00142857",
+    inputUsdPerMtok: "0.00000000",
+    outputUsdPerMtok: "0.00000000",
+    billingEnabled: true,
+  },
   failover: {
     enabled: true,
     maxAttempts: 3,
@@ -22,13 +29,6 @@ export default defineModel({
       correspondingModelName: "whisper-large-v3-turbo",
       weight: 100,
       enabled: true,
-      pricing: {
-        billingMode: "call" as const,
-        usdCostPerCall: "0.00142857",
-        inputUsdPerMtok: "0.00000000",
-        outputUsdPerMtok: "0.00000000",
-        billingEnabled: true,
-      },
     },
   ],
 })

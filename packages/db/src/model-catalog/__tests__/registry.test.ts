@@ -66,6 +66,13 @@ test("buildRegistry: rejects binding referencing unknown provider", () => {
     modelType: "text",
     display: { description: "" },
     capability: {},
+    pricing: {
+      billingMode: "token",
+      usdCostPerCall: "0",
+      inputUsdPerMtok: "0",
+      outputUsdPerMtok: "0",
+      billingEnabled: true,
+    },
     failover: { enabled: true, maxAttempts: 1, delayMs: 0 },
     variantSupport: { kinds: [] },
     providers: [
@@ -74,13 +81,6 @@ test("buildRegistry: rejects binding referencing unknown provider", () => {
         correspondingModelName: "x",
         weight: 50,
         enabled: true,
-        pricing: {
-          billingMode: "token",
-          usdCostPerCall: "0",
-          inputUsdPerMtok: "0",
-          outputUsdPerMtok: "0",
-          billingEnabled: true,
-        },
       },
     ],
   })

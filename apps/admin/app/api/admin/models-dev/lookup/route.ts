@@ -1,127 +1,33 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { requireRole } from "@playkit/auth/server"
 import { ERROR_CODES } from "@playkit/common/errors"
+import {
+  fetchModelsDevData,
+  mapModelsDevModel,
+  type ModelsDevData,
+  type ModelsDevModel,
+  type ModelsDevProvider,
+} from "@playkit/db/models-dev"
 import * as Sentry from "@sentry/nextjs"
 
-// --- Upstream (models.dev/api.json) shape ---------------------------------
-interface ModelsDevCostTier {
-  input: number
-  output: number
-  cache_read?: number
-  cache_write?: number
-}
-interface ModelsDevCost {
-  input: number
-  output: number
-  reasoning?: number
-  cache_read?: number
-  cache_write?: number
-  input_audio?: number
-  output_audio?: number
-  context_over_200k?: ModelsDevCostTier
-}
-interface ModelsDevLimit {
-  context: number
-  output: number
-  input?: number
-}
-interface ModelsDevModel {
-  id: string
-  name: string
-  family?: string
-  modalities: { input: string[]; output: string[] }
-  cost: ModelsDevCost
-  limit: ModelsDevLimit
-  attachment?: boolean
-  reasoning?: boolean
-  tool_call?: boolean
-  temperature?: boolean
-  structured_output?: boolean
-  open_weights?: boolean
-  knowledge?: string // "YYYY-MM"
-  release_date?: string // "YYYY-MM-DD"
-  last_updated?: string // "YYYY-MM-DD"
-}
-interface ModelsDevProvider {
-  id: string
-  name: string
-  api: string
-  env: string[]
-  npm: string
-  doc: string
-  models: Record<string, ModelsDevModel>
-}
-
-// --- Response shape -------------------------------------------------------
-type MappedModel = {
-  id: string
-  name: string
-  family: string | null
-  providerId: string
-  providerName: string
-  // core syncable
-  inputCostPerMtok: number
-  outputCostPerMtok: number
-  contextWindow: number | null
-  maxOutputTokens: number | null
-  supportsReasoning: boolean
-  supportsToolCall: boolean
-  supportsStructuredOutput: boolean
-  modalities: { input: string[]; output: string[] }
-  // display-only metadata
-  attachment: boolean
-  temperature: boolean
-  openWeights: boolean
-  knowledge: string | null
-  releaseDate: string | null
-  lastUpdated: string | null
-}
+// Upstream shape, fetch, and mapping are shared via @playkit/db/models-dev.
+const mapModel = mapModelsDevModel
 type MatchRef = { id: string; name: string; providerId: string; providerName: string }
 
 // --- In-memory cache ------------------------------------------------------
-let cachedData: { data: Record<string, ModelsDevProvider>; fetchedAt: number } | null = null
+let cachedData: { data: ModelsDevData; fetchedAt: number } | null = null
 const CACHE_TTL_MS = 60 * 60 * 1000
 
-async function getModelsDevData(): Promise<Record<string, ModelsDevProvider>> {
+async function getModelsDevData(): Promise<ModelsDevData> {
   if (cachedData && Date.now() - cachedData.fetchedAt < CACHE_TTL_MS) {
     return cachedData.data
   }
-  const res = await fetch("https://models.dev/api.json")
-  if (!res.ok) throw new Error(`models.dev API error: ${res.status}`)
-  const data = (await res.json()) as Record<string, ModelsDevProvider>
+  const data = await fetchModelsDevData()
   cachedData = { data, fetchedAt: Date.now() }
   return data
 }
 
 // --- Helpers --------------------------------------------------------------
-function mapModel(
-  providerId: string,
-  provider: ModelsDevProvider,
-  model: ModelsDevModel
-): MappedModel {
-  return {
-    id: model.id,
-    name: model.name,
-    family: model.family ?? null,
-    providerId,
-    providerName: provider.name,
-    inputCostPerMtok: model.cost?.input ?? 0,
-    outputCostPerMtok: model.cost?.output ?? 0,
-    contextWindow: model.limit?.context ?? null,
-    maxOutputTokens: model.limit?.output ?? null,
-    supportsReasoning: model.reasoning ?? false,
-    supportsToolCall: model.tool_call ?? false,
-    supportsStructuredOutput: model.structured_output ?? false,
-    modalities: model.modalities ?? { input: ["text"], output: ["text"] },
-    attachment: model.attachment ?? false,
-    temperature: model.temperature ?? false,
-    openWeights: model.open_weights ?? false,
-    knowledge: model.knowledge ?? null,
-    releaseDate: model.release_date ?? null,
-    lastUpdated: model.last_updated ?? null,
-  }
-}
-
 function toMatchRef(
   providerId: string,
   provider: ModelsDevProvider,
