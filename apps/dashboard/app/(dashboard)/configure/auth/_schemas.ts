@@ -37,6 +37,14 @@ export const CreateTokenSchema = z.object({
     .min(0.01, "初始额度必须大于 0")
     .max(9999, "初始额度过大")
     .optional(),
+  /**
+   * Optional explicit scope set. When omitted (Simple mode in the dialog),
+   * the action defaults the token to the SDK bundle alias `["developer:full"]`,
+   * preserving byte-for-byte compatibility with the legacy single-value
+   * column. Non-empty arrays from Advanced mode are passed through to
+   * `createDeveloperToken` directly.
+   */
+  scopes: z.array(z.string().min(1)).max(32).optional(),
 })
 
 export const RevokeTokenSchema = z.object({

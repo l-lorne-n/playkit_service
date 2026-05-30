@@ -1390,7 +1390,36 @@
             "done": "完成",
             "nameLabel": "Token 名称",
             "saveNowNotice": "请立即复制此 Token，关闭后将无法再次查看。",
-            "tokenValue": "Token"
+            "tokenValue": "Token",
+            "scopes": {
+              "label": "权限范围",
+              "summaryDefault": "Developer（完整权限 · {count} 项）",
+              "summaryCustom": "自定义 · {count} 项",
+              "customize": "自定义",
+              "collapse": "收起",
+              "resetToDefault": "恢复默认",
+              "group": {
+                "game": "游戏",
+                "members": "成员",
+                "token": "令牌",
+                "observe": "可观测性",
+                "runtime": "运行时"
+              },
+              "item": {
+                "game.read": "查看游戏设置",
+                "game.edit": "编辑游戏设置",
+                "game.delete": "删除游戏",
+                "members.read": "查看协作者",
+                "members.manage": "邀请、改角色、移除",
+                "token.read": "列出 Token",
+                "token.create": "创建新 Token",
+                "token.revoke": "撤销任意 Token",
+                "logs.read": "读取审计日志",
+                "spend.read": "读取消费报表",
+                "activity.read": "读取活动图表",
+                "ai.call": "调用 AI 接口（SDK）"
+              }
+            }
           },
           "description": "管理您的开发Token",
           "never": "从未使用",

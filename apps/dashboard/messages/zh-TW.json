@@ -1490,7 +1490,36 @@
             "done": "完成",
             "nameLabel": "Token 名稱",
             "saveNowNotice": "請立即複製此 Token，關閉後將無法再次檢視。",
-            "tokenValue": "Token"
+            "tokenValue": "Token",
+            "scopes": {
+              "label": "權限範圍",
+              "summaryDefault": "Developer（完整權限 · {count} 項）",
+              "summaryCustom": "自訂 · {count} 項",
+              "customize": "自訂",
+              "collapse": "收合",
+              "resetToDefault": "還原預設",
+              "group": {
+                "game": "遊戲",
+                "members": "成員",
+                "token": "權杖",
+                "observe": "可觀測性",
+                "runtime": "執行時"
+              },
+              "item": {
+                "game.read": "檢視遊戲設定",
+                "game.edit": "編輯遊戲設定",
+                "game.delete": "刪除遊戲",
+                "members.read": "檢視協作者",
+                "members.manage": "邀請、改角色、移除",
+                "token.read": "列出 Token",
+                "token.create": "建立新 Token",
+                "token.revoke": "撤銷任意 Token",
+                "logs.read": "讀取稽核日誌",
+                "spend.read": "讀取支出報表",
+                "activity.read": "讀取活動圖表",
+                "ai.call": "呼叫 AI 端點（SDK）"
+              }
+            }
           },
           "description": "管理您的開發Token",
           "never": "從未使用",

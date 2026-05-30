@@ -7,7 +7,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import {
   Alert,
   AlertDescription,
+  Badge,
   Button,
+  Checkbox,
   Dialog,
   DialogBody,
   DialogContent,
@@ -26,10 +28,45 @@ import {
   Input,
 } from "@playkit/ui"
 import { useAction } from "@playkit/console/hooks"
-import { Check, Copy, KeyRound, TriangleAlert } from "lucide-react"
+import { BUNDLES, SCOPES, type Scope } from "@playkit/auth/scopes"
+import { Check, ChevronDown, ChevronRight, Copy, KeyRound, TriangleAlert } from "lucide-react"
 import { toast } from "sonner"
 import { createTokenAction } from "../_actions"
 import { CreateTokenSchema, type CreateTokenInput } from "../_schemas"
+
+/**
+ * Token-creatable canonical scopes, grouped by resource. Mirrors the catalog
+ * in @playkit/auth/scopes but deliberately omits workspace-level scopes
+ * (`game:transfer`, `wallet:*`, `org:manage`) and `token:revoke_own` (which
+ * is a role-only derivative, not user-pickable on a token). Anything in
+ * `BUNDLES["developer:full"]` is a safe upper bound — see scopes.ts for
+ * the contract.
+ */
+const PICKABLE_SCOPE_GROUPS: ReadonlyArray<{
+  groupKey: string
+  scopes: ReadonlyArray<Scope>
+}> = [
+  {
+    groupKey: "game",
+    scopes: [SCOPES.GAME_READ, SCOPES.GAME_EDIT, SCOPES.GAME_DELETE],
+  },
+  {
+    groupKey: "members",
+    scopes: [SCOPES.MEMBERS_READ, SCOPES.MEMBERS_MANAGE],
+  },
+  {
+    groupKey: "token",
+    scopes: [SCOPES.TOKEN_READ, SCOPES.TOKEN_CREATE, SCOPES.TOKEN_REVOKE],
+  },
+  {
+    groupKey: "observe",
+    scopes: [SCOPES.LOGS_READ, SCOPES.SPEND_READ, SCOPES.ACTIVITY_READ],
+  },
+  {
+    groupKey: "runtime",
+    scopes: [SCOPES.AI_CALL],
+  },
+]
 
 /**
  * 创建 token：表单 → 调 action → 一次性展示明文 → 确认后清空并关闭。
@@ -59,14 +96,23 @@ export function CreateTokenDialog({
       channelId,
       name: "",
       initialBalanceUsd: 10,
+      scopes: undefined,
     },
   })
 
+  const [advancedOpen, setAdvancedOpen] = React.useState(false)
+  // Canonical scope set the user has chosen in Advanced. When undefined the
+  // action defaults to ["developer:full"] (the SDK init bundle). The Simple
+  // section keeps that contract; Advanced lets you swap to a custom array.
+  const customScopes: string[] | undefined = form.watch("scopes")
+  const usingDefaultBundle = !customScopes || customScopes.length === 0
+
   React.useEffect(() => {
     if (open) {
-      form.reset({ channelId, name: "", initialBalanceUsd: 10 })
+      form.reset({ channelId, name: "", initialBalanceUsd: 10, scopes: undefined })
       setSecret(null)
       setCopied(false)
+      setAdvancedOpen(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, channelId])
@@ -221,6 +267,54 @@ export function CreateTokenDialog({
                       </FormItem>
                     )}
                   />
+
+                  <div className="space-y-2 rounded-md border p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="space-y-0.5">
+                        <div className="text-sm font-medium">
+                          {t("scopes.label")}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">
+                          {usingDefaultBundle
+                            ? t("scopes.summaryDefault", {
+                                count: BUNDLES["developer:full"].length,
+                              })
+                            : t("scopes.summaryCustom", {
+                                count: customScopes?.length ?? 0,
+                              })}
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setAdvancedOpen((v) => !v)}
+                        className="h-7 gap-1 px-2 text-[11px]"
+                      >
+                        {advancedOpen ? (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        )}
+                        {advancedOpen
+                          ? t("scopes.collapse")
+                          : t("scopes.customize")}
+                      </Button>
+                    </div>
+
+                    {advancedOpen && (
+                      <ScopePicker
+                        value={customScopes ?? null}
+                        onChange={(next) =>
+                          form.setValue(
+                            "scopes",
+                            next && next.length > 0 ? next : undefined,
+                            { shouldDirty: true },
+                          )
+                        }
+                      />
+                    )}
+                  </div>
                 </div>
               </DialogBody>
               <DialogFooter className="gap-2 sm:gap-2">
@@ -244,5 +338,89 @@ export function CreateTokenDialog({
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function ScopePicker({
+  value,
+  onChange,
+}: {
+  /** null = use default bundle. Array (possibly empty) = custom selection. */
+  value: string[] | null
+  onChange: (next: string[] | null) => void
+}) {
+  const t = useTranslations("dashboard.configure.auth.tokens.create.scopes")
+  // Distinct from the form value: while the picker is open the user might
+  // uncheck everything (empty array). We surface that as "0 scopes" instead of
+  // silently reverting to the default bundle — they have to click "Reset to
+  // default" to opt back into developer:full.
+  const checked = React.useMemo<ReadonlySet<string>>(
+    () =>
+      new Set(
+        value ?? BUNDLES["developer:full"],
+      ),
+    [value],
+  )
+
+  const flip = (scope: Scope) => {
+    const next = new Set(checked)
+    if (next.has(scope)) next.delete(scope)
+    else next.add(scope)
+    // We always commit as an explicit array — even when it happens to equal
+    // BUNDLES["developer:full"]. That's fine: the action treats both as
+    // equivalent at write time (default expands to the same atoms).
+    onChange([...next])
+  }
+
+  return (
+    <div className="space-y-3 pt-1">
+      <div className="flex items-center justify-between">
+        <Badge variant="outline" className="font-mono text-[10px]">
+          {checked.size} / {PICKABLE_SCOPE_GROUPS.reduce((n, g) => n + g.scopes.length, 0)}
+        </Badge>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-6 px-2 text-[11px] text-muted-foreground"
+          onClick={() => onChange(null)}
+        >
+          {t("resetToDefault")}
+        </Button>
+      </div>
+
+      {PICKABLE_SCOPE_GROUPS.map((group) => (
+        <div key={group.groupKey} className="space-y-1.5">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            {t(`group.${group.groupKey}`)}
+          </div>
+          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+            {group.scopes.map((scope) => {
+              const id = `scope-${scope.replace(/:/g, "-")}`
+              return (
+                <label
+                  key={scope}
+                  htmlFor={id}
+                  className="flex cursor-pointer items-start gap-2 rounded px-1.5 py-1 hover:bg-muted/50"
+                >
+                  <Checkbox
+                    id={id}
+                    checked={checked.has(scope)}
+                    onCheckedChange={() => flip(scope)}
+                    className="mt-0.5"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-mono text-[11px] leading-tight">{scope}</div>
+                    <div className="text-[10px] text-muted-foreground">
+                      {t(`item.${scope.replace(/:/g, ".")}`)}
+                    </div>
+                  </div>
+                </label>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }

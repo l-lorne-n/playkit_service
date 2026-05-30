@@ -1390,7 +1390,36 @@
             "done": "Done",
             "nameLabel": "Token name",
             "saveNowNotice": "Copy this token now — it will not be shown again.",
-            "tokenValue": "Token"
+            "tokenValue": "Token",
+            "scopes": {
+              "label": "Scope",
+              "summaryDefault": "Developer (full access · {count} scopes)",
+              "summaryCustom": "Custom · {count} scopes",
+              "customize": "Customize",
+              "collapse": "Collapse",
+              "resetToDefault": "Reset to default",
+              "group": {
+                "game": "Game",
+                "members": "Members",
+                "token": "Tokens",
+                "observe": "Observability",
+                "runtime": "Runtime"
+              },
+              "item": {
+                "game.read": "View game settings",
+                "game.edit": "Edit game settings",
+                "game.delete": "Delete game",
+                "members.read": "View collaborators",
+                "members.manage": "Invite, change role, remove",
+                "token.read": "List tokens",
+                "token.create": "Create new tokens",
+                "token.revoke": "Revoke any token",
+                "logs.read": "Read audit logs",
+                "spend.read": "Read spend reports",
+                "activity.read": "Read activity charts",
+                "ai.call": "Call AI endpoints (SDK)"
+              }
+            }
           },
           "description": "Manage your Developer Tokens",
           "never": "Never used",

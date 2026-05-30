@@ -137,7 +137,7 @@ export async function createTokenAction(
       data.channelId,
       actor.userId,
       data.name,
-      undefined,
+      data.scopes && data.scopes.length > 0 ? data.scopes : undefined,
       ownership.ownerId,
       data.initialBalanceUsd,
     )
@@ -150,6 +150,7 @@ export async function createTokenAction(
         channelId: data.channelId,
         name: data.name,
         initialBalanceUsd: data.initialBalanceUsd ?? null,
+        scopes: data.scopes ?? null,
       },
     })
 
