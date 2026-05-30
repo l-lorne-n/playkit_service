@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Home,
   Menu,
+  Settings,
   Users,
   X,
 } from "lucide-react"
@@ -455,7 +456,8 @@ function TopLevel({
     )
   }
 
-  // Title-scoped 'Game Members' page — dynamic href, not in DASHBOARD_NAV.
+  // Title-scoped 'Game Members' + 'Game Settings' pages — dynamic hrefs, not in
+  // DASHBOARD_NAV.
   if (hasChannel && scope) {
     rows.push(
       <LeafLink
@@ -464,6 +466,14 @@ function TopLevel({
         label={t("sidebar.gameMembers")}
         Icon={Users}
         active={isLeafActive(pathname, `/games/${scope}/members`)}
+        onClick={onLeafClick}
+      />,
+      <LeafLink
+        key="__game_settings"
+        href={`/games/${scope}/settings`}
+        label={t("sidebar.gameSettings")}
+        Icon={Settings}
+        active={isLeafActive(pathname, `/games/${scope}/settings`)}
         onClick={onLeafClick}
       />,
     )

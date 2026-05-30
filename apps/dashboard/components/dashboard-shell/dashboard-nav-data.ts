@@ -22,9 +22,6 @@ import {
   Database,
   Gauge,
   FileCode,
-  Wallet,
-  Building2,
-  Settings,
   Users,
 } from "lucide-react"
 
@@ -154,15 +151,14 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     ],
   },
 
-  // ─── Account-level (always visible, flat) ───
+  // ─── Account-level developer tools (always visible, flat) ───
+  // Wallet / Org / Settings moved into the avatar menu (see UserNav); only the
+  // developer-facing Tokens / SDK shortcuts remain in the nav.
   {
     titleKey: "sidebar.group.account",
     items: [
       { href: "/tokens", titleKey: "sidebar.tokens", icon: Key },
       { href: "/sdk", titleKey: "sidebar.sdk", icon: FileCode },
-      { href: "/wallet", titleKey: "sidebar.account.wallet", icon: Wallet },
-      { href: "/org", titleKey: "sidebar.account.org", icon: Building2 },
-      { href: "/settings", titleKey: "sidebar.account.settings", icon: Settings },
     ],
   },
 ]

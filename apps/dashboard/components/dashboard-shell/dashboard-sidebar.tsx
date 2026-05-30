@@ -5,9 +5,11 @@ import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { AnimatePresence, motion } from "framer-motion"
+import { OrganizationSwitcher } from "@clerk/nextjs"
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -17,10 +19,11 @@ import {
 import {
   ChevronLeft,
   ChevronRight,
-  Gamepad2,
   Home,
+  Settings,
   Users,
 } from "lucide-react"
+import { UserNav } from "@/components/user-nav"
 import {
   DASHBOARD_NAV,
   type DashboardNavGroup,
@@ -145,24 +148,28 @@ export function DashboardSidebar({ titles }: DashboardSidebarProps) {
 
   return (
     <Sidebar collapsible="none" variant="inset">
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <Link href={withScope("/")}>
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Gamepad2 className="size-4" />
-                </div>
-                <div className="flex flex-1 flex-col gap-0.5 leading-none text-left">
-                  <span className="text-sm font-semibold">PlayKit</span>
-                  <span className="text-xs text-muted-foreground">
-                    {t("sidebar.brandSubtitle")}
-                  </span>
-                </div>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      {/*
+        Top-left: organization switcher (replaces the old PlayKit brand row).
+        Home is still reachable via the "PlayKit" link in the desktop header.
+        Full-width trigger so the org row fills the sidebar header like Linear /
+        Vercel workspace switchers.
+      */}
+      <SidebarHeader className="px-1.5">
+        <OrganizationSwitcher
+          hidePersonal={false}
+          afterCreateOrganizationUrl="/"
+          afterLeaveOrganizationUrl="/"
+          afterSelectOrganizationUrl="/"
+          afterSelectPersonalUrl="/"
+          appearance={{
+            elements: {
+              rootBox: "w-full",
+              organizationSwitcherTrigger:
+                "w-full justify-start gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent",
+              organizationSwitcherTriggerIcon: "text-muted-foreground ml-auto",
+            },
+          }}
+        />
       </SidebarHeader>
 
       <SidebarContent className="overflow-hidden">
@@ -214,6 +221,12 @@ export function DashboardSidebar({ titles }: DashboardSidebarProps) {
           </AnimatePresence>
         </div>
       </SidebarContent>
+
+      {/* Bottom-left: the user avatar + name. Clicking it opens the customized
+          Clerk menu (我的钱包 / 组织设置 / 账户设置) — see UserNav. */}
+      <SidebarFooter className="border-t px-1.5 py-2">
+        <UserNav showName />
+      </SidebarFooter>
     </Sidebar>
   )
 }
@@ -332,7 +345,8 @@ function TopLevel({
     }
   }
 
-  // Title-scoped Game Members leaf (dynamic href, not in DASHBOARD_NAV).
+  // Title-scoped Game Members + Game Settings leaves (dynamic hrefs, not in
+  // DASHBOARD_NAV).
   if (hasChannel && channelId) {
     rowsTitle.push(
       <LeafLink
@@ -341,6 +355,13 @@ function TopLevel({
         label={t("sidebar.gameMembers")}
         Icon={Users}
         active={isLeafActive(pathname, `/games/${channelId}/members`)}
+      />,
+      <LeafLink
+        key="__game_settings"
+        href={`/games/${channelId}/settings`}
+        label={t("sidebar.gameSettings")}
+        Icon={Settings}
+        active={isLeafActive(pathname, `/games/${channelId}/settings`)}
       />,
     )
   }

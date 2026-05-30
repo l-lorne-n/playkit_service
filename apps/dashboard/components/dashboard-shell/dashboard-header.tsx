@@ -4,7 +4,6 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { OrganizationSwitcher } from "@clerk/nextjs"
 import { CommandPaletteTrigger } from "./command-palette"
 import { UserNav } from "@/components/user-nav"
 import {
@@ -44,7 +43,10 @@ const PAGE_LABEL_KEY: Record<string, string> = {
   tokens: "sidebar.tokens",
   wallet: "sidebar.account.wallet",
   org: "sidebar.account.org",
-  settings: "sidebar.account.settings",
+  // The only nav-reachable `settings` segment is now the title-scoped game
+  // settings page (`/games/[id]/settings`). Account settings moved into the
+  // Clerk avatar modal, so map this crumb to the game-settings label.
+  settings: "sidebar.gameSettings",
 }
 
 /** Default href for group-level sections (first item in each group). */
@@ -86,9 +88,12 @@ interface Props {
  *     mobile-nav overlay (see dashboard-mobile-nav.tsx). Language preference
  *     lives on the account settings page (/settings).
  *
+ *     The OrgSwitcher and avatar live in the sidebar (header/footer) on
+ *     desktop, so they are not duplicated here.
+ *
  *   Desktop (`hidden md:flex`): full Vercel-style inline breadcrumb +
- *     CommandPaletteTrigger / OrgSwitcher / UserNav. Language preference
- *     lives on the account settings page (/settings), not in the header.
+ *     CommandPaletteTrigger only. The org switcher moved to the sidebar
+ *     header and the avatar (UserNav) to the sidebar footer.
  */
 export function DashboardHeader({ titles, orgRole, viewMode }: Props) {
   const t = useTranslations("dashboard.shell")
@@ -168,24 +173,10 @@ export function DashboardHeader({ titles, orgRole, viewMode }: Props) {
           ))}
         </div>
 
+        {/* Org switcher + avatar moved to the sidebar (header/footer); the
+            desktop action bar keeps only the command palette. */}
         <div className="flex shrink-0 items-center gap-1 pl-2">
           <CommandPaletteTrigger />
-          <OrganizationSwitcher
-            hidePersonal={false}
-            afterCreateOrganizationUrl="/"
-            afterLeaveOrganizationUrl="/"
-            afterSelectOrganizationUrl="/"
-            afterSelectPersonalUrl="/"
-            appearance={{
-              elements: {
-                rootBox: "flex items-center",
-                organizationSwitcherTrigger:
-                  "h-8 gap-1.5 rounded-md px-2 text-[13px] hover:bg-accent",
-                organizationSwitcherTriggerIcon: "text-muted-foreground",
-              },
-            }}
-          />
-          <UserNav />
         </div>
       </div>
     </header>
