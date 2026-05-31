@@ -34,9 +34,17 @@ export default defineModel({
   variantSupport: { kinds: [] as const },
   providers: [
     {
+      provider: "deepseek",
+      correspondingModelName: "deepseek-reasoner",
+      weight: 100,
+      priority: 1,
+      enabled: true,
+    },
+    {
       provider: "gateway",
       correspondingModelName: "deepseek/deepseek-v4-pro",
       weight: 100,
+      priority: 2,
       enabled: true,
     },
   ],

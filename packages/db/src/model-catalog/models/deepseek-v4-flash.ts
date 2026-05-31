@@ -34,9 +34,17 @@ export default defineModel({
   variantSupport: { kinds: [] as const },
   providers: [
     {
+      provider: "deepseek",
+      correspondingModelName: "deepseek-chat",
+      weight: 100,
+      priority: 1,
+      enabled: true,
+    },
+    {
       provider: "gateway",
       correspondingModelName: "deepseek/deepseek-v4-flash",
       weight: 100,
+      priority: 2,
       enabled: true,
     },
   ],
