@@ -9,7 +9,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Input,
 } from "@playkit/ui"
 import {
   ConfirmDialog,
@@ -17,15 +16,20 @@ import {
   PageToolbar,
   type DataTableColumn,
 } from "@playkit/console/components"
-import { Plus, Key as KeyIcon, Trash2 } from "lucide-react"
-import type { ProviderOption, ProviderRow } from "../_types"
 import {
-  removeKeyAction,
-  removeProviderAction,
-} from "../_actions"
+  ChevronDown,
+  ChevronRight,
+  Key as KeyIcon,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react"
+import type { ProviderKeyRow, ProviderOption, ProviderRow } from "../_types"
+import { removeKeyAction, removeProviderAction } from "../_actions"
 import { CreateProviderDialog } from "./create-provider-dialog"
 import { AddKeyDialog } from "./add-key-dialog"
 import { EditLabelDialog } from "./edit-label-dialog"
+import { RenameKeyDialog } from "./rename-key-dialog"
 
 type Props = {
   rows: ProviderRow[]
@@ -45,9 +49,25 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
   const [removeKeyTarget, setRemoveKeyTarget] = React.useState<{
     provider: string
     keyIndex: number
+    keyName: string
     remaining: number
   } | null>(null)
   const [editLabelTarget, setEditLabelTarget] = React.useState<ProviderRow | null>(null)
+  const [renameKeyTarget, setRenameKeyTarget] = React.useState<{
+    provider: string
+    keyIndex: number
+    initialName: string
+  } | null>(null)
+  const [expanded, setExpanded] = React.useState<Set<string>>(new Set())
+
+  function toggleExpanded(provider: string) {
+    setExpanded((cur) => {
+      const next = new Set(cur)
+      if (next.has(provider)) next.delete(provider)
+      else next.add(provider)
+      return next
+    })
+  }
 
   function pushSearch(next: string) {
     const params = new URLSearchParams(sp?.toString() ?? "")
@@ -57,6 +77,25 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
   }
 
   const columns: DataTableColumn<ProviderRow>[] = [
+    {
+      key: "expand",
+      header: "",
+      width: "32px",
+      cell: (row) => (
+        <button
+          type="button"
+          onClick={() => toggleExpanded(row.provider)}
+          className="text-muted-foreground hover:text-foreground"
+          aria-label={expanded.has(row.provider) ? "Collapse" : "Expand"}
+        >
+          {expanded.has(row.provider) ? (
+            <ChevronDown className="h-4 w-4" />
+          ) : (
+            <ChevronRight className="h-4 w-4" />
+          )}
+        </button>
+      ),
+    },
     {
       key: "provider",
       header: "Provider",
@@ -82,7 +121,7 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
       cell: (row) => (
         <Badge variant="secondary" className="gap-1">
           <KeyIcon className="h-3 w-3" />
-          {row.keyCount}
+          {row.keys.length}
         </Badge>
       ),
     },
@@ -100,23 +139,6 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
             <Plus className="mr-1 h-3 w-3" />
             添加 key
           </Button>
-          {row.keyCount > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                setRemoveKeyTarget({
-                  provider: row.provider,
-                  keyIndex: row.keyCount - 1,
-                  remaining: row.keyCount - 1,
-                })
-              }
-              title="删除最后一把 key"
-            >
-              <Trash2 className="mr-1 h-3 w-3" />
-              移除尾 key
-            </Button>
-          )}
           <Button
             size="sm"
             variant="ghost"
@@ -130,6 +152,77 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
     },
   ]
 
+  function expandRow(row: ProviderRow): React.ReactNode {
+    if (!expanded.has(row.provider)) return null
+    if (row.keys.length === 0) {
+      return (
+        <div className="px-4 py-3 text-xs text-muted-foreground">
+          还没有 key。点击 [添加 key] 增加一把。
+        </div>
+      )
+    }
+    return (
+      <div className="bg-muted/30 px-4 py-2">
+        <table className="w-full text-sm">
+          <thead className="text-xs text-muted-foreground">
+            <tr>
+              <th className="py-1 text-left font-normal">#</th>
+              <th className="py-1 text-left font-normal">名称</th>
+              <th className="py-1 text-right font-normal">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {row.keys.map((k: ProviderKeyRow) => (
+              <tr key={k.index} className="border-t border-border/50">
+                <td className="py-1.5 font-mono text-xs">{k.index + 1}</td>
+                <td className="py-1.5">
+                  {k.name ? (
+                    <span>{k.name}</span>
+                  ) : (
+                    <span className="text-muted-foreground">— 未命名</span>
+                  )}
+                </td>
+                <td className="py-1.5 text-right">
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        setRenameKeyTarget({
+                          provider: row.provider,
+                          keyIndex: k.index,
+                          initialName: k.name,
+                        })
+                      }
+                    >
+                      <Pencil className="mr-1 h-3 w-3" />
+                      重命名
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        setRemoveKeyTarget({
+                          provider: row.provider,
+                          keyIndex: k.index,
+                          keyName: k.name,
+                          remaining: row.keys.length - 1,
+                        })
+                      }
+                    >
+                      <Trash2 className="mr-1 h-3 w-3 text-destructive" />
+                      删除
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
       <PageToolbar
@@ -138,7 +231,7 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
           setQ(v)
           pushSearch(v)
         }}
-        searchPlaceholder="按 provider id 或 label 搜索"
+        searchPlaceholder="按 provider id、label 或 key 名称搜索"
         right={
           <Button onClick={() => setCreateOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
@@ -150,7 +243,7 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">
-            密钥库（Edge Config）
+            密钥库（Edge Config + DB metadata）
             <span className="ml-2 text-xs font-normal text-muted-foreground">
               共 {total} 个 provider · 修改 ≤10 秒全球生效
             </span>
@@ -161,6 +254,7 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
             columns={columns}
             rows={rows}
             rowKey={(r) => r.provider}
+            renderRowExtra={expandRow}
             emptyTitle="还没有 provider"
             emptyDescription="点击右上角添加第一个 provider。"
           />
@@ -192,6 +286,16 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
         />
       )}
 
+      {renameKeyTarget && (
+        <RenameKeyDialog
+          open
+          onOpenChange={(v) => !v && setRenameKeyTarget(null)}
+          provider={renameKeyTarget.provider}
+          keyIndex={renameKeyTarget.keyIndex}
+          initialName={renameKeyTarget.initialName}
+        />
+      )}
+
       {removeProviderTarget && (
         <ConfirmDialog
           open
@@ -215,9 +319,13 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
         <ConfirmDialog
           open
           onOpenChange={(v) => !v && setRemoveKeyTarget(null)}
-          title="移除 key"
-          description={`确定从 ${removeKeyTarget.provider} 移除尾部 key（剩余 ${removeKeyTarget.remaining} 把）？`}
-          confirmLabel="移除"
+          title="删除 key"
+          description={
+            `确定删除 ${removeKeyTarget.provider} 的 key #${removeKeyTarget.keyIndex + 1}` +
+            (removeKeyTarget.keyName ? `（${removeKeyTarget.keyName}）` : "") +
+            `？剩余 ${removeKeyTarget.remaining} 把。`
+          }
+          confirmLabel="删除"
           variant="destructive"
           successToast="Key 已删除"
           action={() =>

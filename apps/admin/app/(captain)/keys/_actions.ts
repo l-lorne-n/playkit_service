@@ -1,17 +1,28 @@
 "use server"
 
 import { revalidatePath, updateTag } from "next/cache"
-import { encryptApiKey, type EncryptedProviderKeys } from "@playkit/db"
+import {
+  appendKeyName,
+  createProviderMetadata,
+  deleteProviderMetadata,
+  encryptApiKey,
+  removeKeyNameAt,
+  setKeyNameAt,
+  setProviderLabel,
+  type EncryptedProviderKeys,
+} from "@playkit/db"
 import {
   AddKeySchema,
   CreateProviderSchema,
   RemoveKeySchema,
   RemoveProviderSchema,
+  SetKeyNameSchema,
   SetLabelSchema,
   type AddKeyInput,
   type CreateProviderInput,
   type RemoveKeyInput,
   type RemoveProviderInput,
+  type SetKeyNameInput,
   type SetLabelInput,
 } from "./_schemas"
 import { readProviderKeysItem, writeProviderKeysItem } from "./_edge-config"
@@ -45,27 +56,34 @@ export async function createProviderAction(
   const parsed = validate(CreateProviderSchema, input)
   if (!parsed.ok) return parsed
   const data = parsed.data
+  const label = data.label.trim() || null
+  const keyName = data.keyName.trim()
 
   try {
     const ciphertext = await encryptApiKey(data.apiKey)
-    const next = await mutate((current) => {
+    await mutate((current) => {
       if (current[data.provider]) {
         throw new Error("PROVIDER_EXISTS")
       }
       return {
         ...current,
-        [data.provider]: {
-          label: data.label.trim() || undefined,
-          keys: [ciphertext],
-        },
+        [data.provider]: { keys: [ciphertext] },
       }
+    })
+    // EC succeeded — now mirror DB metadata. If this throws the next admin
+    // load shows the provider with no label / "Unnamed" first key, which is
+    // recoverable from the UI.
+    await createProviderMetadata({
+      providerId: data.provider,
+      label,
+      initialKeyName: keyName,
     })
 
     await writeAudit(actor, {
       action: "provider_keys_create",
       targetType: "edge_config_provider",
       targetId: data.provider,
-      details: { keyCount: next[data.provider]?.keys.length ?? 0 },
+      details: { label, keyName },
     })
 
     invalidateKeys()
@@ -88,6 +106,7 @@ export async function addKeyAction(
   const parsed = validate(AddKeySchema, input)
   if (!parsed.ok) return parsed
   const data = parsed.data
+  const keyName = data.keyName.trim()
 
   try {
     const ciphertext = await encryptApiKey(data.apiKey)
@@ -97,17 +116,15 @@ export async function addKeyAction(
       if (!entry) throw new Error("PROVIDER_NOT_FOUND")
       const nextKeys = [...entry.keys, ciphertext]
       newIndex = nextKeys.length - 1
-      return {
-        ...current,
-        [data.provider]: { ...entry, keys: nextKeys },
-      }
+      return { ...current, [data.provider]: { keys: nextKeys } }
     })
+    await appendKeyName(data.provider, keyName)
 
     await writeAudit(actor, {
       action: "provider_keys_add_key",
       targetType: "edge_config_provider",
       targetId: data.provider,
-      details: { keyIndex: newIndex },
+      details: { keyIndex: newIndex, keyName },
     })
 
     invalidateKeys()
@@ -141,11 +158,9 @@ export async function removeKeyAction(
       }
       const nextKeys = entry.keys.filter((_, i) => i !== data.keyIndex)
       remaining = nextKeys.length
-      return {
-        ...current,
-        [data.provider]: { ...entry, keys: nextKeys },
-      }
+      return { ...current, [data.provider]: { keys: nextKeys } }
     })
+    await removeKeyNameAt(data.provider, data.keyIndex)
 
     await writeAudit(actor, {
       action: "provider_keys_remove_key",
@@ -168,6 +183,35 @@ export async function removeKeyAction(
   }
 }
 
+export async function setKeyNameAction(
+  input: SetKeyNameInput,
+): Promise<ActionResult<{ name: string }>> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(SetKeyNameSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+  const name = data.name.trim()
+
+  try {
+    await setKeyNameAt(data.provider, data.keyIndex, name)
+
+    await writeAudit(actor, {
+      action: "provider_keys_set_key_name",
+      targetType: "edge_config_provider",
+      targetId: data.provider,
+      details: { keyIndex: data.keyIndex, name },
+    })
+
+    invalidateKeys()
+    return ok({ name })
+  } catch (err) {
+    console.error("[ACTION] setKeyNameAction 失败", err)
+    return fail("INTERNAL", "重命名 key 失败")
+  }
+}
+
 export async function setProviderLabelAction(
   input: SetLabelInput,
 ): Promise<ActionResult<{ label: string }>> {
@@ -177,17 +221,10 @@ export async function setProviderLabelAction(
   const parsed = validate(SetLabelSchema, input)
   if (!parsed.ok) return parsed
   const data = parsed.data
+  const label = data.label.trim()
 
   try {
-    const label = data.label.trim()
-    await mutate((current) => {
-      const entry = current[data.provider]
-      if (!entry) throw new Error("PROVIDER_NOT_FOUND")
-      return {
-        ...current,
-        [data.provider]: { ...entry, label: label || undefined },
-      }
-    })
+    await setProviderLabel(data.provider, label || null)
 
     await writeAudit(actor, {
       action: "provider_keys_set_label",
@@ -199,9 +236,6 @@ export async function setProviderLabelAction(
     invalidateKeys()
     return ok({ label })
   } catch (err) {
-    if (err instanceof Error && err.message === "PROVIDER_NOT_FOUND") {
-      return fail("NOT_FOUND", "provider 不存在")
-    }
     console.error("[ACTION] setProviderLabelAction 失败", err)
     return fail("INTERNAL", "更新 label 失败")
   }
@@ -224,6 +258,7 @@ export async function removeProviderAction(
       delete next[data.provider]
       return next
     })
+    await deleteProviderMetadata(data.provider)
 
     await writeAudit(actor, {
       action: "provider_keys_remove_provider",

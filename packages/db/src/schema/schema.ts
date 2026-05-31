@@ -1489,3 +1489,19 @@ export const game_members = pgTable("game_members", {
 	index("idx_game_members_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
 	index("idx_game_members_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
 ]);
+
+
+// ============================================================================
+// provider_metadata — operator-facing metadata for the Edge Config
+// `provider_keys` item. Edge Config stores opaque ciphertext arrays; this
+// table holds the human-readable label + per-index key names. See
+// migration 0017 for column docs.
+// ============================================================================
+
+export const provider_metadata = pgTable("provider_metadata", {
+	provider_id: text().primaryKey().notNull(),
+	label: text(),
+	key_names: jsonb().notNull().default([]),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).notNull().default(sql`NOW()`),
+	updated_at: timestamp({ withTimezone: true, mode: 'string' }).notNull().default(sql`NOW()`),
+});

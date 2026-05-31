@@ -42,7 +42,7 @@ export function CreateProviderDialog({
         " key 明文会先用 ENCRYPTION_KEY 加密再写入。"
       }
       schema={CreateProviderSchema}
-      defaultValues={{ provider: "", label: "", apiKey: "" }}
+      defaultValues={{ provider: "", label: "", keyName: "", apiKey: "" }}
       action={createProviderAction}
       successToast="Provider 创建成功（全球生效需 ≤10 秒）"
       submitLabel="创建"
@@ -88,6 +88,19 @@ export function CreateProviderDialog({
                 <FormLabel>Label（可选）</FormLabel>
                 <FormControl>
                   <Input placeholder="例如：OpenAI production" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="keyName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>第一把 key 的名字（可选）</FormLabel>
+                <FormControl>
+                  <Input placeholder="例如：primary" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

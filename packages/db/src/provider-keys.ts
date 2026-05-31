@@ -3,10 +3,14 @@
  *
  * Shape stored in Edge Config under key `provider_keys`:
  *   {
- *     openai: { label?: "OpenAI prod", keys: ["<ciphertext>", "<ciphertext>"] },
- *     anthropic: { label?: "...", keys: ["<ciphertext>"] },
+ *     openai: { keys: ["<ciphertext>", "<ciphertext>"] },
+ *     anthropic: { keys: ["<ciphertext>"] },
  *     ...
  *   }
+ *
+ * Operator-facing metadata (provider label, per-key names) lives in the
+ * `provider_metadata` DB table, NOT in Edge Config. Vercel Dashboard users
+ * with read access to Edge Config only see opaque ciphertext arrays.
  *
  * Each ciphertext is `encryptApiKey()` output (base64 of salt|iv|ct, AES-GCM
  * 256 / PBKDF2-100k via Web Crypto). Edge Config sees only ciphertext — admin
@@ -29,13 +33,12 @@ import { get } from "@vercel/edge-config"
 import { decryptApiKey } from "./encryption"
 
 export type ProviderEntry = {
-  label?: string
   /** Ciphertext from `encryptApiKey()` when read from Edge Config. */
   keys: string[]
 }
 export type EncryptedProviderKeys = Record<string, ProviderEntry>
 
-export type DecryptedProviderEntry = { label?: string; keys: string[] }
+export type DecryptedProviderEntry = { keys: string[] }
 export type DecryptedProviderKeys = Record<string, DecryptedProviderEntry>
 
 const EDGE_CONFIG_KEY = "provider_keys"
@@ -99,7 +102,7 @@ async function loadFresh(): Promise<DecryptedProviderKeys> {
         )
       }
     }
-    out[provider] = { label: entry.label, keys }
+    out[provider] = { keys }
   }
   return out
 }

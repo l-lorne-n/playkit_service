@@ -26,7 +26,7 @@ export function AddKeyDialog({ open, onOpenChange, provider }: Props) {
       title={`添加 key 到 ${provider}`}
       description="key 明文会被加密后追加到 pool。全球生效需 ≤10 秒。"
       schema={AddKeySchema}
-      defaultValues={{ provider, apiKey: "" }}
+      defaultValues={{ provider, keyName: "", apiKey: "" }}
       action={addKeyAction}
       successToast="Key 已添加"
       submitLabel="添加"
@@ -41,6 +41,19 @@ export function AddKeyDialog({ open, onOpenChange, provider }: Props) {
                 <FormLabel>Provider</FormLabel>
                 <FormControl>
                   <Input {...field} disabled />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="keyName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>名称（可选）</FormLabel>
+                <FormControl>
+                  <Input placeholder="例如：backup" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

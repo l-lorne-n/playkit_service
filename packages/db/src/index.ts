@@ -434,6 +434,19 @@ export type {
 // (admin /keys page encrypts plaintext before PATCHing Edge Config).
 export { encryptApiKey } from "./encryption"
 
+// DB-side metadata for the Edge Config provider_keys item (label + key names)
+export {
+  appendKeyName,
+  createProviderMetadata,
+  deleteProviderMetadata,
+  getProviderMetadata,
+  listProviderMetadata,
+  removeKeyNameAt,
+  setKeyNameAt,
+  setProviderLabel,
+} from "./operations/provider-metadata"
+export type { ProviderMetadata } from "./operations/provider-metadata"
+
 // Export model usage functions
 export * from "./operations/model-usage"
 

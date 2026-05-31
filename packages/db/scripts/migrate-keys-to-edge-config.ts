@@ -133,7 +133,6 @@ async function buildPayload(): Promise<EncryptedProviderKeys> {
   for (const row of rows) {
     const entry: ProviderEntry =
       grouped[row.provider] ?? (grouped[row.provider] = { keys: [] })
-    if (!entry.label) entry.label = `${row.provider} pool (migrated from DB)`
     entry.keys.push(row.encrypted_api_key)
   }
   return grouped
@@ -193,7 +192,7 @@ async function verifyEdgeConfig(): Promise<void> {
   const value = found.value as EncryptedProviderKeys
   console.log("Edge Config provider_keys keys:")
   for (const [provider, entry] of Object.entries(value)) {
-    console.log(`  ${provider}: ${entry.keys.length} key(s), label=${entry.label ?? "<none>"}`)
+    console.log(`  ${provider}: ${entry.keys.length} key(s)`)
   }
 }
 

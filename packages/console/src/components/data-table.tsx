@@ -37,6 +37,11 @@ type DataTableProps<T> = {
   sortDir?: "asc" | "desc"
   onSortChange?: (sort: string, dir: "asc" | "desc") => void
   className?: string
+  /**
+   * Renders a follow-up "expansion" row below each main row. Return `null`
+   * when not expanded; the table inserts a full-width cell wrapping the node.
+   */
+  renderRowExtra?: (row: T, index: number) => React.ReactNode
 }
 
 export function DataTable<T>({
@@ -52,6 +57,7 @@ export function DataTable<T>({
   sortDir,
   onSortChange,
   className,
+  renderRowExtra,
 }: DataTableProps<T>) {
   const toggleSort = (col: DataTableColumn<T>) => {
     if (!col.sortKey || !onSortChange) return
@@ -125,26 +131,37 @@ export function DataTable<T>({
               </TableCell>
             </TableRow>
           ) : (
-            rows.map((row, i) => (
-              <TableRow
-                key={rowKey(row)}
-                className={onRowClick ? "cursor-pointer" : undefined}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-              >
-                {columns.map((col) => (
-                  <TableCell
-                    key={col.key}
-                    className={cn(
-                      col.align === "right" && "text-right",
-                      col.align === "center" && "text-center",
-                      col.className,
-                    )}
+            rows.map((row, i) => {
+              const extra = renderRowExtra?.(row, i)
+              return (
+                <React.Fragment key={rowKey(row)}>
+                  <TableRow
+                    className={onRowClick ? "cursor-pointer" : undefined}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
                   >
-                    {col.cell(row, i)}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
+                    {columns.map((col) => (
+                      <TableCell
+                        key={col.key}
+                        className={cn(
+                          col.align === "right" && "text-right",
+                          col.align === "center" && "text-center",
+                          col.className,
+                        )}
+                      >
+                        {col.cell(row, i)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                  {extra ? (
+                    <TableRow>
+                      <TableCell colSpan={columns.length} className="p-0">
+                        {extra}
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                </React.Fragment>
+              )
+            })
           )}
         </TableBody>
       </Table>
