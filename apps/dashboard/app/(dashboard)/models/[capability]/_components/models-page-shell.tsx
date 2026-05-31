@@ -187,7 +187,7 @@ export function ModelsPageShell({
           <p className="shrink-0 px-5 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             {t("models.tab.playground")}
           </p>
-          <div className="min-h-0 flex-1 overflow-y-auto">{playgroundWrapped}</div>
+          <div className="min-h-0 flex-1 overflow-hidden">{playgroundWrapped}</div>
         </div>
       </div>
     )

@@ -88,31 +88,33 @@ export function PlaygroundTab({ capability, model, hasChannel, gameId }: Props) 
     )
   }
 
-  // h-full so each panel fills the merged pane's playground region (flex-1),
-  // keeping its own composer/input pinned at the visible bottom. min-h keeps a
-  // usable floor on short viewports (the region scrolls if it can't fit).
+  // h-full + min-h-0 so each panel fills exactly the merged pane's playground
+  // region (flex-1) without forcing it taller than the viewport. This is what
+  // keeps each panel's own composer/input pinned at the visible bottom while its
+  // message list scrolls internally — a min-height floor here would instead make
+  // the whole pane scroll and push the composer below the fold.
   switch (capability) {
     case "text":
       return (
-        <div className="h-full min-h-[420px]">
+        <div className="h-full min-h-0">
           <TextPanel model={model} />
         </div>
       )
     case "image":
       return (
-        <div className="h-full min-h-[480px]">
+        <div className="h-full min-h-0">
           <ImagePanel model={model} />
         </div>
       )
     case "voice":
       return (
-        <div className="h-full min-h-[480px]">
+        <div className="h-full min-h-0">
           <VoicePanel model={model} />
         </div>
       )
     case "3d":
       return (
-        <div className="h-full min-h-[480px]">
+        <div className="h-full min-h-0">
           <ThreeDPanel model={model} gameId={gameId} />
         </div>
       )
