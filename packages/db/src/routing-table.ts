@@ -35,6 +35,7 @@ import {
 } from "./model-catalog/registry"
 import { projectBinding, projectModel } from "./model-catalog/projection"
 import { BUILTIN_REROUTES } from "./model-catalog/builtin-reroutes"
+import { DEFAULT_MODELS } from "./model-catalog/default-models"
 import {
   applyBindingOverride,
   applyModelOverride,
@@ -410,9 +411,13 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
     }
 
     // ---- Reroutes (pre-expand chains) ---------------------------------------
-    // Builtin (code-defined) reroutes seed the map first; admin DB reroutes
-    // overlay them so an admin can still override a builtin alias if needed.
+    // Code-defined reroutes seed the map first (retired ids + SDK default
+    // aliases); admin DB reroutes overlay them so an admin can still override
+    // a builtin alias if needed.
     const rawReroutes = new Map<string, string>()
+    for (const [source, target] of Object.entries(DEFAULT_MODELS)) {
+      rawReroutes.set(source, target)
+    }
     for (const [source, target] of Object.entries(BUILTIN_REROUTES)) {
       rawReroutes.set(source, target)
     }
