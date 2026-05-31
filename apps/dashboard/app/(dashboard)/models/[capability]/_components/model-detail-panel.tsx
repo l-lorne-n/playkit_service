@@ -27,8 +27,14 @@ function formatTokens(n: number): string {
 
 function formatUsd(n: number): string {
   if (n <= 0) return "$0"
-  if (n < 0.01) return "<$0.01"
-  return `$${n.toFixed(2)}`
+  if (n >= 0.01) return `$${n.toFixed(2)}`
+  // Sub-cent: per-call prices for cheap models live here (whisper-large is
+  // $0.00143, flux-schnell is $0.003, etc). Truncating to "<$0.01" hides
+  // real signal — round to 3 significant figures and trim trailing zeros so
+  // we get "$0.00143", "$0.003", "$0.0001" instead of "$0.00300".
+  const sig = n.toPrecision(3)
+  const trimmed = sig.replace(/0+$/, "").replace(/\.$/, "")
+  return `$${trimmed}`
 }
 
 export function ModelDetailPanel({ model, onTryInPlayground, onBack, inline = false }: Props) {
