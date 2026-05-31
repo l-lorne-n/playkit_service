@@ -34,9 +34,10 @@
     "@axiomhq/js": "^1.4.0",
     "@playkit/common": "workspace:*",
     "@sentry/nextjs": "^10.0.0",
+    "@vercel/edge-config": "^1.4.3",
+    "@vercel/functions": "^2.0.0",
     "drizzle-orm": "^0.45.1",
     "ioredis": "^5.8.2",
-    "@vercel/functions": "^2.0.0",
     "pg": "^8.13.0",
     "uuid": "^10.0.0"
   },
