@@ -11,9 +11,11 @@ import type { EncryptedProviderKeys } from "@playkit/db"
  * PATCH is immediately visible in the table.
  *
  * Auth: `VERCEL_API_TOKEN` is a team-scoped Vercel access token (write
- * permission on the Edge Config). `VERCEL_EDGE_CONFIG_ID` is the target
- * config id (e.g. `ecfg_…`). `VERCEL_TEAM_ID` is required when the config is
- * scoped to a team (almost always true on Pro/Enterprise).
+ * permission on the Edge Config). The target config id is parsed out of the
+ * Vercel-auto-injected `EDGE_CONFIG` connection string
+ * (`https://edge-config.vercel.com/{configId}?token=…`). `VERCEL_TEAM_ID` is
+ * required when the config is scoped to a team (almost always true on
+ * Pro/Enterprise).
  */
 
 const ITEM_KEY = "provider_keys"
@@ -24,10 +26,20 @@ function requireEnv(name: string): string {
   return v
 }
 
+function configId(): string {
+  const conn = requireEnv("EDGE_CONFIG")
+  const m = conn.match(/\/(ecfg_[A-Za-z0-9]+)(?:\?|$)/)
+  if (!m) {
+    throw new Error(
+      `EDGE_CONFIG is set but its shape isn't recognized (no ecfg_… id): ${conn.slice(0, 40)}…`,
+    )
+  }
+  return m[1]
+}
+
 function endpoint(): string {
-  const id = requireEnv("VERCEL_EDGE_CONFIG_ID")
   const teamId = process.env.VERCEL_TEAM_ID
-  return `https://api.vercel.com/v1/edge-config/${id}/items${
+  return `https://api.vercel.com/v1/edge-config/${configId()}/items${
     teamId ? `?teamId=${teamId}` : ""
   }`
 }

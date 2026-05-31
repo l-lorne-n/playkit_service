@@ -13,7 +13,8 @@
  *   export DATABASE_URL="postgresql://...neon.tech/..."
  *   export ENCRYPTION_KEY="..."                # current self-managed AES key
  *   export VERCEL_API_TOKEN="..."              # team-scoped token, write perm
- *   export VERCEL_EDGE_CONFIG_ID="ecfg_..."    # destination
+ *   export EDGE_CONFIG="https://edge-config.vercel.com/ecfg_.../?token=..."
+ *                                              # destination — id parsed from URL
  *   export VERCEL_TEAM_ID="team_..."           # optional; only if EC is team-scoped
  *
  *   # 2. Dry-run (prints the JSON that would be written, no API call)
@@ -51,6 +52,19 @@ function requireEnv(name: string): string {
     process.exit(1)
   }
   return v
+}
+
+/** Parse `ecfg_…` out of the Vercel-auto-injected EDGE_CONFIG connection string. */
+function parseConfigId(): string {
+  const conn = requireEnv("EDGE_CONFIG")
+  const m = conn.match(/\/(ecfg_[A-Za-z0-9]+)(?:\?|$)/)
+  if (!m) {
+    console.error(
+      `EDGE_CONFIG is set but its shape isn't recognized: ${conn.slice(0, 40)}…`,
+    )
+    process.exit(1)
+  }
+  return m[1]
 }
 
 function envPresenceReport(names: string[]): void {
@@ -126,7 +140,7 @@ async function buildPayload(): Promise<EncryptedProviderKeys> {
 }
 
 async function writeEdgeConfig(payload: EncryptedProviderKeys): Promise<void> {
-  const id = requireEnv("VERCEL_EDGE_CONFIG_ID")
+  const id = parseConfigId()
   const token = requireEnv("VERCEL_API_TOKEN")
   const teamId = process.env.VERCEL_TEAM_ID
   const url = `https://api.vercel.com/v1/edge-config/${id}/items${
@@ -158,7 +172,7 @@ async function writeEdgeConfig(payload: EncryptedProviderKeys): Promise<void> {
 }
 
 async function verifyEdgeConfig(): Promise<void> {
-  const id = requireEnv("VERCEL_EDGE_CONFIG_ID")
+  const id = parseConfigId()
   const token = requireEnv("VERCEL_API_TOKEN")
   const teamId = process.env.VERCEL_TEAM_ID
   const url = `https://api.vercel.com/v1/edge-config/${id}/items${
@@ -192,7 +206,7 @@ async function main(): Promise<void> {
     "DATABASE_URL",
     "ENCRYPTION_KEY",
     "VERCEL_API_TOKEN",
-    "VERCEL_EDGE_CONFIG_ID",
+    "EDGE_CONFIG",
     "VERCEL_TEAM_ID",
   ])
 
