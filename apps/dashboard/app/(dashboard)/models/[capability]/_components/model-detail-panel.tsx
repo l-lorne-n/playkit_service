@@ -126,6 +126,12 @@ export function ModelDetailPanel({ model, onTryInPlayground, onBack, inline = fa
                 <Badge className="shrink-0 text-[10px]">推荐</Badge>
               )}
             </div>
+            {model.isDefault && model.defaultTarget && (
+              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <span>→</span>
+                <span className="font-mono">{model.defaultTarget}</span>
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline" className="text-[11px]">{model.provider}</Badge>
               {model.series && (

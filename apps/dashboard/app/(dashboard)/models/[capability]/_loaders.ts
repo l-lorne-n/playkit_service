@@ -7,7 +7,11 @@ import {
   listFavorites,
   type PlatformModelTemplate,
 } from "@playkit/db"
-import { ALL_MODELS, modelNameToUuid } from "@playkit/db/model-catalog"
+import {
+  ALL_MODELS,
+  DEFAULT_MODEL_DESCRIPTIONS,
+  modelNameToUuid,
+} from "@playkit/db/model-catalog"
 import type { Roles } from "@playkit/auth"
 import type {
   ChannelSummary,
@@ -110,11 +114,15 @@ export async function loadStudioBootstrap(params: {
   // the virtual id so requests route through DEFAULT_MODELS in routing-table.
   const defaultRows: ModelRow[] = defaultMappings.map((m) => {
     const base = mapTemplate(m.template, groupIdByModel)
+    // Use the curated description for the virtual id; backing template's own
+    // marketing copy is irrelevant for "PlayKit picked this for you" framing.
+    const desc = DEFAULT_MODEL_DESCRIPTIONS[m.virtualName]
     return {
       ...base,
       id: `default:${m.virtualName}`,
       modelName: m.virtualName,
       modelGroupId: null,
+      description: desc ? JSON.stringify(desc) : base.description,
       isDefault: true,
       defaultTarget: m.templateName,
     }

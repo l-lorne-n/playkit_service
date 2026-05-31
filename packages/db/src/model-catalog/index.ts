@@ -88,3 +88,7 @@ export { hashBinding, hashDbTemplate } from "./hash"
 // ----- Variant (forward-compat stub) -----------------------------------------
 export { resolveVariant } from "./variant"
 export type { ResolvedVariant } from "./variant"
+
+// ----- Permanent code-defined reroutes + SDK virtual aliases -----------------
+export { BUILTIN_REROUTES } from "./builtin-reroutes"
+export { DEFAULT_MODELS, DEFAULT_MODEL_DESCRIPTIONS } from "./default-models"
