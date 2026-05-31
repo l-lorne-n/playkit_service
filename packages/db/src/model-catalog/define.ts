@@ -15,6 +15,7 @@ export type SdkType =
   | "gateway"
   | "replicate"
   | "tripo"
+  | "deepseek"
 
 export type VariantKind = "voice_clone" | "fine_tune" | "lora" | "persona"
 
@@ -158,6 +159,7 @@ const NATIVE_SDK_TYPES: ReadonlySet<SdkType> = new Set([
   "openai",
   "google",
   "gateway",
+  "deepseek",
 ])
 
 export function defineProvider(def: ProviderDefinition): ProviderDefinition {

@@ -8,6 +8,7 @@
 import type { ProviderDefinition } from "../define"
 
 // generated:start
+import deepseek from "./deepseek"
 import gateway from "./gateway"
 import jiekou from "./jiekou"
 import replicate from "./replicate"
@@ -15,6 +16,7 @@ import tripo from "./tripo"
 import v36 from "./v36"
 
 export const ALL_PROVIDERS: readonly ProviderDefinition[] = [
+  deepseek,
   gateway,
   jiekou,
   replicate,

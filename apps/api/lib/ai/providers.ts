@@ -3,6 +3,7 @@ import { gateway, createGateway } from "ai"
 import { createOpenAI } from "@ai-sdk/openai"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { createReplicate } from "@ai-sdk/replicate"
+import { createDeepSeek } from "@ai-sdk/deepseek"
 import { getProviderById } from "@playkit/db/model-catalog"
 import type { PlatformModelTemplate, ChatModelResult, ImageModelResult, TranscriptionModelResult } from "./types"
 
@@ -84,6 +85,14 @@ export function createChatModel(
             apiKey: decryptedApiKey || process.env.AI_GATEWAY_API_KEY || "",
           })
       return gw(template.corresponding_model_name)
+    }
+
+    case "deepseek": {
+      // Native DeepSeek adapter — unlocks `deepseek-reasoner` reasoning stream
+      // parts, `providerOptions.deepseek.thinking` / `reasoningEffort`, and
+      // cache-hit metrics via `providerMetadata.deepseek`.
+      const ds = createDeepSeek({ apiKey: decryptedApiKey })
+      return ds.chat(template.corresponding_model_name)
     }
 
     case "replicate":
@@ -171,6 +180,11 @@ export function createImageModel(
         `createImageModel: sdkType 'tripo' does not produce images (provider=${template.provider}); use the 3d provider path`,
       )
 
+    case "deepseek":
+      throw new Error(
+        `createImageModel: DeepSeek native adapter does not support image generation (provider=${template.provider})`,
+      )
+
     default: {
       const _exhaustive: never = sdkType as never
       throw new Error(
@@ -230,6 +244,7 @@ export function createTranscriptionModel(
     case "google":
     case "replicate":
     case "tripo":
+    case "deepseek":
       throw new Error(
         `createTranscriptionModel: sdkType '${sdkType}' does not support transcription (provider=${template.provider})`,
       )
