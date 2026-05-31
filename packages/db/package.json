@@ -23,6 +23,7 @@
     "reconcile:anchors": "tsx scripts/reconcile-anchors.ts",
     "catalog:sync-models-dev": "tsx scripts/sync-models-dev.ts",
     "catalog:lookup": "tsx scripts/models-dev-lookup.ts",
+    "keys:migrate-to-edge-config": "tsx scripts/migrate-keys-to-edge-config.ts",
     "db:pull": "drizzle-kit pull",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",

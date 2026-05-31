@@ -17,13 +17,13 @@
  *   export VERCEL_TEAM_ID="team_..."           # optional; only if EC is team-scoped
  *
  *   # 2. Dry-run (prints the JSON that would be written, no API call)
- *   pnpm --filter @playkit/db tsx scripts/migrate-keys-to-edge-config.ts --dry-run
+ *   pnpm --filter @playkit/db keys:migrate-to-edge-config -- --dry-run
  *
  *   # 3. Cutover
- *   pnpm --filter @playkit/db tsx scripts/migrate-keys-to-edge-config.ts
+ *   pnpm --filter @playkit/db keys:migrate-to-edge-config
  *
  *   # 4. Verify (reads back via Edge Config endpoint)
- *   pnpm --filter @playkit/db tsx scripts/migrate-keys-to-edge-config.ts --verify
+ *   pnpm --filter @playkit/db keys:migrate-to-edge-config -- --verify
  *
  * IDEMPOTENT: uses `upsert`, so re-running overwrites the `provider_keys`
  * entry with whatever's currently in DB. If you've already started accepting
@@ -32,9 +32,17 @@
  */
 
 import { eq } from "drizzle-orm"
+
+// Print a banner BEFORE importing modules that touch ENV / open a Pool, so the
+// user sees lifecycle progress instead of an opaque hang.
+console.log("[migrate-keys] booting...")
+
 import { db, pool } from "../src/drizzle"
 import { provider_keys } from "../src/schema/schema"
+import { decryptApiKey } from "../src/encryption"
 import type { EncryptedProviderKeys, ProviderEntry } from "../src/provider-keys"
+
+console.log("[migrate-keys] modules loaded.")
 
 function requireEnv(name: string): string {
   const v = process.env[name]
@@ -45,7 +53,22 @@ function requireEnv(name: string): string {
   return v
 }
 
+function envPresenceReport(names: string[]): void {
+  const lines = names.map((n) =>
+    `  ${n}: ${process.env[n] ? "set (" + process.env[n]!.slice(0, 12) + "…)" : "MISSING"}`,
+  )
+  console.log("[migrate-keys] env check:\n" + lines.join("\n"))
+}
+
 async function buildPayload(): Promise<EncryptedProviderKeys> {
+  console.log("[migrate-keys] querying provider_keys WHERE is_active=true ...")
+  const t0 = Date.now()
+  const stallWarn = setTimeout(() => {
+    console.warn(
+      "[migrate-keys] DB query >15s — likely Neon compute waking from " +
+        "scale-to-zero, or DATABASE_URL unreachable from this network.",
+    )
+  }, 15_000)
   const rows = await db
     .select({
       provider: provider_keys.provider,
@@ -54,6 +77,43 @@ async function buildPayload(): Promise<EncryptedProviderKeys> {
     })
     .from(provider_keys)
     .where(eq(provider_keys.is_active, true))
+  clearTimeout(stallWarn)
+  console.log(`[migrate-keys] DB query OK in ${Date.now() - t0}ms (${rows.length} rows)`)
+
+  // Sanity gate: try decrypting every ciphertext with the local ENCRYPTION_KEY.
+  // If any fail, the local key disagrees with the one used to seed the DB —
+  // writing to Edge Config now would produce runtime-undecryptable rows.
+  // Plaintext is discarded immediately; we only verify decryption succeeds.
+  console.log("[migrate-keys] verifying decryption with local ENCRYPTION_KEY...")
+  const failures: string[] = []
+  for (const row of rows) {
+    try {
+      const pt = await decryptApiKey(row.encrypted_api_key)
+      // Light sanity on the decrypted value — empty or absurdly short means
+      // either a stale row or the wrong key (which AES-GCM normally catches,
+      // but defense in depth).
+      if (!pt || pt.length < 8) {
+        failures.push(
+          `${row.provider}/${row.key_name}: decrypted but plaintext invalid (len=${pt?.length ?? 0})`,
+        )
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      failures.push(`${row.provider}/${row.key_name}: ${msg}`)
+    }
+  }
+  if (failures.length > 0) {
+    console.error(
+      `[migrate-keys] DECRYPTION FAILED for ${failures.length}/${rows.length} keys:`,
+    )
+    for (const f of failures) console.error(`  - ${f}`)
+    console.error(
+      "[migrate-keys] Local ENCRYPTION_KEY does not match the key used to " +
+        "seed these rows. Use the SAME master key as prod. Aborting.",
+    )
+    process.exit(1)
+  }
+  console.log(`[migrate-keys] decryption check OK (${rows.length}/${rows.length})`)
 
   const grouped: EncryptedProviderKeys = {}
   for (const row of rows) {
@@ -127,6 +187,14 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2)
   const dryRun = args.includes("--dry-run")
   const verify = args.includes("--verify")
+
+  envPresenceReport([
+    "DATABASE_URL",
+    "ENCRYPTION_KEY",
+    "VERCEL_API_TOKEN",
+    "VERCEL_EDGE_CONFIG_ID",
+    "VERCEL_TEAM_ID",
+  ])
 
   if (verify) {
     await verifyEdgeConfig()
