@@ -187,10 +187,14 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
     setGoogleLoading(true)
     setError(null)
     try {
+      // Thread the validated target into the callback URL: Clerk's OAuth return
+      // carries only its own params, so /sso-callback can't otherwise recover
+      // where to send the user back to.
+      const target = safeRedirectUrl(searchParams.get("redirect_url"))
       await signIn.authenticateWithRedirect({
         strategy: "oauth_google",
-        redirectUrl: "/sso-callback",
-        redirectUrlComplete: safeRedirectUrl(searchParams.get("redirect_url")),
+        redirectUrl: `/sso-callback?redirect_url=${encodeURIComponent(target)}`,
+        redirectUrlComplete: target,
       })
     } catch (err) {
       setError(t(mapSignInError(firstClerkError(err))))

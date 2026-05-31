@@ -187,10 +187,12 @@ export function SignUpForm() {
     setGoogleLoading(true)
     setError(null)
     try {
+      // Thread the validated target into the callback URL (see sign-in-form).
+      const target = safeRedirectUrl(searchParams.get("redirect_url"))
       await signUp.authenticateWithRedirect({
         strategy: "oauth_google",
-        redirectUrl: "/sso-callback",
-        redirectUrlComplete: safeRedirectUrl(searchParams.get("redirect_url")),
+        redirectUrl: `/sso-callback?redirect_url=${encodeURIComponent(target)}`,
+        redirectUrlComplete: target,
       })
     } catch (err) {
       setError(t(mapSignUpError(firstClerkError(err))))
