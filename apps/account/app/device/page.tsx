@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation"
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label } from "@playkit/ui"
 import { Loader2, Monitor } from "lucide-react"
 import { useTranslations } from "@/components/oauth/i18n"
+import { AuthScreen } from "@/components/auth/auth-card"
 
 /**
  * /device - RFC 8628 verification_uri
@@ -71,8 +72,8 @@ export default function DevicePage() {
   }, [prefilledCode])
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
+    <AuthScreen>
+      <Card className="w-full rounded-2xl border-border/60 shadow-sm">
         <CardHeader className="space-y-3 text-center">
           <div className="flex justify-center mb-2">
             <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
@@ -117,6 +118,6 @@ export default function DevicePage() {
           </form>
         </CardContent>
       </Card>
-    </div>
+    </AuthScreen>
   )
 }

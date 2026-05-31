@@ -9,7 +9,7 @@ interface GameIntroProps { game: GameInfo; onNext: () => void }
 
 export function GameIntro({ game, onNext }: GameIntroProps) {
   return (
-    <Card className="w-full max-w-md">
+    <Card className="w-full rounded-2xl border-border/60 shadow-sm">
       <CardHeader className="space-y-3 text-center">
         <div className="flex justify-center mb-2">
           {game.icon ? (

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useSignIn, useSignUp } from "@clerk/nextjs"
 import {
-  Button, Input, InputWithIcon, Label, CardAuth, CardContent, CardDescription, CardHeader, CardTitle,
+  Button, Input, InputWithIcon, Label, Card, CardContent, CardDescription, CardHeader, CardTitle,
   InputOTP, InputOTPGroup, InputOTPSlot
 } from "@playkit/ui"
 import { Loader2, ArrowLeft, Mail, Phone } from "lucide-react"
@@ -195,7 +195,7 @@ export function OAuthLoginForm({ game, searchParams }: OAuthLoginFormProps) {
 
   if (step === "phone") {
     return (
-      <CardAuth>
+      <Card className="w-full rounded-2xl border-border/60 shadow-sm">
         <CardHeader className="space-y-4">
           <div className="flex justify-center">
             {game.icon ? <Image src={game.icon} alt={game.name} width={56} height={56} className="rounded-lg shadow-md" /> : <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-2xl font-bold shadow-md">{game.name.charAt(0)}</div>}
@@ -221,13 +221,13 @@ export function OAuthLoginForm({ game, searchParams }: OAuthLoginFormProps) {
           <div className="relative my-6"><div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/50" /></div><div className="relative flex justify-center"><span className="bg-card px-3 text-xs text-muted-foreground uppercase tracking-wider">{t('login_or')}</span></div></div>
           <Button type="button" variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={googleLoading || loading}>{googleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}{t('login_with_google')}</Button>
         </CardContent>
-      </CardAuth>
+      </Card>
     )
   }
 
   if (step === "email") {
     return (
-      <CardAuth>
+      <Card className="w-full rounded-2xl border-border/60 shadow-sm">
         <CardHeader className="space-y-4">
           <div className="flex justify-center">
             {game.icon ? <Image src={game.icon} alt={game.name} width={56} height={56} className="rounded-lg shadow-md" /> : <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-2xl font-bold shadow-md">{game.name.charAt(0)}</div>}
@@ -250,7 +250,7 @@ export function OAuthLoginForm({ game, searchParams }: OAuthLoginFormProps) {
           <div className="relative my-6"><div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/50" /></div><div className="relative flex justify-center"><span className="bg-card px-3 text-xs text-muted-foreground uppercase tracking-wider">{t('login_or')}</span></div></div>
           <Button type="button" variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={googleLoading || loading}>{googleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}{t('login_with_google')}</Button>
         </CardContent>
-      </CardAuth>
+      </Card>
     )
   }
 
@@ -258,7 +258,7 @@ export function OAuthLoginForm({ game, searchParams }: OAuthLoginFormProps) {
     const isEmailVerification = step.includes("email")
     const targetInfo = isEmailVerification ? email.replace(/(.{2}).*(@.*)/, '$1****$2') : fullPhoneNumber.replace(/(\+86)(\d{3})\d{4}(\d{4})/, '$1$2****$3')
     return (
-      <CardAuth>
+      <Card className="w-full rounded-2xl border-border/60 shadow-sm">
         <CardHeader className="space-y-2">
           <CardTitle className="text-2xl font-bold text-center">{t('verify_title')}</CardTitle>
           <CardDescription className="text-center">{t('verify_code_sent_to')} <span className="font-medium text-foreground">{targetInfo}</span></CardDescription>
@@ -277,7 +277,7 @@ export function OAuthLoginForm({ game, searchParams }: OAuthLoginFormProps) {
             <div className="text-center"><Button type="button" variant="link" size="sm" onClick={resendCode} disabled={loading || resendCooldown > 0}>{resendCooldown > 0 ? `${t('verify_resend_countdown')} (${resendCooldown}s)` : t('verify_resend')}</Button></div>
           </form>
         </CardContent>
-      </CardAuth>
+      </Card>
     )
   }
   return null

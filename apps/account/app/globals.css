@@ -61,3 +61,21 @@
     @apply bg-background text-foreground;
   }
 }
+
+/*
+ * Autofill detection hack. Chrome fires this animation on inputs it autofills,
+ * letting the sign-in form auto-expand its collapsed password field when a
+ * password manager fills email + password together (mirrors Clerk's widget).
+ */
+@keyframes onAutoFillStart {
+  from {
+    /* no-op */
+  }
+  to {
+    /* no-op */
+  }
+}
+input:-webkit-autofill {
+  animation-name: onAutoFillStart;
+  animation-duration: 0.01s;
+}

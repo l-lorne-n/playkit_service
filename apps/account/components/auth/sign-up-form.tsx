@@ -244,7 +244,7 @@ export function SignUpForm() {
           </InputOTP>
         </div>
         {error ? <p className="text-center text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" className="w-full" disabled={submitting || code.length < 6}>
+        <Button type="submit" className="h-11 w-full" disabled={submitting || code.length < 6}>
           {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           {submitting ? t("auth_submitting") : (intent === "signIn" ? t("verify_signin_button") : t("verify_signup_button"))}
         </Button>
@@ -262,11 +262,11 @@ export function SignUpForm() {
       <form onSubmit={onSubmitCredentials} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="identifier">{t("auth_handle_label")}</Label>
-          <Input id="identifier" name="identifier" type="text" autoComplete="username" autoCapitalize="off" spellCheck={false} required autoFocus placeholder={t("auth_handle_placeholder")} value={handle} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHandle(e.target.value)} disabled={submitting} />
+          <Input id="identifier" name="identifier" type="text" autoComplete="username" autoCapitalize="off" spellCheck={false} required autoFocus placeholder={t("auth_handle_placeholder")} value={handle} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHandle(e.target.value)} disabled={submitting} className="h-11" />
           <p className="text-xs text-muted-foreground">{t("auth_handle_helper")}</p>
         </div>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" className="w-full" disabled={submitting || !handle.trim()}>
+        <Button type="submit" className="h-11 w-full" disabled={submitting || !handle.trim()}>
           {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           {submitting ? t("auth_submitting") : t("login_continue")}
         </Button>

@@ -2,10 +2,9 @@
 
 import { useState, useEffect, useRef, type FormEvent } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import Link from "next/link"
 import { useSignIn } from "@clerk/nextjs"
 import {
-  Button, Input, Label, InputOTP, InputOTPGroup, InputOTPSlot,
+  Button, Input, Label, InputOTP, InputOTPGroup, InputOTPSlot, cn,
 } from "@playkit/ui"
 import { Loader2, ArrowLeft, Eye, EyeOff } from "lucide-react"
 import { useTranslations } from "@/components/oauth/i18n"
@@ -23,13 +22,14 @@ interface SignInFormProps {
 }
 
 /**
- * Single-input, progressive sign-in built on the Clerk v6 classic API:
- *   1. handle (phone / email) → `signIn.create({ identifier })`
- *   2. inspect `supportedFirstFactors`:
- *        - OTP (phone_code / email_code) → prepareFirstFactor → code step
- *        - else password → password step
- * Plus Google SSO and passkey on the handle step. After a complete sign-in we
- * honor `?redirect_url=` (validated against the playkit.ai trust boundary).
+ * Single-screen sign-in built on the Clerk v6 classic API. The handle field is
+ * paired with a collapsible password field that auto-expands when a password
+ * manager autofills it (mirrors Clerk's hosted widget). On submit:
+ *   - password filled → `signIn.create({ identifier, password })`
+ *   - password empty  → `signIn.create({ identifier })`, inspect factors, send an
+ *     OTP (phone/email code) → code step; if the account is password-only we
+ *     reveal the password field inline.
+ * Plus Google SSO and passkey. After completion we honor a validated `?redirect_url=`.
  */
 export function SignInForm({ initialHandle }: SignInFormProps) {
   const { t } = useTranslations()
@@ -37,10 +37,11 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
   const searchParams = useSearchParams()
   const { isLoaded, signIn, setActive } = useSignIn()
 
-  const [step, setStep] = useState<"handle" | "code" | "password">("handle")
+  const [step, setStep] = useState<"handle" | "code">("handle")
   const [handle, setHandle] = useState(initialHandle ?? searchParams.get("identifier") ?? "")
   const [resolvedIdentifier, setResolvedIdentifier] = useState("")
   const [password, setPassword] = useState("")
+  const [pwExpanded, setPwExpanded] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [code, setCode] = useState("")
   const [submitting, setSubmitting] = useState(false)
@@ -51,8 +52,8 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
   const [activeOtp, setActiveOtp] = useState<OtpStrategy | null>(null)
   const [otpFactorId, setOtpFactorId] = useState<string>("")
   const [hasPassword, setHasPassword] = useState(false)
-  const [hasOtp, setHasOtp] = useState(false)
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const passwordRef = useRef<HTMLInputElement | null>(null)
 
   function startCooldown() {
     setResendIn(RESEND_COOLDOWN_SECONDS)
@@ -76,7 +77,6 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
     else router.push(target)
   }
 
-  /** Find the OTP factor matching `strategy` and return its id (phone/email). */
   function otpFactorIdFor(strategy: OtpStrategy): string | null {
     const factors = signIn?.supportedFirstFactors ?? []
     const f = factors.find((x) => x.strategy === strategy) as
@@ -95,10 +95,14 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
     }
   }
 
-  // Step 1: create(), inspect factors, branch to code or password.
+  function expandPassword() {
+    setPwExpanded(true)
+    setTimeout(() => passwordRef.current?.focus(), 60)
+  }
+
   async function onSubmitHandle(e: FormEvent) {
     e.preventDefault()
-    if (!isLoaded || !signIn || submitting) return
+    if (!isLoaded || !signIn || !setActive || submitting) return
 
     const detected = detectIdentifier(handle)
     if (detected.kind === "invalidPhone") { setError(t("auth_error_invalid_phone")); return }
@@ -107,14 +111,27 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
     setSubmitting(true)
     setError(null)
     try {
+      // Password path — one-call sign-in.
+      if (password) {
+        const result = await signIn.create({ identifier: detected.value, password })
+        if (result.status === "complete") {
+          await setActive({ session: result.createdSessionId })
+          navigateAfterAuth()
+        } else {
+          setError(t("error_login_incomplete"))
+          setSubmitting(false)
+        }
+        return
+      }
+
+      // Passwordless path — inspect factors and prefer an OTP channel.
       await signIn.create({ identifier: detected.value })
       setResolvedIdentifier(detected.value)
 
       const strategies = new Set((signIn.supportedFirstFactors ?? []).map((f) => f.strategy))
-      const otpAvailable = strategies.has("phone_code") || strategies.has("email_code")
       const pwAvailable = strategies.has("password")
-      setHasOtp(otpAvailable)
       setHasPassword(pwAvailable)
+      const otpAvailable = strategies.has("phone_code") || strategies.has("email_code")
 
       if (otpAvailable) {
         const preferred: OtpStrategy = detected.kind === "phone" ? "phone_code" : "email_code"
@@ -132,7 +149,12 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
         return
       }
 
-      if (pwAvailable) { setStep("password"); setSubmitting(false); return }
+      if (pwAvailable) {
+        // Password-only account: reveal the field inline and ask for it.
+        expandPassword()
+        setSubmitting(false)
+        return
+      }
 
       setError(t("auth_error_no_strategy"))
       setSubmitting(false)
@@ -144,31 +166,11 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
 
   async function onSubmitCode(e?: FormEvent) {
     e?.preventDefault()
-    if (!signIn || submitting || code.length < 6 || !activeOtp) return
+    if (!signIn || !setActive || submitting || code.length < 6 || !activeOtp) return
     setSubmitting(true)
     setError(null)
     try {
       const result = await signIn.attemptFirstFactor({ strategy: activeOtp, code })
-      if (result.status === "complete") {
-        await setActive({ session: result.createdSessionId })
-        navigateAfterAuth()
-      } else {
-        setError(t("error_login_incomplete"))
-        setSubmitting(false)
-      }
-    } catch (err) {
-      setError(t(mapSignInError(firstClerkError(err))))
-      setSubmitting(false)
-    }
-  }
-
-  async function onSubmitPassword(e: FormEvent) {
-    e.preventDefault()
-    if (!signIn || submitting || !password) return
-    setSubmitting(true)
-    setError(null)
-    try {
-      const result = await signIn.attemptFirstFactor({ strategy: "password", password })
       if (result.status === "complete") {
         await setActive({ session: result.createdSessionId })
         navigateAfterAuth()
@@ -203,7 +205,7 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
   }
 
   async function onPasskey() {
-    if (!signIn || passkeyLoading) return
+    if (!signIn || !setActive || passkeyLoading) return
     setPasskeyLoading(true)
     setError(null)
     try {
@@ -232,46 +234,23 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
     }
   }
 
-  function onBackToHandle() {
+  function onBackToHandle(revealPassword = false) {
     setStep("handle")
     setCode("")
-    setPassword("")
     setError(null)
     setActiveOtp(null)
     setOtpFactorId("")
     setResendIn(0)
-    setResolvedIdentifier("")
+    if (revealPassword) expandPassword()
     if (tickRef.current) clearInterval(tickRef.current)
-  }
-
-  async function onSwitchToCode() {
-    if (!signIn) return
-    const strategies = new Set((signIn.supportedFirstFactors ?? []).map((f) => f.strategy))
-    const strategy: OtpStrategy = strategies.has("phone_code") ? "phone_code" : "email_code"
-    const factorId = otpFactorIdFor(strategy)
-    if (!factorId) return
-    setSubmitting(true)
-    setError(null)
-    try {
-      await prepareOtp(strategy, factorId)
-      setActiveOtp(strategy)
-      setOtpFactorId(factorId)
-      setPassword("")
-      startCooldown()
-      setStep("code")
-      setSubmitting(false)
-    } catch (err) {
-      setError(t(mapSignInError(firstClerkError(err))))
-      setSubmitting(false)
-    }
   }
 
   // -------- Step: code --------
   if (step === "code") {
     return (
       <form onSubmit={onSubmitCode} className="space-y-4">
-        <Button type="button" variant="ghost" size="sm" onClick={onBackToHandle} disabled={submitting} className="p-0 h-auto text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4 mr-1" />{t("verify_back")}
+        <Button type="button" variant="ghost" size="sm" onClick={() => onBackToHandle()} disabled={submitting} className="h-auto p-0 text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="mr-1 h-4 w-4" />{t("verify_back")}
         </Button>
         <div className="text-center text-sm text-muted-foreground">
           {t("verify_code_sent_to")} <span className="font-medium text-foreground">{resolvedIdentifier}</span>
@@ -285,17 +264,17 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
           </InputOTP>
         </div>
         {error ? <p className="text-center text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" className="w-full" disabled={submitting || code.length < 6}>
+        <Button type="submit" className="h-11 w-full" disabled={submitting || code.length < 6}>
           {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           {submitting ? t("auth_submitting") : t("verify_signin_button")}
         </Button>
         <div className="flex items-center justify-between text-xs">
           {hasPassword ? (
-            <button type="button" onClick={() => { setStep("password"); setCode(""); setError(null) }} className="text-muted-foreground hover:text-foreground transition-colors">
+            <button type="button" onClick={() => onBackToHandle(true)} className="text-muted-foreground transition-colors hover:text-foreground">
               {t("auth_use_password")}
             </button>
           ) : <span />}
-          <button type="button" onClick={onResend} disabled={resendIn > 0} className="text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors">
+          <button type="button" onClick={onResend} disabled={resendIn > 0} className="text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50">
             {resendIn > 0 ? `${t("verify_resend_countdown")} (${resendIn}s)` : t("verify_resend")}
           </button>
         </div>
@@ -303,55 +282,63 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
     )
   }
 
-  // -------- Step: password --------
-  if (step === "password") {
-    return (
-      <form onSubmit={onSubmitPassword} className="space-y-4">
-        <Button type="button" variant="ghost" size="sm" onClick={onBackToHandle} disabled={submitting} className="p-0 h-auto text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4 mr-1" />{t("verify_back")}
-        </Button>
-        <div className="text-center text-sm text-muted-foreground">{resolvedIdentifier}</div>
-        <div className="space-y-2">
-          <Label htmlFor="password">{t("auth_password_label")}</Label>
-          <div className="relative">
-            <Input id="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required autoFocus value={password} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)} disabled={submitting} className="pr-16" />
-            <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
-              {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              {showPassword ? t("auth_password_hide") : t("auth_password_show")}
-            </button>
-          </div>
-        </div>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" className="w-full" disabled={submitting || !password}>
-          {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          {submitting ? t("auth_submitting") : t("auth_password_submit")}
-        </Button>
-        {hasOtp ? (
-          <div className="text-center">
-            <button type="button" onClick={onSwitchToCode} disabled={submitting} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
-              {t("auth_use_code")}
-            </button>
-          </div>
-        ) : null}
-      </form>
-    )
-  }
-
-  // -------- Step: handle --------
+  // -------- Step: handle (identifier + collapsible password) --------
   return (
     <div className="space-y-4">
       <form onSubmit={onSubmitHandle} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="identifier">{t("auth_handle_label")}</Label>
-          <Input id="identifier" name="identifier" type="text" autoComplete="username webauthn" autoCapitalize="off" spellCheck={false} required autoFocus placeholder={t("auth_handle_placeholder")} value={handle} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHandle(e.target.value)} disabled={submitting} />
-          <p className="text-xs text-muted-foreground">{t("auth_handle_helper")}</p>
+          <Input
+            id="identifier" name="identifier" type="text" autoComplete="username" autoCapitalize="off"
+            spellCheck={false} required autoFocus placeholder={t("auth_handle_placeholder")} value={handle}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHandle(e.target.value)}
+            disabled={submitting} className="h-11"
+          />
+          {!pwExpanded ? <p className="text-xs text-muted-foreground">{t("auth_handle_helper")}</p> : null}
         </div>
+
+        {/* Password field — always in the DOM so password managers can autofill
+            it; collapsed until expanded by autofill, typing, or the toggle. */}
+        <div className={cn("grid transition-all duration-200", pwExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+          <div className="overflow-hidden">
+            <div className="space-y-2 pb-1">
+              <Label htmlFor="password">{t("auth_password_label")}</Label>
+              <div className="relative">
+                <Input
+                  ref={passwordRef}
+                  id="password" name="password" type={showPassword ? "text" : "password"}
+                  autoComplete="current-password" value={password}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setPassword(e.target.value); if (e.target.value) setPwExpanded(true) }}
+                  onAnimationStart={(e: React.AnimationEvent<HTMLInputElement>) => { if (e.animationName === "onAutoFillStart") setPwExpanded(true) }}
+                  disabled={submitting} className="h-11 pr-16" tabIndex={pwExpanded ? 0 : -1}
+                />
+                <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+                  {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  {showPassword ? t("auth_password_hide") : t("auth_password_show")}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" className="w-full" disabled={submitting || !handle.trim()}>
+
+        <Button type="submit" className="h-11 w-full" disabled={submitting || !handle.trim()}>
           {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           {submitting ? t("auth_submitting") : t("login_continue")}
         </Button>
+
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={() => { if (pwExpanded) { setPwExpanded(false); setPassword("") } else { expandPassword() } }}
+            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {pwExpanded ? t("auth_use_code") : t("auth_use_password")}
+          </button>
+        </div>
       </form>
+
       <SocialButtons onGoogle={onGoogle} googleLoading={googleLoading} disabled={submitting} onPasskey={onPasskey} passkeyLoading={passkeyLoading} />
     </div>
   )

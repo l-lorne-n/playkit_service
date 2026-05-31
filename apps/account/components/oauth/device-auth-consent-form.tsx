@@ -117,7 +117,7 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
 
   if (success) {
     return (
-      <Card className="w-full max-w-md">
+      <Card className="w-full rounded-2xl border-border/60 shadow-sm">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
@@ -135,7 +135,7 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
   }
 
   return (
-    <Card className="w-full max-w-md">
+    <Card className="w-full rounded-2xl border-border/60 shadow-sm">
       <CardHeader className="space-y-1 text-center">
         <div className="flex justify-center mb-4">
           {game.icon ? (

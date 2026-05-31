@@ -36,12 +36,12 @@ export function SocialButtons({ onGoogle, googleLoading, disabled, onPasskey, pa
           <span className="bg-card px-3 text-xs text-muted-foreground uppercase tracking-wider">{t("login_or")}</span>
         </div>
       </div>
-      <Button type="button" variant="outline" className="w-full" onClick={onGoogle} disabled={disabled || googleLoading}>
+      <Button type="button" variant="outline" className="h-11 w-full" onClick={onGoogle} disabled={disabled || googleLoading}>
         {googleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon className="mr-2 h-4 w-4" />}
         {t("login_with_google")}
       </Button>
       {onPasskey ? (
-        <Button type="button" variant="outline" className="w-full" onClick={onPasskey} disabled={disabled || passkeyLoading}>
+        <Button type="button" variant="outline" className="h-11 w-full" onClick={onPasskey} disabled={disabled || passkeyLoading}>
           {passkeyLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}
           {t("auth_use_passkey")}
         </Button>

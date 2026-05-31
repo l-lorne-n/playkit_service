@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useClerk, useUser } from "@clerk/nextjs"
-import { Button, CardAuth, CardContent, CardDescription, CardHeader, CardTitle } from "@playkit/ui"
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@playkit/ui"
 import { Loader2, Shield, Gamepad2, Code2, LogOut } from "lucide-react"
 import { ReadonlyURLSearchParams } from "next/navigation"
 import Image from "next/image"
@@ -118,7 +118,7 @@ export function OAuthConsentForm({ game, searchParams, scope = 'player:play' }: 
   }
 
   return (
-    <CardAuth>
+    <Card className="w-full rounded-2xl border-border/60 shadow-sm">
       <CardHeader className="space-y-2 text-center">
         <div className="flex justify-center mb-4">
           {game.icon ? (
@@ -147,14 +147,14 @@ export function OAuthConsentForm({ game, searchParams, scope = 'player:play' }: 
       </CardHeader>
       <CardContent className="space-y-6">
         {game.description && (
-          <div className="text-sm text-muted-foreground bg-fill-quaternary p-3">{game.description}</div>
+          <div className="text-sm text-muted-foreground rounded-lg bg-fill-quaternary p-3">{game.description}</div>
         )}
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium">
             <Shield className="h-4 w-4 text-primary" />
             <span>{scopeInfo.title}</span>
           </div>
-          <div className="text-sm bg-fill-tertiary p-4 space-y-2">
+          <div className="text-sm rounded-lg bg-fill-tertiary p-4 space-y-2">
             <div className="flex items-start gap-2">
               <ScopeIcon className="h-4 w-4 mt-0.5 text-muted-foreground" />
               <p className="text-foreground">{scopeInfo.description}</p>
@@ -162,12 +162,12 @@ export function OAuthConsentForm({ game, searchParams, scope = 'player:play' }: 
           </div>
         </div>
         {scope === 'developer:full' && (
-          <div className="text-sm text-amber-600 bg-amber-50 dark:bg-amber-950/50 p-3 border border-amber-200 dark:border-amber-800">
+          <div className="text-sm text-amber-600 bg-amber-50 dark:bg-amber-950/50 rounded-lg p-3 border border-amber-200 dark:border-amber-800">
             {t('game_dev_warning')}
           </div>
         )}
         {error && (
-          <div className="text-sm text-red-600 bg-red-50 dark:bg-red-950/50 p-3 border border-red-200 dark:border-red-800">{error}</div>
+          <div className="text-sm text-red-600 bg-red-50 dark:bg-red-950/50 rounded-lg p-3 border border-red-200 dark:border-red-800">{error}</div>
         )}
         <div className="space-y-2">
           <Button onClick={handleApprove} className="w-full transition-all duration-200 hover:shadow-md active:scale-[0.98]" size="lg" disabled={loading || switchingAccount}>
@@ -179,6 +179,6 @@ export function OAuthConsentForm({ game, searchParams, scope = 'player:play' }: 
           </Button>
         </div>
       </CardContent>
-    </CardAuth>
+    </Card>
   )
 }

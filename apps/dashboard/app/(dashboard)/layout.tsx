@@ -105,7 +105,15 @@ export default async function StudioLayout({
             matches Portal's pattern in
             developer_services/app/dashboard/dashboard-new-client.tsx:388.
           */}
-          <div className="hidden md:block">
+          {/*
+            `sticky top-0 h-svh self-start` pins the sidebar to the viewport so
+            its footer (the account avatar/name) stays put while the page body
+            scrolls — same mechanism the header uses. Without it the sidebar
+            column stretches to the full page height and the footer scrolls away.
+            `self-start` stops the flex row from stretching the column past h-svh;
+            the inner SidebarContent then scrolls on its own when nav is long.
+          */}
+          <div className="sticky top-0 hidden h-svh self-start md:block">
             <DashboardSidebar titles={titleOptions} />
           </div>
           <SidebarInset>
