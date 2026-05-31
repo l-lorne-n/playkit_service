@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { AlertTriangle, Bell, Info, Pencil, Save } from "lucide-react"
 import {
   useCommandPaletteExtras,
@@ -26,6 +26,7 @@ import {
 import { FormDialog } from "@playkit/console/components"
 import { useAction } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
+import { getLocalizedText } from "@/lib/i18n-utils"
 import type { z } from "zod"
 import {
   UpdateAlertPrefsSchema,
@@ -386,6 +387,7 @@ function HistoryCard({
   history: NotificationHistoryItem[]
   t: ReturnType<typeof useTranslations>
 }) {
+  const locale = useLocale()
   return (
     <Card id="history" tabIndex={-1}>
       <CardHeader className="pb-3">
@@ -423,13 +425,15 @@ function HistoryCard({
                 </Badge>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium">{n.title}</span>
+                    <span className="min-w-0 truncate font-medium">
+                      {getLocalizedText(n.title, locale)}
+                    </span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                       {formatDbTimestamp(n.createdAt)}
                     </span>
                   </div>
                   <p className="truncate text-xs text-muted-foreground">
-                    {n.message}
+                    {getLocalizedText(n.message, locale)}
                   </p>
                 </div>
               </li>
