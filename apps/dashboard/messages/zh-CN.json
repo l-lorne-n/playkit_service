@@ -193,7 +193,28 @@
         "status": "状态",
         "publishedAt": "发布日期",
         "note": "备注"
-      }
+      },
+      "comingSoon": "即将推出",
+      "exampleProjects": "示例项目",
+      "exampleProjectsDesc": "参考示例项目，快速上手",
+      "installInstructions": "安装方式",
+      "jsChoiceTitle": "选择你的接入方式",
+      "jsChoiceDesc": "选择适合你的方式",
+      "matureDev": "专业开发",
+      "matureDevDesc": "通过 npm 安装 SDK",
+      "vibeCoding": "Vibe Coding",
+      "vibeDesc": "借助 AI 辅助快速搭建",
+      "steamAddon": "Steam 插件",
+      "steamAddonDesc": "添加 Steam 集成支持",
+      "unityStep1": "在 Unity 中打开 Window → Package Manager",
+      "unityStep2": "点击 + 按钮，选择「Add package from git URL」",
+      "unityStep3": "粘贴上方 Git URL，点击 Add",
+      "needHelp": "需要帮助？",
+      "helpDesc": "查看文档获取详细指引",
+      "viewDocs": "查看文档",
+      "ueGithubTitle": "获取 Unreal Engine SDK",
+      "ueGithubDesc": "从 GitHub 克隆或下载 SDK",
+      "viewOnGithub": "在 GitHub 上查看"
     },
     "marketplace": {
       "title": "AI 市场",
@@ -276,10 +297,31 @@
       "copyFailed": "复制失败",
       "accountLevel": "账户",
       "gameBound": "游戏",
-      "rename": "重命名",
+      "rename": {
+        "title": "重命名 Token",
+        "description": "为这个 Token 起一个更清晰的名字。",
+        "nameLabel": "名称",
+        "saving": "保存中…",
+        "ok": "已重命名",
+        "failed": "重命名失败"
+      },
       "editBalance": "修改额度",
-      "regenerate": "轮换",
-      "revoke": "撤销",
+      "regenerate": {
+        "title": "轮换 Token",
+        "description": "轮换「{name}」？旧的 Token id 将立即失效。",
+        "confirm": "轮换",
+        "regenerating": "轮换中…",
+        "ok": "Token 已轮换",
+        "failed": "轮换失败"
+      },
+      "revoke": {
+        "title": "撤销 Token",
+        "description": "确定要撤销「{name}」吗？正在使用此 Token 的服务将立刻失去访问权限。",
+        "confirm": "撤销",
+        "deleting": "撤销中…",
+        "ok": "Token 已撤销",
+        "failed": "撤销失败"
+      },
       "limitReached": "已达到账户级 Token 数量上限（{limit} 个），请先撤销已有 Token。",
       "col": {
         "name": "名称",
@@ -313,14 +355,6 @@
         "tokenValue": "Token",
         "done": "完成"
       },
-      "rename": {
-        "title": "重命名 Token",
-        "description": "为这个 Token 起一个更清晰的名字。",
-        "nameLabel": "名称",
-        "saving": "保存中…",
-        "ok": "已重命名",
-        "failed": "重命名失败"
-      },
       "balance": {
         "title": "修改额度",
         "description": "设置该 Token 的消费上限。调用会同时扣除组织钱包和此额度。",
@@ -330,22 +364,6 @@
         "saving": "保存中…",
         "ok": "额度已更新",
         "failed": "更新额度失败"
-      },
-      "regenerate": {
-        "title": "轮换 Token",
-        "description": "轮换「{name}」？旧的 Token id 将立即失效。",
-        "confirm": "轮换",
-        "regenerating": "轮换中…",
-        "ok": "Token 已轮换",
-        "failed": "轮换失败"
-      },
-      "revoke": {
-        "title": "撤销 Token",
-        "description": "确定要撤销「{name}」吗？正在使用此 Token 的服务将立刻失去访问权限。",
-        "confirm": "撤销",
-        "deleting": "撤销中…",
-        "ok": "Token 已撤销",
-        "failed": "撤销失败"
       }
     },
     "welcome": {

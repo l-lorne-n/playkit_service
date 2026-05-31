@@ -206,7 +206,28 @@
         "status": "狀態",
         "publishedAt": "發布日期",
         "note": "備註"
-      }
+      },
+      "comingSoon": "即將推出",
+      "exampleProjects": "範例專案",
+      "exampleProjectsDesc": "參考範例專案，快速上手",
+      "installInstructions": "安裝方式",
+      "jsChoiceTitle": "選擇你的接入方式",
+      "jsChoiceDesc": "選擇適合你的方式",
+      "matureDev": "專業開發",
+      "matureDevDesc": "透過 npm 安裝 SDK",
+      "vibeCoding": "Vibe Coding",
+      "vibeDesc": "借助 AI 輔助快速搭建",
+      "steamAddon": "Steam 外掛",
+      "steamAddonDesc": "新增 Steam 整合支援",
+      "unityStep1": "在 Unity 中開啟 Window → Package Manager",
+      "unityStep2": "點擊 + 按鈕，選擇「Add package from git URL」",
+      "unityStep3": "貼上上方 Git URL，點擊 Add",
+      "needHelp": "需要協助？",
+      "helpDesc": "查看文件以取得詳細指引",
+      "viewDocs": "查看文件",
+      "ueGithubTitle": "取得 Unreal Engine SDK",
+      "ueGithubDesc": "從 GitHub 複製或下載 SDK",
+      "viewOnGithub": "在 GitHub 上查看"
     },
     "support": {
       "title": "支援工單",
@@ -372,10 +393,31 @@
       "copyFailed": "複製失敗",
       "accountLevel": "帳號",
       "gameBound": "遊戲",
-      "rename": "重新命名",
+      "rename": {
+        "title": "重新命名 Token",
+        "description": "為此 Token 設定更清楚的名稱。",
+        "nameLabel": "名稱",
+        "saving": "儲存中…",
+        "ok": "已重新命名",
+        "failed": "重新命名失敗"
+      },
       "editBalance": "修改額度",
-      "regenerate": "輪替",
-      "revoke": "撤銷",
+      "regenerate": {
+        "title": "輪替 Token",
+        "description": "輪替「{name}」？舊的 Token id 將立即失效。",
+        "confirm": "輪替",
+        "regenerating": "輪替中…",
+        "ok": "Token 已輪替",
+        "failed": "輪替失敗"
+      },
+      "revoke": {
+        "title": "撤銷 Token",
+        "description": "確定要撤銷「{name}」嗎？正在使用此 Token 的服務將立即失去存取權。",
+        "confirm": "撤銷",
+        "deleting": "撤銷中…",
+        "ok": "Token 已撤銷",
+        "failed": "撤銷失敗"
+      },
       "limitReached": "已達到帳號級 Token 數量上限（{limit} 個），請先撤銷已有 Token。",
       "col": {
         "name": "名稱",
@@ -409,14 +451,6 @@
         "tokenValue": "Token",
         "done": "完成"
       },
-      "rename": {
-        "title": "重新命名 Token",
-        "description": "為此 Token 設定更清楚的名稱。",
-        "nameLabel": "名稱",
-        "saving": "儲存中…",
-        "ok": "已重新命名",
-        "failed": "重新命名失敗"
-      },
       "balance": {
         "title": "修改額度",
         "description": "設定此 Token 的消費上限。呼叫會同時扣除組織錢包與此額度。",
@@ -426,22 +460,6 @@
         "saving": "儲存中…",
         "ok": "額度已更新",
         "failed": "更新額度失敗"
-      },
-      "regenerate": {
-        "title": "輪替 Token",
-        "description": "輪替「{name}」？舊的 Token id 將立即失效。",
-        "confirm": "輪替",
-        "regenerating": "輪替中…",
-        "ok": "Token 已輪替",
-        "failed": "輪替失敗"
-      },
-      "revoke": {
-        "title": "撤銷 Token",
-        "description": "確定要撤銷「{name}」嗎？正在使用此 Token 的服務將立即失去存取權。",
-        "confirm": "撤銷",
-        "deleting": "撤銷中…",
-        "ok": "Token 已撤銷",
-        "failed": "撤銷失敗"
       }
     },
     "welcome": {

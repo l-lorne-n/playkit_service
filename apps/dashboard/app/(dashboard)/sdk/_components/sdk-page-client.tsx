@@ -51,51 +51,6 @@ const PLATFORMS: PlatformDef[] = [
   { id: "unreal", name: "Unreal Engine", description: "Blueprint", icon: "/UE-Icon-2023-Black.svg", available: true },
 ]
 
-const CODE_SNIPPETS: Record<string, string> = {
-  javascript: `import PlayKit from "./playkit-sdk"
-
-const client = new PlayKit({
-  gameId: "YOUR_GAME_ID",
-  token: "YOUR_TOKEN",
-})
-
-const response = await client.chat.send({
-  model: "your-model",
-  messages: [{ role: "user", content: "Hello!" }],
-})`,
-  unity: `using PlayKit;
-
-var client = new PlayKitClient("YOUR_GAME_ID", "YOUR_TOKEN");
-
-var response = await client.Chat.SendAsync(new ChatRequest {
-    Model = "your-model",
-    Messages = new[] {
-        new Message { Role = "user", Content = "Hello!" }
-    }
-});`,
-  godot: `var client = PlayKitClient.new()
-client.game_id = "YOUR_GAME_ID"
-client.token = "YOUR_TOKEN"
-
-var response = await client.chat_send({
-    "model": "your-model",
-    "messages": [{"role": "user", "content": "Hello!"}]
-})`,
-  unreal: `#include "PlayKitClient.h"
-
-UPlayKitClient* Client = UPlayKitClient::Create(
-    TEXT("YOUR_GAME_ID"), TEXT("YOUR_TOKEN"));
-
-FPlayKitChatRequest Request;
-Request.Model = TEXT("your-model");
-Request.Messages.Add({TEXT("user"), TEXT("Hello!")});
-
-Client->SendChat(Request, FOnChatResponse::CreateLambda(
-    [](const FPlayKitChatResponse& Response) {
-        UE_LOG(LogTemp, Log, TEXT("%s"), *Response.Content);
-    }));`,
-}
-
 /* ------------------------------------------------------------------ */
 /*  Shared helpers                                                     */
 /* ------------------------------------------------------------------ */
@@ -228,52 +183,6 @@ function ExamplesSection({ platform }: { platform: string }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Code snippet card                                                  */
-/* ------------------------------------------------------------------ */
-
-function CodeSnippetCard({ platformId }: { platformId: string }) {
-  const t = useTranslations("dashboard.sdk")
-  const [copied, setCopied] = React.useState(false)
-  const snippet = CODE_SNIPPETS[platformId]
-  if (!snippet) return null
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(snippet)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch { /* ignore */ }
-  }
-
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base">{t("quickStart")}</CardTitle>
-        <CardDescription className="text-[13px]">{t("quickStartDesc")}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="relative">
-          <pre className="overflow-x-auto rounded-md bg-muted/50 p-3 text-[13px] leading-relaxed">
-            <code>{snippet}</code>
-          </pre>
-          <button
-            onClick={handleCopy}
-            className="absolute right-2 top-2 rounded-md p-1.5 hover:bg-background/80"
-            aria-label="Copy"
-          >
-            {copied ? (
-              <Check className="h-4 w-4 text-green-600" />
-            ) : (
-              <Copy className="h-4 w-4 text-muted-foreground" />
-            )}
-          </button>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-/* ------------------------------------------------------------------ */
 /*  Root component                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -327,10 +236,6 @@ export function SdkPageClient() {
                 {p.id === "unreal" && <UnrealContent />}
               </CardContent>
             </Card>
-
-            <div className="mt-3">
-              <CodeSnippetCard platformId={p.id} />
-            </div>
           </TabsContent>
         ))}
       </Tabs>

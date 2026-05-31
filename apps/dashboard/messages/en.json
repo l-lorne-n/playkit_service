@@ -193,7 +193,28 @@
         "status": "Status",
         "publishedAt": "Published",
         "note": "Note"
-      }
+      },
+      "comingSoon": "Coming Soon",
+      "exampleProjects": "Example Projects",
+      "exampleProjectsDesc": "Explore sample projects to get started quickly",
+      "installInstructions": "Installation",
+      "jsChoiceTitle": "Choose Your Integration",
+      "jsChoiceDesc": "Pick the option that fits your workflow",
+      "matureDev": "Professional Development",
+      "matureDevDesc": "Install the SDK via npm",
+      "vibeCoding": "Vibe Coding",
+      "vibeDesc": "Build fast with AI assistance",
+      "steamAddon": "Steam Add-on",
+      "steamAddonDesc": "Add Steam integration support",
+      "unityStep1": "In Unity, open Window → Package Manager",
+      "unityStep2": "Click the + button and choose “Add package from git URL”",
+      "unityStep3": "Paste the Git URL above and click Add",
+      "needHelp": "Need help?",
+      "helpDesc": "Check the documentation for detailed guides",
+      "viewDocs": "View Docs",
+      "ueGithubTitle": "Get the Unreal Engine SDK",
+      "ueGithubDesc": "Clone or download the SDK from GitHub",
+      "viewOnGithub": "View on GitHub"
     },
     "marketplace": {
       "title": "AI Marketplace",
@@ -276,10 +297,31 @@
       "copyFailed": "Failed to copy",
       "accountLevel": "Account",
       "gameBound": "Game",
-      "rename": "Rename",
+      "rename": {
+        "title": "Rename token",
+        "description": "Give this token a clearer name.",
+        "nameLabel": "Name",
+        "saving": "Saving…",
+        "ok": "Token renamed",
+        "failed": "Failed to rename"
+      },
       "editBalance": "Edit balance",
-      "regenerate": "Rotate",
-      "revoke": "Revoke",
+      "regenerate": {
+        "title": "Rotate token",
+        "description": "Rotate \"{name}\". The previous token id will stop working immediately.",
+        "confirm": "Rotate",
+        "regenerating": "Rotating…",
+        "ok": "Token rotated",
+        "failed": "Failed to rotate token"
+      },
+      "revoke": {
+        "title": "Revoke token",
+        "description": "Revoke \"{name}\"? Any service using this token will lose access.",
+        "confirm": "Revoke",
+        "deleting": "Revoking…",
+        "ok": "Token revoked",
+        "failed": "Failed to revoke token"
+      },
       "limitReached": "Limit of {limit} account-level tokens reached. Revoke one before creating a new token.",
       "col": {
         "name": "Name",
@@ -313,14 +355,6 @@
         "tokenValue": "Token",
         "done": "Done"
       },
-      "rename": {
-        "title": "Rename token",
-        "description": "Give this token a clearer name.",
-        "nameLabel": "Name",
-        "saving": "Saving…",
-        "ok": "Token renamed",
-        "failed": "Failed to rename"
-      },
       "balance": {
         "title": "Edit balance",
         "description": "Set the spending quota for this token. Calls consume both the org wallet and this quota.",
@@ -330,22 +364,6 @@
         "saving": "Saving…",
         "ok": "Balance updated",
         "failed": "Failed to update balance"
-      },
-      "regenerate": {
-        "title": "Rotate token",
-        "description": "Rotate \"{name}\". The previous token id will stop working immediately.",
-        "confirm": "Rotate",
-        "regenerating": "Rotating…",
-        "ok": "Token rotated",
-        "failed": "Failed to rotate token"
-      },
-      "revoke": {
-        "title": "Revoke token",
-        "description": "Revoke \"{name}\"? Any service using this token will lose access.",
-        "confirm": "Revoke",
-        "deleting": "Revoking…",
-        "ok": "Token revoked",
-        "failed": "Failed to revoke token"
       }
     },
     "welcome": {

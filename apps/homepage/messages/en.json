@@ -10,5 +10,120 @@
     "features": "Features",
     "docs": "Documentation",
     "about": "About"
+  },
+  "homepage": {
+    "header": {
+      "loading": "Loading...",
+      "console": "Console",
+      "registerDeveloper": "Register Developer",
+      "docs": "Docs",
+      "login": "Login",
+      "becomeDeveloper": "Become a Developer"
+    },
+    "hero": {
+      "mainTitle": "Design AI-Native Games in Easy Mode",
+      "youCreate": "You",
+      "weHelp": "We help you",
+      "subtitle": "Focus on game creativity, let us handle the complex AI infrastructure",
+      "goodieOptions": {
+        "0": "Create NPCs that can freely converse",
+        "1": "Design infinitely evolving roguelike card games",
+        "2": "Let players debate and strategize with NPCs",
+        "3": "Weave complex AI love triangle storylines",
+        "4": "Let players roleplay as cyber detectives",
+        "5": "Develop AI-driven game mechanics"
+      },
+      "nuisanceOptions": {
+        "0": "Register AI developer accounts",
+        "1": "Manage AI keys securely",
+        "2": "Track usage and costs",
+        "3": "Keep games running smoothly",
+        "4": "Reduce abuse",
+        "5": "Manage multiple model switching"
+      },
+      "gameExamples": {
+        "0": {
+          "title": "New Hamlet: Beyond Five Acts",
+          "description": "What if characters who never met came together..."
+        },
+        "1": {
+          "title": "Awakening AI",
+          "description": "Shape your own game rules, mechanics, and gameplay as an AI breaking free"
+        },
+        "2": {
+          "title": "Heart or Treasure",
+          "description": "Betray or cooperate..."
+        },
+        "3": {
+          "title": "Journey West Cards",
+          "description": "Forge your own westward journey"
+        },
+        "4": {
+          "title": "I Make the Rules",
+          "description": "Even the game rules can be changed freely?!"
+        }
+      }
+    },
+    "cta": {
+      "startBuilding": "Start Building >",
+      "enterConsole": "Enter Console",
+      "readDocs": "Read Docs",
+      "registerNow": "Register Free Now"
+    },
+    "ecosystem": {
+      "tagline": "We build the scaffolding, you bring the creativity"
+    },
+    "features": {
+      "title": "Modules & Features",
+      "subtitle": "AI gameplay creation tools built for indie game developers",
+      "sdk": {
+        "title": "Easy-to-use SDK",
+        "description": "Plug-and-play components for Unity, Unreal and Godot. Give NPCs intelligent dialogue in just a few lines of code."
+      },
+      "autoAuth": {
+        "title": "Auto Login & Registration",
+        "description": "Built-in player identity system handles registration, login and session management automatically."
+      },
+      "aiModels": {
+        "title": "Curated AI Models",
+        "description": "Access OpenAI, Claude, DeepSeek and other major models. Switch on demand for the best value."
+      },
+      "noPrepay": {
+        "title": "No Upfront Player Costs",
+        "description": "Players pay per usage, developers operate at zero cost. Say goodbye to expensive AI prepayments."
+      },
+      "security": {
+        "title": "Compliant & Secure",
+        "description": "Built-in content safety filters, meeting domestic and international compliance requirements."
+      },
+      "edgeAi": {
+        "title": "Edge AI Support",
+        "description": "Support for edge small models, SDK auto-downloads configuration."
+      }
+    },
+    "integration": {
+      "badge": "Easy Integration",
+      "title1": "Unlimited Intelligence",
+      "title2": "Quick Access",
+      "description": "You shouldn't spend extra effort building infrastructure. Focus on what you do best—being creative.",
+      "features": {
+        "0": "Image generation, voice synthesis, voice chat",
+        "1": "Built-in safety filtering",
+        "2": "Auto login & registration",
+        "3": "Quick integration"
+      }
+    },
+    "callToAction": {
+      "title": "Unleash Your Creativity, Start Now",
+      "description": "Start making new games and redefine the boundaries of interactive entertainment together."
+    },
+    "footer": {
+      "tagline": "Empowering Every Game Developer",
+      "resources": "Resources",
+      "documentation": "Documentation",
+      "apiReference": "API Reference",
+      "sdkDownload": "SDK Download",
+      "copyright": "© 2025 PlayKit.ai. All rights reserved."
+    }
   }
 }

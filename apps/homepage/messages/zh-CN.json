@@ -10,5 +10,120 @@
     "features": "功能特性",
     "docs": "文档",
     "about": "关于"
+  },
+  "homepage": {
+    "header": {
+      "loading": "加载中...",
+      "console": "控制台",
+      "registerDeveloper": "注册开发者",
+      "docs": "文档",
+      "login": "登录",
+      "becomeDeveloper": "成为开发者"
+    },
+    "hero": {
+      "mainTitle": "毫不费力地设计AI原生游戏",
+      "youCreate": "你来",
+      "weHelp": "我们帮你",
+      "subtitle": "专注于游戏创意，让我们处理复杂的AI基础设施",
+      "goodieOptions": {
+        "0": "做一个会自由对话的NPC",
+        "1": "设计无限进化的卡牌肉鸽",
+        "2": "让玩家与NPC辩论博弈",
+        "3": "编织复杂的AI三角恋剧情",
+        "4": "让玩家扮演未来世界的赛博侦探",
+        "5": "开发AI驱动的游戏机制"
+      },
+      "nuisanceOptions": {
+        "0": "注册AI开发账户",
+        "1": "保管AI密钥",
+        "2": "追踪用量和成本",
+        "3": "让游戏持续可玩",
+        "4": "减少滥用",
+        "5": "管理多个模型切换"
+      },
+      "gameExamples": {
+        "0": {
+          "title": "新哈姆雷特·五幕之外",
+          "description": "假如不会相遇的角色碰到一起..."
+        },
+        "1": {
+          "title": "觉醒AI",
+          "description": "塑造自己的游戏规则、机制和玩法，成为脱离控制的AI"
+        },
+        "2": {
+          "title": "真心还是宝藏",
+          "description": "背叛还是合作..."
+        },
+        "3": {
+          "title": "西行牌录",
+          "description": "锻造自己的西行故事"
+        },
+        "4": {
+          "title": "我说了算",
+          "description": "游戏的规则也能自由更改？！"
+        }
+      }
+    },
+    "cta": {
+      "startBuilding": "开始构建 >",
+      "enterConsole": "进入控制台",
+      "readDocs": "阅读文档",
+      "registerNow": "立即免费注册"
+    },
+    "ecosystem": {
+      "tagline": "我们负责搭好脚手架，你来发挥创意"
+    },
+    "features": {
+      "title": "模块与功能",
+      "subtitle": "为独立游戏开发者打造的AI玩法创作工具",
+      "sdk": {
+        "title": "易于使用的SDK",
+        "description": "为Unity、Unreal和Godot提供即插即用组件，几行代码即可让NPC拥有智能对话能力。"
+      },
+      "autoAuth": {
+        "title": "自动登录注册",
+        "description": "内置玩家身份系统，自动处理注册、登录和会话管理，开发者无需额外对接。"
+      },
+      "aiModels": {
+        "title": "精选AI模型",
+        "description": "接入OpenAI、Claude、DeepSeek等主流大模型，按需切换，享受最优性价比。"
+      },
+      "noPrepay": {
+        "title": "无需垫付玩家成本",
+        "description": "玩家按量付费，开发者零成本运营。告别高昂的AI调用费用预支。"
+      },
+      "security": {
+        "title": "合规安全",
+        "description": "内置内容安全过滤，符合国内外合规要求，保护游戏和玩家。"
+      },
+      "edgeAi": {
+        "title": "端侧模型支持",
+        "description": "支持端侧小模型，SDK自动下载配置。"
+      }
+    },
+    "integration": {
+      "badge": "轻松集成",
+      "title1": "无限智能",
+      "title2": "快速接入",
+      "description": "你不该为搭建基础设施花费额外的精力。你应该专注于你最擅长的事情——发挥创意。",
+      "features": {
+        "0": "图像生成、语音生成、语音对话",
+        "1": "内置安全过滤",
+        "2": "自动登陆注册",
+        "3": "快速集成"
+      }
+    },
+    "callToAction": {
+      "title": "发挥你的创意，现在开始",
+      "description": "上手制作新游戏，一同重新定义互动娱乐的边界。"
+    },
+    "footer": {
+      "tagline": "助力每个游戏开发者",
+      "resources": "资源",
+      "documentation": "文档",
+      "apiReference": "API 参考",
+      "sdkDownload": "SDK 下载",
+      "copyright": "© 2025 PlayKit.ai. All rights reserved."
+    }
   }
 }

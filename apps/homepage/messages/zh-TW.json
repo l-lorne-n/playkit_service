@@ -10,5 +10,120 @@
     "features": "功能特性",
     "docs": "文件",
     "about": "關於"
+  },
+  "homepage": {
+    "header": {
+      "loading": "載入中...",
+      "console": "控制台",
+      "registerDeveloper": "註冊開發者",
+      "docs": "文件",
+      "login": "登入",
+      "becomeDeveloper": "成為開發者"
+    },
+    "hero": {
+      "mainTitle": "毫不費力地設計AI原生遊戲",
+      "youCreate": "你來",
+      "weHelp": "我們幫你",
+      "subtitle": "專注於遊戲創意，讓我們處理複雜的AI基礎設施",
+      "goodieOptions": {
+        "0": "做一個會自由對話的NPC",
+        "1": "設計無限進化的卡牌肉鴿",
+        "2": "讓玩家與NPC辯論博弈",
+        "3": "編織複雜的AI三角戀劇情",
+        "4": "讓玩家扮演未來世界的賽博偵探",
+        "5": "開發AI驅動的遊戲機制"
+      },
+      "nuisanceOptions": {
+        "0": "註冊AI開發帳戶",
+        "1": "保管AI密鑰",
+        "2": "追蹤用量和成本",
+        "3": "讓遊戲持續可玩",
+        "4": "減少濫用",
+        "5": "管理多個模型切換"
+      },
+      "gameExamples": {
+        "0": {
+          "title": "新哈姆雷特·五幕之外",
+          "description": "假如不會相遇的角色碰到一起..."
+        },
+        "1": {
+          "title": "覺醒AI",
+          "description": "塑造自己的遊戲規則、機制和玩法，成為脫離控制的AI"
+        },
+        "2": {
+          "title": "真心還是寶藏",
+          "description": "背叛還是合作..."
+        },
+        "3": {
+          "title": "西行牌錄",
+          "description": "鍛造自己的西行故事"
+        },
+        "4": {
+          "title": "我說了算",
+          "description": "遊戲的規則也能自由更改？！"
+        }
+      }
+    },
+    "cta": {
+      "startBuilding": "開始建構 >",
+      "enterConsole": "進入控制台",
+      "readDocs": "閱讀文件",
+      "registerNow": "立即免費註冊"
+    },
+    "ecosystem": {
+      "tagline": "我們負責搭好腳手架，你來發揮創意"
+    },
+    "features": {
+      "title": "模組與功能",
+      "subtitle": "為獨立遊戲開發者打造的AI玩法創作工具",
+      "sdk": {
+        "title": "易於使用的SDK",
+        "description": "為Unity、Unreal和Godot提供即插即用元件，幾行程式碼即可讓NPC擁有智慧對話能力。"
+      },
+      "autoAuth": {
+        "title": "自動登入註冊",
+        "description": "內建玩家身份系統，自動處理註冊、登入和工作階段管理，開發者無需額外對接。"
+      },
+      "aiModels": {
+        "title": "精選AI模型",
+        "description": "接入OpenAI、Claude、DeepSeek等主流大模型，按需切換，享受最優性價比。"
+      },
+      "noPrepay": {
+        "title": "無需墊付玩家成本",
+        "description": "玩家按量付費，開發者零成本營運。告別高昂的AI呼叫費用預支。"
+      },
+      "security": {
+        "title": "合規安全",
+        "description": "內建內容安全過濾，符合國內外合規要求，保護遊戲和玩家。"
+      },
+      "edgeAi": {
+        "title": "端側模型支援",
+        "description": "支援端側小模型，SDK自動下載設定。"
+      }
+    },
+    "integration": {
+      "badge": "輕鬆整合",
+      "title1": "無限智慧",
+      "title2": "快速接入",
+      "description": "你不該為搭建基礎設施花費額外的精力。你應該專注於你最擅長的事情——發揮創意。",
+      "features": {
+        "0": "圖像生成、語音生成、語音對話",
+        "1": "內建安全過濾",
+        "2": "自動登入註冊",
+        "3": "快速整合"
+      }
+    },
+    "callToAction": {
+      "title": "發揮你的創意，現在開始",
+      "description": "上手製作新遊戲，一同重新定義互動娛樂的邊界。"
+    },
+    "footer": {
+      "tagline": "助力每個遊戲開發者",
+      "resources": "資源",
+      "documentation": "文件",
+      "apiReference": "API 參考",
+      "sdkDownload": "SDK 下載",
+      "copyright": "© 2025 Agentland Lab. All rights reserved."
+    }
   }
 }
