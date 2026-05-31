@@ -1,16 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  AlertTriangle,
-  ArrowRight,
-  Edit,
-  Key as KeyIcon,
-  Plus,
-  TestTube,
-  Trash2,
-  XCircle,
-} from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   Badge,
   Button,
@@ -18,268 +9,121 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  InlineSpinner,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Input,
 } from "@playkit/ui"
-import { toast } from "sonner"
 import {
   ConfirmDialog,
   DataTable,
-  type DataTableColumn,
-  DataTablePagination,
   PageToolbar,
+  type DataTableColumn,
 } from "@playkit/console/components"
-import { useAction, useDebouncedSearch, useTableState } from "@playkit/console/hooks"
-import { formatDbTimestamp, formatDbDate } from "@/lib/date-utils"
-import type {
-  KeyRow,
-  ProviderOption,
-  TemplateUsingKey,
-} from "../_types"
+import { Plus, Key as KeyIcon, Trash2 } from "lucide-react"
+import type { ProviderOption, ProviderRow } from "../_types"
 import {
-  deleteKeyAction,
-  migrateAndDeleteKeyAction,
-  testKeyAction,
+  removeKeyAction,
+  removeProviderAction,
 } from "../_actions"
-import { CreateKeyDialog } from "./create-key-dialog"
-import { EditKeyDialog } from "./edit-key-dialog"
+import { CreateProviderDialog } from "./create-provider-dialog"
+import { AddKeyDialog } from "./add-key-dialog"
+import { EditLabelDialog } from "./edit-label-dialog"
 
 type Props = {
-  rows: KeyRow[]
+  rows: ProviderRow[]
   total: number
-  page: number
-  pageSize: number
   search: string
-  provider: string
   providerOptions: ProviderOption[]
 }
 
-function getExpiryBadge(expiresAt: string | null) {
-  if (!expiresAt) return null
-  const diff = new Date(expiresAt).getTime() - Date.now()
-  const days = Math.ceil(diff / (1000 * 60 * 60 * 24))
-  if (days <= 0) {
-    return (
-      <Badge variant="destructive" className="gap-1">
-        <XCircle className="h-3 w-3" />
-        已过期
-      </Badge>
-    )
-  }
-  if (days <= 15) {
-    return (
-      <Badge variant="secondary" className="gap-1 bg-amber-100 text-amber-800">
-        <AlertTriangle className="h-3 w-3" />
-        {days} 天后过期
-      </Badge>
-    )
-  }
-  return null
-}
+export function KeysPageClient({ rows, total, search, providerOptions }: Props) {
+  const router = useRouter()
+  const sp = useSearchParams()
+  const [q, setQ] = React.useState(search)
 
-function getStatusBadge(row: KeyRow) {
-  if (!row.isActive)
-    return <Badge variant="outline">已禁用</Badge>
-  if (row.consecutiveErrors > 3)
-    return <Badge variant="destructive">错误过多</Badge>
-  if (row.consecutiveErrors > 0)
-    return (
-      <Badge variant="secondary" className="bg-amber-100 text-amber-800">
-        有错误
-      </Badge>
-    )
-  return <Badge className="bg-green-100 text-green-800">正常</Badge>
-}
-
-export function KeysPageClient({
-  rows,
-  total,
-  page,
-  pageSize,
-  search,
-  provider,
-  providerOptions,
-}: Props) {
-  const { update } = useTableState({ page, pageSize, search })
-  const [searchValue, setSearchValue] = useDebouncedSearch(search, update)
   const [createOpen, setCreateOpen] = React.useState(false)
-  const [editTarget, setEditTarget] = React.useState<KeyRow | null>(null)
-  const [deleteTarget, setDeleteTarget] = React.useState<KeyRow | null>(null)
-  const [migrateState, setMigrateState] = React.useState<{
-    source: KeyRow
-    templates: TemplateUsingKey[]
+  const [addKeyProvider, setAddKeyProvider] = React.useState<string | null>(null)
+  const [removeProviderTarget, setRemoveProviderTarget] = React.useState<string | null>(null)
+  const [removeKeyTarget, setRemoveKeyTarget] = React.useState<{
+    provider: string
+    keyIndex: number
+    remaining: number
   } | null>(null)
-  const [targetKeyId, setTargetKeyId] = React.useState<string>("")
+  const [editLabelTarget, setEditLabelTarget] = React.useState<ProviderRow | null>(null)
 
+  function pushSearch(next: string) {
+    const params = new URLSearchParams(sp?.toString() ?? "")
+    if (next) params.set("q", next)
+    else params.delete("q")
+    router.push(`/keys?${params.toString()}`)
+  }
 
-  const [testingKeyId, setTestingKeyId] = React.useState<string | null>(null)
-  const { run: runTest, isPending: testing } = useAction(testKeyAction, {
-    errorToast: true,
-    onSuccess: (data) => {
-      setTestingKeyId(null)
-      if (data.success) {
-        const model = data.testedModel ? `（模型：${data.testedModel}）` : ""
-        toast.success(`测试通过${model} · ${data.responseTime}ms`)
-      } else {
-        const model = data.testedModel ? `（模型：${data.testedModel}）` : ""
-        toast.error(`测试失败${model}：${data.error ?? "未知错误"}`)
-      }
-    },
-    onError: () => {
-      setTestingKeyId(null)
-    },
-  })
-
-
-  const { run: runMigrate, isPending: migrating } = useAction(
-    migrateAndDeleteKeyAction,
-    {
-      errorToast: true,
-      successToast: (data) => `已迁移 ${data.migratedCount} 个模板，密钥已删除`,
-      onSuccess: () => {
-        setMigrateState(null)
-        setTargetKeyId("")
-      },
-    },
-  )
-
-  const otherKeysSameProvider = React.useMemo(() => {
-    if (!migrateState) return []
-    return rows.filter(
-      (r) =>
-        r.provider === migrateState.source.provider &&
-        r.id !== migrateState.source.id &&
-        r.isActive,
-    )
-  }, [rows, migrateState])
-
-  const columns: DataTableColumn<KeyRow>[] = [
+  const columns: DataTableColumn<ProviderRow>[] = [
     {
       key: "provider",
       header: "Provider",
-      width: "140px",
-      cell: (r) => <span className="font-medium">{r.provider}</span>,
+      cell: (row) => <span className="font-mono text-sm">{row.provider}</span>,
     },
     {
-      key: "keyName",
-      header: "密钥名称",
-      cell: (r) => (
-        <div className="flex flex-col">
-          <span className="font-medium">{r.keyName}</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {r.description || "—"}
-          </span>
-        </div>
+      key: "label",
+      header: "Label",
+      cell: (row) => (
+        <button
+          type="button"
+          className="text-left text-sm hover:underline"
+          onClick={() => setEditLabelTarget(row)}
+        >
+          {row.label ?? <span className="text-muted-foreground">— 设置</span>}
+        </button>
       ),
     },
     {
-      key: "status",
-      header: "状态",
-      width: "140px",
-      cell: (r) => (
-        <div className="flex flex-col gap-1">
-          {getStatusBadge(r)}
-          {getExpiryBadge(r.expiresAt)}
-        </div>
-      ),
-    },
-    {
-      key: "expiry",
-      header: "有效期",
-      width: "160px",
-      cell: (r) => (
-        <span className="text-xs text-muted-foreground">
-          {r.expiresAt ? formatDbDate(r.expiresAt, "zh-CN") : "永不过期"}
-        </span>
-      ),
-    },
-    {
-      key: "usage",
-      header: "使用 / 错误",
-      width: "120px",
+      key: "keyCount",
+      header: "Keys",
       align: "right",
-      cell: (r) => (
-        <div className="text-right tabular-nums text-sm">
-          <div>{r.usageCount.toLocaleString()}</div>
-          <div
-            className={
-              r.consecutiveErrors > 0
-                ? "text-destructive"
-                : "text-muted-foreground"
-            }
-          >
-            {r.consecutiveErrors} 错误
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "lastUsedAt",
-      header: "最近使用",
-      width: "180px",
-      cell: (r) => (
-        <span className="text-xs text-muted-foreground">
-          {r.lastUsedAt ? formatDbTimestamp(r.lastUsedAt, "zh-CN") : "从未"}
-        </span>
+      cell: (row) => (
+        <Badge variant="secondary" className="gap-1">
+          <KeyIcon className="h-3 w-3" />
+          {row.keyCount}
+        </Badge>
       ),
     },
     {
       key: "actions",
       header: "",
-      width: "140px",
       align: "right",
-      cell: (r) => (
-        <div className="flex items-center justify-end gap-1">
+      cell: (row) => (
+        <div className="flex justify-end gap-2">
           <Button
-            variant="ghost"
             size="sm"
-            title="测试密钥"
-            disabled={testing && testingKeyId === r.id}
-            onClick={(e) => {
-              e.stopPropagation()
-              setTestingKeyId(r.id)
-              void runTest({ keyId: r.id })
-            }}
+            variant="outline"
+            onClick={() => setAddKeyProvider(row.provider)}
           >
-            {testing && testingKeyId === r.id ? (
-              <InlineSpinner size="sm" />
-            ) : (
-              <TestTube className="h-4 w-4" />
-            )}
+            <Plus className="mr-1 h-3 w-3" />
+            添加 key
           </Button>
+          {row.keyCount > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setRemoveKeyTarget({
+                  provider: row.provider,
+                  keyIndex: row.keyCount - 1,
+                  remaining: row.keyCount - 1,
+                })
+              }
+              title="删除最后一把 key"
+            >
+              <Trash2 className="mr-1 h-3 w-3" />
+              移除尾 key
+            </Button>
+          )}
           <Button
-            variant="ghost"
             size="sm"
-            title="编辑"
-            onClick={(e) => {
-              e.stopPropagation()
-              setEditTarget(r)
-            }}
-          >
-            <Edit className="h-4 w-4" />
-          </Button>
-          <Button
             variant="ghost"
-            size="sm"
-            title="删除"
-            onClick={(e) => {
-              e.stopPropagation()
-              setDeleteTarget(r)
-            }}
+            onClick={() => setRemoveProviderTarget(row.provider)}
           >
-            <Trash2 className="h-4 w-4 text-destructive" />
+            <Trash2 className="mr-1 h-3 w-3 text-destructive" />
+            删除 provider
           </Button>
         </div>
       ),
@@ -287,219 +131,107 @@ export function KeysPageClient({
   ]
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="flex items-center gap-2">
-          <KeyIcon className="h-5 w-5" />
-          密钥库管理
-        </CardTitle>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          添加密钥
-        </Button>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <PageToolbar
-          search={searchValue}
-          onSearchChange={setSearchValue}
-          searchPlaceholder="按 Provider、名称、描述搜索……"
-        >
-          <Select
-            value={provider || "__all__"}
-            onValueChange={(v) =>
-              update({
-                filters: { provider: v === "__all__" ? null : v },
-                page: 1,
-              })
-            }
-          >
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="全部 Provider" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">全部 Provider</SelectItem>
-              {providerOptions.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </PageToolbar>
-
-        <DataTable
-          columns={columns}
-          rows={rows}
-          rowKey={(r) => r.id}
-          emptyTitle="暂无密钥"
-          emptyDescription="点击右上角添加新的 Provider 密钥"
-        />
-        <DataTablePagination
-          page={page}
-          pageSize={pageSize}
-          total={total}
-          onPageChange={(p) => update({ page: p })}
-        />
-      </CardContent>
-
-      <CreateKeyDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        providerOptions={providerOptions}
+    <div className="space-y-4">
+      <PageToolbar
+        search={q}
+        onSearchChange={(v) => {
+          setQ(v)
+          pushSearch(v)
+        }}
+        searchPlaceholder="按 provider id 或 label 搜索"
+        right={
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            添加 Provider
+          </Button>
+        }
       />
 
-      {editTarget ? (
-        <EditKeyDialog
-          open
-          onOpenChange={(o) => !o && setEditTarget(null)}
-          keyRow={editTarget}
-        />
-      ) : null}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">
+            密钥库（Edge Config）
+            <span className="ml-2 text-xs font-normal text-muted-foreground">
+              共 {total} 个 provider · 修改 ≤10 秒全球生效
+            </span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <DataTable<ProviderRow>
+            columns={columns}
+            rows={rows}
+            rowKey={(r) => r.provider}
+            emptyTitle="还没有 provider"
+            emptyDescription="点击右上角添加第一个 provider。"
+          />
+        </CardContent>
+      </Card>
 
-      {/* Delete confirm */}
-      {deleteTarget ? (
+      {createOpen && (
+        <CreateProviderDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          providerOptions={providerOptions}
+        />
+      )}
+
+      {addKeyProvider && (
+        <AddKeyDialog
+          open
+          onOpenChange={(v) => !v && setAddKeyProvider(null)}
+          provider={addKeyProvider}
+        />
+      )}
+
+      {editLabelTarget && (
+        <EditLabelDialog
+          open
+          onOpenChange={(v) => !v && setEditLabelTarget(null)}
+          provider={editLabelTarget.provider}
+          initialLabel={editLabelTarget.label ?? ""}
+        />
+      )}
+
+      {removeProviderTarget && (
         <ConfirmDialog
           open
-          onOpenChange={(o) => !o && setDeleteTarget(null)}
-          title="删除密钥"
+          onOpenChange={(v) => !v && setRemoveProviderTarget(null)}
+          title="删除 provider"
+          description={`确定删除 provider "${removeProviderTarget}"？该 provider 下所有 key 一并丢失，相关模型调用会立刻失败。`}
+          confirmLabel="删除"
           variant="destructive"
-          description={
-            <p>
-              确认删除 {deleteTarget.provider}:{deleteTarget.keyName} 吗？
-              如果有模板正在使用，系统会提示迁移。
-            </p>
+          successToast="Provider 已删除"
+          action={() =>
+            removeProviderAction({ provider: removeProviderTarget })
           }
-          confirmLabel="确认删除"
-          action={() => deleteKeyAction({ keyId: deleteTarget.id })}
-          onSuccess={(data) => {
-            if (data.deleted) {
-              toast.success("密钥已删除")
-            } else {
-              setMigrateState({ source: deleteTarget, templates: data.templates })
-              setTargetKeyId("")
-            }
+          onSuccess={() => {
+            setRemoveProviderTarget(null)
+            router.refresh()
           }}
         />
-      ) : null}
+      )}
 
-      {/* Migrate dialog */}
-      <Dialog
-        open={Boolean(migrateState)}
-        onOpenChange={(o) => {
-          if (!o && !migrating) {
-            setMigrateState(null)
-            setTargetKeyId("")
+      {removeKeyTarget && (
+        <ConfirmDialog
+          open
+          onOpenChange={(v) => !v && setRemoveKeyTarget(null)}
+          title="移除 key"
+          description={`确定从 ${removeKeyTarget.provider} 移除尾部 key（剩余 ${removeKeyTarget.remaining} 把）？`}
+          confirmLabel="移除"
+          variant="destructive"
+          successToast="Key 已删除"
+          action={() =>
+            removeKeyAction({
+              provider: removeKeyTarget.provider,
+              keyIndex: removeKeyTarget.keyIndex,
+            })
           }
-        }}
-      >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-500" />
-              密钥正在被使用
-            </DialogTitle>
-            <DialogDescription>
-              以下 {migrateState?.templates.length ?? 0} 个平台模型正在使用该密钥，
-              请选择一个同 Provider 的新密钥进行迁移后删除。
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody>
-            <div className="space-y-4">
-              <div className="max-h-48 overflow-y-auto rounded-md border">
-                <table className="w-full table-fixed text-sm">
-                  <thead className="bg-muted text-xs">
-                    <tr>
-                      <th className="w-[40%] px-3 py-2 text-left">模型</th>
-                      <th className="w-[40%] px-3 py-2 text-left">实际模型</th>
-                      <th className="w-[20%] px-3 py-2 text-left">状态</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {migrateState?.templates.map((t) => (
-                      <tr key={t.id} className="border-t">
-                        <td className="truncate px-3 py-2 font-medium">{t.modelName}</td>
-                        <td className="truncate px-3 py-2 text-muted-foreground">
-                          {t.correspondingModelName}
-                        </td>
-                        <td className="px-3 py-2">
-                          <Badge
-                            variant={t.isActive ? "default" : "secondary"}
-                          >
-                            {t.isActive ? "活跃" : "停用"}
-                          </Badge>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="space-y-2">
-                <Label>选择迁移目标密钥</Label>
-                {otherKeysSameProvider.length > 0 ? (
-                  <Select value={targetKeyId} onValueChange={setTargetKeyId}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="选择目标密钥……" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {otherKeysSameProvider.map((k) => (
-                        <SelectItem key={k.id} value={k.id}>
-                          {k.keyName}
-                          {k.description ? ` — ${k.description}` : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
-                    <AlertTriangle className="mr-1 inline h-4 w-4" />
-                    没有其他可用的 {migrateState?.source.provider} 密钥。请先添加新密钥。
-                  </div>
-                )}
-              </div>
-
-              {targetKeyId ? (
-                <div className="flex items-center gap-2 rounded-md bg-muted p-3 text-sm">
-                  <span>{migrateState?.source.keyName}</span>
-                  <ArrowRight className="h-4 w-4" />
-                  <span>
-                    {otherKeysSameProvider.find((k) => k.id === targetKeyId)?.keyName}
-                  </span>
-                  <span className="text-muted-foreground">
-                    （{migrateState?.templates.length ?? 0} 个模板）
-                  </span>
-                </div>
-              ) : null}
-            </div>
-          </DialogBody>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={migrating}
-              onClick={() => {
-                setMigrateState(null)
-                setTargetKeyId("")
-              }}
-            >
-              取消
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={!targetKeyId || migrating}
-              onClick={() => {
-                if (!migrateState || !targetKeyId) return
-                void runMigrate({
-                  keyId: migrateState.source.id,
-                  targetKeyId,
-                })
-              }}
-            >
-              {migrating ? <InlineSpinner size="sm" className="mr-2" /> : null}
-              迁移并删除
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </Card>
+          onSuccess={() => {
+            setRemoveKeyTarget(null)
+            router.refresh()
+          }}
+        />
+      )}
+    </div>
   )
 }

@@ -1,26 +1,20 @@
 "use server"
 
 import { revalidatePath, updateTag } from "next/cache"
+import { encryptApiKey, type EncryptedProviderKeys } from "@playkit/db"
 import {
-  createProviderKey,
-  deleteProviderKey,
-  migrateTemplatesToNewKey,
-  testProviderKey,
-  updateProviderKey,
-} from "@playkit/db"
-import {
-  CreateKeySchema,
-  DeleteKeySchema,
-  MigrateAndDeleteKeySchema,
-  TestKeySchema,
-  UpdateKeySchema,
-  type CreateKeyInput,
-  type DeleteKeyInput,
-  type MigrateAndDeleteKeyInput,
-  type TestKeyInput,
-  type UpdateKeyInput,
+  AddKeySchema,
+  CreateProviderSchema,
+  RemoveKeySchema,
+  RemoveProviderSchema,
+  SetLabelSchema,
+  type AddKeyInput,
+  type CreateProviderInput,
+  type RemoveKeyInput,
+  type RemoveProviderInput,
+  type SetLabelInput,
 } from "./_schemas"
-import type { TemplateUsingKey, TestKeyResult } from "./_types"
+import { readProviderKeysItem, writeProviderKeysItem } from "./_edge-config"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
 import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
@@ -33,228 +27,217 @@ function invalidateKeys() {
   revalidatePath("/keys")
 }
 
-export async function createKeyAction(
-  input: CreateKeyInput,
-): Promise<ActionResult<{ id: string }>> {
+async function mutate(
+  fn: (current: EncryptedProviderKeys) => EncryptedProviderKeys,
+): Promise<EncryptedProviderKeys> {
+  const current = await readProviderKeysItem()
+  const next = fn(current)
+  await writeProviderKeysItem(next)
+  return next
+}
+
+export async function createProviderAction(
+  input: CreateProviderInput,
+): Promise<ActionResult<{ provider: string }>> {
   const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
-  const parsed = validate(CreateKeySchema, input)
+  const parsed = validate(CreateProviderSchema, input)
   if (!parsed.ok) return parsed
   const data = parsed.data
 
   try {
-    const created = await createProviderKey({
-      provider: data.provider,
-      keyName: data.keyName,
-      description: data.description,
-      apiKey: data.apiKey,
-      expiresAt: data.expiresAt.trim().length > 0 ? data.expiresAt : null,
-      adminUserId: actor.userId,
-    })
-
-    await writeAudit(actor, {
-      action: "key_create",
-      targetType: "provider_key",
-      targetId: created.id,
-      details: {
-        provider: data.provider,
-        keyName: data.keyName,
-      },
-    })
-
-    invalidateKeys()
-    return ok({ id: created.id })
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : ""
-    if (msg.includes("已存在"))
-      return fail("CONFLICT", "同 Provider 下密钥名称已存在")
-    console.error("[ACTION] createKeyAction 失败", err)
-    return fail("INTERNAL", "创建密钥失败")
-  }
-}
-
-export async function updateKeyAction(
-  input: UpdateKeyInput,
-): Promise<ActionResult<{ id: string }>> {
-  const actor = await requireActorPlatformRole([...MANAGERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(UpdateKeySchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    const apiKeyChanged = data.apiKey.trim().length > 0
-    const updated = await updateProviderKey(data.keyId, {
-      keyName: data.keyName,
-      description: data.description,
-      apiKey: apiKeyChanged ? data.apiKey : undefined,
-      isActive: data.isActive,
-      expiresAt: data.expiresAt.trim().length > 0 ? data.expiresAt : null,
-      adminUserId: actor.userId,
-    })
-
-    await writeAudit(actor, {
-      action: "key_update",
-      targetType: "provider_key",
-      targetId: data.keyId,
-      details: {
-        keyName: data.keyName,
-        isActive: data.isActive,
-        apiKeyChanged,
-      },
-    })
-
-    invalidateKeys()
-    return ok({ id: updated.id })
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : ""
-    if (msg.includes("已存在"))
-      return fail("CONFLICT", "同 Provider 下密钥名称已存在")
-    if (msg.includes("not found")) return fail("NOT_FOUND", "密钥不存在")
-    console.error("[ACTION] updateKeyAction 失败", err)
-    return fail("INTERNAL", "更新密钥失败")
-  }
-}
-
-export async function deleteKeyAction(
-  input: DeleteKeyInput,
-): Promise<
-  ActionResult<
-    | { deleted: true }
-    | {
-        deleted: false
-        templates: TemplateUsingKey[]
+    const ciphertext = await encryptApiKey(data.apiKey)
+    const next = await mutate((current) => {
+      if (current[data.provider]) {
+        throw new Error("PROVIDER_EXISTS")
       }
-  >
-> {
-  const actor = await requireActorPlatformRole([...MANAGERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(DeleteKeySchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    const result = await deleteProviderKey(data.keyId, actor.userId)
-    if (result.success) {
-      await writeAudit(actor, {
-        action: "key_delete",
-        targetType: "provider_key",
-        targetId: data.keyId,
-      })
-      invalidateKeys()
-      return ok({ deleted: true })
-    }
-
-    if (result.errorCode === "KEY_NOT_FOUND")
-      return fail("NOT_FOUND", "密钥不存在")
-
-    if (result.errorCode === "KEY_IN_USE") {
-      const templates: TemplateUsingKey[] = (result.templatesUsingKey ?? []).map(
-        (t) => ({
-          id: t.id,
-          modelName: t.model_name,
-          correspondingModelName: t.corresponding_model_name,
-          provider: t.provider,
-          isActive: Boolean(t.is_active),
-        }),
-      )
-      return ok({ deleted: false, templates })
-    }
-
-    return fail("INTERNAL", "密钥删除失败")
-  } catch (err) {
-    console.error("[ACTION] deleteKeyAction 失败", err)
-    return fail("INTERNAL", "密钥删除失败")
-  }
-}
-
-export async function migrateAndDeleteKeyAction(
-  input: MigrateAndDeleteKeyInput,
-): Promise<ActionResult<{ migratedCount: number }>> {
-  const actor = await requireActorPlatformRole([...MANAGERS])
-  if (!isActor(actor)) return actor
-
-  const parsed = validate(MigrateAndDeleteKeySchema, input)
-  if (!parsed.ok) return parsed
-  const data = parsed.data
-
-  try {
-    const migrate = await migrateTemplatesToNewKey(
-      data.keyId,
-      data.targetKeyId,
-      actor.userId,
-    )
-    if (!migrate.success) {
-      return fail("VALIDATION", migrate.error || "迁移失败")
-    }
-
-    const del = await deleteProviderKey(data.keyId, actor.userId)
-    if (!del.success) {
-      if (del.errorCode === "KEY_NOT_FOUND")
-        return fail("NOT_FOUND", "密钥不存在")
-      if (del.errorCode === "KEY_IN_USE")
-        return fail(
-          "CONFLICT",
-          "仍有模板在使用该密钥，无法删除，请重试或刷新页面",
-        )
-      return fail("INTERNAL", "迁移成功但删除失败")
-    }
+      return {
+        ...current,
+        [data.provider]: {
+          label: data.label.trim() || undefined,
+          keys: [ciphertext],
+        },
+      }
+    })
 
     await writeAudit(actor, {
-      action: "key_migrate_and_delete",
-      targetType: "provider_key",
-      targetId: data.keyId,
-      details: {
-        targetKeyId: data.targetKeyId,
-        migratedCount: migrate.migratedCount,
-      },
+      action: "provider_keys_create",
+      targetType: "edge_config_provider",
+      targetId: data.provider,
+      details: { keyCount: next[data.provider]?.keys.length ?? 0 },
     })
 
     invalidateKeys()
-    return ok({ migratedCount: migrate.migratedCount })
+    return ok({ provider: data.provider })
   } catch (err) {
-    console.error("[ACTION] migrateAndDeleteKeyAction 失败", err)
-    return fail("INTERNAL", "迁移并删除失败")
+    if (err instanceof Error && err.message === "PROVIDER_EXISTS") {
+      return fail("CONFLICT", "该 provider 已存在")
+    }
+    console.error("[ACTION] createProviderAction 失败", err)
+    return fail("INTERNAL", "创建 provider 失败")
   }
 }
 
-export async function testKeyAction(
-  input: TestKeyInput,
-): Promise<ActionResult<TestKeyResult>> {
+export async function addKeyAction(
+  input: AddKeyInput,
+): Promise<ActionResult<{ keyIndex: number }>> {
   const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
-  const parsed = validate(TestKeySchema, input)
+  const parsed = validate(AddKeySchema, input)
   if (!parsed.ok) return parsed
   const data = parsed.data
 
   try {
-    const result = await testProviderKey(data.keyId)
+    const ciphertext = await encryptApiKey(data.apiKey)
+    let newIndex = -1
+    await mutate((current) => {
+      const entry = current[data.provider]
+      if (!entry) throw new Error("PROVIDER_NOT_FOUND")
+      const nextKeys = [...entry.keys, ciphertext]
+      newIndex = nextKeys.length - 1
+      return {
+        ...current,
+        [data.provider]: { ...entry, keys: nextKeys },
+      }
+    })
 
     await writeAudit(actor, {
-      action: "key_test",
-      targetType: "provider_key",
-      targetId: data.keyId,
-      details: {
-        success: result.success,
-        responseTimeMs: result.responseTime,
-        testedModel: result.testedModel ?? null,
-        error: result.error ?? null,
-      },
+      action: "provider_keys_add_key",
+      targetType: "edge_config_provider",
+      targetId: data.provider,
+      details: { keyIndex: newIndex },
     })
 
     invalidateKeys()
-    return ok({
-      success: result.success,
-      error: result.error ?? null,
-      responseTime: result.responseTime,
-      testedModel: result.testedModel ?? null,
-    })
+    return ok({ keyIndex: newIndex })
   } catch (err) {
-    console.error("[ACTION] testKeyAction 失败", err)
-    return fail("INTERNAL", "测试密钥失败")
+    if (err instanceof Error && err.message === "PROVIDER_NOT_FOUND") {
+      return fail("NOT_FOUND", "provider 不存在")
+    }
+    console.error("[ACTION] addKeyAction 失败", err)
+    return fail("INTERNAL", "添加密钥失败")
+  }
+}
+
+export async function removeKeyAction(
+  input: RemoveKeyInput,
+): Promise<ActionResult<{ remaining: number }>> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(RemoveKeySchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    let remaining = 0
+    await mutate((current) => {
+      const entry = current[data.provider]
+      if (!entry) throw new Error("PROVIDER_NOT_FOUND")
+      if (data.keyIndex >= entry.keys.length) {
+        throw new Error("INDEX_OUT_OF_RANGE")
+      }
+      const nextKeys = entry.keys.filter((_, i) => i !== data.keyIndex)
+      remaining = nextKeys.length
+      return {
+        ...current,
+        [data.provider]: { ...entry, keys: nextKeys },
+      }
+    })
+
+    await writeAudit(actor, {
+      action: "provider_keys_remove_key",
+      targetType: "edge_config_provider",
+      targetId: data.provider,
+      details: { keyIndex: data.keyIndex, remaining },
+    })
+
+    invalidateKeys()
+    return ok({ remaining })
+  } catch (err) {
+    if (err instanceof Error) {
+      if (err.message === "PROVIDER_NOT_FOUND")
+        return fail("NOT_FOUND", "provider 不存在")
+      if (err.message === "INDEX_OUT_OF_RANGE")
+        return fail("VALIDATION", "key index 越界")
+    }
+    console.error("[ACTION] removeKeyAction 失败", err)
+    return fail("INTERNAL", "删除密钥失败")
+  }
+}
+
+export async function setProviderLabelAction(
+  input: SetLabelInput,
+): Promise<ActionResult<{ label: string }>> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(SetLabelSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    const label = data.label.trim()
+    await mutate((current) => {
+      const entry = current[data.provider]
+      if (!entry) throw new Error("PROVIDER_NOT_FOUND")
+      return {
+        ...current,
+        [data.provider]: { ...entry, label: label || undefined },
+      }
+    })
+
+    await writeAudit(actor, {
+      action: "provider_keys_set_label",
+      targetType: "edge_config_provider",
+      targetId: data.provider,
+      details: { label },
+    })
+
+    invalidateKeys()
+    return ok({ label })
+  } catch (err) {
+    if (err instanceof Error && err.message === "PROVIDER_NOT_FOUND") {
+      return fail("NOT_FOUND", "provider 不存在")
+    }
+    console.error("[ACTION] setProviderLabelAction 失败", err)
+    return fail("INTERNAL", "更新 label 失败")
+  }
+}
+
+export async function removeProviderAction(
+  input: RemoveProviderInput,
+): Promise<ActionResult<{ removed: true }>> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(RemoveProviderSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    await mutate((current) => {
+      if (!current[data.provider]) throw new Error("PROVIDER_NOT_FOUND")
+      const next = { ...current }
+      delete next[data.provider]
+      return next
+    })
+
+    await writeAudit(actor, {
+      action: "provider_keys_remove_provider",
+      targetType: "edge_config_provider",
+      targetId: data.provider,
+    })
+
+    invalidateKeys()
+    return ok({ removed: true })
+  } catch (err) {
+    if (err instanceof Error && err.message === "PROVIDER_NOT_FOUND") {
+      return fail("NOT_FOUND", "provider 不存在")
+    }
+    console.error("[ACTION] removeProviderAction 失败", err)
+    return fail("INTERNAL", "删除 provider 失败")
   }
 }

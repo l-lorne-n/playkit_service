@@ -1,77 +1,36 @@
 import "server-only"
-import { getAllProviderKeys, getTemplatesUsingKey } from "@playkit/db"
 import { ALL_PROVIDERS } from "@playkit/db/model-catalog"
-import type {
-  KeyListResult,
-  KeyRow,
-  ProviderOption,
-  TemplateUsingKey,
-} from "./_types"
+import { readProviderKeysItem } from "./_edge-config"
+import type { ProviderListResult, ProviderOption, ProviderRow } from "./_types"
 
-function toRow(
-  k: Awaited<ReturnType<typeof getAllProviderKeys>>[number],
-): KeyRow {
-  return {
-    id: k.id,
-    provider: k.provider,
-    keyName: k.key_name,
-    description: k.description ?? "",
-    isActive: Boolean(k.is_active),
-    usageCount: Number(k.usage_count ?? 0),
-    consecutiveErrors: Number(k.consecutive_errors ?? 0),
-    lastUsedAt: k.last_used_at ?? null,
-    lastSuccessAt: k.last_success_at ?? null,
-    lastErrorAt: k.last_error_at ?? null,
-    expiresAt: k.expires_at ?? null,
-    createdAt: k.created_at ?? null,
-    updatedAt: k.updated_at ?? null,
-  }
-}
-
-export async function listKeys(params: {
+export async function listProviders(params: {
   search: string
-  provider: string
-  page: number
-  pageSize: number
-}): Promise<KeyListResult> {
-  const keys = await getAllProviderKeys()
+}): Promise<ProviderListResult> {
+  const data = await readProviderKeysItem()
   const query = params.search.trim().toLowerCase()
 
-  const filtered = keys
-    .map(toRow)
+  const rows: ProviderRow[] = Object.entries(data)
+    .map(([provider, entry]) => ({
+      provider,
+      label: entry.label ?? null,
+      keyCount: entry.keys?.length ?? 0,
+    }))
     .filter((r) => {
-      if (params.provider && r.provider !== params.provider) return false
       if (!query) return true
       return (
-        r.keyName.toLowerCase().includes(query) ||
         r.provider.toLowerCase().includes(query) ||
-        r.description.toLowerCase().includes(query)
+        (r.label ?? "").toLowerCase().includes(query)
       )
     })
+    .sort((a, b) => a.provider.localeCompare(b.provider))
 
-  const total = filtered.length
-  const offset = (params.page - 1) * params.pageSize
-  const rows = filtered.slice(offset, offset + params.pageSize)
-
-  return { rows, total }
+  return { rows, total: rows.length }
 }
 
+/**
+ * Catalog-known providers (id + display name) for the create dialog dropdown.
+ * The admin can also enter an arbitrary id — the catalog list is just a hint.
+ */
 export function listProviderOptions(): ProviderOption[] {
-  return ALL_PROVIDERS.map((p) => ({
-    value: p.id,
-    label: p.displayName,
-  }))
-}
-
-export async function getTemplatesForKey(
-  keyId: string,
-): Promise<TemplateUsingKey[]> {
-  const templates = await getTemplatesUsingKey(keyId)
-  return templates.map((t) => ({
-    id: t.id,
-    modelName: t.model_name,
-    correspondingModelName: t.corresponding_model_name,
-    provider: t.provider,
-    isActive: Boolean(t.is_active),
-  }))
+  return ALL_PROVIDERS.map((p) => ({ value: p.id, label: p.displayName }))
 }

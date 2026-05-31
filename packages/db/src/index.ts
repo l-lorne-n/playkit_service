@@ -415,9 +415,6 @@ export * from "./operations/failover-events"
 // Export global failover functions
 export * from "./operations/global-failover"
 
-// Export key vault functions
-export * from "./operations/key-vault"
-
 // Export Edge-Config-backed provider key pool helpers
 export {
   loadProviderKeys,
@@ -432,6 +429,10 @@ export type {
   EncryptedProviderKeys,
   ProviderEntry,
 } from "./provider-keys"
+
+// Re-export the AES-GCM encrypt helper for the admin write path
+// (admin /keys page encrypts plaintext before PATCHing Edge Config).
+export { encryptApiKey } from "./encryption"
 
 // Export model usage functions
 export * from "./operations/model-usage"
