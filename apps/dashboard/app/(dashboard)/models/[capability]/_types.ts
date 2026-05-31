@@ -35,6 +35,10 @@ export type ModelRow = {
   supportsStructuredOutput: boolean
   supportsImageInput: boolean
   maxInputImages: number | null
+  /** Virtual default alias (e.g. "default-chat") routed to a real model. */
+  isDefault: boolean
+  /** Concrete model the default routes to; null for non-default rows. */
+  defaultTarget: string | null
 }
 
 export type PlatformDefaultMap = {

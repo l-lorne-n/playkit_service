@@ -3,6 +3,7 @@ import { eq, and, or, desc, sql, count } from "drizzle-orm"
 import { db } from "../drizzle"
 import { model_reroutes } from "../schema/schema"
 import { ALL_MODELS, listAllResolvedBindings, projectBinding } from "../model-catalog"
+import { DEFAULT_MODELS } from "../model-catalog/default-models"
 import { ModelReroute } from "../types"
 import { getRedis } from "../redis"
 
@@ -375,11 +376,18 @@ export async function resolveModelWithLoopDetection(
 /**
  * 获取默认模型映射列表
  *
- * Stage 5: model template / group lookup now comes from the catalog
- * (`packages/db/src/model-catalog/`). We resolve each reroute's
- * `target_model_name` against either the model name (group projection) or a
- * binding (`gpt-4o@openai`). If the catalog has no match we drop the entry —
- * orphaned reroutes don't show up as default mappings.
+ * Data source is the code-defined `DEFAULT_MODELS` constant
+ * (`packages/db/src/model-catalog/default-models.ts`). The old DB-backed
+ * `model_reroutes WHERE reroute_type='default_models'` flow is retired:
+ * defaults ship with the catalog now, so they live in git, not an admin click.
+ *
+ * Each entry resolves `target_model_name` against the catalog (model name
+ * group + first resolved binding). If the catalog has no match we drop the
+ * entry — orphan defaults don't show up.
+ *
+ * `rerouteId` on the returned mapping is synthesized (`code:<virtualName>`)
+ * for backward compat with callers that key by it; it does NOT correspond to
+ * a DB row.
  *
  * @param modelType - 可选的模型类型过滤
  * @returns 默认模型映射数组
@@ -387,53 +395,28 @@ export async function resolveModelWithLoopDetection(
 export async function getDefaultModelMappings(
   modelType?: 'text' | 'image' | 'transcription' | '3d'
 ): Promise<import('../types').DefaultModelMapping[]> {
-  const rows = await db
-    .select({
-      reroute_id: model_reroutes.id,
-      source_model_name: model_reroutes.source_model_name,
-      target_model_name: model_reroutes.target_model_name,
-    })
-    .from(model_reroutes)
-    .where(
-      and(
-        eq(model_reroutes.reroute_type, 'default_models'),
-        eq(model_reroutes.is_active, true),
-      ),
-    )
-    .orderBy(model_reroutes.source_model_name)
-
-  // Build catalog lookup tables for O(1) resolution per reroute row.
   const modelByName = new Map(ALL_MODELS.map((m) => [m.modelName, m]))
   const bindingByModelName = new Map<string, ReturnType<typeof listAllResolvedBindings>[number]>()
   for (const rb of listAllResolvedBindings()) {
-    // First binding wins — matches "pick first active template" semantics
-    // from the legacy SQL. Stable across reads because listAllResolvedBindings()
-    // returns the catalog's declared order.
     if (!bindingByModelName.has(rb.model.modelName)) {
       bindingByModelName.set(rb.model.modelName, rb)
     }
   }
 
+  const entries = Object.entries(DEFAULT_MODELS).sort(([a], [b]) => a.localeCompare(b))
   const mappings: import('../types').DefaultModelMapping[] = []
-  for (const r of rows) {
-    const model = modelByName.get(r.target_model_name)
-    if (!model) {
-      // target_model_name doesn't resolve to any catalog model — skip.
-      continue
-    }
+  for (const [virtualName, targetName] of entries) {
+    const model = modelByName.get(targetName)
+    if (!model) continue
     if (modelType && model.modelType !== modelType) continue
 
     const rb = bindingByModelName.get(model.modelName)
-    if (!rb) {
-      // Model has no resolved bindings (shouldn't happen — defineModel
-      // requires at least one). Skip defensively.
-      continue
-    }
+    if (!rb) continue
     const template = projectBinding(rb)
     mappings.push({
-      virtualName: r.source_model_name,
-      templateName: r.target_model_name,
-      rerouteId: r.reroute_id,
+      virtualName,
+      templateName: targetName,
+      rerouteId: `code:${virtualName}`,
       template,
     })
   }

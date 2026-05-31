@@ -57,6 +57,8 @@ function mapTemplate(
     ),
     supportsImageInput: Boolean((t as { supports_image_input?: boolean }).supports_image_input),
     maxInputImages: (t as { max_input_images?: number | null }).max_input_images ?? null,
+    isDefault: false,
+    defaultTarget: null,
   }
 }
 
@@ -102,7 +104,24 @@ export async function loadStudioBootstrap(params: {
       bestByName.set(m.modelName, m)
     }
   }
-  const models = Array.from(bestByName.values()).sort((a, b) => {
+  // Inject synthetic rows for SDK-facing default aliases (default-chat, …)
+  // so they're visible in the capability lists and clickable into playground.
+  // The backing template provides pricing / capability metadata; modelName is
+  // the virtual id so requests route through DEFAULT_MODELS in routing-table.
+  const defaultRows: ModelRow[] = defaultMappings.map((m) => {
+    const base = mapTemplate(m.template, groupIdByModel)
+    return {
+      ...base,
+      id: `default:${m.virtualName}`,
+      modelName: m.virtualName,
+      modelGroupId: null,
+      isDefault: true,
+      defaultTarget: m.templateName,
+    }
+  })
+
+  const models = [...defaultRows, ...Array.from(bestByName.values())].sort((a, b) => {
+    if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1
     if (a.isRecommended !== b.isRecommended) return a.isRecommended ? -1 : 1
     return a.modelName.localeCompare(b.modelName)
   })
