@@ -27,14 +27,22 @@ function formatTokens(n: number): string {
 
 function formatUsd(n: number): string {
   if (n <= 0) return "$0"
-  if (n >= 0.01) return `$${n.toFixed(2)}`
-  // Sub-cent: per-call prices for cheap models live here (whisper-large is
-  // $0.00143, flux-schnell is $0.003, etc). Truncating to "<$0.01" hides
-  // real signal — round to 3 significant figures and trim trailing zeros so
-  // we get "$0.00143", "$0.003", "$0.0001" instead of "$0.00300".
-  const sig = n.toPrecision(3)
-  const trimmed = sig.replace(/0+$/, "").replace(/\.$/, "")
-  return `$${trimmed}`
+  // Catalog pricing columns are NUMERIC(10,8) — eight decimal places is the
+  // schema's smallest representable unit. Display all stored precision, trim
+  // trailing zeros, but pad to at least two decimals so plain dollar amounts
+  // still read as currency.
+  //   10        -> "$10.00"
+  //   10.5      -> "$10.50"
+  //   0.5       -> "$0.50"
+  //   0.003     -> "$0.003"      (flux-schnell, gpt-5)
+  //   0.00142857 -> "$0.00142857" (whisper-large)
+  const trimmed = n
+    .toFixed(8)
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "")
+  if (!trimmed.includes(".")) return `$${trimmed}.00`
+  const fracLen = trimmed.split(".")[1].length
+  return fracLen === 1 ? `$${trimmed}0` : `$${trimmed}`
 }
 
 export function ModelDetailPanel({ model, onTryInPlayground, onBack, inline = false }: Props) {
