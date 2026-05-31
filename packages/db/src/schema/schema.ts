@@ -1381,7 +1381,7 @@ export const failover_events = pgTable("failover_events", {
 			foreignColumns: [games.id],
 			name: "failover_events_game_id_fkey"
 		}),
-	check("failover_events_model_type_check", sql`(model_type)::text = ANY ((ARRAY['text'::character varying, 'image'::character varying, 'transcription'::character varying, '3d'::character varying])::text[])`),
+	check("failover_events_model_type_check", sql`(model_type)::text = ANY ((ARRAY['text'::character varying, 'image'::character varying, 'transcription'::character varying, 'tts'::character varying, '3d'::character varying])::text[])`),
 	check("failover_events_event_type_check", sql`(event_type)::text = ANY ((ARRAY['provider_failover'::character varying, 'model_circuit_open'::character varying, 'global_last_resort'::character varying, 'all_failed'::character varying])::text[])`),
 ]);
 

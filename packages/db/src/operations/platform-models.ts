@@ -124,7 +124,7 @@ export async function getActiveTemplateByModel(
  * Data source: routing-table.
  */
 export async function getActiveTemplates(
-  modelType?: 'text' | 'image' | 'transcription' | '3d'
+  modelType?: 'text' | 'image' | 'transcription' | 'tts' | '3d'
 ): Promise<PlatformModelTemplate[]> {
   const table = await getRoutingTable()
   if (!table) {
@@ -163,7 +163,7 @@ export async function getActivePlatformModelTemplates(): Promise<PlatformModelTe
  * own display flag.
  */
 export async function getRecommendedTemplates(
-  modelType?: 'text' | 'image' | 'transcription' | '3d'
+  modelType?: 'text' | 'image' | 'transcription' | 'tts' | '3d'
 ): Promise<Partial<PlatformModelTemplate>[]> {
   const table = await getRoutingTable()
   if (!table) {

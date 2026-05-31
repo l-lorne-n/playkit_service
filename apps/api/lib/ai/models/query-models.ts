@@ -76,7 +76,7 @@ export async function queryAvailableModels(
   }
 
   const templates = await getActiveTemplates(
-    modelType as 'text' | 'image' | 'transcription' | '3d' | undefined,
+    modelType as 'text' | 'image' | 'transcription' | 'tts' | '3d' | undefined,
   )
 
   // 4. Deduplicate by model_name (same model, multiple providers → show once, keep highest price)
@@ -193,7 +193,7 @@ export async function queryAvailableModels(
   // 7. Optionally include virtual default model mappings
   if (includeDefaultMappings) {
     const defaultMappings = await getDefaultModelMappings(
-      modelType as "text" | "image" | "transcription" | undefined,
+      modelType as "text" | "image" | "transcription" | "tts" | undefined,
     )
 
     const virtualModels: ModelInfo[] = defaultMappings.map((mapping) => ({

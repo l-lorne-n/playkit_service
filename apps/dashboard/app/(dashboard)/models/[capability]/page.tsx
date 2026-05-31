@@ -9,7 +9,7 @@ import { buildScopeUrl, resolveScope } from "@/lib/dashboard/scope"
 import { getOwnerContext } from "@/utils/owner"
 import type { ModelCapability } from "./_types"
 
-const VALID_CAPABILITIES = ["text", "image", "voice", "3d"] as const
+const VALID_CAPABILITIES = ["text", "image", "stt", "tts", "3d"] as const
 function isValidCapability(c: string): c is ModelCapability {
   return (VALID_CAPABILITIES as readonly string[]).includes(c)
 }
@@ -19,7 +19,8 @@ export const dynamic = "force-dynamic"
 const TITLE_BY_CAPABILITY: Record<ModelCapability, string> = {
   text: "Text Models · PlayKit",
   image: "Image Models · PlayKit",
-  voice: "Voice Models · PlayKit",
+  stt: "Speech-to-Text Models · PlayKit",
+  tts: "Text-to-Speech Models · PlayKit",
   "3d": "3D Models · PlayKit",
 }
 
@@ -49,6 +50,13 @@ export default async function ModelCapabilityPage({
   searchParams: Promise<SearchParams>
 }) {
   const { capability: rawCapability } = await params
+  // Legacy `/models/voice` bookmarks now live under `/models/stt`.
+  if (rawCapability === "voice") {
+    const qs = new URLSearchParams(
+      (await searchParams) as Record<string, string>,
+    ).toString()
+    redirect(`/models/stt${qs ? `?${qs}` : ""}`)
+  }
   if (!isValidCapability(rawCapability)) notFound()
   const capability: ModelCapability = rawCapability
 
@@ -135,6 +143,6 @@ function resolveInitialTab(
   if (raw === "presets" && (capability === "text" || capability === "image")) {
     return "presets"
   }
-  if (raw === "voices" && capability === "voice") return "voices"
+  if (raw === "voices" && capability === "tts") return "voices"
   return "models"
 }

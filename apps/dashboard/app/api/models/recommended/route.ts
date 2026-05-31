@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     const { searchParams } = new URL(request.url)
-    const modelType = searchParams.get("type") as 'text' | 'image' | 'transcription' | null
+    const modelType = searchParams.get("type") as 'text' | 'image' | 'transcription' | 'tts' | '3d' | null
 
     const templates = await getRecommendedTemplates(modelType || undefined)
     return NextResponse.json(templates)

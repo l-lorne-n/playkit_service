@@ -574,7 +574,8 @@
         "models": {
           "text": "文本模型",
           "image": "图像模型",
-          "voice": "语音模型",
+          "stt": "语音转文字",
+          "tts": "文字转语音",
           "threeD": "3D 模型"
         },
         "group": {
@@ -680,7 +681,8 @@
           "noChannel": {
             "title": "先选择一个 Channel",
             "body": "Playground 调用会用当前选中游戏的开发者 token + 余额。请先在顶部 Title/Channel 切换器选择一个游戏。"
-          }
+          },
+          "ttsSoon": "文字转语音的 Playground 即将开放，当前可在此浏览可用的语音合成模型。"
         },
         "comingSoon": {
           "badge": "敬请期待",

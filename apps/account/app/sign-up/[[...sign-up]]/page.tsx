@@ -1,25 +1,17 @@
-import { SignUp } from "@clerk/nextjs"
+import { Suspense } from "react"
+import { SignUpScreen } from "@/components/auth/sign-up-screen"
 
 export const dynamic = "force-dynamic"
 
 /**
- * Central authenticator sign-up page (authenticator.playkit.ai/sign-up).
- * Mirror of the sign-in page. `routing="path"` keeps the multi-step flow on
- * this domain; localization comes from the ClerkProvider in the root layout.
+ * Central authenticator sign-up page. Mirror of the sign-in page; the custom
+ * form handles OTP sign-up and transparently pivots to sign-in when the
+ * identifier already exists. Honors `?redirect_url=` after completion.
  */
 export default function SignUpPage() {
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "1.5rem",
-        background: "linear-gradient(135deg, #f8fafc 0%, #faf5ff 50%, #ffffff 100%)",
-      }}
-    >
-      <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" />
-    </div>
+    <Suspense>
+      <SignUpScreen />
+    </Suspense>
   )
 }

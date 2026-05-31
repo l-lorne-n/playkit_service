@@ -20,7 +20,7 @@ import { captureApiError } from "@playkit/common/sentry"
 import { hasTokenBalance, chargeTokenBalance } from "@playkit/db"
 import type { PricingInfo, BillingTarget, TokenLimit } from "./extract-billing-params"
 
-export type ModelType = "chat" | "image" | "transcription" | "3d"
+export type ModelType = "chat" | "image" | "transcription" | "tts" | "3d"
 
 /**
  * Usage data format varies by model type
@@ -36,6 +36,10 @@ export interface UsageData {
 
   // For transcription models
   audioDurationMs?: number
+
+  // For TTS models — MiniMax bills per `usage_characters`. Billed as token
+  // mode where one character == one prompt token (price is USD per Mchar).
+  characterCount?: number
 
   // For 3D models
   taskCompleted?: boolean
@@ -326,6 +330,14 @@ function normalizeUsage(
         promptTokens: usage.audioDurationMs || 0,
         completionTokens: 0,
         totalTokens: usage.audioDurationMs || 0,
+        callCount: 1,
+      }
+
+    case "tts":
+      return {
+        promptTokens: usage.characterCount || 0,
+        completionTokens: 0,
+        totalTokens: usage.characterCount || 0,
         callCount: 1,
       }
 

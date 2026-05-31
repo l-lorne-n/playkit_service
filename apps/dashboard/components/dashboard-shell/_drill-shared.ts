@@ -13,7 +13,8 @@ import { DASHBOARD_NAV } from "./dashboard-nav-data"
 export type GroupKey =
   | "models-text"
   | "models-image"
-  | "models-voice"
+  | "models-stt"
+  | "models-tts"
   | "models-3d"
   | "observe"
   | "configure"
@@ -32,7 +33,8 @@ export type NavLevel = "top" | GroupKey
 export const GROUP_KEY_BY_TITLE: Record<string, GroupKey> = {
   "sidebar.models.text": "models-text",
   "sidebar.models.image": "models-image",
-  "sidebar.models.voice": "models-voice",
+  "sidebar.models.stt": "models-stt",
+  "sidebar.models.tts": "models-tts",
   "sidebar.models.threeD": "models-3d",
   "sidebar.group.observe": "observe",
   "sidebar.group.configure": "configure",
@@ -46,7 +48,8 @@ export function isModelsGroup(key: GroupKey): boolean {
   return (
     key === "models-text" ||
     key === "models-image" ||
-    key === "models-voice" ||
+    key === "models-stt" ||
+    key === "models-tts" ||
     key === "models-3d"
   )
 }

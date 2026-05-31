@@ -16,10 +16,18 @@ export type SdkType =
   | "replicate"
   | "tripo"
   | "deepseek"
+  | "minimax"
 
 export type VariantKind = "voice_clone" | "fine_tune" | "lora" | "persona"
 
-export type ModelType = "text" | "image" | "transcription" | "3d"
+/**
+ * `transcription` = speech-to-text (STT); `tts` = text-to-speech. The pair is
+ * surfaced to users as two separate "STT" / "TTS" categories, but the STT value
+ * stays `transcription` because it is a public contract (the SDK
+ * `default-transcription-model` id, the `/v1/audio/transcriptions` route, and
+ * historical `failover_events` rows all pin that literal).
+ */
+export type ModelType = "text" | "image" | "transcription" | "tts" | "3d"
 
 export interface ProviderDefinition {
   /** Matches `provider_keys.provider` column value. */

@@ -68,7 +68,7 @@ function resolveKey(
   capability: ModelCapability,
 ): string | null {
   if (variant === "voices") {
-    return capability === "voice" ? "voices" : null
+    return capability === "tts" ? "voices" : null
   }
   // variant === "presets"
   if (capability === "text") return "presetsText"

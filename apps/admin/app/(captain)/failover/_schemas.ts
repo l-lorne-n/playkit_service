@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-export const ModelTypeSchema = z.enum(["text", "image", "transcription", "3d"])
+export const ModelTypeSchema = z.enum(["text", "image", "transcription", "tts", "3d"])
 
 export const UpdateCircuitBreakerSchema = z.object({
   enabled: z.boolean(),

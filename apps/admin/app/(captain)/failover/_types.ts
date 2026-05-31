@@ -1,4 +1,4 @@
-export const MODEL_TYPES = ["text", "image", "transcription", "3d"] as const
+export const MODEL_TYPES = ["text", "image", "transcription", "tts", "3d"] as const
 export type ModelTypeKey = (typeof MODEL_TYPES)[number]
 
 export type AvailableFailoverTemplate = {

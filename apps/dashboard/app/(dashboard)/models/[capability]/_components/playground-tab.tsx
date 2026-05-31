@@ -106,10 +106,16 @@ export function PlaygroundTab({ capability, model, hasChannel, gameId }: Props) 
           <ImagePanel model={model} />
         </div>
       )
-    case "voice":
+    case "stt":
       return (
         <div className="h-full min-h-0">
           <VoicePanel model={model} />
+        </div>
+      )
+    case "tts":
+      return (
+        <div className="flex h-full min-h-0 items-center justify-center p-6 text-center text-sm text-muted-foreground">
+          {t("models.playground.ttsSoon")}
         </div>
       )
     case "3d":

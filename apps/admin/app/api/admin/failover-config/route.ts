@@ -74,6 +74,7 @@ export async function GET(request: NextRequest) {
             text: { templateId: glr.by_model_type.text.template_id, modelName: glr.by_model_type.text.model_name },
             image: { templateId: glr.by_model_type.image.template_id, modelName: glr.by_model_type.image.model_name },
             transcription: { templateId: glr.by_model_type.transcription.template_id, modelName: glr.by_model_type.transcription.model_name },
+            tts: { templateId: glr.by_model_type.tts.template_id, modelName: glr.by_model_type.tts.model_name },
             "3d": { templateId: glr.by_model_type["3d"].template_id, modelName: glr.by_model_type["3d"].model_name },
           },
         },
@@ -154,7 +155,7 @@ export async function PUT(request: NextRequest) {
         }
 
         if (data.modelType && data.templateId !== undefined) {
-          const validTypes: ModelType[] = ["text", "image", "transcription", "3d"]
+          const validTypes: ModelType[] = ["text", "image", "transcription", "tts", "3d"]
           if (!validTypes.includes(data.modelType)) {
             return NextResponse.json(
               { error: "Invalid model type", code: ERROR_CODES.MISSING_PARAMS },
@@ -253,6 +254,7 @@ export async function PUT(request: NextRequest) {
             text: { templateId: glr.by_model_type.text.template_id, modelName: glr.by_model_type.text.model_name },
             image: { templateId: glr.by_model_type.image.template_id, modelName: glr.by_model_type.image.model_name },
             transcription: { templateId: glr.by_model_type.transcription.template_id, modelName: glr.by_model_type.transcription.model_name },
+            tts: { templateId: glr.by_model_type.tts.template_id, modelName: glr.by_model_type.tts.model_name },
             "3d": { templateId: glr.by_model_type["3d"].template_id, modelName: glr.by_model_type["3d"].model_name },
           },
         },

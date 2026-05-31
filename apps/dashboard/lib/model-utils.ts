@@ -1,8 +1,8 @@
-import { MessageSquare, Image, Mic, Box } from "lucide-react"
+import { MessageSquare, Image, Mic, Volume2, Box } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
 // 模型类型定义
-export type ModelType = 'text' | 'image' | 'transcription' | '3d'
+export type ModelType = 'text' | 'image' | 'transcription' | 'tts' | '3d'
 
 /**
  * 获取模型类型对应的图标组件
@@ -15,6 +15,8 @@ export function getModelTypeIcon(type: string): LucideIcon {
       return Image
     case 'transcription':
       return Mic
+    case 'tts':
+      return Volume2
     case '3d':
       return Box
     default:
@@ -32,7 +34,9 @@ export function getModelTypeLabel(type: string): string {
     case 'image':
       return '图像生成'
     case 'transcription':
-      return '语音转录'
+      return '语音转文字'
+    case 'tts':
+      return '文字转语音'
     case '3d':
       return '3D生成'
     default:
@@ -51,6 +55,8 @@ export function getModelTypeDescription(type: string): string {
       return '适用于图像生成、图片创作等场景'
     case 'transcription':
       return '适用于语音识别、音频转文字等场景'
+    case 'tts':
+      return '适用于语音播报、配音、语音互动等场景'
     case '3d':
       return '适用于3D模型生成等场景'
     default:
@@ -66,7 +72,8 @@ export function getModelTypeOrder(type: string): number {
     'text': 0,
     'image': 1,
     'transcription': 2,
-    '3d': 3
+    'tts': 3,
+    '3d': 4
   }
   return order[type] ?? 99
 }

@@ -67,7 +67,8 @@ type Props = {
 const MODEL_TYPE_LABEL: Record<ModelTypeKey, string> = {
   text: "文本",
   image: "图像",
-  transcription: "转录",
+  transcription: "语音转文字",
+  tts: "文字转语音",
   "3d": "3D",
 }
 

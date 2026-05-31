@@ -6,7 +6,7 @@
 
 import { z } from "zod"
 
-export const CapabilityEnum = z.enum(["text", "image", "voice", "3d"])
+export const CapabilityEnum = z.enum(["text", "image", "stt", "tts", "3d"])
 
 export const ToggleFavoriteSchema = z.object({
   modelName: z.string().min(1).max(255),

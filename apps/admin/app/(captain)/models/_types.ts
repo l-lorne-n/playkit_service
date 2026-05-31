@@ -11,7 +11,7 @@
  * names the merged shapes the UI consumes.
  */
 
-export type ModelType = "text" | "image" | "transcription" | "3d"
+export type ModelType = "text" | "image" | "transcription" | "tts" | "3d"
 
 export type DisplayScope = "model" | "binding"
 
@@ -109,6 +109,7 @@ export type ModelsPageData = {
 export const MODEL_TYPE_LABEL: Record<ModelType, string> = {
   text: "文本对话",
   image: "图像生成",
-  transcription: "语音转录",
+  transcription: "语音转文字",
+  tts: "文字转语音",
   "3d": "3D 生成",
 }

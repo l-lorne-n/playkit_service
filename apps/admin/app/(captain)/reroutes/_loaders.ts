@@ -35,7 +35,7 @@ export async function listReroutes(): Promise<RerouteListResult> {
       modelType: m.modelType as AvailableModel["modelType"],
     }))
     .filter((m): m is AvailableModel =>
-      ["text", "image", "transcription", "3d"].includes(m.modelType),
+      ["text", "image", "transcription", "tts", "3d"].includes(m.modelType),
     )
     .sort((a, b) => a.modelName.localeCompare(b.modelName))
 

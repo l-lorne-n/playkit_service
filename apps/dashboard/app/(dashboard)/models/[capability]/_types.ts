@@ -3,7 +3,7 @@
 // NOTE: Keep this file free of server-only imports so client components can
 // import it for prop typing without triggering the server-only boundary.
 
-export type ModelCapability = "text" | "image" | "voice" | "3d"
+export type ModelCapability = "text" | "image" | "stt" | "tts" | "3d"
 
 export type ModelRow = {
   /** Stable id for lists — template id. */
@@ -65,11 +65,12 @@ export type StudioBootstrap = {
   initialCapability: ModelCapability
 }
 
-export const ALL_CAPABILITIES: ModelCapability[] = ["text", "image", "voice", "3d"]
+export const ALL_CAPABILITIES: ModelCapability[] = ["text", "image", "stt", "tts", "3d"]
 
 export const CAPABILITY_LABELS: Record<ModelCapability, string> = {
   text: "文本模型",
   image: "图像模型",
-  voice: "语音模型",
+  stt: "语音转文字",
+  tts: "文字转语音",
   "3d": "3D 模型",
 }

@@ -674,7 +674,8 @@
         "models": {
           "text": "文字模型",
           "image": "影像模型",
-          "voice": "語音模型",
+          "stt": "語音轉文字",
+          "tts": "文字轉語音",
           "threeD": "3D 模型"
         },
         "group": {
@@ -780,7 +781,8 @@
           "noChannel": {
             "title": "請先選擇一個 Channel",
             "body": "Playground 呼叫會使用當前遊戲的開發者 token 與餘額。請先在頂部 Title/Channel 切換器選擇一個遊戲。"
-          }
+          },
+          "ttsSoon": "文字轉語音的 Playground 即將開放，目前可在此瀏覽可用的語音合成模型。"
         },
         "comingSoon": {
           "badge": "敬請期待",

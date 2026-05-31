@@ -315,7 +315,7 @@ export interface GiftCodeRedemption {
 export interface ModelProviderGroup {
   id: string
   model_name: string                    // Display name (e.g., "GPT-4o")
-  model_type: 'text' | 'image' | 'transcription' | '3d'
+  model_type: 'text' | 'image' | 'transcription' | 'tts' | '3d'
   description: string | null
   enable_failover: boolean
   max_failover_attempts: number

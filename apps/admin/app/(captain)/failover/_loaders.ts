@@ -71,6 +71,10 @@ export async function loadFailoverDashboard(params: {
         modelName:
           dbConfig.globalLastResort.by_model_type.transcription.model_name,
       },
+      tts: {
+        templateId: dbConfig.globalLastResort.by_model_type.tts.template_id,
+        modelName: dbConfig.globalLastResort.by_model_type.tts.model_name,
+      },
       "3d": {
         templateId: dbConfig.globalLastResort.by_model_type["3d"].template_id,
         modelName: dbConfig.globalLastResort.by_model_type["3d"].model_name,
@@ -125,6 +129,11 @@ export async function loadFailoverDashboard(params: {
       modelName: t.model_name,
       provider: t.provider,
     })),
+    tts: (templates.tts ?? []).map((t) => ({
+      id: t.id,
+      modelName: t.model_name,
+      provider: t.provider,
+    })),
     "3d": (templates["3d"] ?? []).map((t) => ({
       id: t.id,
       modelName: t.model_name,
@@ -132,7 +141,7 @@ export async function loadFailoverDashboard(params: {
     })),
   }
 
-  const modelTypeKeys: ModelTypeKey[] = ["text", "image", "transcription", "3d"]
+  const modelTypeKeys: ModelTypeKey[] = ["text", "image", "transcription", "tts", "3d"]
   // Ensure every model type key is present
   for (const k of modelTypeKeys) {
     if (!availableTemplates[k]) availableTemplates[k] = []

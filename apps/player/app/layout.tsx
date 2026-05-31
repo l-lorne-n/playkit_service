@@ -55,8 +55,9 @@ export default function RootLayout({
       publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
       signInFallbackRedirectUrl="/"
       signUpFallbackRedirectUrl="/"
-      signInUrl="/sign-in"
-      signUpUrl="/sign-up"
+      // signInUrl/signUpUrl come from NEXT_PUBLIC_CLERK_SIGN_IN_URL /
+      // NEXT_PUBLIC_CLERK_SIGN_UP_URL (→ central authenticator, apps/account), so
+      // both middleware and client redirects funnel login/registration there.
       localization={clerkLocalization}
     >
       <html lang={locale}>

@@ -23,7 +23,7 @@ import { getRoutingTable } from "../routing-table"
 // Types
 // ============================================================================
 
-export type ModelType = "text" | "image" | "transcription" | "3d"
+export type ModelType = "text" | "image" | "transcription" | "tts" | "3d"
 
 export interface GlobalLastResortModelConfig {
   template_id: string | null
@@ -56,6 +56,7 @@ const DEFAULT_GLOBAL_LAST_RESORT: GlobalLastResortConfig = {
     text: { template_id: null, model_name: null },
     image: { template_id: null, model_name: null },
     transcription: { template_id: null, model_name: null },
+    tts: { template_id: null, model_name: null },
     "3d": { template_id: null, model_name: null },
   },
 }
@@ -92,6 +93,7 @@ export async function getGlobalLastResortConfig(): Promise<GlobalLastResortConfi
         text: config.by_model_type?.text ?? { template_id: null, model_name: null },
         image: config.by_model_type?.image ?? { template_id: null, model_name: null },
         transcription: config.by_model_type?.transcription ?? { template_id: null, model_name: null },
+        tts: config.by_model_type?.tts ?? { template_id: null, model_name: null },
         "3d": config.by_model_type?.["3d"] ?? { template_id: null, model_name: null },
       },
     }
@@ -395,6 +397,7 @@ export async function getAvailableTemplatesForGlobalLastResort(): Promise<
     text: [],
     image: [],
     transcription: [],
+    tts: [],
     "3d": [],
   }
   try {

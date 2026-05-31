@@ -1,12 +1,14 @@
-import { currentUser } from "@clerk/nextjs/server"
-import { redirect } from "next/navigation"
+import { auth, currentUser } from "@clerk/nextjs/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@playkit/ui/card"
 import { Gift } from "lucide-react"
 import { GiftCodeRedeem } from "@/components/player/gift-code-redeem"
 
 export default async function GiftRedeemPage() {
   const user = await currentUser()
-  if (!user) redirect("/sign-in")
+  if (!user) {
+    const { redirectToSignIn } = await auth()
+    return redirectToSignIn()
+  }
 
   return (
     <div className="container mx-auto max-w-md py-8">

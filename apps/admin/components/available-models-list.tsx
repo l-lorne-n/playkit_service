@@ -5,7 +5,7 @@ import { Badge } from "@playkit/ui"
 import { Card, CardContent } from "@playkit/ui"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@playkit/ui"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@playkit/ui"
-import { CheckCircle, DollarSign, PencilLine, Ear, Image as ImageIcon, Box } from "lucide-react"
+import { CheckCircle, DollarSign, PencilLine, Ear, Volume2, Image as ImageIcon, Box } from "lucide-react"
 import { Skeleton } from "@playkit/ui"
 import { CopyButton } from "@/components/copy-button"
 import { ModelIcon } from "@/components/shared/model-icon"
@@ -15,7 +15,7 @@ interface PlatformTemplate {
   model_name: string
   corresponding_model_name: string
   provider: string
-  model_type: "text" | "image" | "transcription" | "3d"
+  model_type: "text" | "image" | "transcription" | "tts" | "3d"
   billing_mode: "token" | "call" | "hybrid"
   billing_enabled: boolean
   input_cost_usd_per_mtok: number
@@ -81,6 +81,7 @@ export function AvailableModelsList({ gameId }: AvailableModelsListProps) {
   const textModels = templates.filter(t => t.model_type === 'text')
   const imageModels = templates.filter(t => t.model_type === 'image')
   const transcriptionModels = templates.filter(t => t.model_type === 'transcription')
+  const ttsModels = templates.filter(t => t.model_type === 'tts')
   const threeDModels = templates.filter(t => t.model_type === '3d')
 
   const getStatusBadge = () => (
@@ -170,6 +171,7 @@ export function AvailableModelsList({ gameId }: AvailableModelsListProps) {
             variant={
               template.model_type === "image" ? "secondary" :
               template.model_type === "transcription" ? "default" :
+              template.model_type === "tts" ? "default" :
               template.model_type === "3d" ? "destructive" :
               "outline"
             }
@@ -177,6 +179,7 @@ export function AvailableModelsList({ gameId }: AvailableModelsListProps) {
           >
             {template.model_type === "image" ? "图像" :
              template.model_type === "transcription" ? "语音转文字" :
+             template.model_type === "tts" ? "文字转语音" :
              template.model_type === "3d" ? "3D生成" :
              "文本"}
           </Badge>
@@ -242,7 +245,8 @@ export function AvailableModelsList({ gameId }: AvailableModelsListProps) {
           <div className="space-y-4 pt-6">
             {renderModelSection(textModels, <PencilLine className="h-5 w-5 text-blue-600" />, "文本生成模型", "blue")}
             {renderModelSection(imageModels, <ImageIcon className="h-5 w-5 text-purple-600" />, "图像生成模型", "purple")}
-            {renderModelSection(transcriptionModels, <Ear className="h-5 w-5 text-green-600" />, "语音转录模型", "green")}
+            {renderModelSection(transcriptionModels, <Ear className="h-5 w-5 text-green-600" />, "语音转文字模型", "green")}
+            {renderModelSection(ttsModels, <Volume2 className="h-5 w-5 text-teal-600" />, "文字转语音模型", "teal")}
             {renderModelSection(threeDModels, <Box className="h-5 w-5 text-red-600" />, "3D生成模型", "red")}
           </div>
         )}

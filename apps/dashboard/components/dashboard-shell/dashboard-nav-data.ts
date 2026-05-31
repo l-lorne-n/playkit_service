@@ -4,6 +4,7 @@ import {
   MessageSquare,
   Image,
   Mic,
+  Volume2,
   Box,
   Boxes,
   Martini,
@@ -90,11 +91,18 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     ],
   },
   {
-    titleKey: "sidebar.models.voice",
+    titleKey: "sidebar.models.stt",
     icon: Mic,
     items: [
-      { href: "/models/voice?tab=models", titleKey: "models.tab.models", icon: Boxes },
-      { href: "/models/voice?tab=voices", titleKey: "models.tab.voices", icon: AudioWaveform, disabled: true },
+      { href: "/models/stt?tab=models", titleKey: "models.tab.models", icon: Boxes },
+    ],
+  },
+  {
+    titleKey: "sidebar.models.tts",
+    icon: Volume2,
+    items: [
+      { href: "/models/tts?tab=models", titleKey: "models.tab.models", icon: Boxes },
+      { href: "/models/tts?tab=voices", titleKey: "models.tab.voices", icon: AudioWaveform, disabled: true },
     ],
   },
   {

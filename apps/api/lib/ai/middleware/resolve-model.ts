@@ -20,7 +20,7 @@ import type {
   ProviderSelectionResult,
 } from "@playkit/db"
 
-export type ModelType = "chat" | "text" | "image" | "transcription" | "3d"
+export type ModelType = "chat" | "text" | "image" | "transcription" | "tts" | "3d"
 
 export interface ModelResolutionSuccess {
   success: true

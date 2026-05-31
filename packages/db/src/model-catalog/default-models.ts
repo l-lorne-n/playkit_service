@@ -25,6 +25,7 @@ export const DEFAULT_MODELS: Readonly<Record<string, string>> = {
   "default-image": "flux-1-schnell",
   "default-image-multimodal": "nano-banana",
   "default-transcription-model": "whisper-large",
+  "default-tts-model": "minimax-speech-2.8-turbo",
 }
 
 /**
@@ -72,6 +73,13 @@ export const DEFAULT_MODEL_DESCRIPTIONS: Readonly<
     "zh-TW":
       "預設語音轉文本（ASR）模型，覆蓋主流語種與場景，由 PlayKit 基於當前模型市場情況進行推薦。",
     en: "Default speech-to-text (ASR) model with coverage of major languages and use cases. Recommended by PlayKit based on the current model landscape.",
+  },
+  "default-tts-model": {
+    "zh-CN":
+      "默认文本转语音（TTS）模型，低延迟、支持多语种与情绪控制，由 PlayKit 基于当前模型市场情况进行推荐。",
+    "zh-TW":
+      "預設文字轉語音（TTS）模型，低延遲、支援多語種與情緒控制，由 PlayKit 基於當前模型市場情況進行推薦。",
+    en: "Default text-to-speech (TTS) model — low latency, multilingual, with emotion control. Recommended by PlayKit based on the current model landscape.",
   },
   "default-3d-model": {
     "zh-CN":

@@ -574,7 +574,8 @@
         "models": {
           "text": "Text Models",
           "image": "Image Models",
-          "voice": "Voice Models",
+          "stt": "Speech-to-Text",
+          "tts": "Text-to-Speech",
           "threeD": "3D Models"
         },
         "group": {
@@ -680,7 +681,8 @@
           "noChannel": {
             "title": "Select a Channel first",
             "body": "Playground calls use the active game's developer token and budget. Pick a game from the Title/Channel switcher above first."
-          }
+          },
+          "ttsSoon": "The text-to-speech playground is on the way. Browse the available TTS models here for now."
         },
         "comingSoon": {
           "badge": "Coming soon",

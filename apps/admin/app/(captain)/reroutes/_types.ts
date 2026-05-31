@@ -18,7 +18,7 @@ export type RerouteStats = {
 
 export type AvailableModel = {
   modelName: string
-  modelType: "text" | "image" | "transcription" | "3d"
+  modelType: "text" | "image" | "transcription" | "tts" | "3d"
 }
 
 export type RerouteListResult = {

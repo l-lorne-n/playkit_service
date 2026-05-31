@@ -21,10 +21,12 @@ import type {
   StudioBootstrap,
 } from "./_types"
 
-/** Map DB row → UI ModelRow.  Collapses model_type to our 4 capabilities. */
+/** Map DB row → UI ModelRow.  Collapses model_type to our 5 capabilities. */
 function toCapability(raw: string | null | undefined): ModelCapability {
   if (raw === "image") return "image"
-  if (raw === "transcription") return "voice"
+  // STT is stored as `transcription` (a public contract); TTS is `tts`.
+  if (raw === "transcription") return "stt"
+  if (raw === "tts") return "tts"
   if (raw === "3d") return "3d"
   return "text"
 }
@@ -67,7 +69,9 @@ function mapTemplate(
 }
 
 function normalizeCapability(raw: string | null | undefined): ModelCapability {
-  if (raw === "image" || raw === "voice" || raw === "3d") return raw
+  if (raw === "image" || raw === "stt" || raw === "tts" || raw === "3d") return raw
+  // Legacy `voice` capability folded into STT.
+  if (raw === "voice") return "stt"
   return "text"
 }
 

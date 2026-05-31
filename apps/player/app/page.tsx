@@ -1,4 +1,4 @@
-import { currentUser } from "@clerk/nextjs/server"
+import { auth, currentUser } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
 import { PlayerPortalDashboard } from "@/components/player/player-portal-dashboard"
 import { getTokenById } from "@playkit/db"
@@ -26,10 +26,11 @@ export default async function PlayerPortalPage({
       redirect("/sign-in?error=invalid_player_token")
     }
   } else {
-    // 没有playerToken，需要Clerk登录
+    // 没有playerToken，需要 Clerk 登录 —— 交给中央认证服务（apps/account）处理
     const user = await currentUser()
     if (!user) {
-      redirect("/sign-in")
+      const { redirectToSignIn } = await auth()
+      return redirectToSignIn()
     }
   }
 

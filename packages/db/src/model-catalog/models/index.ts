@@ -18,6 +18,7 @@ import gemini_2_5_pro from "./gemini-2.5-pro"
 import gpt_4_1_mini from "./gpt-4.1-mini"
 import gpt_5 from "./gpt-5"
 import Kolors from "./Kolors"
+import minimax_speech_2_8_turbo from "./minimax-speech-2.8-turbo"
 import nano_banana from "./nano-banana"
 import tripo_v3 from "./tripo-v3"
 import whisper_large from "./whisper-large"
@@ -33,6 +34,7 @@ export const ALL_MODELS: readonly CatalogModel[] = [
   gpt_4_1_mini,
   gpt_5,
   Kolors,
+  minimax_speech_2_8_turbo,
   nano_banana,
   tripo_v3,
   whisper_large,

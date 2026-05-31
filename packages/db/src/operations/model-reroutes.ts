@@ -393,7 +393,7 @@ export async function resolveModelWithLoopDetection(
  * @returns 默认模型映射数组
  */
 export async function getDefaultModelMappings(
-  modelType?: 'text' | 'image' | 'transcription' | '3d'
+  modelType?: 'text' | 'image' | 'transcription' | 'tts' | '3d'
 ): Promise<import('../types').DefaultModelMapping[]> {
   const modelByName = new Map(ALL_MODELS.map((m) => [m.modelName, m]))
   const bindingByModelName = new Map<string, ReturnType<typeof listAllResolvedBindings>[number]>()
