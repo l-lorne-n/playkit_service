@@ -11,7 +11,6 @@ import {
   LayoutDashboard,
   MessageSquare,
   Package,
-  Sparkles,
   Users,
   Zap,
   type LucideIcon,
@@ -31,7 +30,6 @@ export const CORE_NAV: NavItem[] = [
   { href: "/logs", title: "系统日志", icon: Activity, description: "查看系统日志" },
   { href: "/activity", title: "活动运营", icon: Gift, description: "礼品码和活动管理" },
   { href: "/models", title: "平台模型", icon: Bot, description: "AI 模型分发管理" },
-  { href: "/default-models", title: "默认模型", icon: Sparkles, description: "SDK 虚拟模型名称映射" },
   { href: "/sdk-versions", title: "SDK 版本", icon: Package, description: "SDK 版本和发布通道管理" },
 ]
 

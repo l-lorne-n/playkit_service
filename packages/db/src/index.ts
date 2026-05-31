@@ -161,9 +161,6 @@ export {
   checkRerouteLoop,
   resolveModelWithLoopDetection,
   getDefaultModelMappings,
-  createDefaultModelMapping,
-  updateDefaultModelMapping,
-  deleteDefaultModelMapping,
 } from "./operations/model-reroutes"
 
 // Export token management functions
