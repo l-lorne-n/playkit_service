@@ -26,7 +26,19 @@ const pool = new Pool({
 
 // Surface pool-level errors instead of letting them take down the process.
 // Without this listener, an 'error' event on an idle client throws and can kill the lambda.
+//
+// Neon tears down idle TCP sockets server-side (compute auto-suspend, pooler
+// idle eviction, infra reboots). Those surface here as ETIMEDOUT / ECONNRESET
+// / "Connection terminated unexpectedly" on idle clients — they do NOT impact
+// the user-facing request, which gets a fresh connection via withDbRetry. Log
+// them as warn so real pool failures aren't drowned in idle-teardown noise.
+const IDLE_TEARDOWN_PATTERN = /ETIMEDOUT|ECONNRESET|Connection terminated/i
 pool.on("error", (err) => {
+  const msg = err instanceof Error ? err.message : String(err)
+  if (IDLE_TEARDOWN_PATTERN.test(msg)) {
+    console.warn("[db] idle pool client torn down by server (transient):", msg)
+    return
+  }
   console.error("[db] pg pool error:", err)
 })
 
