@@ -9,8 +9,11 @@ import { canAccessLogs, canAccessDashboard } from "@/lib/auth-client"
 import type { UserRole } from "@/lib/auth-client"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { dashboardUrl } from "@/lib/dashboard-url"
 
 export function UserNav() {
+  const t = useTranslations("homepage.header")
   const [userRole, setUserRole] = useState<UserRole>("player")
   const pathname = usePathname()
 
@@ -39,13 +42,13 @@ export function UserNav() {
   return (
     <ErrorBoundary name="UserNav">
       <div className="flex items-center space-x-3">
-        <Link href="/playerPortal" className="hidden md:block">
+        <Link href={dashboardUrl("/playerPortal")} className="hidden md:block">
           <Button
             variant={isActivePath("/playerPortal") ? "default" : "ghost"}
             size="sm"
             className={isActivePath("/playerPortal") ? "bg-blue-600 text-white hover:bg-blue-700" : ""}
           >
-            Player Portal
+            {t("playerPortal")}
           </Button>
         </Link>
         {/* <ErrorBoundary name={`RoleBadge-UserNav-${userRole}`}>

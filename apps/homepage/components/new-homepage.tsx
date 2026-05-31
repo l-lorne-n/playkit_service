@@ -1,7 +1,7 @@
 "use client"
 
 import { motion, useScroll, useTransform } from "framer-motion"
-import { SignedIn, SignedOut, SignInButton, useUser } from "@clerk/nextjs"
+import { SignedIn, SignedOut, SignInButton } from "@clerk/nextjs"
 import { Button } from "@playkit/ui/button"
 import {
   ShieldIcon,
@@ -23,13 +23,12 @@ import {
 import { HomepageHeader } from "@/components/homepage-header"
 import { AnimatedHero, GameGallery, CyclingTextSection, useHeroAnimation } from "@/components/animated-hero"
 import { ErrorBoundary } from "@playkit/ui/error-boundary"
-import { useEffect, useState, Suspense, useRef } from "react"
-import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
 import { EduEmailDetector } from "@/components/edu-email-detector"
 import { ModelIcon } from "@/components/model-icon"
 import { useTranslations } from "next-intl"
+import { dashboardUrl } from "@/lib/dashboard-url"
 
 import dynamic from 'next/dynamic'
 
@@ -40,69 +39,19 @@ const HeroGameBackground = dynamic(() => import('@/components/hero-game-backgrou
 
 // --- Helper Components ---
 
-// Client-side component for dashboard button
+// Signed-in users go straight to the dashboard console (separate origin).
 function DashboardButton() {
-  const { user } = useUser()
-  const [canAccess, setCanAccess] = useState(false)
-  const [loading, setLoading] = useState(true)
   const t = useTranslations("homepage")
 
-  useEffect(() => {
-    if (user) {
-      const role = user.publicMetadata?.role as string | undefined
-      setCanAccess(!!role)
-    }
-    setLoading(false)
-  }, [user])
-
-  if (loading) {
-    return (
-      <Button size="lg" className="font-pixel text-lg h-14 px-8 bg-cyan-950/30 text-cyan-400 border border-cyan-900/50 animate-pulse rounded-none">
-        {t("header.loading")}
-      </Button>
-    )
-  }
-
-  if (canAccess) {
-    return (
-      <Link href="/dashboard">
-        <ErrorBoundary name="DashboardAccessButton">
-          <Button size="lg" className="font-pixel text-lg h-14 px-8 bg-cyan-600 hover:bg-cyan-500 text-black border-b-4 border-cyan-800 hover:border-cyan-700 active:border-b-0 active:translate-y-1 transition-all rounded-none">
-            {t("cta.enterConsole")}
-          </Button>
-        </ErrorBoundary>
-      </Link>
-    )
-  } else {
-    return (
-      <Link href="/apply-developer">
-        <ErrorBoundary name="ApplyDeveloperCTA">
-          <Button size="lg" className="font-pixel text-lg h-14 px-8 bg-purple-600 hover:bg-purple-500 text-white border-b-4 border-purple-800 hover:border-purple-700 active:border-b-0 active:translate-y-1 transition-all rounded-none">
-            {t("header.becomeDeveloper")}
-          </Button>
-        </ErrorBoundary>
-      </Link>
-    )
-  }
-}
-
-function InvitationCodeDetector() {
-  const searchParams = useSearchParams()
-  const { user } = useUser()
-  
-  useEffect(() => {
-    const invitationCode = searchParams.get('code') || searchParams.get('invitation_code')
-    
-    if (invitationCode) {
-      if (user) {
-        window.location.href = `/apply-developer?code=${encodeURIComponent(invitationCode)}`
-      } else {
-        window.location.href = `/invitationRegister?code=${encodeURIComponent(invitationCode)}`
-      }
-    }
-  }, [searchParams, user])
-
-  return null
+  return (
+    <Link href={dashboardUrl()}>
+      <ErrorBoundary name="DashboardAccessButton">
+        <Button size="lg" className="font-pixel text-lg h-14 px-8 bg-cyan-600 hover:bg-cyan-500 text-black border-b-4 border-cyan-800 hover:border-cyan-700 active:border-b-0 active:translate-y-1 transition-all rounded-none">
+          {t("cta.enterConsole")}
+        </Button>
+      </ErrorBoundary>
+    </Link>
+  )
 }
 
 // --- Styled Components ---
@@ -300,8 +249,8 @@ function Footer() {
             <h4 className="font-pixel text-gray-400 mb-4 uppercase">{t("resources")}</h4>
             <ul className="space-y-2 text-gray-600">
               <li><Link href="https://docs.playkit.ai" className="hover:text-cyan-400 transition-colors">{t("documentation")}</Link></li>
-              <li><Link href="/api-reference" className="hover:text-cyan-400 transition-colors">{t("apiReference")}</Link></li>
-              <li><Link href="/dashboard" className="hover:text-cyan-400 transition-colors">{t("sdkDownload")}</Link></li>
+              <li><Link href={dashboardUrl("/api-reference")} className="hover:text-cyan-400 transition-colors">{t("apiReference")}</Link></li>
+              <li><Link href={dashboardUrl("/sdk")} className="hover:text-cyan-400 transition-colors">{t("sdkDownload")}</Link></li>
             </ul>
           </div>
         </div>
@@ -333,9 +282,6 @@ export function NewHomepage() {
 
   return (
     <ErrorBoundary name="NewHomepage">
-      <Suspense fallback={null}>
-        <InvitationCodeDetector />
-      </Suspense>
       <EduEmailDetector />
 
       <div className="min-h-screen bg-[#050505] text-gray-300 overflow-hidden selection:bg-cyan-900 selection:text-cyan-100 relative">

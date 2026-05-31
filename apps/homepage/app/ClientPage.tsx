@@ -1,59 +1,7 @@
 "use client"
 
-import { SignedIn, SignedOut, SignInButton, useUser } from "@clerk/nextjs"
-import { Button } from "@playkit/ui/button"
-import { Card, CardDescription, CardHeader, CardTitle } from "@playkit/ui/card"
-import { ShieldIcon, ZapIcon, GamepadIcon, Monitor } from "lucide-react"
-import { UserNav } from "@/components/user-nav"
 import { NewHomepage } from "@/components/new-homepage"
-import Link from "next/link"
-import Image from "next/image"
 import { useEffect, useState } from "react"
-
-// Client-side component for dashboard button
-function DashboardButton() {
-  const { user } = useUser()
-  const [canAccess, setCanAccess] = useState(false)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (user) {
-      // Check user role from public metadata
-      const role = user.publicMetadata?.role as string | undefined
-      if (!role) {
-      setCanAccess(false)
-    }
-      setCanAccess(true)
-    }
-    setLoading(false)
-  }, [user])
-
-  if (loading) {
-    return (
-      <Button size="lg" className="text-lg px-8 py-3" disabled>
-        加载中...
-      </Button>
-    )
-  }
-
-  if (canAccess) {
-    return ({}
-      // <Link href="/dashboard">
-      //   <Button size="lg" className="text-lg px-8 py-3">
-      //     进入控制台
-      //   </Button>
-      // </Link>
-    )
-  } else {
-    return (
-      <Link href="/apply-developer">
-        <Button size="lg" className="text-lg px-8 py-3">
-          成为开发者
-        </Button>
-      </Link>
-    )
-  }
-}
 
 // // Mobile content component
 // function MobileContent() {

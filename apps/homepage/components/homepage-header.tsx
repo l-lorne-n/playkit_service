@@ -5,68 +5,30 @@ import { Button } from "@playkit/ui/button"
 import { UserNav } from "@/components/user-nav"
 import { ErrorBoundary } from "@playkit/ui/error-boundary"
 import Image from "next/image"
-import { useEffect, useState } from "react"
-import { useUser } from "@clerk/nextjs"
 import { motion } from "framer-motion"
-import { SparklesIcon, BookOpenIcon } from "lucide-react"
+import { BookOpenIcon } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
+import { dashboardUrl } from "@/lib/dashboard-url"
 
-// DashboardButton component from homepage
+// Signed-in users go straight to the dashboard console (separate origin).
 function DashboardButton() {
-  const { user } = useUser()
-  const [canAccess, setCanAccess] = useState(false)
-  const [loading, setLoading] = useState(true)
   const t = useTranslations("homepage.header")
 
-  useEffect(() => {
-    if (user) {
-      const role = user.publicMetadata?.role as string | undefined
-      setCanAccess(!!role)
-    }
-    setLoading(false)
-  }, [user])
-
-  if (loading) {
-    return (
-      <Button size="sm" className="font-pixel bg-cyan-950/30 text-cyan-400 border border-cyan-900/50 animate-pulse rounded-none">
-        {t("loading")}
-      </Button>
-    )
-  }
-
-  if (canAccess) {
-    return (
-      <Link href="/dashboard">
-        <ErrorBoundary name="DashboardAccessButton">
-          <motion.div
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <Button size="sm" className="font-pixel bg-cyan-600 hover:bg-cyan-500 text-black border-b-2 border-cyan-800 active:border-b-0 active:translate-y-1 transition-all rounded-none">
-              {t("console")}
-            </Button>
-          </motion.div>
-        </ErrorBoundary>
-      </Link>
-    )
-  } else {
-    return (
-      <Link href="/apply-developer">
-        <ErrorBoundary name="ApplyDeveloperButton">
-          <motion.div
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <Button size="sm" className="font-pixel bg-purple-600 hover:bg-purple-500 text-white border-b-2 border-purple-800 active:border-b-0 active:translate-y-1 transition-all rounded-none">
-              {t("registerDeveloper")}
-              <SparklesIcon className="ml-2 h-3 w-3" />
-            </Button>
-          </motion.div>
-        </ErrorBoundary>
-      </Link>
-    )
-  }
+  return (
+    <Link href={dashboardUrl()}>
+      <ErrorBoundary name="DashboardAccessButton">
+        <motion.div
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <Button size="sm" className="font-pixel bg-cyan-600 hover:bg-cyan-500 text-black border-b-2 border-cyan-800 active:border-b-0 active:translate-y-1 transition-all rounded-none">
+            {t("console")}
+          </Button>
+        </motion.div>
+      </ErrorBoundary>
+    </Link>
+  )
 }
 
 export function HomepageHeader() {

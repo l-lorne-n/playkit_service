@@ -15,6 +15,7 @@ import { Button } from "@playkit/ui/button"
 import { Input } from "@playkit/ui/input"
 import { Label } from "@playkit/ui/label"
 import { toast } from "sonner"
+import { dashboardUrl } from "@/lib/dashboard-url"
 
 interface EduEmailUpgradeDialogProps {
   open: boolean
@@ -70,9 +71,9 @@ export function EduEmailUpgradeDialog({
       // Refresh the router to update server components
       router.refresh()
 
-      // Redirect to dashboard after a short delay
+      // Redirect to dashboard (separate origin) after a short delay
       setTimeout(() => {
-        window.location.href = "/dashboard"
+        window.location.href = dashboardUrl()
       }, 1000)
     } catch (error) {
       console.error("Error submitting edu upgrade:", error)

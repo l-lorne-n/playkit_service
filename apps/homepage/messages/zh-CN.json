@@ -14,11 +14,12 @@
   "homepage": {
     "header": {
       "loading": "加载中...",
-      "console": "控制台",
+      "console": "开发控制台",
       "registerDeveloper": "注册开发者",
       "docs": "文档",
       "login": "登录",
-      "becomeDeveloper": "成为开发者"
+      "becomeDeveloper": "成为开发者",
+      "playerPortal": "玩家中心"
     },
     "hero": {
       "mainTitle": "毫不费力地设计AI原生游戏",
@@ -66,7 +67,7 @@
     },
     "cta": {
       "startBuilding": "开始构建 >",
-      "enterConsole": "进入控制台",
+      "enterConsole": "进入开发控制台",
       "readDocs": "阅读文档",
       "registerNow": "立即免费注册"
     },

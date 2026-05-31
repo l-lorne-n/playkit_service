@@ -18,7 +18,8 @@
       "registerDeveloper": "Register Developer",
       "docs": "Docs",
       "login": "Login",
-      "becomeDeveloper": "Become a Developer"
+      "becomeDeveloper": "Become a Developer",
+      "playerPortal": "Player Portal"
     },
     "hero": {
       "mainTitle": "Design AI-Native Games in Easy Mode",

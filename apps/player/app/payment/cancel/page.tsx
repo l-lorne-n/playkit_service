@@ -14,7 +14,7 @@ export default function PaymentCancelPage() {
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer)
-          router.push("/dashboard")
+          router.push("/")
           return 0
         }
         return prev - 1
@@ -25,7 +25,7 @@ export default function PaymentCancelPage() {
   }, [router])
 
   const handleAction = () => {
-    router.push("/dashboard")
+    router.push("/")
   }
 
   return (
@@ -43,10 +43,10 @@ export default function PaymentCancelPage() {
           您已取消支付，如需充值请重新操作。
         </p>
         <p className="text-sm text-gray-400 mb-4">
-          将在 {countdown} 秒后返回仪表盘...
+          将在 {countdown} 秒后返回钱包...
         </p>
         <Button onClick={handleAction} variant="outline" className="w-full">
-          返回仪表盘
+          返回钱包
           <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>

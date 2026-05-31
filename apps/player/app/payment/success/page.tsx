@@ -14,7 +14,7 @@ export default function PaymentSuccessPage() {
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer)
-          router.push("/dashboard")
+          router.push("/")
           return 0
         }
         return prev - 1
@@ -25,7 +25,7 @@ export default function PaymentSuccessPage() {
   }, [router])
 
   const handleAction = () => {
-    router.push("/dashboard")
+    router.push("/")
   }
 
   return (
@@ -43,10 +43,10 @@ export default function PaymentSuccessPage() {
           您的账户已成功充值，余额已实时更新。
         </p>
         <p className="text-sm text-gray-400 mb-4">
-          将在 {countdown} 秒后返回仪表盘...
+          将在 {countdown} 秒后返回钱包...
         </p>
         <Button onClick={handleAction} className="w-full">
-          返回仪表盘
+          返回钱包
           <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>

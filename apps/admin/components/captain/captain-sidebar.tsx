@@ -29,6 +29,7 @@ import {
   cn,
 } from "@playkit/ui"
 import type { UserRole } from "@playkit/auth/client"
+import { dashboardUrl } from "@/lib/dashboard-url"
 import {
   ChevronsUpDown,
   LayoutDashboard,
@@ -125,7 +126,7 @@ export function CaptainSidebar({ userRole }: { userRole: UserRole }) {
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild tooltip="返回开发者控制台">
-                    <Link href="/dashboard">
+                    <Link href={dashboardUrl()}>
                       <LayoutDashboard className="size-4" />
                       <span>开发者控制台</span>
                     </Link>
