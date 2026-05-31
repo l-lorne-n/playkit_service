@@ -9,10 +9,21 @@
  * - API金额使用字符串传输，避免JS精度问题
  *
  * ## 精度显示规则
- * - 大于等于1美元: 2位小数 ($12.34)
- * - 0.01-1美元: 4位小数 ($0.1234)
- * - 0.0001-0.01美元: 6位小数 ($0.001234)
- * - 小于0.0001美元: 8位小数 ($0.00001234)
+ *
+ * Pricing/balance columns are NUMERIC(10,8) or NUMERIC(16,8) — eight decimal
+ * places is the schema's smallest representable unit. The formatter shows
+ * every stored digit, trims trailing zeros, and pads to at least two
+ * decimals so plain dollar amounts still read as currency:
+ *
+ *   10         -> $10.00
+ *   10.5       -> $10.50
+ *   0.003      -> $0.003
+ *   0.00142857 -> $0.00142857
+ *   0.07142857 -> $0.07142857   (NOT truncated to $0.07)
+ *   0.00000001 -> $0.00000001   (schema minimum)
+ *
+ * Pass `{ decimals: 2 }` explicitly when you have a UX reason to force a
+ * fixed scale (recharge amounts, alert thresholds, daily roll-up summaries).
  */
 
 // ============================================
@@ -59,29 +70,28 @@ export interface ModelPriceDisplay {
  * 智能格式化USD金额显示
  * 根据金额大小自动调整小数位数
  */
+/** Render a positive number as USD respecting the catalog's NUMERIC(_,8) precision. */
+function formatPositiveUsd(abs: number, decimals: number | undefined): string {
+  if (decimals !== undefined) return `$${abs.toFixed(decimals)}`
+  if (abs === 0) return "$0.00"
+  // toFixed(8) -> "10.50000000" / "0.00142857" / "0.07142857"
+  // First regex strips trailing zeros while keeping the decimal point's first
+  // digit. Second regex drops a now-dangling dot for whole numbers.
+  const trimmed = abs
+    .toFixed(8)
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "")
+  if (!trimmed.includes(".")) return `$${trimmed}.00`
+  const fracLen = trimmed.split(".")[1].length
+  return fracLen === 1 ? `$${trimmed}0` : `$${trimmed}`
+}
+
 export function formatUsdAmount(amount: number, options: FormatOptions = {}): string {
   const { showCnyEstimate = false, showSign = false, decimals, compact = false } = options
 
   const absAmount = Math.abs(amount)
   const sign = showSign ? (amount >= 0 ? '+' : '-') : (amount < 0 ? '-' : '')
-
-  // 确定小数位数
-  let decimalPlaces: number
-  if (decimals !== undefined) {
-    decimalPlaces = decimals
-  } else if (absAmount >= 1) {
-    decimalPlaces = 2
-  } else if (absAmount >= 0.01) {
-    decimalPlaces = 4
-  } else if (absAmount >= 0.0001) {
-    decimalPlaces = 6
-  } else if (absAmount === 0) {
-    decimalPlaces = 2
-  } else {
-    decimalPlaces = 8
-  }
-
-  const usdStr = `${sign}$${absAmount.toFixed(decimalPlaces)}`
+  const usdStr = `${sign}${formatPositiveUsd(absAmount, decimals)}`
 
   if (showCnyEstimate) {
     const cnyAmount = absAmount * USD_TO_CNY_DISPLAY_RATE
@@ -116,9 +126,9 @@ export function formatModelPrice(
   usdPerMtok: number,
   showCnyEstimate: boolean = false
 ): ModelPriceDisplay {
-  const usd = `$${usdPerMtok.toFixed(4)}/MTok`
+  const usd = `${formatUsdAmount(usdPerMtok)}/MTok`
   const cny = showCnyEstimate
-    ? `约¥${(usdPerMtok * USD_TO_CNY_DISPLAY_RATE).toFixed(4)}/MTok`
+    ? `约¥${(usdPerMtok * USD_TO_CNY_DISPLAY_RATE).toFixed(2)}/MTok`
     : undefined
 
   return {
@@ -135,9 +145,9 @@ export function formatCallPrice(
   usdPerCall: number,
   showCnyEstimate: boolean = false
 ): ModelPriceDisplay {
-  const usd = `$${usdPerCall.toFixed(6)}/call`
+  const usd = `${formatUsdAmount(usdPerCall)}/call`
   const cny = showCnyEstimate
-    ? `约¥${(usdPerCall * USD_TO_CNY_DISPLAY_RATE).toFixed(4)}/call`
+    ? `约¥${(usdPerCall * USD_TO_CNY_DISPLAY_RATE).toFixed(2)}/call`
     : undefined
 
   return {

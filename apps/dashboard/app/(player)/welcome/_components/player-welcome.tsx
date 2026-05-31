@@ -26,6 +26,7 @@ import {
   TrendingDown,
 } from "lucide-react"
 import { RechargeDialog } from "@/components/player/recharge-dialog"
+import { formatUsdAmount } from "@/lib/currency-display"
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -63,11 +64,7 @@ type PlayerWelcomeProps = {
 /* ------------------------------------------------------------------ */
 
 function formatBalance(amount: number): string {
-  const abs = Math.abs(amount)
-  if (abs >= 1) return `$${abs.toFixed(2)}`
-  if (abs >= 0.01) return `$${abs.toFixed(4)}`
-  if (abs === 0) return "$0.00"
-  return `$${abs.toFixed(6)}`
+  return formatUsdAmount(Math.abs(amount))
 }
 
 function formatRelativeDate(iso: string): string {

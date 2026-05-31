@@ -18,6 +18,7 @@ import {
   type DataTableColumn,
 } from "@playkit/console/components"
 import { Info, KeyRound, Plus, Trash2 } from "lucide-react"
+import { formatUsdAmount } from "@/lib/currency-display"
 import type { AuthBundle, DeveloperTokenRow } from "../_types"
 import { CreateTokenDialog } from "./create-token-dialog"
 import { RevokeTokenDialog } from "./revoke-token-dialog"
@@ -34,7 +35,7 @@ function formatBalance(raw: string | null): string {
   if (raw === null) return "∞"
   const n = Number.parseFloat(raw)
   if (!Number.isFinite(n)) return "∞"
-  return `$${n.toFixed(2)}`
+  return formatUsdAmount(n)
 }
 
 function truncateTokenId(id: string): string {

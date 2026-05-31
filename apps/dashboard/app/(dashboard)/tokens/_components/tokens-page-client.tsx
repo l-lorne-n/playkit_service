@@ -62,6 +62,7 @@ import {
   type PaletteItem,
 } from "@/components/dashboard-shell/command-palette"
 import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
+import { formatUsdAmount } from "@/lib/currency-display"
 import type { AccountTokenRow, TokensBundle } from "../_types"
 
 type Props = { bundle: TokensBundle }
@@ -77,7 +78,7 @@ function formatBalance(raw: string | null): string {
   if (raw === null) return "∞"
   const n = Number.parseFloat(raw)
   if (!Number.isFinite(n)) return "∞"
-  return `$${n.toFixed(2)}`
+  return formatUsdAmount(n)
 }
 
 function truncate(id: string): string {

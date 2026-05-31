@@ -5,6 +5,7 @@ import { FlaskConical, ChevronLeft, Copy, Check } from "lucide-react"
 import { useLocale } from "next-intl"
 import { Badge, Button, cn } from "@playkit/ui"
 import { getLocalizedText } from "@/lib/i18n-utils"
+import { formatUsdAmount } from "@/lib/currency-display"
 import type { ModelRow } from "../_types"
 
 interface Props {
@@ -25,25 +26,7 @@ function formatTokens(n: number): string {
   return n.toString()
 }
 
-function formatUsd(n: number): string {
-  if (n <= 0) return "$0"
-  // Catalog pricing columns are NUMERIC(10,8) — eight decimal places is the
-  // schema's smallest representable unit. Display all stored precision, trim
-  // trailing zeros, but pad to at least two decimals so plain dollar amounts
-  // still read as currency.
-  //   10        -> "$10.00"
-  //   10.5      -> "$10.50"
-  //   0.5       -> "$0.50"
-  //   0.003     -> "$0.003"      (flux-schnell, gpt-5)
-  //   0.00142857 -> "$0.00142857" (whisper-large)
-  const trimmed = n
-    .toFixed(8)
-    .replace(/(\.\d*?)0+$/, "$1")
-    .replace(/\.$/, "")
-  if (!trimmed.includes(".")) return `$${trimmed}.00`
-  const fracLen = trimmed.split(".")[1].length
-  return fracLen === 1 ? `$${trimmed}0` : `$${trimmed}`
-}
+const formatUsd = (n: number): string => (n <= 0 ? "$0" : formatUsdAmount(n))
 
 export function ModelDetailPanel({ model, onTryInPlayground, onBack, inline = false }: Props) {
   const locale = useLocale()

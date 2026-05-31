@@ -13,6 +13,7 @@ import {
   type PaletteItem,
 } from "@/components/dashboard-shell/command-palette"
 import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
+import { formatUsdAmount } from "@/lib/currency-display"
 
 type OrgProps = {
   kind: "organization"
@@ -38,10 +39,7 @@ type Props = OrgProps | PersonalProps
 
 function formatBalance(usd: number | null): string {
   if (usd === null) return "-"
-  if (usd >= 1) return `$${usd.toFixed(2)}`
-  if (usd >= 0.01) return `$${usd.toFixed(4)}`
-  if (usd === 0) return "$0.00"
-  return `$${usd.toFixed(6)}`
+  return formatUsdAmount(usd)
 }
 
 function StatItem({

@@ -4,7 +4,11 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { CreditCard, Gift, PlusCircle, TrendingDown, Wallet } from "lucide-react"
-import { USD_TO_CNY_DISPLAY_RATE } from "@/lib/currency-display"
+import {
+  formatTransactionAmount,
+  formatUsdAmount,
+  USD_TO_CNY_DISPLAY_RATE,
+} from "@/lib/currency-display"
 import {
   Badge,
   Button,
@@ -150,7 +154,7 @@ function BalanceCard({
               {t("balance.available")}
             </div>
             <div className="text-3xl font-semibold tabular-nums">
-              ${summary.balanceUsd.toFixed(2)}
+              {formatUsdAmount(summary.balanceUsd)}
             </div>
             <div className="text-xs tabular-nums text-muted-foreground">
               ≈ ¥{cnyDisplay.toFixed(2)}
@@ -161,7 +165,7 @@ function BalanceCard({
               {t("balance.overdraft")}
             </div>
             <div className="text-sm tabular-nums">
-              ${summary.maxOverdraftUsd.toFixed(2)}
+              {formatUsdAmount(summary.maxOverdraftUsd)}
             </div>
           </div>
           <div>
@@ -169,7 +173,7 @@ function BalanceCard({
               {t("balance.dailyAvg")}
             </div>
             <div className="text-sm tabular-nums">
-              ${dailyAvgUsd.toFixed(2)}/d
+              {formatUsdAmount(dailyAvgUsd)}/d
             </div>
           </div>
           <div>
@@ -228,7 +232,7 @@ function GiftsCard({
               </div>
               {g.kind === "balance" || g.kind === "credits" ? (
                 <div className="mt-1 text-sm font-semibold tabular-nums">
-                  +${g.amount.toFixed(2)}
+                  {formatTransactionAmount(g.amount)}
                 </div>
               ) : null}
             </div>
@@ -273,7 +277,7 @@ function HistoryTabs({
       width: "120px",
       cell: (row: RechargeRow) => (
         <span className="font-medium tabular-nums text-green-600">
-          +${row.amountUsd.toFixed(2)}
+          {formatTransactionAmount(row.amountUsd)}
         </span>
       ),
     },
@@ -316,7 +320,7 @@ function HistoryTabs({
       width: "120px",
       cell: (row: ConsumptionRow) => (
         <span className="font-medium tabular-nums text-red-600">
-          -${Math.abs(row.amountUsd).toFixed(2)}
+          {formatTransactionAmount(-Math.abs(row.amountUsd))}
         </span>
       ),
     },
