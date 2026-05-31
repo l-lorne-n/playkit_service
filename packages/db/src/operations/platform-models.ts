@@ -17,14 +17,12 @@
  *     billing-utils across api/dashboard/microbackend/player apps
  */
 import { PlatformModelTemplate } from "../types"
-import { decryptApiKey } from "../encryption"
-import { resolveKeyReference } from "./key-vault"
+import { selectKeyForProvider } from "../provider-keys"
 import {
   getRoutingTable,
   resolveReroute as rtResolveReroute,
   getRouteForModel as rtGetRouteForModel,
   getSingleTemplate as rtGetSingleTemplate,
-  getDecryptedKey as rtGetDecryptedKey,
 } from "../routing-table"
 import * as Sentry from "@sentry/nextjs"
 
@@ -102,39 +100,12 @@ export async function getActiveTemplateByModel(
       return null
     }
 
-    // 3. Resolve API key. Routing-table pre-decrypts exact key refs; pool
-    //    refs ("provider:*") still need per-call resolution via key-vault
-    //    (failover-wrapper takes over there).
+    // 3. Resolve API key from the provider's Edge Config pool. Every binding
+    //    is pool mode now — key_reference is informational only.
     const template = normalizePriceFields(picked)
-    const keyRef = template.key_reference ?? ""
-    const isPool = keyRef.endsWith(":*")
-
-    if (keyRef) {
-      if (isPool) {
-        const resolved = await resolveKeyReference(keyRef)
-        template.api_key = resolved.apiKey
-        template.api_key_id = resolved.keyId
-        template.api_key_pool = resolved.pool
-      } else {
-        const entry = rtGetDecryptedKey(table, keyRef)
-        if (entry) {
-          template.api_key = entry.apiKey
-          template.api_key_id = entry.keyId
-          template.api_key_pool = false
-        } else {
-          // Routing table doesn't have the decrypted key (rare — possibly
-          // stale L2 cache). Resolve via key-vault directly.
-          const resolved = await resolveKeyReference(keyRef)
-          template.api_key = resolved.apiKey
-          template.api_key_id = resolved.keyId
-          template.api_key_pool = resolved.pool
-        }
-      }
-    } else if (template.api_key) {
-      // Legacy inline ciphertext (Stage-2 migration 0012 should have purged
-      // these; left as a safety net during the rollout window).
-      template.api_key = await decryptApiKey(template.api_key)
-    }
+    template.api_key = await selectKeyForProvider(template.provider)
+    template.api_key_id = null
+    template.api_key_pool = true
 
     return template
   } catch (error) {
@@ -229,27 +200,16 @@ export async function getRecommendedTemplates(
 }
 
 /**
- * Resolve API key for an in-memory template shape (key_reference → vault,
- * else legacy inline ciphertext via decryptApiKey).
- *
- * This function does NOT touch the DB — it consumes the projected template
- * shape produced by routing-table. Used by the dashboard "test template"
- * link and a couple of billing utility paths.
+ * Resolve a usable API key for an in-memory template shape via the provider's
+ * Edge Config pool. Used by the dashboard "test template" link and a couple
+ * of billing utility paths.
  */
 export async function resolvePlatformTemplateApiKey(template: PlatformModelTemplate): Promise<string> {
-  try {
-    if (template.key_reference) {
-      const resolved = await resolveKeyReference(template.key_reference, "template_resolve")
-      return resolved.apiKey
-    } else if (template.api_key) {
-      return await decryptApiKey(template.api_key)
-    } else {
-      throw new Error("Template has neither key_reference nor api_key")
-    }
-  } catch (error) {
-    console.error(`Failed to resolve API key for template ${template.id}:`, error)
-    throw new Error(`Failed to resolve API key for template: ${error instanceof Error ? error.message : 'Unknown error'}`)
+  const key = await selectKeyForProvider(template.provider)
+  if (!key) {
+    throw new Error(`No usable API key available for provider "${template.provider}"`)
   }
+  return key
 }
 
 /**

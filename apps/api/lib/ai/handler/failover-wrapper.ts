@@ -31,7 +31,7 @@ import {
   type FailoverEventType,
 } from "@playkit/db"
 import { classifyAIError } from "@/lib/ai/error-classifier"
-import { recordProviderSuccess, recordProviderFailure, resolveTemplateApiKey, recordKeySuccess, recordKeyFailure, selectNextPoolKey } from "@playkit/db"
+import { recordProviderSuccess, recordProviderFailure, resolveTemplateApiKey, selectKeyForProvider, markProviderKeyFailed } from "@playkit/db"
 import { ERROR_CODES } from "@playkit/common/errors"
 import { checkSimulatedFailure } from "@/lib/ai/simulation"
 import { isRequestTimedOut } from "@/lib/constants/timeout"
@@ -217,32 +217,33 @@ export async function executeWithFailoverWrapper<T>(
       let result!: Awaited<ReturnType<typeof executor>>
 
       if (template.api_key_pool === true) {
-        const triedKeyIds: string[] = []
+        const triedKeys: Set<string> = new Set()
         let poolError: unknown = null
         let poolSucceeded = false
 
         for (let poolAttempt = 0; poolAttempt < MAX_POOL_ATTEMPTS; poolAttempt++) {
-          const pick = await selectNextPoolKey(template.provider, triedKeyIds)
-          if (!pick) break
-          triedKeyIds.push(pick.keyId)
+          const pickKey = await selectKeyForProvider(template.provider, triedKeys)
+          if (!pickKey) break
+          triedKeys.add(pickKey)
           const attemptTemplate: PlatformModelTemplate = {
             ...template,
-            api_key: pick.apiKey,
-            api_key_id: pick.keyId,
+            api_key: pickKey,
+            api_key_id: null,
           }
           try {
             result = await executor(attemptTemplate, timeout.signal)
             resolvedTemplate = attemptTemplate
             poolSucceeded = true
-            await recordKeySuccess(pick.keyId)
             break
           } catch (innerErr) {
             const innerClassified = classifyAIError(innerErr)
-            await recordKeyFailure(pick.keyId, innerClassified.code)
             const isKeyAttributable =
               innerClassified.code === ERROR_CODES.PROVIDER_AUTH_ERROR ||
               innerClassified.code === ERROR_CODES.PROVIDER_RATE_LIMIT
-            if (!isKeyAttributable) {
+            if (isKeyAttributable) {
+              // 30s in-memory skip so other concurrent requests avoid this key too.
+              markProviderKeyFailed(pickKey)
+            } else {
               // Not a key problem (provider 5xx / user 400 / moderation / etc.) — stop rotating,
               // bubble to the outer catch so template-level failover picks up.
               throw innerErr
@@ -259,9 +260,6 @@ export async function executeWithFailoverWrapper<T>(
           resolvedTemplate = await resolveTemplateApiKey(template)
         }
         result = await executor(resolvedTemplate, timeout.signal)
-        if (resolvedTemplate.api_key_id) {
-          await recordKeySuccess(resolvedTemplate.api_key_id)
-        }
       }
 
       timeout.cleanup()
@@ -335,12 +333,6 @@ export async function executeWithFailoverWrapper<T>(
       })
 
       await recordProviderFailure(template.id)
-
-      // Non-pool path: if we know which key was used (lazy-resolved above), record the key failure
-      // too (pool path already recorded per-attempt inside its inner catch, so skip here).
-      if (template.api_key_pool !== true && resolvedTemplate.api_key_id) {
-        await recordKeyFailure(resolvedTemplate.api_key_id, classified.code)
-      }
 
       failedAttempts.push({
         templateId: template.id,
@@ -482,9 +474,6 @@ async function tryGlobalLastResort<T>(
     const latencyMs = Date.now() - attemptStartTime
 
     await recordProviderSuccess(fallbackTemplate.id, latencyMs)
-    if (fallbackTemplate.api_key_id) {
-      await recordKeySuccess(fallbackTemplate.api_key_id)
-    }
 
     await recordFailoverEvent({
       requestId: ctx.requestId,
@@ -534,9 +523,6 @@ async function tryGlobalLastResort<T>(
     })
 
     await recordProviderFailure(fallbackTemplate.id)
-    if (fallbackTemplate.api_key_id) {
-      await recordKeyFailure(fallbackTemplate.api_key_id, classified.code)
-    }
 
     const allFailures: FailedProviderAttempt[] = [
       ...previousFailures,
@@ -700,12 +686,6 @@ export function createStreamErrorHandler(
 
     await recordProviderFailure(template.id)
 
-    // Per-key attribution: streaming path picks one key up front (no mid-stream rotation).
-    // Auth / rate-limit errors generally fire before first byte flushes, so attribution is safe.
-    if (template.api_key_id) {
-      await recordKeyFailure(template.api_key_id, classified.code)
-    }
-
     failedAttempts.push({
       templateId: template.id,
       provider: template.provider,
@@ -742,10 +722,6 @@ export function createStreamSuccessHandler(
 ) {
   return async (latencyMs: number) => {
     await recordProviderSuccess(template.id, latencyMs)
-
-    if (template.api_key_id) {
-      await recordKeySuccess(template.api_key_id)
-    }
 
     if (failedAttempts.length > 0) {
       await recordFailoverEvent({

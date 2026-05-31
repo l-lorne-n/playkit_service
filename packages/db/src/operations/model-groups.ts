@@ -25,14 +25,12 @@ function after(fn: () => Promise<void> | void): void {
 }
 import { ModelProviderGroup, PlatformModelTemplate, ProviderSelectionResult } from "../types"
 import { getRedis } from "../redis"
-import { decryptApiKey } from "../encryption"
-import { resolveKeyReference } from "./key-vault"
+import { selectKeyForProvider } from "../provider-keys"
 import {
   getRoutingTable,
   resolveReroute as rtResolveReroute,
   getRouteForModel as rtGetRouteForModel,
   getSingleTemplate as rtGetSingleTemplate,
-  getDecryptedKey as rtGetDecryptedKey,
   selectProvider as rtSelectProvider,
   updateHealthInMemory,
 } from "../routing-table"
@@ -270,34 +268,27 @@ export async function invalidateGroupCache(_groupId: string, _modelName: string)
 }
 
 /**
- * Resolve API key for a template (returns a copy with `api_key` /
- * `api_key_id` / `api_key_pool` filled in).
+ * Resolve a usable API key for a template by picking one from the provider's
+ * Edge Config pool. Returns a copy of the template with `api_key` populated.
  *
- *   - `key_reference = "provider:keyName"` → look up the exact key
- *   - `key_reference = "provider:*"`       → pool ref; returns an
- *     initial-pick (failover-wrapper will rotate per-attempt)
- *   - inline `api_key` (legacy ciphertext) → decrypts and returns
+ * Edge Config replaced the per-binding `key_reference` lookup, so the choice
+ * of key is now provider-scoped: every binding for `provider=openai` shares
+ * the same pool, and we hand out one usable key per call. The skip set
+ * inside `provider-keys.ts` keeps recently-failed keys out for 30s.
  *
- * Used by chat-core / failover-wrapper. Does NOT touch the DB beyond what
- * `resolveKeyReference` already does (which reads `provider_keys`).
+ * `api_key_id` is always null (no DB row id anymore). `api_key_pool` is left
+ * unchanged on the returned template — it remains informational; runtime
+ * always behaves as if it were `true`.
  */
 export async function resolveTemplateApiKey(
   template: PlatformModelTemplate,
 ): Promise<PlatformModelTemplate> {
-  if (template.key_reference) {
-    const resolved = await resolveKeyReference(template.key_reference)
-    return {
-      ...template,
-      api_key: resolved.apiKey,
-      api_key_id: resolved.keyId,
-      api_key_pool: resolved.pool,
-    }
+  const key = await selectKeyForProvider(template.provider)
+  return {
+    ...template,
+    api_key: key,
+    api_key_id: null,
   }
-  if (template.api_key) {
-    const decryptedKey = await decryptApiKey(template.api_key)
-    return { ...template, api_key: decryptedKey }
-  }
-  return template
 }
 
 // ============================================================================
@@ -384,16 +375,9 @@ export async function resolveModelWithProviderSelection(
       console.log(`[MODEL-RESOLVE] Result: FAILED - not found in routing table`)
       return null
     }
-    const isPool = (single.key_reference ?? "").endsWith(":*")
-    const keyEntry = isPool ? null : rtGetDecryptedKey(table, single.key_reference ?? "")
-    console.log(`[MODEL-RESOLVE] Result: SUCCESS - direct/legacy mode (in-memory, ${Date.now() - resolveStart}ms total)`)
+    console.log(`[MODEL-RESOLVE] Result: SUCCESS - single template (in-memory, ${Date.now() - resolveStart}ms total)`)
     return {
-      template: {
-        ...single,
-        api_key: keyEntry?.apiKey ?? (isPool ? null : single.api_key),
-        api_key_id: keyEntry?.keyId ?? null,
-        api_key_pool: isPool,
-      },
+      template: { ...single, api_key: null, api_key_id: null, api_key_pool: true },
       group: null,
       alternatives: [],
       selectionReason: "direct",
@@ -408,29 +392,15 @@ export async function resolveModelWithProviderSelection(
     return null
   }
 
-  // 5. API key resolution (pre-decrypted for exact refs, deferred for pool refs)
-  const selectedIsPool = (selected.key_reference ?? "").endsWith(":*")
-  const selectedKeyEntry = selectedIsPool ? null : rtGetDecryptedKey(table, selected.key_reference ?? "")
-  const template = {
-    ...selected,
-    api_key: selectedKeyEntry?.apiKey ?? (selectedIsPool ? null : selected.api_key),
-    api_key_id: selectedKeyEntry?.keyId ?? null,
-    api_key_pool: selectedIsPool,
-  }
+  // 5. Defer api_key resolution to request time (see resolveTemplateApiKey).
+  //    All bindings behave as pool mode now — keys come from Edge Config,
+  //    keyed by `provider`, not by per-binding `key_reference`.
+  const template = { ...selected, api_key: null, api_key_id: null, api_key_pool: true }
 
   const selectionReason = excludeIds.length > 0 ? "failover" : "weighted"
   const alternativeTemplates = route.templates
     .filter(t => t.id !== selected.id)
-    .map(t => {
-      const altIsPool = (t.key_reference ?? "").endsWith(":*")
-      const altKeyEntry = altIsPool ? null : rtGetDecryptedKey(table, t.key_reference ?? "")
-      return {
-        ...t,
-        api_key: altKeyEntry?.apiKey ?? (altIsPool ? null : t.api_key),
-        api_key_id: altKeyEntry?.keyId ?? null,
-        api_key_pool: altIsPool,
-      }
-    })
+    .map(t => ({ ...t, api_key: null, api_key_id: null, api_key_pool: true }))
 
   return {
     template,

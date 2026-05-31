@@ -16,7 +16,7 @@ import { eq, sql } from "drizzle-orm"
 import { db } from "../drizzle"
 import { platform_failover_config } from "../schema/schema"
 import { PlatformModelTemplate } from "../types"
-import { resolveKeyReference } from "./key-vault"
+import { selectKeyForProvider } from "../provider-keys"
 import { getRoutingTable } from "../routing-table"
 
 // ============================================================================
@@ -208,14 +208,10 @@ export async function getGlobalLastResort(
       output_cost_usd_per_mtok: Number(found.output_cost_usd_per_mtok ?? 0),
     }
 
-    // Resolve API key. Routing-table pre-decrypts exact key refs but pool
-    // refs ("provider:*") still need per-call resolution.
-    if (template.key_reference && (!template.api_key || template.api_key_pool)) {
-      const resolved = await resolveKeyReference(template.key_reference)
-      template.api_key = resolved.apiKey
-      template.api_key_id = resolved.keyId
-      template.api_key_pool = resolved.pool
-    }
+    // Resolve API key from the provider's Edge Config pool.
+    template.api_key = await selectKeyForProvider(template.provider)
+    template.api_key_id = null
+    template.api_key_pool = true
 
     return template
   } catch (error) {

@@ -418,6 +418,21 @@ export * from "./operations/global-failover"
 // Export key vault functions
 export * from "./operations/key-vault"
 
+// Export Edge-Config-backed provider key pool helpers
+export {
+  loadProviderKeys,
+  pickProviderKey,
+  selectKeyForProvider,
+  markProviderKeyFailed,
+  invalidateProviderKeyCache,
+} from "./provider-keys"
+export type {
+  DecryptedProviderKeys,
+  DecryptedProviderEntry,
+  EncryptedProviderKeys,
+  ProviderEntry,
+} from "./provider-keys"
+
 // Export model usage functions
 export * from "./operations/model-usage"
 

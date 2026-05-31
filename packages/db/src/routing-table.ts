@@ -24,10 +24,10 @@
  */
 
 import { db } from "./drizzle"
-import { model_reroutes, platform_model_templates, provider_keys } from "./schema/schema"
+import { model_reroutes, platform_model_templates } from "./schema/schema"
 import { eq, isNull } from "drizzle-orm"
-import { decryptApiKey } from "./encryption"
 import { getRedis } from "./redis"
+import { loadProviderKeys, type DecryptedProviderKeys } from "./provider-keys"
 import type { ModelProviderGroup, PlatformModelTemplate } from "./types"
 import {
   ALL_MODELS,
@@ -48,25 +48,14 @@ import { readAllDisplay, type DisplayRow } from "./model-catalog/display"
 // Types
 // ============================================================================
 
-export interface DecryptedKeyEntry {
-  apiKey: string
-  keyId: string
-}
-
-export interface PoolKeyEntry {
-  keyId: string
-  apiKey: string
-  consecutive_errors: number
-  usage_count: number
-}
-
 export interface RoutingTableData {
   rerouteMap: Map<string, string>                              // source_model → final_target (pre-expanded)
   groupMap: Map<string, ModelProviderGroup>                    // model_name → group
   templatesMap: Map<string, PlatformModelTemplate[]>           // group_id → templates[]
   singleTemplateMap: Map<string, PlatformModelTemplate>        // model_name → template (no group)
-  decryptedKeysMap: Map<string, DecryptedKeyEntry>             // "provider:key_name" → {apiKey, keyId}
-  poolMap: Map<string, PoolKeyEntry[]>                         // provider → sorted active keys (lowest consecutive_errors first)
+  /** Provider key pool from Edge Config (decrypted). Callers resolve a key
+   *  at request time via `selectKeyForProvider` from `./provider-keys`. */
+  providerKeys: DecryptedProviderKeys
   loadedAt: number                                              // timestamp for TTL check
 }
 
@@ -75,8 +64,7 @@ interface SerializedTableData {
   groups: [string, ModelProviderGroup][]
   templates: [string, PlatformModelTemplate[]][]
   singleTemplates: [string, PlatformModelTemplate][]
-  keys: [string, DecryptedKeyEntry][]
-  pools: [string, PoolKeyEntry[]][]
+  providerKeys: DecryptedProviderKeys
   loadedAt: number
 }
 
@@ -85,9 +73,10 @@ interface SerializedTableData {
 // ============================================================================
 
 const L1_TTL_MS = 60_000          // Memory cache: 60 seconds
-// v2: shape of decryptedKeysMap changed to carry keyId + added poolMap. Bumping the key
-// forces all instances to re-load from DB on deploy; otherwise deserialize would crash.
-const L2_REDIS_KEY = "routing:table:v2"
+// v3: keys + pools maps replaced with `providerKeys` (DecryptedProviderKeys from
+// Edge Config). Bumping the key forces all instances to re-load on deploy;
+// otherwise deserialize would crash on stale v2 payloads.
+const L2_REDIS_KEY = "routing:table:v3"
 const L2_TTL_S = 1800             // Redis cache: 30 minutes (admin CRUD triggers invalidation)
 const MAX_CONSECUTIVE_FAILURES = 5
 
@@ -110,7 +99,11 @@ loadPromise = loadFromSource()
     tableData = data
     loadPromise = null
     if (data) {
-      console.log(`[ROUTING-TABLE] Initial load complete: ${data.rerouteMap.size} reroutes, ${data.groupMap.size} groups, ${data.decryptedKeysMap.size} keys`)
+      const totalKeys = Object.values(data.providerKeys).reduce(
+        (n, entry) => n + (entry.keys?.length ?? 0),
+        0,
+      )
+      console.log(`[ROUTING-TABLE] Initial load complete: ${data.rerouteMap.size} reroutes, ${data.groupMap.size} groups, ${totalKeys} provider keys`)
     }
     return data
   })
@@ -216,25 +209,6 @@ export function getSingleTemplate(data: RoutingTableData, modelName: string): Pl
   return data.singleTemplateMap.get(modelName) ?? null
 }
 
-/** Get pre-decrypted API key + keyId by exact key_reference (e.g. "openai:primary").
- *  Returns null for pool references ("provider:*") — use getPoolKeyForProvider instead. */
-export function getDecryptedKey(data: RoutingTableData, keyRef: string): DecryptedKeyEntry | null {
-  return data.decryptedKeysMap.get(keyRef) ?? null
-}
-
-/** Pool mode: pick next lowest-consecutive_errors active key for a provider, skipping ids in excluded.
- *  Snapshot can lag up to L1_TTL_MS (60s) behind DB truth; acceptable for advisory rotation. */
-export function getPoolKeyForProvider(
-  data: RoutingTableData,
-  provider: string,
-  excludedKeyIds: string[] = []
-): PoolKeyEntry | null {
-  const pool = data.poolMap.get(provider)
-  if (!pool || pool.length === 0) return null
-  const picked = pool.find(k => !excludedKeyIds.includes(k.keyId))
-  return picked ?? null
-}
-
 /** Weighted random provider selection (pure in-memory) */
 export function selectProvider(
   templates: PlatformModelTemplate[],
@@ -327,11 +301,17 @@ async function refreshFromL2OrL3(): Promise<RoutingTableData | null> {
 // ============================================================================
 
 /**
- * Build the RoutingTableData from the in-process catalog, plus three remaining
- * DB reads that the catalog does NOT model:
- *   - provider_keys      (encrypted credentials, runtime-mutable)
+ * Build the RoutingTableData from the in-process catalog, plus DB reads that
+ * the catalog does NOT model:
  *   - model_reroutes     (admin-driven alias / default mapping)
  *   - platform_model_templates (id+code only — see below)
+ *
+ * Provider API keys come from Vercel Edge Config (`provider_keys` item),
+ * loaded via `loadProviderKeys()` in `./provider-keys`. They are decrypted
+ * once at cold load (Edge Config stores ciphertext) and snapshotted into
+ * `RoutingTableData.providerKeys`. Callers materialize a concrete key at
+ * request time via `selectKeyForProvider` — templates carry no `api_key`
+ * pre-resolution anymore.
  *
  * Why we still read platform_model_templates: staging carries historical anchor
  * rows whose `id` is a random pre-uuidv5 UUID. Legacy FKs (model_usage,
@@ -360,7 +340,7 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
     const queryStart = Date.now()
     const [
       reroutes,
-      keys,
+      providerKeys,
       anchorRows,
       bindingOverrides,
       modelOverrides,
@@ -371,14 +351,7 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
         target: model_reroutes.target_model_name,
       }).from(model_reroutes).where(eq(model_reroutes.is_active, true)),
 
-      db.select({
-        id: provider_keys.id,
-        provider: provider_keys.provider,
-        key_name: provider_keys.key_name,
-        encrypted_api_key: provider_keys.encrypted_api_key,
-        consecutive_errors: provider_keys.consecutive_errors,
-        usage_count: provider_keys.usage_count,
-      }).from(provider_keys).where(eq(provider_keys.is_active, true)),
+      loadProviderKeys(),
 
       db.select({
         id: platform_model_templates.id,
@@ -394,9 +367,13 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
         return new Map<string, DisplayRow>()
       }),
     ])
+    const providerKeyTotal = Object.values(providerKeys).reduce(
+      (n, e) => n + (e.keys?.length ?? 0),
+      0,
+    )
     console.log(
       `[ROUTING-TABLE] Parallel reads done (${Date.now() - queryStart}ms): ` +
-      `${reroutes.length} reroutes, ${keys.length} keys, ${anchorRows.length} anchors, ` +
+      `${reroutes.length} reroutes, ${Object.keys(providerKeys).length} provider pools (${providerKeyTotal} keys), ${anchorRows.length} anchors, ` +
       `${bindingOverrides.size} binding-overrides, ${modelOverrides.size} model-overrides, ` +
       `${displayMap.size} display rows`,
     )
@@ -423,9 +400,6 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
     }
     for (const r of reroutes) rawReroutes.set(r.source, r.target)
     const rerouteMap = expandRerouteChains(rawReroutes)
-
-    // ---- Provider keys → decryptedKeysMap + poolMap -------------------------
-    const { decryptedKeysMap, poolMap } = await decryptKeysAndBuildPool(keys)
 
     // ---- Groups + templates from the catalog --------------------------------
     const groupMap = new Map<string, ModelProviderGroup>()
@@ -470,11 +444,8 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
             tpl = { ...tpl, icon: bindDisplay.icon_override }
           }
         }
-        // Resolve api_key from the (already-decrypted) provider_keys pool, so
-        // the in-memory consumers can read `template.api_key` directly without
-        // the legacy DB JOIN. For pool refs we leave api_key null and let
-        // selectProvider pick via getPoolKeyForProvider.
-        applyResolvedKey(tpl, decryptedKeysMap)
+        // template.api_key stays null on cold load — callers resolve at
+        // request time via selectKeyForProvider(provider, excludeSet).
         // Drop is_active=false rows from the active routing table (parity with
         // legacy SELECT WHERE is_active = true).
         if (tpl.is_active) {
@@ -504,8 +475,7 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
       groupMap,
       templatesMap,
       singleTemplateMap,
-      decryptedKeysMap,
-      poolMap,
+      providerKeys,
       loadedAt: Date.now(),
     }
 
@@ -519,80 +489,6 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
     console.error(`[ROUTING-TABLE] Catalog load failed (${Date.now() - totalStart}ms):`, err)
     return null
   }
-}
-
-/**
- * Fill `tpl.api_key` / `tpl.api_key_id` from the already-decrypted key pool.
- * Mirrors the JOIN that legacy `loadFromDBAndCacheLegacy` did at SELECT time.
- *
- *   - keyRef "provider:*"        → pool mode; api_key stays null (selector
- *                                  uses getPoolKeyForProvider at request time)
- *   - keyRef "provider:keyName"  → look up the exact pre-decrypted entry
- */
-function applyResolvedKey(
-  tpl: PlatformModelTemplate,
-  decryptedKeysMap: Map<string, DecryptedKeyEntry>,
-): void {
-  if (!tpl.key_reference) return
-  if (tpl.api_key_pool) return
-  const entry = decryptedKeysMap.get(tpl.key_reference)
-  if (!entry) return
-  tpl.api_key = entry.apiKey
-  tpl.api_key_id = entry.keyId
-}
-
-// ============================================================================
-// Internal: Shared helpers (used by both catalog and legacy load paths)
-// ============================================================================
-
-type RawKeyRow = {
-  id: string
-  provider: string
-  key_name: string
-  encrypted_api_key: string
-  consecutive_errors: number | null
-  usage_count: number | null
-}
-
-async function decryptKeysAndBuildPool(keys: readonly RawKeyRow[]): Promise<{
-  decryptedKeysMap: Map<string, DecryptedKeyEntry>
-  poolMap: Map<string, PoolKeyEntry[]>
-}> {
-  const decryptStart = Date.now()
-  console.log(`[ROUTING-TABLE] Decrypting ${keys.length} API keys...`)
-  const decryptedKeysMap = new Map<string, DecryptedKeyEntry>()
-  const poolBuckets = new Map<string, PoolKeyEntry[]>()
-  await Promise.all(
-    keys.map(async (k) => {
-      try {
-        const ref = `${k.provider}:${k.key_name}`
-        const apiKey = await decryptApiKey(k.encrypted_api_key)
-        decryptedKeysMap.set(ref, { apiKey, keyId: k.id })
-        const entry: PoolKeyEntry = {
-          keyId: k.id,
-          apiKey,
-          consecutive_errors: k.consecutive_errors ?? 0,
-          usage_count: k.usage_count ?? 0,
-        }
-        const bucket = poolBuckets.get(k.provider) ?? []
-        bucket.push(entry)
-        poolBuckets.set(k.provider, bucket)
-      } catch (err: unknown) {
-        console.error(`[ROUTING-TABLE] Failed to decrypt key ${k.provider}:${k.key_name}:`, err)
-      }
-    }),
-  )
-  // Sort each provider's pool by (consecutive_errors ASC, usage_count ASC) — mirrors getActiveProviderKeys ordering
-  const poolMap = new Map<string, PoolKeyEntry[]>()
-  for (const [provider, bucket] of poolBuckets) {
-    bucket.sort((a, b) => {
-      if (a.consecutive_errors !== b.consecutive_errors) return a.consecutive_errors - b.consecutive_errors
-      return a.usage_count - b.usage_count
-    })
-    poolMap.set(provider, bucket)
-  }
-  console.log(`[ROUTING-TABLE] Key decryption completed (${Date.now() - decryptStart}ms): ${decryptedKeysMap.size}/${keys.length} succeeded, ${poolMap.size} provider pools`)
-  return { decryptedKeysMap, poolMap }
 }
 
 async function syncHealthFromRedis(templateIds: readonly string[]): Promise<void> {
@@ -655,8 +551,7 @@ function serializeTableData(data: RoutingTableData): SerializedTableData {
     groups: Array.from(data.groupMap.entries()),
     templates: Array.from(data.templatesMap.entries()),
     singleTemplates: Array.from(data.singleTemplateMap.entries()),
-    keys: Array.from(data.decryptedKeysMap.entries()),
-    pools: Array.from(data.poolMap.entries()),
+    providerKeys: data.providerKeys,
     loadedAt: data.loadedAt,
   }
 }
@@ -667,8 +562,7 @@ function deserializeTableData(obj: SerializedTableData): RoutingTableData {
     groupMap: new Map(obj.groups),
     templatesMap: new Map(obj.templates),
     singleTemplateMap: new Map(obj.singleTemplates),
-    decryptedKeysMap: new Map(obj.keys),
-    poolMap: new Map(obj.pools ?? []),
+    providerKeys: obj.providerKeys ?? {},
     loadedAt: Date.now(), // Reset TTL on deserialization
   }
 }

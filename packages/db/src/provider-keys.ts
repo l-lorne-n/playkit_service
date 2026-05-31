@@ -111,30 +111,52 @@ async function loadFresh(): Promise<DecryptedProviderKeys> {
 const skipKeys = new Map<string, number>() // plaintext key → expires-at ms
 
 /**
- * Pick a usable key for the given provider. Skips keys recently marked failed.
- * Returns null when no usable keys remain.
+ * Pick a usable key for the given provider. Two gates:
+ *   1. `excludeKeys` — per-request "already tried" set (caller maintains).
+ *   2. module-level skip set — keys recently marked failed (30s TTL).
+ *
+ * Returns null when no usable keys remain after both gates.
+ *
+ * When every key is in the skip set (but not excluded) we still return one —
+ * the one whose skip TTL is closest to expiring — to keep requests flowing
+ * during a temporary degradation. The caller can choose to mark it failed
+ * again, which only refreshes the TTL.
  */
 export function pickProviderKey(
   provider: string,
   pool: DecryptedProviderKeys,
+  excludeKeys: Iterable<string> = [],
 ): string | null {
   const all = pool[provider]?.keys ?? []
   if (all.length === 0) return null
+  const excludeSet = new Set(excludeKeys)
+  const candidates = all.filter((k) => !excludeSet.has(k))
+  if (candidates.length === 0) return null
   const now = Date.now()
   const usable: string[] = []
-  for (const k of all) {
+  for (const k of candidates) {
     const skipUntil = skipKeys.get(k)
     if (!skipUntil || skipUntil <= now) usable.push(k)
   }
   if (usable.length === 0) {
-    // All keys are in skip set — try anyway with the least-recently-skipped.
-    // Better to attempt a possibly-bad key than fail the request outright.
-    const sorted = [...all].sort(
+    const sorted = [...candidates].sort(
       (a, b) => (skipKeys.get(a) ?? 0) - (skipKeys.get(b) ?? 0),
     )
     return sorted[0]
   }
   return usable[Math.floor(Math.random() * usable.length)]
+}
+
+/**
+ * Convenience: loadProviderKeys + pickProviderKey in one call. Returns the
+ * plaintext key string or null. Use this from request handlers.
+ */
+export async function selectKeyForProvider(
+  provider: string,
+  excludeKeys: Iterable<string> = [],
+): Promise<string | null> {
+  const pool = await loadProviderKeys()
+  return pickProviderKey(provider, pool, excludeKeys)
 }
 
 /** Mark a key as failed; it will be skipped for `ttlMs` (default 30s). */
