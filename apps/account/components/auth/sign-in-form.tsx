@@ -136,9 +136,27 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
     setSubmitting(true)
     setError(null)
     try {
-      // Password path — one-call sign-in.
-      if (password) {
-        const result = await signIn.create({ identifier: detected.value, password })
+      // Always discover the account's factor candidates first (reuse the result
+      // if we already created for this identifier). Factors come from the
+      // create() RETURN value — the hook's `signIn` is stale within this tick.
+      let factors = factorsRef.current
+      if (resolvedIdentifier !== detected.value || factors.length === 0) {
+        const created = await signIn.create({ identifier: detected.value })
+        factors = (created.supportedFirstFactors ?? []) as FirstFactor[]
+        factorsRef.current = factors
+        setResolvedIdentifier(detected.value)
+      }
+      const strategies = new Set(factors.map((f) => f.strategy))
+      const pwAvailable = strategies.has("password")
+      const otpAvailable = strategies.has("phone_code") || strategies.has("email_code")
+      setHasPassword(pwAvailable)
+      setHasOtp(otpAvailable)
+
+      // Password (typed OR autofilled) is only attempted when the account
+      // actually supports it — never blindly, or Clerk rejects a password-less
+      // account with `strategy_for_user_invalid`.
+      if (pwAvailable && password) {
+        const result = await signIn.attemptFirstFactor({ strategy: "password", password })
         if (result.status === "complete") {
           await setActive({ session: result.createdSessionId })
           navigateAfterAuth()
@@ -149,22 +167,8 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
         return
       }
 
-      // No password entered → fetch the account's factor candidates from Clerk.
-      // Read them from the create() RETURN value (the hook's `signIn` is stale
-      // here). Priority: password first, OTP as the fallback.
-      const created = await signIn.create({ identifier: detected.value })
-      setResolvedIdentifier(detected.value)
-      const factors = (created.supportedFirstFactors ?? []) as FirstFactor[]
-      factorsRef.current = factors
-      const strategies = new Set(factors.map((f) => f.strategy))
-      const pwAvailable = strategies.has("password")
-      const otpAvailable = strategies.has("phone_code") || strategies.has("email_code")
-      setHasPassword(pwAvailable)
-      setHasOtp(otpAvailable)
-
+      // Priority: password (reveal the field) → OTP → social/passkey only.
       if (pwAvailable) {
-        // Preferred: reveal the password field inline (user can fall back to OTP
-        // from here when the account also supports one).
         expandPassword()
         setSubmitting(false)
         return
@@ -176,7 +180,10 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
         return
       }
 
-      // Only social / passkey available (e.g. a Google-only account).
+      // Only social / passkey available (e.g. a Google-only account). Drop any
+      // stale autofilled password and point the user at the buttons below.
+      setPwExpanded(false)
+      setPassword("")
       setError(t("auth_error_use_social"))
       setSubmitting(false)
     } catch (err) {
