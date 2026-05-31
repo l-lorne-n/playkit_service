@@ -15,6 +15,7 @@ import { SocialButtons } from "./social-buttons"
 
 const RESEND_COOLDOWN_SECONDS = 30
 type OtpStrategy = "phone_code" | "email_code"
+type FirstFactor = { strategy: string; phoneNumberId?: string; emailAddressId?: string }
 
 interface SignInFormProps {
   /** Pre-filled handle (e.g. when sign-up pivots a password-only account here). */
@@ -52,8 +53,12 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
   const [activeOtp, setActiveOtp] = useState<OtpStrategy | null>(null)
   const [otpFactorId, setOtpFactorId] = useState<string>("")
   const [hasPassword, setHasPassword] = useState(false)
+  const [hasOtp, setHasOtp] = useState(false)
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const passwordRef = useRef<HTMLInputElement | null>(null)
+  // First-factor candidates from the most recent signIn.create() RETURN value
+  // (the hook's `signIn` is not updated synchronously, so reading it is stale).
+  const factorsRef = useRef<FirstFactor[]>([])
 
   function startCooldown() {
     setResendIn(RESEND_COOLDOWN_SECONDS)
@@ -77,11 +82,8 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
     else router.push(target)
   }
 
-  function otpFactorIdFor(strategy: OtpStrategy): string | null {
-    const factors = signIn?.supportedFirstFactors ?? []
-    const f = factors.find((x) => x.strategy === strategy) as
-      | { phoneNumberId?: string; emailAddressId?: string }
-      | undefined
+  function findOtpFactorId(factors: FirstFactor[], strategy: OtpStrategy): string | null {
+    const f = factors.find((x) => x.strategy === strategy)
     if (!f) return null
     return strategy === "phone_code" ? f.phoneNumberId ?? null : f.emailAddressId ?? null
   }
@@ -98,6 +100,29 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
   function expandPassword() {
     setPwExpanded(true)
     setTimeout(() => passwordRef.current?.focus(), 60)
+  }
+
+  /**
+   * Prepare an OTP from a resolved factor list and move to the code step.
+   * `factors` MUST come from a `signIn.create()` return value — never the hook's
+   * `signIn.supportedFirstFactors`, which is stale right after create() and only
+   * lists identifier-free strategies (oauth/passkey), causing Clerk to reject the
+   * verification with `strategy_for_user_invalid`.
+   */
+  async function sendOtpAndGoToCode(factors: FirstFactor[], preferKind?: "phone" | "email"): Promise<boolean> {
+    const strategies = new Set(factors.map((f) => f.strategy))
+    const preferred: OtpStrategy = preferKind === "phone" ? "phone_code" : preferKind === "email" ? "email_code" : "phone_code"
+    const otpStrategy: OtpStrategy = strategies.has(preferred)
+      ? preferred
+      : strategies.has("phone_code") ? "phone_code" : "email_code"
+    const factorId = findOtpFactorId(factors, otpStrategy)
+    if (!factorId) { setError(t("auth_error_no_strategy")); return false }
+    await prepareOtp(otpStrategy, factorId)
+    setActiveOtp(otpStrategy)
+    setOtpFactorId(factorId)
+    startCooldown()
+    setStep("code")
+    return true
   }
 
   async function onSubmitHandle(e: FormEvent) {
@@ -124,39 +149,35 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
         return
       }
 
-      // Passwordless path — inspect factors and prefer an OTP channel.
-      await signIn.create({ identifier: detected.value })
+      // No password entered → fetch the account's factor candidates from Clerk.
+      // Read them from the create() RETURN value (the hook's `signIn` is stale
+      // here). Priority: password first, OTP as the fallback.
+      const created = await signIn.create({ identifier: detected.value })
       setResolvedIdentifier(detected.value)
-
-      const strategies = new Set((signIn.supportedFirstFactors ?? []).map((f) => f.strategy))
+      const factors = (created.supportedFirstFactors ?? []) as FirstFactor[]
+      factorsRef.current = factors
+      const strategies = new Set(factors.map((f) => f.strategy))
       const pwAvailable = strategies.has("password")
-      setHasPassword(pwAvailable)
       const otpAvailable = strategies.has("phone_code") || strategies.has("email_code")
-
-      if (otpAvailable) {
-        const preferred: OtpStrategy = detected.kind === "phone" ? "phone_code" : "email_code"
-        const otpStrategy: OtpStrategy = strategies.has(preferred)
-          ? preferred
-          : strategies.has("phone_code") ? "phone_code" : "email_code"
-        const factorId = otpFactorIdFor(otpStrategy)
-        if (!factorId) { setError(t("auth_error_no_strategy")); setSubmitting(false); return }
-        await prepareOtp(otpStrategy, factorId)
-        setActiveOtp(otpStrategy)
-        setOtpFactorId(factorId)
-        startCooldown()
-        setStep("code")
-        setSubmitting(false)
-        return
-      }
+      setHasPassword(pwAvailable)
+      setHasOtp(otpAvailable)
 
       if (pwAvailable) {
-        // Password-only account: reveal the field inline and ask for it.
+        // Preferred: reveal the password field inline (user can fall back to OTP
+        // from here when the account also supports one).
         expandPassword()
         setSubmitting(false)
         return
       }
 
-      setError(t("auth_error_no_strategy"))
+      if (otpAvailable) {
+        await sendOtpAndGoToCode(factors, detected.kind)
+        setSubmitting(false)
+        return
+      }
+
+      // Only social / passkey available (e.g. a Google-only account).
+      setError(t("auth_error_use_social"))
       setSubmitting(false)
     } catch (err) {
       setError(t(mapSignInError(firstClerkError(err))))
@@ -245,6 +266,20 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
     if (tickRef.current) clearInterval(tickRef.current)
   }
 
+  /** Fall back from the password field to an OTP (account supports both). */
+  async function onSwitchToCode() {
+    if (!signIn || submitting) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      await sendOtpAndGoToCode(factorsRef.current)
+    } catch (err) {
+      setError(t(mapSignInError(firstClerkError(err))))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   // -------- Step: code --------
   if (step === "code") {
     return (
@@ -328,15 +363,13 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
           {submitting ? t("auth_submitting") : t("login_continue")}
         </Button>
 
-        <div className="text-center">
-          <button
-            type="button"
-            onClick={() => { if (pwExpanded) { setPwExpanded(false); setPassword("") } else { expandPassword() } }}
-            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {pwExpanded ? t("auth_use_code") : t("auth_use_password")}
-          </button>
-        </div>
+        {pwExpanded && resolvedIdentifier && hasOtp ? (
+          <div className="text-center">
+            <button type="button" onClick={onSwitchToCode} disabled={submitting} className="text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50">
+              {t("auth_use_code")}
+            </button>
+          </div>
+        ) : null}
       </form>
 
       <SocialButtons onGoogle={onGoogle} googleLoading={googleLoading} disabled={submitting} onPasskey={onPasskey} passkeyLoading={passkeyLoading} />

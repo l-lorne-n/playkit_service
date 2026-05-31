@@ -75,8 +75,10 @@ export function SignUpForm() {
   /** Pivot to sign-in when the identifier already exists. */
   async function pivotToSignIn(identifier: string, preferred: OtpStrategy): Promise<boolean> {
     if (!signIn) { setError(t("error_auth_failed")); return false }
-    await signIn.create({ identifier })
-    const factors = signIn.supportedFirstFactors ?? []
+    // Read factors from the create() return value — the hook's `signIn` is stale
+    // here and only lists identifier-free strategies (oauth/passkey).
+    const inAttempt = await signIn.create({ identifier })
+    const factors = inAttempt.supportedFirstFactors ?? []
     const strategies = new Set(factors.map((f) => f.strategy))
     const otpStrategy: OtpStrategy | null = strategies.has(preferred)
       ? preferred
