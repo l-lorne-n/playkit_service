@@ -13,6 +13,42 @@
 export const SCOPE_PROJECT_KEY = "title"
 export const SCOPE_BUILD_KEY = "channel"
 
+/**
+ * Account/global routes that are NOT scoped to a title/channel and must never
+ * carry `?title=&channel=`. These operate at the owner/org level: wallet/org/
+ * settings live in the avatar menu, tokens/SDK in the sidebar's account zone —
+ * none of them read scope.
+ *
+ * This list is the SINGLE SOURCE OF TRUTH. Do NOT re-derive it from
+ * `DASHBOARD_NAV`'s account group — that group only lists tokens/SDK
+ * (wallet/org/settings were moved to the avatar menu) and would under-cover.
+ *
+ * Intentionally excludes path-scoped detail pages (`/title/…`, `/games/…`):
+ * they carry their identifiers in the path so a query scope is merely
+ * redundant there, and listing them would change what the header game-switcher
+ * does on those pages (it would navigate away on pick). Out of scope for the
+ * "account pages shouldn't self-redirect" fix this list backs.
+ */
+export const SCOPE_FREE_ROUTE_PREFIXES = [
+  "/wallet",
+  "/tokens",
+  "/sdk",
+  "/settings",
+  "/org",
+] as const
+
+/**
+ * True when `pathname` is a scope-free route (see
+ * {@link SCOPE_FREE_ROUTE_PREFIXES}). Matches the prefix exactly or at a path
+ * segment boundary, so `/settings` and `/settings/x` match but a hypothetical
+ * `/settings-export` would not.
+ */
+export function isScopeFreeRoute(pathname: string): boolean {
+  return SCOPE_FREE_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )
+}
+
 /** Fully-resolved scope carried through the dashboard shell. */
 export type DashboardScope = {
   /** `titles.id`. Backed by the `title` schema; surfaced as "Title" in UI. */

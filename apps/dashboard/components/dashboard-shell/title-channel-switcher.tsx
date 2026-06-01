@@ -23,6 +23,7 @@ import {
 } from "lucide-react"
 import {
   buildScopeUrl,
+  isScopeFreeRoute,
   parseScope,
   resolveScope,
   type DashboardScope,
@@ -88,6 +89,27 @@ export function TitleChannelSwitcher({ titles, orgRole, viewMode = "my" }: Props
   // Keep URL in sync with resolved scope. We only write when the URL is
   // out-of-date to avoid redirect loops on intentional path changes.
   React.useEffect(() => {
+    // Scope-free routes (wallet, tokens, sdk, settings, org, title/game
+    // detail) must never carry `?title=&channel=`. Don't add scope here, and
+    // strip any stale scope a bookmark/back-nav may have left — e.g. so
+    // `/settings?channel=X` renders the account page, not the game-scoped one.
+    if (isScopeFreeRoute(pathname)) {
+      if (requested.titleId || requested.channelId) {
+        const extras: Record<string, string> = {}
+        searchParams?.forEach((value, key) => {
+          if (key === "title" || key === "channel") return
+          extras[key] = value
+        })
+        // Preserve any `#hash` (wallet uses `#recharge`/`#consumption` for
+        // cmdk deep links) — usePathname() drops the fragment.
+        const hash =
+          typeof window !== "undefined" ? window.location.hash : ""
+        router.replace(buildScopeUrl(pathname, {}, extras) + hash, {
+          scroll: false,
+        })
+      }
+      return
+    }
     if (!resolved) return
     const sameTitle = requested.titleId === resolved.titleId
     const sameChannel =
@@ -111,6 +133,14 @@ export function TitleChannelSwitcher({ titles, orgRole, viewMode = "my" }: Props
 
   const navigateToScope = React.useCallback(
     (next: DashboardScope) => {
+      // From a scope-free page (wallet, settings, a different game's detail…)
+      // there's no scoped URL to update in place — writing scope here would
+      // just get stripped by the effect above. Take the user to the chosen
+      // game's overview instead, which is what switching scope means there.
+      if (isScopeFreeRoute(pathname)) {
+        router.replace(buildScopeUrl("/", next), { scroll: false })
+        return
+      }
       const extras: Record<string, string> = {}
       searchParams?.forEach((value, key) => {
         if (key === "title" || key === "channel") return
