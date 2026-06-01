@@ -193,8 +193,23 @@ export function ModelsPageShell({
     )
   }
 
+  // The playground panels are chat/generation layouts: composer pinned at the
+  // bottom, transcript scrolling internally. That requires this shell to have a
+  // DEFINITE height — it's the only definite-height node in the chain (every
+  // ancestor up to SidebarProvider is `min-h-svh`, a floor, never a ceiling), and
+  // that definiteness is what lets the inner `flex-1 overflow-y-auto` regions
+  // scroll instead of growing the page and pushing the composer below the fold.
+  // So we can't swap this for `flex-1`/content-stretch.
+  //
+  // What we CAN do is make the height exact instead of a hand-tuned guess: fill
+  // the viewport minus the real chrome — the header (`--header-height`, set on
+  // SidebarProvider) and the content wrapper's own vertical padding (layout.tsx:
+  // `p-4 pb-20` → 6rem below lg; `lg:p-5 lg:pb-5` → 2.5rem at lg). This removes
+  // the old `8rem` fudge (which left a gap and ignored the breakpoint padding
+  // change). `min-h-[480px]` keeps a usable floor on very short viewports.
+  // (The optional ViewAllBanner is still unaccounted for — same as before.)
   return (
-    <div className="flex h-[calc(100dvh-8rem)] min-h-[480px] overflow-hidden rounded-lg border bg-card">
+    <div className="flex h-[calc(100dvh_-_var(--header-height)_-_6rem)] lg:h-[calc(100dvh_-_var(--header-height)_-_2.5rem)] min-h-[480px] overflow-hidden rounded-lg border bg-card">
       {/* ── Desktop split layout (md+) ───────────────────────────────────── */}
       <div className="hidden w-72 shrink-0 flex-col border-r md:flex">
         {browser}
