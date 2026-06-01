@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl"
 import { TextPanel } from "./text-panel"
 import { ImagePanel } from "./image-panel"
 import { VoicePanel } from "./voice-panel"
+import { SpeechPanel } from "./speech-panel"
 import { ThreeDPanel } from "./three-d-panel"
 import type { ModelCapability, ModelRow } from "../_types"
 import {
@@ -114,8 +115,8 @@ export function PlaygroundTab({ capability, model, hasChannel, gameId }: Props) 
       )
     case "tts":
       return (
-        <div className="flex h-full min-h-0 items-center justify-center p-6 text-center text-sm text-muted-foreground">
-          {t("models.playground.ttsSoon")}
+        <div className="h-full min-h-0">
+          <SpeechPanel model={model} />
         </div>
       )
     case "3d":

@@ -110,3 +110,12 @@ export function useTranscriptionClient(modelName: string | null) {
     [sdk, modelName],
   )
 }
+
+/** Memoized text-to-speech client keyed by modelName. */
+export function useTTSClient(modelName: string | null) {
+  const sdk = useSDK()
+  return React.useMemo(
+    () => (modelName ? sdk.createTTSClient(modelName) : null),
+    [sdk, modelName],
+  )
+}
