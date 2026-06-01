@@ -15,11 +15,10 @@
     "header": {
       "loading": "加载中...",
       "console": "开发控制台",
-      "registerDeveloper": "注册开发者",
       "docs": "文档",
       "login": "登录",
-      "becomeDeveloper": "成为开发者",
-      "playerPortal": "玩家中心"
+      "developer": "我是开发者",
+      "player": "我是玩家"
     },
     "hero": {
       "mainTitle": "毫不费力地设计AI原生游戏",

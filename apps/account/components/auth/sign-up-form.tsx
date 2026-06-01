@@ -248,7 +248,7 @@ export function SignUpForm() {
         {error ? <p className="text-center text-sm text-destructive">{error}</p> : null}
         <Button type="submit" className="h-11 w-full" disabled={submitting || code.length < 6}>
           {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          {submitting ? t("auth_submitting") : (intent === "signIn" ? t("verify_signin_button") : t("verify_signup_button"))}
+          {submitting ? t("auth_submitting") : (intent === "signIn" ? t("auth_signin_submit") : t("auth_signup_submit"))}
         </Button>
         <div className="text-center">
           <button type="button" onClick={onResend} disabled={resendIn > 0} className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors">

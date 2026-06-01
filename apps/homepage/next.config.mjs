@@ -35,6 +35,9 @@ const nextConfig = {
       // Forward /api/docs/* to Dashboard service (vibe-coding game picker on docs.playkit.ai).
       // Must be same-origin as playkit.ai so Clerk's per-subdomain __session cookie is carried.
       { source: '/api/docs/:path*', destination: `${dashboardUrl}/api/docs/:path*` },
+      // User role lives in the Dashboard service (session-based). Same-origin so
+      // Clerk's __session cookie is carried; drives the developer/player button order.
+      { source: '/api/user/role', destination: `${dashboardUrl}/api/user/role` },
     ]
 
     if (authenticatorUrl) {

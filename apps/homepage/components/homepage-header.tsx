@@ -3,6 +3,7 @@
 import { SignedIn, SignedOut, SignInButton } from "@clerk/nextjs"
 import { Button } from "@playkit/ui/button"
 import { UserNav } from "@/components/user-nav"
+import { AccessButtons } from "@/components/access-buttons"
 import { ErrorBoundary } from "@playkit/ui/error-boundary"
 import Image from "next/image"
 import { motion } from "framer-motion"
@@ -10,26 +11,7 @@ import { BookOpenIcon } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { dashboardUrl } from "@/lib/dashboard-url"
-
-// Signed-in users go straight to the dashboard console (separate origin).
-function DashboardButton() {
-  const t = useTranslations("homepage.header")
-
-  return (
-    <Link href={dashboardUrl()}>
-      <ErrorBoundary name="DashboardAccessButton">
-        <motion.div
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          <Button size="sm" className="font-pixel bg-cyan-600 hover:bg-cyan-500 text-black border-b-2 border-cyan-800 active:border-b-0 active:translate-y-1 transition-all rounded-none">
-            {t("console")}
-          </Button>
-        </motion.div>
-      </ErrorBoundary>
-    </Link>
-  )
-}
+import { playerUrl } from "@/lib/player-url"
 
 export function HomepageHeader() {
   const t = useTranslations("homepage.header")
@@ -62,12 +44,16 @@ export function HomepageHeader() {
             </motion.div>
           </Link>
           <SignedOut>
-            <SignInButton>
-              <Button size="sm" className="font-pixel bg-gray-800 text-white hover:bg-gray-700 border border-gray-600 rounded-none">{t("login")}</Button>
+            {/* Developer signs in → dashboard; Player signs in → player app. */}
+            <SignInButton forceRedirectUrl={dashboardUrl()}>
+              <Button size="sm" className="font-pixel bg-cyan-600 hover:bg-cyan-500 text-black border-b-2 border-cyan-800 active:border-b-0 active:translate-y-1 transition-all rounded-none">{t("developer")}</Button>
+            </SignInButton>
+            <SignInButton forceRedirectUrl={playerUrl()}>
+              <Button size="sm" className="font-pixel bg-gray-800 text-white hover:bg-gray-700 border border-gray-600 rounded-none">{t("player")}</Button>
             </SignInButton>
           </SignedOut>
           <SignedIn>
-            <DashboardButton />
+            <AccessButtons />
             <div className="ml-2 pl-2 border-l border-gray-700">
                <ErrorBoundary name="UserNav-Header">
                  <UserNav />

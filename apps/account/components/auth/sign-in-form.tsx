@@ -308,7 +308,7 @@ export function SignInForm({ initialHandle }: SignInFormProps) {
         {error ? <p className="text-center text-sm text-destructive">{error}</p> : null}
         <Button type="submit" className="h-11 w-full" disabled={submitting || code.length < 6}>
           {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          {submitting ? t("auth_submitting") : t("verify_signin_button")}
+          {submitting ? t("auth_submitting") : t("auth_signin_submit")}
         </Button>
         <div className="flex items-center justify-between text-xs">
           {hasPassword ? (

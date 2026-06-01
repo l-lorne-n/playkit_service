@@ -15,11 +15,10 @@
     "header": {
       "loading": "Loading...",
       "console": "Console",
-      "registerDeveloper": "Register Developer",
       "docs": "Docs",
       "login": "Login",
-      "becomeDeveloper": "Become a Developer",
-      "playerPortal": "Player Portal"
+      "developer": "I'm a Developer",
+      "player": "I'm a Player"
     },
     "hero": {
       "mainTitle": "Design AI-Native Games in Easy Mode",
