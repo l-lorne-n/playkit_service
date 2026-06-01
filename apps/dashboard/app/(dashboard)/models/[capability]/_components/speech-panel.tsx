@@ -94,8 +94,10 @@ export function SpeechPanel({ model }: Props) {
       </div>
 
       <div className="flex min-h-0 flex-1">
-        {/* Left: config */}
-        <div className="flex w-72 shrink-0 flex-col gap-3 border-r p-3">
+        {/* Left: config — min-h-0 + overflow-y-auto so the controls scroll
+            inside the fixed-height playground slot instead of being clipped
+            (the parent shell wraps this panel in overflow-hidden). */}
+        <div className="flex w-72 min-h-0 shrink-0 flex-col gap-3 overflow-y-auto border-r p-3">
           <div className="flex flex-1 flex-col">
             <Label className="mb-1 block text-[12px]">文本</Label>
             <Textarea
