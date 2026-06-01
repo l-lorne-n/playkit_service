@@ -249,7 +249,7 @@ function Footer() {
             <h4 className="font-pixel text-gray-400 mb-4 uppercase">{t("resources")}</h4>
             <ul className="space-y-2 text-gray-600">
               <li><Link href="https://docs.playkit.ai" className="hover:text-cyan-400 transition-colors">{t("documentation")}</Link></li>
-              <li><Link href={dashboardUrl("/api-reference")} className="hover:text-cyan-400 transition-colors">{t("apiReference")}</Link></li>
+              <li><Link href="https://docs.playkit.ai/api-reference" className="hover:text-cyan-400 transition-colors">{t("apiReference")}</Link></li>
               <li><Link href={dashboardUrl("/sdk")} className="hover:text-cyan-400 transition-colors">{t("sdkDownload")}</Link></li>
             </ul>
           </div>
