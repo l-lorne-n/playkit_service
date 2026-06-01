@@ -7,6 +7,19 @@ const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@playkit/ui"],
 
+  // The dashboard is a separate app deployed at its own origin. The homepage no
+  // longer serves a `/dashboard` route, so capture the legacy path (and any
+  // sub-path) and redirect to the dashboard origin. Mirrors the localhost
+  // fallback used in the rewrites below and lib/dashboard-url.ts.
+  async redirects() {
+    const dashboardUrl = process.env.NEXT_PUBLIC_DASHBOARD_URL || 'http://localhost:15601'
+
+    return [
+      { source: '/dashboard', destination: dashboardUrl, permanent: false },
+      { source: '/dashboard/:path*', destination: `${dashboardUrl}/:path*`, permanent: false },
+    ]
+  },
+
   // Backward compatibility: forward API requests to appropriate services
   async rewrites() {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:15603'
