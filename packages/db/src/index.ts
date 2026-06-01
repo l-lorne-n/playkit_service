@@ -480,6 +480,9 @@ export * from "./operations/token-channels"
 // Export token config functions
 export * from "./operations/token-config"
 
+// Stripe webhook 入账处理（充值入账的唯一可信路径，含幂等抢占）
+export * from "./operations/stripe-webhook"
+
 // Export token balance functions
 export * from "./operations/token-balance"
 

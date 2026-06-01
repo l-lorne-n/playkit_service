@@ -3,11 +3,10 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { toast } from "sonner"
 import {
+  CheckCircle2,
   CreditCard,
   Gift,
-  Loader2,
   PlusCircle,
   Ticket,
   TrendingDown,
@@ -26,6 +25,12 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   Input,
   Tabs,
   TabsContent,
@@ -223,26 +228,11 @@ function GiftCodeCard({
 }) {
   const router = useRouter()
   const [code, setCode] = React.useState("")
-  const [pending, startTransition] = React.useTransition()
+  const [confirmOpen, setConfirmOpen] = React.useState(false)
+  // 兑换成功后展示的到账金额；非 null 即打开成功弹窗。
+  const [successAmount, setSuccessAmount] = React.useState<number | null>(null)
 
-  const submit = () => {
-    const trimmed = code.trim()
-    if (!trimmed || pending) return
-    startTransition(async () => {
-      const result = await redeemGiftCodeAction({ code: trimmed })
-      if (result.ok) {
-        toast.success(t("giftCode.success"), {
-          description: t("giftCode.successDesc", {
-            amount: formatUsdAmount(result.data.amountUsd),
-          }),
-        })
-        setCode("")
-        router.refresh()
-      } else {
-        toast.error(t("giftCode.error"), { description: result.message })
-      }
-    })
-  }
+  const trimmed = code.trim()
 
   return (
     <Card id="gift-code">
@@ -259,22 +249,57 @@ function GiftCodeCard({
             value={code}
             onChange={(e) => setCode(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") submit()
+              if (e.key === "Enter" && trimmed) setConfirmOpen(true)
             }}
             placeholder={t("giftCode.placeholder")}
-            disabled={pending}
             className="font-mono uppercase sm:max-w-xs"
           />
-          <Button onClick={submit} disabled={pending || !code.trim()}>
-            {pending ? (
-              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-            ) : (
-              <Ticket className="mr-1 h-4 w-4" />
-            )}
+          <Button onClick={() => setConfirmOpen(true)} disabled={!trimmed}>
+            <Ticket className="mr-1 h-4 w-4" />
             {t("giftCode.cta")}
           </Button>
         </div>
       </CardContent>
+
+      {/* 点击兑换后先确认 */}
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={t("giftCode.confirm.title")}
+        description={t("giftCode.confirm.desc", { code: trimmed })}
+        confirmLabel={t("giftCode.cta")}
+        action={() => redeemGiftCodeAction({ code: trimmed })}
+        onSuccess={(data) => {
+          setCode("")
+          setSuccessAmount(data.amountUsd)
+          router.refresh()
+        }}
+      />
+
+      {/* 兑换成功后的结果弹窗（非静默） */}
+      <Dialog
+        open={successAmount !== null}
+        onOpenChange={(o) => !o && setSuccessAmount(null)}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-green-600" />
+              {t("giftCode.success")}
+            </DialogTitle>
+            <DialogDescription>
+              {t("giftCode.successDesc", {
+                amount: formatUsdAmount(successAmount ?? 0),
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setSuccessAmount(null)}>
+              {t("giftCode.done")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }
@@ -286,7 +311,10 @@ function GiftsCard({
   gifts: AvailableGift[]
   t: ReturnType<typeof useTranslations>
 }) {
+  const router = useRouter()
   const [target, setTarget] = React.useState<AvailableGift | null>(null)
+  // 领取成功后展示的礼包名；非 null 即打开成功弹窗。
+  const [successName, setSuccessName] = React.useState<string | null>(null)
   if (gifts.length === 0) return null
   return (
     <Card id="gifts">
@@ -330,10 +358,36 @@ function GiftsCard({
           title={t("gifts.confirm.title")}
           description={t("gifts.confirm.desc", { name: target.displayName })}
           confirmLabel={t("gifts.claim")}
-          successToast={t("gifts.success")}
           action={() => redeemDeveloperGiftAction({ giftName: target.name })}
+          onSuccess={(data) => {
+            setSuccessName(data.giftName)
+            router.refresh()
+          }}
         />
       ) : null}
+
+      {/* 领取成功后的结果弹窗（非静默） */}
+      <Dialog
+        open={successName !== null}
+        onOpenChange={(o) => !o && setSuccessName(null)}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-green-600" />
+              {t("gifts.success")}
+            </DialogTitle>
+            <DialogDescription>
+              {t("gifts.successDesc", { name: successName ?? "" })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setSuccessName(null)}>
+              {t("giftCode.done")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }

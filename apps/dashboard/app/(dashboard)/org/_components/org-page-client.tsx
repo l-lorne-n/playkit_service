@@ -3,16 +3,16 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { OrganizationProfile } from "@clerk/nextjs"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@playkit/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@playkit/ui/avatar"
 import { Badge } from "@playkit/ui/badge"
 import { Separator } from "@playkit/ui/separator"
-import { Building2, User, Gamepad2, Wallet, Users, Calendar } from "lucide-react"
+import { Building2, User, Gamepad2, Wallet, Users, Calendar, LayoutDashboard } from "lucide-react"
 import {
   useCommandPaletteExtras,
   type PaletteItem,
 } from "@/components/dashboard-shell/command-palette"
-import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 import { formatUsdAmount } from "@/lib/currency-display"
 
 type OrgProps = {
@@ -64,64 +64,77 @@ function StatItem({
   )
 }
 
+/**
+ * Clerk `<OrganizationProfile />` styled to sit flush inside the dashboard
+ * content area (no second card chrome, full width). Keeps its own navbar so
+ * General / Members / invitations / domains all work out of the box. The
+ * component localizes via the `localization` prop on `<ClerkProvider>` (set in
+ * `app/layout.tsx`), so no per-element copy is needed here.
+ */
+const ORG_PROFILE_APPEARANCE = {
+  elements: {
+    rootBox: "w-full",
+    cardBox: "w-full max-w-none rounded-lg border border-border shadow-none",
+    // The component renders its own surface; let the page background show
+    // through so it matches sibling dashboard pages.
+    card: "bg-card",
+    navbar: "border-r border-border",
+    pageScrollBox: "px-6",
+  },
+} as const
+
 export function OrgPageClient(props: Props) {
-  const tShell = useTranslations("dashboard.shell.sidebar")
+  const t = useTranslations("dashboard.org")
   const router = useRouter()
 
-  useScrollToHash()
-
-  // palette registration: surface Org sub-sections in Cmd+K
+  // Surface the Organization page in Cmd+K. We deep-link only to /org itself —
+  // Clerk owns the internal tab routes, so we don't hardcode their segments.
   const paletteItems = React.useMemo<PaletteItem[]>(() => {
-    const group = tShell("account.org")
-    const parentPath = [tShell("group.account"), tShell("account.org")]
-    const mk = (
-      slug: string,
-      label: string,
-      keywords: string[],
-    ): PaletteItem => ({
-      id: `nav:/org#${slug}`,
-      label,
-      group,
-      parentPath,
-      kind: "navigate",
-      keywords,
-      onSelect: () => router.push(`/org#${slug}`),
-    })
     return [
-      mk("profile", "Profile", [
-        "profile",
-        "organization",
-        "workspace",
-        "组织",
-        "工作区",
-        "资料",
-      ]),
-      mk("stats", "Stats", [
-        "stats",
-        "members",
-        "games",
-        "balance",
-        "成员",
-        "游戏",
-        "余额",
-        "统计",
-      ]),
+      {
+        id: "nav:/org",
+        label: t("paletteOrg"),
+        group: t("paletteOrg"),
+        kind: "navigate",
+        keywords: [
+          "org",
+          "organization",
+          "members",
+          "invite",
+          "roles",
+          "workspace",
+          "组织",
+          "成员",
+          "邀请",
+          "角色",
+          "工作区",
+        ],
+        onSelect: () => router.push("/org"),
+      },
     ]
-  }, [router, tShell])
+  }, [router, t])
 
   useCommandPaletteExtras("account-org", paletteItems)
 
   if (props.kind === "organization") {
-    const createdDate = new Date(props.orgCreatedAt).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    })
+    const createdDate = new Date(props.orgCreatedAt).toLocaleDateString(
+      undefined,
+      { year: "numeric", month: "long", day: "numeric" },
+    )
 
     return (
-      <div className="space-y-4">
-        <Card id="profile">
-          <CardHeader>
+      <OrganizationProfile
+        routing="path"
+        path="/org"
+        appearance={ORG_PROFILE_APPEARANCE}
+      >
+        {/* Custom landing page: keep the existing at-a-glance stats. */}
+        <OrganizationProfile.Page
+          label={t("overview")}
+          url="overview"
+          labelIcon={<LayoutDashboard className="h-4 w-4" />}
+        >
+          <div className="space-y-6">
             <div className="flex items-center gap-4">
               <Avatar className="h-16 w-16">
                 <AvatarImage src={props.orgImageUrl} alt={props.orgName} />
@@ -130,38 +143,38 @@ export function OrgPageClient(props: Props) {
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1">
-                <CardTitle className="text-xl">{props.orgName}</CardTitle>
+                <h2 className="text-xl font-semibold">{props.orgName}</h2>
                 {props.orgSlug && (
-                  <CardDescription className="font-mono text-sm">
+                  <p className="font-mono text-sm text-muted-foreground">
                     @{props.orgSlug}
-                  </CardDescription>
+                  </p>
                 )}
               </div>
-              <Badge variant="secondary">Organization</Badge>
+              <Badge variant="secondary">{t("orgBadge")}</Badge>
             </div>
-          </CardHeader>
-          <CardContent>
-            <Separator className="mb-6" />
-            <div
-              id="stats"
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-            >
-              <StatItem icon={Users} label="Members" value={props.memberCount} />
-              <StatItem icon={Gamepad2} label="Games" value={props.gamesCount} />
+            <Separator />
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <StatItem icon={Users} label={t("members")} value={props.memberCount} />
+              <StatItem icon={Gamepad2} label={t("games")} value={props.gamesCount} />
               <StatItem
                 icon={Wallet}
-                label="Wallet Balance"
+                label={t("balance")}
                 value={formatBalance(props.balanceUsd)}
               />
-              <StatItem icon={Calendar} label="Created" value={createdDate} />
+              <StatItem icon={Calendar} label={t("created")} value={createdDate} />
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </OrganizationProfile.Page>
+
+        {/* Reorder Clerk's default pages to sit after the overview. */}
+        <OrganizationProfile.Page label="general" />
+        <OrganizationProfile.Page label="members" />
+      </OrganizationProfile>
     )
   }
 
-  // Personal workspace
+  // Personal workspace — there is no organization to manage. Keep the
+  // read-only summary and point the user at creating an org for team features.
   return (
     <div className="space-y-4">
       <Card id="profile">
@@ -181,19 +194,20 @@ export function OrgPageClient(props: Props) {
                 <CardDescription>{props.userEmail}</CardDescription>
               )}
             </div>
-            <Badge variant="outline">Personal Workspace</Badge>
+            <Badge variant="outline">{t("personalBadge")}</Badge>
           </div>
         </CardHeader>
         <CardContent>
           <Separator className="mb-6" />
-          <div id="stats" className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <StatItem icon={Gamepad2} label="Games" value={props.gamesCount} />
+          <div id="stats" className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <StatItem icon={Gamepad2} label={t("games")} value={props.gamesCount} />
             <StatItem
               icon={Wallet}
-              label="Wallet Balance"
+              label={t("balance")}
               value={formatBalance(props.balanceUsd)}
             />
           </div>
+          <p className="mt-6 text-sm text-muted-foreground">{t("personalHint")}</p>
         </CardContent>
       </Card>
     </div>

@@ -63,7 +63,8 @@
         "dialogDesc": "领取的礼包将计入钱包余额。",
         "claimSuccess": "领取成功",
         "claimSuccessDesc": "{name} 已到账。",
-        "claimFailed": "领取失败"
+        "claimFailed": "领取失败",
+        "done": "完成"
       }
     },
     "settings": {
@@ -141,7 +142,8 @@
         "confirm": {
           "title": "确认领取？",
           "desc": "你将获得 {name}"
-        }
+        },
+        "successDesc": "已领取 {name}。"
       },
       "recharges": {
         "tab": "充值",
@@ -172,7 +174,12 @@
         "cta": "兑换",
         "success": "兑换成功",
         "successDesc": "已到账 {amount}",
-        "error": "兑换失败"
+        "error": "兑换失败",
+        "confirm": {
+          "title": "确认兑换？",
+          "desc": "确认兑换 {code}？余额将计入你的钱包。"
+        },
+        "done": "完成"
       }
     },
     "sdk": {
@@ -1854,6 +1861,17 @@
       "confirmRecharge": "确认充值 {amount}",
       "paymentMethodCn": "支持信用卡、支付宝、微信支付，由 Stripe 安全处理",
       "paymentMethodIntl": "支持信用卡支付，由 Stripe 安全处理"
+    },
+    "org": {
+      "overview": "概览",
+      "members": "成员",
+      "games": "游戏",
+      "balance": "钱包余额",
+      "created": "创建于",
+      "orgBadge": "组织",
+      "personalBadge": "个人工作区",
+      "personalHint": "个人工作区暂无团队管理。创建组织后即可邀请成员、分配角色。",
+      "paletteOrg": "组织"
     }
   },
   "common": {

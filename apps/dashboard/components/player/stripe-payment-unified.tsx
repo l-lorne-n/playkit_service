@@ -47,6 +47,9 @@ function PaymentFormContent({
   const stripe = useStripe()
   const elements = useElements()
   const [isProcessing, setIsProcessing] = useState(false)
+  // PaymentElement（卡号 iframe）异步加载，stripe/elements 会先于它就绪。
+  // 在它 onReady 之前禁用支付按钮，避免在表单未准备好时点击。
+  const [elementReady, setElementReady] = useState(false)
   const [paymentStatus, setPaymentStatus] = useState<'idle' | 'processing' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const t = useTranslations("common.payment")
@@ -149,6 +152,7 @@ function PaymentFormContent({
       </div>
 
       <PaymentElement
+        onReady={() => setElementReady(true)}
         options={{
           layout: "tabs",
           paymentMethodOrder: showCnyEstimate
@@ -176,13 +180,13 @@ function PaymentFormContent({
         </Button>
         <Button
           type="submit"
-          disabled={!stripe || !elements || isProcessing}
+          disabled={!stripe || !elements || !elementReady || isProcessing}
           className="flex-1"
         >
-          {isProcessing ? (
+          {isProcessing || !elementReady ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {t("processing")}
+              {isProcessing ? t("processing") : t("preparingPayment")}
             </>
           ) : (
             t("pay", { amount: amountUsd.toFixed(2) })

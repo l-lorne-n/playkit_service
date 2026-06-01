@@ -277,6 +277,8 @@ export const gift_code_redemptions = pgTable("gift_code_redemptions", {
 			foreignColumns: [gift_codes.id],
 			name: "gift_code_redemptions_gift_code_id_fkey"
 		}),
+	// 每个用户对同一兑换码只能兑换一次（DB 层强约束，防止并发重复入账）
+	unique("gift_code_redemptions_gift_code_id_user_id_key").on(table.gift_code_id, table.user_id),
 ]);
 
 export const device_auth_sessions = pgTable("device_auth_sessions", {

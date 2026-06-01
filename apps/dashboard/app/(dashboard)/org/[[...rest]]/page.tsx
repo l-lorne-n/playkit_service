@@ -3,7 +3,7 @@ import { requirePlatformRole } from "@playkit/auth/server"
 import { clerkClient, currentUser } from "@clerk/nextjs/server"
 import { getOwnerContext } from "@/utils/owner"
 import { getGamesByOwner, getWallet } from "@playkit/db"
-import { OrgPageClient } from "./_components/org-page-client"
+import { OrgPageClient } from "../_components/org-page-client"
 
 export const metadata: Metadata = {
   title: "Organization · PlayKit",

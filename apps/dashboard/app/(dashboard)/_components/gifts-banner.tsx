@@ -4,7 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
-import { Gift, Loader2 } from "lucide-react"
+import { CheckCircle2, Gift, Loader2 } from "lucide-react"
 import {
   Button,
   Card,
@@ -12,6 +12,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@playkit/ui"
@@ -26,9 +27,11 @@ export function GiftsBanner({ gifts }: { gifts: AvailableGift[] }) {
   const [open, setOpen] = React.useState(false)
   const [dismissed, setDismissed] = React.useState(false)
   const [claiming, setClaiming] = React.useState<string | null>(null)
+  // 领取成功后展示的礼包名；非 null 即打开成功弹窗。
+  const [successName, setSuccessName] = React.useState<string | null>(null)
   const confettiRef = React.useRef<ConfettiRef>(null)
 
-  if (gifts.length === 0 || dismissed) return null
+  if ((gifts.length === 0 || dismissed) && successName === null) return null
 
   const claim = (gift: AvailableGift) => {
     if (claiming) return
@@ -36,11 +39,9 @@ export function GiftsBanner({ gifts }: { gifts: AvailableGift[] }) {
     void redeemDeveloperGiftAction({ giftName: gift.name })
       .then((result) => {
         if (result.ok) {
-          toast.success(t("claimSuccess"), {
-            description: t("claimSuccessDesc", { name: gift.displayName }),
-          })
-          confettiRef.current?.fire({})
           setOpen(false)
+          setSuccessName(gift.displayName)
+          confettiRef.current?.fire({})
           router.refresh()
         } else {
           toast.error(t("claimFailed"), { description: result.message })
@@ -50,9 +51,14 @@ export function GiftsBanner({ gifts }: { gifts: AvailableGift[] }) {
   }
 
   const lead = gifts[0]
+  // 横幅本体仅在有可领取礼包且未关闭时显示；成功弹窗独立渲染，
+  // 这样领取后即使礼包列表（refresh 后）清空，成功提示仍会保留。
+  const showBanner = gifts.length > 0 && !dismissed
 
   return (
     <>
+      {showBanner && lead ? (
+      <React.Fragment>
       <div className="relative">
         <Card className="border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 dark:border-amber-900/40 dark:from-amber-950/30 dark:to-orange-950/20">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -138,6 +144,29 @@ export function GiftsBanner({ gifts }: { gifts: AvailableGift[] }) {
               </div>
             ))}
           </div>
+        </DialogContent>
+      </Dialog>
+      </React.Fragment>
+      ) : null}
+
+      {/* 领取成功后的结果弹窗（非静默） */}
+      <Dialog
+        open={successName !== null}
+        onOpenChange={(o) => !o && setSuccessName(null)}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-green-600" />
+              {t("claimSuccess")}
+            </DialogTitle>
+            <DialogDescription>
+              {t("claimSuccessDesc", { name: successName ?? "" })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setSuccessName(null)}>{t("done")}</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

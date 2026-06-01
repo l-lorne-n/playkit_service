@@ -63,7 +63,8 @@
         "dialogDesc": "Claimed gifts are added to your wallet balance.",
         "claimSuccess": "Gift claimed",
         "claimSuccessDesc": "{name} added to your wallet.",
-        "claimFailed": "Could not claim"
+        "claimFailed": "Could not claim",
+        "done": "Done"
       }
     },
     "settings": {
@@ -141,7 +142,8 @@
         "confirm": {
           "title": "Claim this gift?",
           "desc": "You will receive {name}."
-        }
+        },
+        "successDesc": "{name} has been added to your wallet."
       },
       "recharges": {
         "tab": "Top-ups",
@@ -172,7 +174,12 @@
         "cta": "Redeem",
         "success": "Code redeemed",
         "successDesc": "{amount} added to your wallet.",
-        "error": "Could not redeem"
+        "error": "Could not redeem",
+        "confirm": {
+          "title": "Redeem this code?",
+          "desc": "Redeem code {code}? The balance will be added to your wallet."
+        },
+        "done": "Done"
       }
     },
     "sdk": {
@@ -1854,6 +1861,17 @@
       "confirmRecharge": "Confirm recharge {amount}",
       "paymentMethodCn": "Supports credit card, Alipay, WeChat Pay, secured by Stripe",
       "paymentMethodIntl": "Supports credit card payment, secured by Stripe"
+    },
+    "org": {
+      "overview": "Overview",
+      "members": "Members",
+      "games": "Games",
+      "balance": "Wallet Balance",
+      "created": "Created",
+      "orgBadge": "Organization",
+      "personalBadge": "Personal Workspace",
+      "personalHint": "Team management isn't available in a personal workspace. Create an organization to invite members and assign roles.",
+      "paletteOrg": "Organization"
     }
   },
   "common": {

@@ -76,7 +76,8 @@
         "dialogDesc": "領取的禮包將計入錢包餘額。",
         "claimSuccess": "領取成功",
         "claimSuccessDesc": "{name} 已到帳。",
-        "claimFailed": "領取失敗"
+        "claimFailed": "領取失敗",
+        "done": "完成"
       }
     },
     "settings": {
@@ -154,7 +155,8 @@
         "confirm": {
           "title": "確認領取？",
           "desc": "你將獲得 {name}"
-        }
+        },
+        "successDesc": "已領取 {name}。"
       },
       "recharges": {
         "tab": "儲值",
@@ -185,7 +187,12 @@
         "cta": "兌換",
         "success": "兌換成功",
         "successDesc": "已到帳 {amount}",
-        "error": "兌換失敗"
+        "error": "兌換失敗",
+        "confirm": {
+          "title": "確認兌換？",
+          "desc": "確認兌換 {code}？餘額將計入你的錢包。"
+        },
+        "done": "完成"
       }
     },
     "sdk": {
@@ -1871,6 +1878,17 @@
       "confirmRecharge": "確認儲值 {amount}",
       "paymentMethodCn": "支援信用卡、支付寶、微信支付，由 Stripe 安全處理",
       "paymentMethodIntl": "支援信用卡支付，由 Stripe 安全處理"
+    },
+    "org": {
+      "overview": "概覽",
+      "members": "成員",
+      "games": "遊戲",
+      "balance": "錢包餘額",
+      "created": "建立於",
+      "orgBadge": "組織",
+      "personalBadge": "個人工作區",
+      "personalHint": "個人工作區暫無團隊管理。建立組織後即可邀請成員、指派角色。",
+      "paletteOrg": "組織"
     }
   },
   "common": {

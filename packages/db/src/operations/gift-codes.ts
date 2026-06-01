@@ -122,34 +122,60 @@ export async function redeemGiftCode(
     // credits 字段直接就是 USD 金额
     const usdAmount = Number(giftCode.credits)
 
-    // 1. 使用 unified_wallet 添加余额（会自动记录交易）
-    await rechargeWallet(userId, usdAmount, {
-      paymentMethod: 'gift_code',
-      paymentId: giftCode.id,
-      description: `Gift code redeemed: ${code} (+$${usdAmount.toFixed(2)})`,
-      metadata: {
-        gift_code: code,
-        gift_code_id: giftCode.id,
-      },
-    })
+    // 1. 先抢占式写入兑换记录。靠 (gift_code_id, user_id) 唯一约束兜底：
+    //    上面的预检查存在 TOCTOU 竞态，真正保证「每人每码只能兑换一次」的是这条插入——
+    //    并发重复提交时只有一条能写入，其余被唯一约束拦下，绝不重复入账。
+    let redemptionId: string
+    try {
+      const [row] = await db
+        .insert(gift_code_redemptions)
+        .values({
+          gift_code_id: giftCode.id,
+          user_id: userId,
+          credits_received: giftCode.credits,
+        })
+        .returning({ id: gift_code_redemptions.id })
+      redemptionId = row.id
+    } catch (insertError) {
+      // 23505 = unique_violation：该用户已兑换过此码。
+      if ((insertError as { code?: string })?.code === "23505") {
+        return { success: false, message: "You have already redeemed this gift code" }
+      }
+      throw insertError
+    }
 
-    // 2. Record redemption
-    await db
-      .insert(gift_code_redemptions)
-      .values({
-        gift_code_id: giftCode.id,
-        user_id: userId,
-        credits_received: giftCode.credits,
+    // 2. 入账。失败则补偿删除刚写入的兑换记录，让用户可重试（避免「占了名额却没到账」）。
+    try {
+      await rechargeWallet(userId, usdAmount, {
+        paymentMethod: 'gift_code',
+        paymentId: giftCode.id,
+        description: `Gift code redeemed: ${code} (+$${usdAmount.toFixed(2)})`,
+        metadata: {
+          gift_code: code,
+          gift_code_id: giftCode.id,
+        },
       })
+    } catch (rechargeError) {
+      console.error("[DATABASE] Recharge failed, rolling back redemption:", rechargeError)
+      await db
+        .delete(gift_code_redemptions)
+        .where(eq(gift_code_redemptions.id, redemptionId))
+        .catch((e) => console.error("[DATABASE] Failed to roll back redemption:", e))
+      return { success: false, message: "Failed to redeem gift code. Please try again." }
+    }
 
-    // 3. Update gift code usage count
-    await db
-      .update(gift_codes)
-      .set({
-        current_uses: drizzleSql`${gift_codes.current_uses} + 1`,
-        updated_at: drizzleSql`CURRENT_TIMESTAMP`,
-      })
-      .where(eq(gift_codes.id, giftCode.id))
+    // 3. 累加使用次数（非关键路径，失败不影响已入账结果）。
+    try {
+      await db
+        .update(gift_codes)
+        .set({
+          current_uses: drizzleSql`${gift_codes.current_uses} + 1`,
+          updated_at: drizzleSql`CURRENT_TIMESTAMP`,
+        })
+        .where(eq(gift_codes.id, giftCode.id))
+    } catch (usageError) {
+      console.error("[DATABASE] Failed to bump gift code usage count:", usageError)
+    }
 
     console.log("[DATABASE] Gift code redeemed successfully:", code, "USD:", usdAmount.toFixed(2))
 
