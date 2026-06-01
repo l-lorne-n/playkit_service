@@ -1,7 +1,13 @@
 import type { ReactNode } from "react"
-import { AuthScreen, AuthCard } from "./auth-card"
+import Image from "next/image"
 
 interface AuthShellProps {
+  /** Left key-art image (random game cover, chosen on the server). */
+  artSrc: string
+  /** Hero headline + sub copy on the art panel (varies by redirect audience). */
+  heroTitle: ReactNode
+  heroDesc: ReactNode
+  /** Form column heading + subtitle. */
   title: ReactNode
   subtitle?: ReactNode
   children: ReactNode
@@ -10,26 +16,40 @@ interface AuthShellProps {
 }
 
 /**
- * Shell for the standalone sign-in / sign-up screens: a centered title +
- * subtitle above the form, with an optional footer link below the card. Built
- * on the shared `AuthScreen`/`AuthCard` chrome so it matches the OAuth and
- * device-auth surfaces.
+ * Split layout for the standalone sign-in / sign-up screens: a full-bleed game
+ * art panel with hero copy on the left (desktop only), and the form column on
+ * the right. Collapses to a single centered column on mobile. Square corners
+ * and design tokens match the rest of the product (dashboard `--radius: 0`).
  */
-export function AuthShell({ title, subtitle, children, footer }: AuthShellProps) {
+export function AuthShell({ artSrc, heroTitle, heroDesc, title, subtitle, children, footer }: AuthShellProps) {
   return (
-    <AuthScreen>
-      <AuthCard className="p-7 sm:p-8">
-        <div className="mb-7 space-y-1.5 text-center">
-          <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-foreground">
-            {title}
-          </h1>
-          {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+    <div className="flex min-h-screen bg-background">
+      {/* Key art — desktop only */}
+      <div className="relative hidden w-[44%] max-w-[600px] shrink-0 overflow-hidden lg:block">
+        <Image src={artSrc} alt="" fill priority sizes="44vw" className="object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/25" />
+        <div className="absolute inset-x-0 bottom-0 p-10">
+          <h2 className="text-3xl font-bold tracking-tight text-white drop-shadow">{heroTitle}</h2>
+          <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/75">{heroDesc}</p>
         </div>
-        {children}
-      </AuthCard>
-      {footer ? (
-        <div className="mt-6 text-center text-sm text-muted-foreground">{footer}</div>
-      ) : null}
-    </AuthScreen>
+      </div>
+
+      {/* Form column */}
+      <div className="flex flex-1 items-center justify-center px-5 py-12">
+        <div className="w-full max-w-[340px]">
+          <div className="mb-9 flex justify-center lg:justify-start">
+            <Image src="/logo-full-dark.png" alt="PlayKit" width={200} height={23} priority className="h-6 w-auto" />
+          </div>
+          <div className="mb-7 text-center lg:text-left">
+            <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-foreground">{title}</h1>
+            {subtitle ? <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p> : null}
+          </div>
+          {children}
+          {footer ? (
+            <div className="mt-7 text-center text-sm text-muted-foreground lg:text-left">{footer}</div>
+          ) : null}
+        </div>
+      </div>
+    </div>
   )
 }

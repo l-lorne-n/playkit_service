@@ -23,6 +23,31 @@ function isAllowedHost(host: string): boolean {
   return false
 }
 
+/**
+ * Server-safe target for an already-signed-in visitor who lands on the
+ * authenticator. Honors a `redirect_url` within the playkit.ai trust boundary;
+ * otherwise sends them to the marketing site. Never uses `window` (runs on the
+ * server). The authenticator hosts no app of its own, so an unusable/missing
+ * target falls back to playkit.ai rather than `/`.
+ */
+const SIGNED_IN_FALLBACK = "https://playkit.ai"
+
+export function resolveSignedInTarget(raw: string | null | undefined): string {
+  if (!raw) return SIGNED_IN_FALLBACK
+  const value = raw.trim()
+  if (!value) return SIGNED_IN_FALLBACK
+  if (value.startsWith("/") && !value.startsWith("//")) return value
+  try {
+    const url = new URL(value)
+    if ((url.protocol === "https:" || url.protocol === "http:") && isAllowedHost(url.hostname)) {
+      return url.toString()
+    }
+  } catch {
+    // fall through
+  }
+  return SIGNED_IN_FALLBACK
+}
+
 export function safeRedirectUrl(raw: string | null | undefined): string {
   if (!raw) return "/"
   const value = raw.trim()

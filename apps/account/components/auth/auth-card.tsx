@@ -32,7 +32,7 @@ export function AuthScreen({ children, className }: { children: ReactNode; class
 /** Rounded, softly bordered panel. No internal padding helpers — pass content directly. */
 export function AuthCard({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("rounded-2xl border border-border/60 bg-card shadow-sm", className)}>
+    <div className={cn("border border-border/60 bg-card shadow-sm", className)}>
       {children}
     </div>
   )

@@ -126,11 +126,9 @@ export default function OAuthAuthorizePage() {
         </AuthScreen>
       )
     }
-    return (
-      <AuthScreen>
-        <OAuthConsentForm game={pageData.game} searchParams={searchParams} scope={pageData.scope} />
-      </AuthScreen>
-    )
+    // OAuthConsentForm renders its own full-screen split layout.
+    return <OAuthConsentForm game={pageData.game} searchParams={searchParams} scope={pageData.scope} />
+
   }
 
   return null
