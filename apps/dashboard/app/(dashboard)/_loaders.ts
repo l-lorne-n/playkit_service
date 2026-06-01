@@ -3,6 +3,7 @@ import "server-only"
 import { db } from "@playkit/db"
 import { sql } from "@playkit/db/orm"
 import { resolveChannelScope } from "./monetize/_lib/resolve-channel"
+import { loadAvailableGifts } from "./wallet/_loaders"
 import type { OverviewView } from "./_types"
 
 export async function loadOverview(
@@ -13,13 +14,14 @@ export async function loadOverview(
 
   const channelId = scope.current.id
 
-  const [totals, requestsTrend, spendTrend, topModels, recentLogs] =
+  const [totals, requestsTrend, spendTrend, topModels, recentLogs, availableGifts] =
     await Promise.all([
       loadTotals(channelId),
       loadRequestTrend(channelId),
       loadSpendTrend(channelId),
       loadTopModels(channelId),
       loadRecentLogs(channelId),
+      loadAvailableGifts(),
     ])
 
   return {
@@ -30,6 +32,7 @@ export async function loadOverview(
       channelType: scope.current.channelType,
       billingTo: scope.current.billingTo,
       createdAt: scope.current.createdAt,
+      availableGifts,
       ...totals,
       requestsTrend,
       spendTrend,

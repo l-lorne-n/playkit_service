@@ -54,7 +54,17 @@
       "analytics": "分析",
       "logs": "日志",
       "noData": "暂无数据",
-      "noDataDesc": "开始调用 API 后，使用数据将显示在这里"
+      "noDataDesc": "开始调用 API 后，使用数据将显示在这里",
+      "gifts": {
+        "bannerTitle": "你有 {count} 个礼包待领取",
+        "claimNow": "立即领取",
+        "claimLater": "稍后",
+        "dialogTitle": "领取礼包",
+        "dialogDesc": "领取的礼包将计入钱包余额。",
+        "claimSuccess": "领取成功",
+        "claimSuccessDesc": "{name} 已到账。",
+        "claimFailed": "领取失败"
+      }
     },
     "settings": {
       "title": "账户设置",

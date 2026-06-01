@@ -16,6 +16,7 @@ import { Check, Copy, ArrowRight } from "lucide-react"
 import { buildScopeUrl, parseScope } from "@/lib/dashboard/scope"
 import { ChannelPicker } from "../monetize/_lib/no-channel"
 import type { OverviewBundle } from "../_types"
+import { GiftsBanner } from "./gifts-banner"
 import { OverviewCharts } from "./overview-charts"
 import { QuickStartCard } from "./quick-start-card"
 
@@ -44,6 +45,9 @@ export function OverviewPageClient({ bundle }: Props) {
 
   return (
     <div className="space-y-6">
+      {/* 可领取礼包横幅：有未领取礼包时置顶提示 */}
+      <GiftsBanner gifts={bundle.availableGifts} />
+
       {/* Channel context bar — consistent with /observe/activity & /observe/spend */}
       <ChannelPicker
         channels={bundle.channels}

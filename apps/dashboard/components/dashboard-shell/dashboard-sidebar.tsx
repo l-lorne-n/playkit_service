@@ -254,6 +254,7 @@ function TopLevel({
   withScope,
   t,
 }: TopLevelProps) {
+  const rowsOverview: React.ReactNode[] = []
   const rowsModels: React.ReactNode[] = []
   const rowsTitle: React.ReactNode[] = []
   const rowsAccount: React.ReactNode[] = []
@@ -264,9 +265,11 @@ function TopLevel({
     const titleKey = group.titleKey
     const key = titleKey ? GROUP_KEY_BY_TITLE[titleKey] : null
 
-    // Title-scoped Overview row (titleKey null + "/" item).
+    // Title-scoped Overview row (titleKey null + "/" item). Rendered at the
+    // very top of the nav (before the model capabilities), so the order is
+    // 概览 → 文本/图像/语音/文字/3D → 观测/配置/… .
     if (!titleKey && hasOverviewLeaf) {
-      rowsTitle.push(
+      rowsOverview.push(
         <LeafLink
           key="__overview"
           href={withScope("/")}
@@ -368,6 +371,8 @@ function TopLevel({
 
   return (
     <SidebarMenu className="gap-0.5 px-1.5 py-2">
+      {rowsOverview}
+      {rowsOverview.length > 0 && rowsModels.length > 0 ? <Separator /> : null}
       {rowsModels}
       {rowsModels.length > 0 && rowsTitle.length > 0 ? <Separator /> : null}
       {rowsTitle}

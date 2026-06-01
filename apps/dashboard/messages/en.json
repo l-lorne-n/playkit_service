@@ -54,7 +54,17 @@
       "analytics": "Analytics",
       "logs": "Logs",
       "noData": "No data",
-      "noDataDesc": "Usage data will appear here once you start making API calls"
+      "noDataDesc": "Usage data will appear here once you start making API calls",
+      "gifts": {
+        "bannerTitle": "You have {count} gift(s) to claim",
+        "claimNow": "Claim now",
+        "claimLater": "Later",
+        "dialogTitle": "Claim your gifts",
+        "dialogDesc": "Claimed gifts are added to your wallet balance.",
+        "claimSuccess": "Gift claimed",
+        "claimSuccessDesc": "{name} added to your wallet.",
+        "claimFailed": "Could not claim"
+      }
     },
     "settings": {
       "title": "Account Settings",

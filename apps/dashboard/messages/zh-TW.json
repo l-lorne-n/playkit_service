@@ -67,7 +67,17 @@
       "analytics": "分析",
       "logs": "日誌",
       "noData": "暫無資料",
-      "noDataDesc": "開始呼叫 API 後，使用資料將顯示在這裡"
+      "noDataDesc": "開始呼叫 API 後，使用資料將顯示在這裡",
+      "gifts": {
+        "bannerTitle": "你有 {count} 個禮包待領取",
+        "claimNow": "立即領取",
+        "claimLater": "稍後",
+        "dialogTitle": "領取禮包",
+        "dialogDesc": "領取的禮包將計入錢包餘額。",
+        "claimSuccess": "領取成功",
+        "claimSuccessDesc": "{name} 已到帳。",
+        "claimFailed": "領取失敗"
+      }
     },
     "settings": {
       "title": "帳戶設定",

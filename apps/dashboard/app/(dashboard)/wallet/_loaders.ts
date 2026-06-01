@@ -17,6 +17,44 @@ import type {
   WalletSummary,
 } from "./_types"
 
+/**
+ * 把库内礼包记录映射成 UI 用的 AvailableGift（display_name/description 支持多语言对象）。
+ * 同时给钱包页和首页横幅复用，避免两处映射逻辑漂移。
+ */
+export function toAvailableGift(
+  g: Awaited<ReturnType<typeof getAvailableGiftsForUser>>[number],
+): AvailableGift {
+  return {
+    id: g.id,
+    name: g.name,
+    displayName:
+      typeof g.display_name === "object" && g.display_name !== null
+        ? ((g.display_name as Record<string, string>).en ??
+           (g.display_name as Record<string, string>)["zh-CN"] ??
+           g.name)
+        : String(g.display_name ?? g.name),
+    kind:
+      g.gift_type === "balance" || g.gift_type === "credits" || g.gift_type === "features"
+        ? g.gift_type
+        : "balance",
+    amount: Number(g.amount ?? 0),
+    description:
+      typeof g.description === "object" && g.description !== null
+        ? ((g.description as Record<string, string>).en ??
+           (g.description as Record<string, string>)["zh-CN"] ??
+           null)
+        : (g.description as string | null),
+  }
+}
+
+export async function loadAvailableGifts(): Promise<AvailableGift[]> {
+  const { userId, sessionClaims } = await auth()
+  if (!userId) return []
+  const role = String(sessionClaims?.metadata?.role ?? "developer")
+  const giftsRaw = await getAvailableGiftsForUser(userId, role).catch(() => [])
+  return giftsRaw.map(toAvailableGift)
+}
+
 function toRechargeRow(t: UnifiedTransaction): RechargeRow {
   return {
     id: t.id,
@@ -60,27 +98,7 @@ export async function loadWalletBundle(): Promise<WalletBundle | null> {
     isActive: wallet?.is_active ?? false,
   }
 
-  const availableGifts: AvailableGift[] = giftsRaw.map((g) => ({
-    id: g.id,
-    name: g.name,
-    displayName:
-      typeof g.display_name === "object" && g.display_name !== null
-        ? ((g.display_name as Record<string, string>).en ??
-           (g.display_name as Record<string, string>)["zh-CN"] ??
-           g.name)
-        : String(g.display_name ?? g.name),
-    kind:
-      g.gift_type === "balance" || g.gift_type === "credits" || g.gift_type === "features"
-        ? g.gift_type
-        : "balance",
-    amount: Number(g.amount ?? 0),
-    description:
-      typeof g.description === "object" && g.description !== null
-        ? ((g.description as Record<string, string>).en ??
-           (g.description as Record<string, string>)["zh-CN"] ??
-           null)
-        : (g.description as string | null),
-  }))
+  const availableGifts: AvailableGift[] = giftsRaw.map(toAvailableGift)
 
   // 近 7 天日均消费
   const sevenDaysAgo = Date.now() - 7 * 86400_000

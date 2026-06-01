@@ -1,9 +1,13 @@
+import type { AvailableGift } from "./wallet/_types"
+
 export type OverviewBundle = {
   channelId: string
   channelName: string
   channelType: string | null
   billingTo: "player" | "developer"
   createdAt: string
+  // 可领取的开发者礼包（用户级，与频道无关）
+  availableGifts: AvailableGift[]
   // KPI
   requests24h: number
   errors24h: number
