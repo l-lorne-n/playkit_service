@@ -33,6 +33,8 @@ const ERROR_STATUS_MAP: Partial<Record<ErrorCode, number>> = {
   [ERROR_CODES.SIZE_NOT_ALLOWED]: 400,
   [ERROR_CODES.IMAGE_INPUT_NOT_SUPPORTED]: 400,
   [ERROR_CODES.TOO_MANY_INPUT_IMAGES]: 400,
+  [ERROR_CODES.INVALID_VOICE_ID]: 400,
+  [ERROR_CODES.SUBTITLE_NOT_SUPPORTED]: 400,
   [ERROR_CODES.MODERATION_FLAGGED]: 400,
   [ERROR_CODES.OUTPUT_MODERATION_FLAGGED]: 400,
   [ERROR_CODES.PROMPT_TOO_LONG]: 400,
@@ -272,6 +274,23 @@ export const AIErrors = {
   // Image size
   invalidImageSize: (error: { code: string; message: string }, traceId?: string) =>
     createAIErrorResponse(error.code, { traceId, details: error }),
+
+  // Speech / TTS voice validation
+  invalidVoiceId: (voiceId: string, traceId?: string) =>
+    createAIErrorResponse(ERROR_CODES.INVALID_VOICE_ID, {
+      traceId,
+      details: { voiceId },
+    }),
+
+  // Speech / TTS subtitle capability
+  subtitleNotSupported: (
+    detail: { requested?: string; supported?: string[] } | undefined,
+    traceId?: string,
+  ) =>
+    createAIErrorResponse(ERROR_CODES.SUBTITLE_NOT_SUPPORTED, {
+      traceId,
+      details: detail,
+    }),
 
   // Image input capability
   imageInputNotSupported: (traceId?: string) =>

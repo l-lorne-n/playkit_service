@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Loader2, Volume2, Download } from "lucide-react"
 import { Button, Label, Textarea } from "@playkit/ui"
+import { MINIMAX_VOICE_GROUPS } from "@playkit/common/minimax-voices"
 import type { TTSResult } from "playkit-sdk"
 import { useTTSClient } from "./sdk-provider"
 import type { ModelRow } from "../_types"
@@ -119,13 +120,22 @@ export function SpeechPanel({ model }: Props) {
             <Label className="mb-1 block text-[12px]">
               音色 <span className="text-muted-foreground">(留空用默认)</span>
             </Label>
-            <input
-              type="text"
+            <select
               value={voice}
               onChange={(e) => setVoice(e.target.value)}
-              placeholder="male-qn-qingse"
               className="h-8 w-full rounded-md border bg-background px-2 text-[12px]"
-            />
+            >
+              <option value="">默认音色</option>
+              {MINIMAX_VOICE_GROUPS.map((group) => (
+                <optgroup key={group.language} label={group.language}>
+                  {group.voiceIds.map((id) => (
+                    <option key={id} value={id}>
+                      {id}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
           </div>
 
           <div>

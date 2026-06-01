@@ -72,6 +72,10 @@ export const ERROR_CODES = {
   AUDIO_INPUT_NOT_SUPPORTED: "AUDIO_INPUT_NOT_SUPPORTED",
   TOO_MANY_INPUT_AUDIOS: "TOO_MANY_INPUT_AUDIOS",
 
+  // Speech / TTS errors
+  INVALID_VOICE_ID: "INVALID_VOICE_ID",
+  SUBTITLE_NOT_SUPPORTED: "SUBTITLE_NOT_SUPPORTED",
+
   // Content moderation errors
   MODERATION_FLAGGED: "MODERATION_FLAGGED",
   OUTPUT_MODERATION_FLAGGED: "OUTPUT_MODERATION_FLAGGED",
@@ -341,6 +345,8 @@ export function getErrorMessage(code: ErrorCode): string {
     [ERROR_CODES.TOO_MANY_INPUT_IMAGES]: "Too many input images provided.提供的输入图像过多。",
     [ERROR_CODES.AUDIO_INPUT_NOT_SUPPORTED]: "This model does not support audio input.此模型不支持音频输入。",
     [ERROR_CODES.TOO_MANY_INPUT_AUDIOS]: "Too many input audios provided.提供的输入音频过多。",
+    [ERROR_CODES.INVALID_VOICE_ID]: "Voice is not in the supported list.音色不在支持的列表中。",
+    [ERROR_CODES.SUBTITLE_NOT_SUPPORTED]: "Subtitles are not supported for this model or granularity.该模型或该字幕粒度不支持字幕。",
     [ERROR_CODES.TIMEOUT_REACHED]: "AI request took too long, try using shorter prompts or other models.AI请求时间过长，尝试使用更短的提示词或者使用其他模型。",
     [ERROR_CODES.MODEL_RESOLUTION_LOOP]: "Model resolution configuration is incorrect, please contact our staff.模型解析配置不正确，请联系我们的工作人员。",
     [ERROR_CODES.MODERATION_FLAGGED]: "Content flagged by moderation.内容审核未通过。",

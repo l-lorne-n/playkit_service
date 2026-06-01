@@ -10,7 +10,6 @@ export default defineModel({
     speed: 1,
   },
   capability: {
-    sizeValidation: null,
   },
   pricing: {
     billingMode: "call" as const,

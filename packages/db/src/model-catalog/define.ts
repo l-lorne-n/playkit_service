@@ -86,35 +86,81 @@ export interface CatalogDisplay {
   readonly speed?: number
 }
 
-export interface CatalogCapability {
+/** Subtitle timestamp granularities a TTS model can emit. */
+export type SubtitleGranularity = "sentence" | "word" | "word_streaming"
+
+/**
+ * Size validation for image-output models.
+ *  - `explicit` → caller may only request sizes in `allowedSizes`
+ *  - `aspect`   → caller requests by aspect ratio, mapped to a concrete size via `aspectRatioMap`
+ *  - `null`     → no size constraint
+ *
+ * Projection maps these to the legacy DB enum:
+ *   null → 'free' ; explicit → 'enum' ; aspect → 'aspectRatio'.
+ */
+export interface ImageSizeValidation {
+  readonly mode: "explicit" | "aspect" | null
+  readonly aspectRatioMap?: Record<string, string>
+  readonly allowedSizes?: readonly string[]
+}
+
+// ---------------------------------------------------------------------------
+// Per-modelType capability shapes. Capability follows the model: each type may
+// only declare its own fields. `CatalogModel` is discriminated on `modelType`
+// (below), so TypeScript rejects e.g. `sizeValidation` on a text model or
+// `contextWindow` on a TTS model at author time. The projection layer flattens
+// whichever variant it gets into the denormalized template row shape — see
+// `flattenCapability` in `projection.ts`.
+// ---------------------------------------------------------------------------
+
+/** Capability for text / LLM models. */
+export interface TextCapability {
   readonly supportsImageInput?: boolean
   readonly maxInputImages?: number
   readonly supportsAudioInput?: boolean
   readonly maxInputAudios?: number
-  // --- models.dev-aligned specs (text/LLM only) ------------------------------
-  // Populated for text models by `pnpm catalog:sync-models-dev` from
-  // models.dev/api.json (see scripts/sync-models-dev.ts). Image/transcription/3d
-  // models leave these undefined — their per-type spec design is a separate TODO.
+  // models.dev-aligned specs, synced by `pnpm catalog:sync-models-dev` from
+  // models.dev/api.json (see scripts/sync-models-dev.ts).
   readonly contextWindow?: number
   readonly maxOutputTokens?: number
   readonly supportsReasoning?: boolean
   readonly supportsToolCall?: boolean
   readonly supportsStructuredOutput?: boolean
-  /**
-   * Size validation for image-output models.
-   *  - `explicit` → caller may only request sizes in `allowedSizes`
-   *  - `aspect`   → caller requests by aspect ratio, mapped to a concrete size via `aspectRatioMap`
-   *  - `null`     → no size constraint
-   *
-   * Projection maps these to the legacy DB enum:
-   *   null → 'free' ; explicit → 'enum' ; aspect → 'aspectRatio'.
-   */
-  readonly sizeValidation?: {
-    readonly mode: "explicit" | "aspect" | null
-    readonly aspectRatioMap?: Record<string, string>
-    readonly allowedSizes?: readonly string[]
-  } | null
 }
+
+/** Capability for image-output models. */
+export interface ImageCapability {
+  /** Accepts image input (img2img). */
+  readonly supportsImageInput?: boolean
+  readonly maxInputImages?: number
+  readonly sizeValidation?: ImageSizeValidation | null
+}
+
+/** Capability for TTS (text-to-speech) models. */
+export interface TtsCapability {
+  /** Whether the model can return word/sentence timestamp subtitles. */
+  readonly supportsSubtitle?: boolean
+  /**
+   * Subtitle granularities the model supports. `word_streaming` is only usable
+   * on a streaming request path; the serving endpoint may still reject it even
+   * when the model lists it (model-truth vs serving-path split).
+   */
+  readonly supportsSubtitleGranularity?: readonly SubtitleGranularity[]
+}
+
+/** Capability for transcription (STT) models. No tunable specs today. */
+export type TranscriptionCapability = Record<string, never>
+
+/** Capability for 3D-generation models. No tunable specs today. */
+export type ThreeDCapability = Record<string, never>
+
+/** Union of every model type's capability shape (discriminated via the owning model's `modelType`). */
+export type CatalogCapability =
+  | TextCapability
+  | ImageCapability
+  | TtsCapability
+  | TranscriptionCapability
+  | ThreeDCapability
 
 export interface CatalogFailover {
   readonly enabled: boolean
@@ -122,9 +168,12 @@ export interface CatalogFailover {
   readonly delayMs: number
 }
 
-export interface CatalogModel {
+/**
+ * Fields shared by every model regardless of type. `modelType` + `capability`
+ * are added per-variant by the `CatalogModel` union so the two stay in lockstep.
+ */
+export interface CatalogModelBase {
   readonly modelName: string
-  readonly modelType: ModelType
   /**
    * models.dev identity anchor, format `"providerId/modelId"` (e.g.
    * `"openai/gpt-5"`). Drives `pnpm catalog:sync-models-dev` spec alignment.
@@ -133,7 +182,6 @@ export interface CatalogModel {
    */
   readonly modelsDevId?: string
   readonly display: CatalogDisplay
-  readonly capability: CatalogCapability
   /**
    * Model-level pricing = what the USER pays. Uniform across every provider
    * binding: a model has one set of parameters, served by interchangeable
@@ -150,6 +198,22 @@ export interface CatalogModel {
   readonly variantSupport: { readonly kinds: readonly VariantKind[] }
   readonly providers: readonly CatalogBinding[]
 }
+
+/**
+ * A catalog model. Discriminated on `modelType`: each variant pairs the type
+ * with exactly the capability shape it's allowed to declare. Consumers that
+ * read `capability` fields must narrow on `modelType` first (the projection
+ * layer does this once in `flattenCapability`).
+ */
+export type CatalogModel =
+  | (CatalogModelBase & { readonly modelType: "text"; readonly capability: TextCapability })
+  | (CatalogModelBase & { readonly modelType: "image"; readonly capability: ImageCapability })
+  | (CatalogModelBase & { readonly modelType: "tts"; readonly capability: TtsCapability })
+  | (CatalogModelBase & {
+      readonly modelType: "transcription"
+      readonly capability: TranscriptionCapability
+    })
+  | (CatalogModelBase & { readonly modelType: "3d"; readonly capability: ThreeDCapability })
 
 const PROVIDER_ID_RE = /^[a-z0-9][a-z0-9-]*$/
 // modelName is more permissive: allows '.', '_', upper case (real model

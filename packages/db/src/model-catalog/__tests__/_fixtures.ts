@@ -42,7 +42,6 @@ export const fakeGptModel: CatalogModel = defineModel({
     supportsImageInput: true,
     maxInputImages: 4,
     supportsAudioInput: false,
-    sizeValidation: null,
     // models.dev-aligned specs (normally written by catalog:sync-models-dev)
     contextWindow: 128000,
     maxOutputTokens: 16384,

@@ -36,6 +36,10 @@ export interface MiniMaxTtsParams {
   speed?: number
   vol?: number
   pitch?: number
+  /** Enable MiniMax's subtitle service (returns a timestamped subtitle file). */
+  subtitleEnable?: boolean
+  /** Subtitle granularity: "sentence" | "word" | "word_streaming". */
+  subtitleType?: string
 }
 
 export interface MiniMaxTtsResult {
@@ -48,10 +52,12 @@ export interface MiniMaxTtsResult {
   audioLengthMs: number | null
   sampleRate: number | null
   bitrate: number | null
+  /** Subtitle download URL when subtitles were requested; else null. */
+  subtitleFile: string | null
 }
 
 interface MiniMaxT2AResponse {
-  data?: { audio?: string; status?: number }
+  data?: { audio?: string; status?: number; subtitle_file?: string }
   extra_info?: {
     audio_length?: number
     audio_sample_rate?: number
@@ -145,6 +151,10 @@ export async function synthesizeSpeechMiniMax(
     audio_setting: audioSetting,
   }
   if (params.languageBoost) body.language_boost = params.languageBoost
+  if (params.subtitleEnable) {
+    body.subtitle_enable = true
+    if (params.subtitleType) body.subtitle_type = params.subtitleType
+  }
 
   let url: string
   if (isRelay) {
@@ -192,5 +202,6 @@ export async function synthesizeSpeechMiniMax(
     audioLengthMs: extra.audio_length ?? null,
     sampleRate: extra.audio_sample_rate ?? null,
     bitrate: extra.bitrate ?? null,
+    subtitleFile: json.data?.subtitle_file ?? null,
   }
 }

@@ -8,7 +8,6 @@ export default defineModel({
     series: "OpenAI",
   },
   capability: {
-    sizeValidation: null,
   },
   pricing: {
     billingMode: "call" as const,

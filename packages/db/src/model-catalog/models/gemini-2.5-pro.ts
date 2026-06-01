@@ -11,7 +11,6 @@ export default defineModel({
   },
   capability: {
     supportsImageInput: true,
-    sizeValidation: null,
     // models.dev:start
     contextWindow: 1048576,
     maxOutputTokens: 65536,

@@ -14,6 +14,8 @@ import { resolveTemplateApiKey, updateTokenLastUsed } from "@playkit/db"
 import type { PlatformModelTemplate } from "@playkit/db"
 import { logAfterResponse, logImmediately } from "@/lib/log-utils"
 import { ERROR_CODES } from "@playkit/common/errors"
+import { validateTtsVoice } from "@/lib/ai/tts-voice-validation"
+import { validateTtsSubtitle } from "@/lib/ai/tts-subtitle-validation"
 import { createCorsHeaders } from "@/lib/cors"
 import {
   createAIHandler,
@@ -111,6 +113,72 @@ export const POST = createAIHandler(
       )
     }
 
+    // Validate the requested voice against the model's voice catalog. The
+    // effective voice id is whatever the adapter will actually send:
+    // `voice_setting.voice_id` wins over the top-level `voice` because the
+    // adapter spreads `voice_setting` last. An empty/undefined voice falls back
+    // to the model default, so validation only fires when one was provided.
+    // (No custom voices today; pass the caller's registered ids here once
+    // voice cloning ships — see tts-voice-validation.ts.)
+    const effectiveVoiceId =
+      (typeof body.voice_setting?.voice_id === "string"
+        ? body.voice_setting.voice_id
+        : undefined) ??
+      (typeof body.voice === "string" ? body.voice : undefined)
+
+    const voiceCheck = validateTtsVoice(ctx.template, effectiveVoiceId)
+    if (!voiceCheck.valid) {
+      const traceId = await logImmediately(
+        {
+          userId: ctx.token.user_uuid,
+          gameId: ctx.gameId,
+          action: "ai_error",
+          details: {
+            error: {
+              code: ERROR_CODES.INVALID_VOICE_ID,
+              message: `Voice '${voiceCheck.voiceId}' is not a supported system voice`,
+            },
+          },
+        },
+        request,
+      )
+      return AIErrors.invalidVoiceId(
+        voiceCheck.voiceId ?? "",
+        traceId || undefined,
+      )
+    }
+
+    // Validate subtitle request against the model's capability and this
+    // (synchronous, non-streaming) serving path. `word_streaming` is rejected
+    // here because the route never sets `stream: true`.
+    const subtitleEnable = body.subtitle_enable === true
+    const subtitleCheck = validateTtsSubtitle(
+      ctx.template,
+      subtitleEnable,
+      typeof body.subtitle_type === "string" ? body.subtitle_type : undefined,
+      { streaming: false },
+    )
+    if (!subtitleCheck.valid) {
+      const traceId = await logImmediately(
+        {
+          userId: ctx.token.user_uuid,
+          gameId: ctx.gameId,
+          action: "ai_error",
+          details: {
+            error: {
+              code: ERROR_CODES.SUBTITLE_NOT_SUPPORTED,
+              message: "Subtitles are not supported for this model or granularity",
+            },
+          },
+        },
+        request,
+      )
+      return AIErrors.subtitleNotSupported(
+        subtitleCheck.detail,
+        traceId || undefined,
+      )
+    }
+
     await updateTokenLastUsed(ctx.token.id)
 
     const audioSetting: Record<string, unknown> | undefined =
@@ -133,6 +201,8 @@ export const POST = createAIHandler(
       speed: typeof body.speed === "number" ? body.speed : undefined,
       vol: typeof body.vol === "number" ? body.vol : undefined,
       pitch: typeof body.pitch === "number" ? body.pitch : undefined,
+      subtitleEnable,
+      subtitleType: subtitleCheck.subtitleType,
     }
 
     // Failover across the model's bindings: chosen template first, then its
@@ -247,6 +317,9 @@ export const POST = createAIHandler(
     headers.set("X-Usage-Characters", String(result.usageCharacters))
     if (result.audioLengthMs != null) {
       headers.set("X-Audio-Length-Ms", String(result.audioLengthMs))
+    }
+    if (result.subtitleFile) {
+      headers.set("X-Subtitle-Url", result.subtitleFile)
     }
 
     // Copy into a standalone ArrayBuffer so the Response body is a clean

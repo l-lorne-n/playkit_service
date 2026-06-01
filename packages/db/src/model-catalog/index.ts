@@ -82,9 +82,6 @@ export {
 } from "./reconcile"
 export type { ReconcileResult } from "./reconcile"
 
-// ----- Hash (parity testing) -------------------------------------------------
-export { hashBinding, hashDbTemplate } from "./hash"
-
 // ----- Variant (forward-compat stub) -----------------------------------------
 export { resolveVariant } from "./variant"
 export type { ResolvedVariant } from "./variant"

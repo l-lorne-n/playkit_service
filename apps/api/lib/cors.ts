@@ -27,6 +27,10 @@ const BASE_CORS_HEADERS = {
   'Access-Control-Allow-Headers':
     'Content-Type, Authorization, X-Requested-With, X-Game-Id, X-Sdk-Type, X-Sdk-Version',
   'Access-Control-Allow-Credentials': 'false',
+  // Let clients read our custom response headers (e.g. X-Usage-Characters,
+  // X-Audio-Length-Ms, X-Subtitle-Url). Wildcard is valid here because
+  // Allow-Credentials is false; matches the Bearer-token, no-allowlist stance.
+  'Access-Control-Expose-Headers': '*',
   'Access-Control-Max-Age': '86400', // 24 hours
 } as const
 

@@ -63,6 +63,9 @@ function mapTemplate(
     ),
     supportsImageInput: Boolean((t as { supports_image_input?: boolean }).supports_image_input),
     maxInputImages: (t as { max_input_images?: number | null }).max_input_images ?? null,
+    supportsSubtitle: Boolean((t as { supports_subtitle?: boolean }).supports_subtitle),
+    supportsSubtitleGranularity:
+      (t as { supports_subtitle_granularity?: string[] | null }).supports_subtitle_granularity ?? null,
     isDefault: false,
     defaultTarget: null,
   }

@@ -332,6 +332,9 @@ export interface ModelProviderGroup {
   // Audio input capability
   supports_audio_input?: boolean
   max_input_audios?: number | null
+  // TTS subtitle capability
+  supports_subtitle?: boolean
+  supports_subtitle_granularity?: string[] | null
   // Image output size validation
   size_validation_mode?: string | null
   size_validation_max_width?: number | null
@@ -395,6 +398,10 @@ export interface PlatformModelTemplate {
   // Image input capability fields
   supports_image_input?: boolean        // Whether model accepts image input (for img2img)
   max_input_images?: number | null      // Maximum number of input images allowed
+
+  // TTS subtitle capability
+  supports_subtitle?: boolean                   // Whether the TTS model can emit timestamp subtitles
+  supports_subtitle_granularity?: string[] | null  // Supported granularities (sentence/word/word_streaming)
 
   // Multimodal text model (uses text API but outputs images, e.g., GPT-4o)
   is_multimodal_text_model?: boolean

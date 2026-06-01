@@ -10,7 +10,6 @@ export default defineModel({
     series: "DeepSeek",
   },
   capability: {
-    sizeValidation: null,
     // models.dev:start
     contextWindow: 1000000,
     maxOutputTokens: 384000,

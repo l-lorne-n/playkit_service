@@ -24,14 +24,99 @@
  */
 import { codeToUuid, modelNameToUuid } from "./namespace"
 import type { ResolvedBinding } from "./registry"
-import type {
-  CatalogCapability,
-  CatalogModel,
-} from "./define"
+import type { CatalogModel, ImageSizeValidation } from "./define"
 import type {
   ModelProviderGroup,
   PlatformModelTemplate,
 } from "../types"
+
+/**
+ * Denormalized capability fields, as they land on a template/group row. This is
+ * the single place the per-modelType capability union is flattened back into
+ * the flat DB-shape; every consumer downstream sees this fixed set with safe
+ * defaults, never the union.
+ */
+export interface FlatCapabilityFields {
+  supports_image_input: boolean
+  max_input_images: number | null
+  supports_audio_input: boolean
+  max_input_audios: number | null
+  supports_subtitle: boolean
+  supports_subtitle_granularity: string[] | null
+  context_window: number | null
+  max_output_tokens: number | null
+  supports_reasoning: boolean
+  supports_tool_call: boolean
+  supports_structured_output: boolean
+}
+
+const EMPTY_CAPABILITY_FIELDS: FlatCapabilityFields = {
+  supports_image_input: false,
+  max_input_images: null,
+  supports_audio_input: false,
+  max_input_audios: null,
+  supports_subtitle: false,
+  supports_subtitle_granularity: null,
+  context_window: null,
+  max_output_tokens: null,
+  supports_reasoning: false,
+  supports_tool_call: false,
+  supports_structured_output: false,
+}
+
+/**
+ * Narrow a model's capability union by `modelType` and flatten it to the
+ * denormalized field set. This is the ONLY place that reads `model.capability.*`
+ * per type; projection/group code just spreads the result, so the union never
+ * leaks past this function.
+ */
+export function flattenCapability(model: CatalogModel): FlatCapabilityFields {
+  switch (model.modelType) {
+    case "text": {
+      const c = model.capability
+      return {
+        ...EMPTY_CAPABILITY_FIELDS,
+        supports_image_input: c.supportsImageInput ?? false,
+        max_input_images: c.maxInputImages ?? null,
+        supports_audio_input: c.supportsAudioInput ?? false,
+        max_input_audios: c.maxInputAudios ?? null,
+        context_window: c.contextWindow ?? null,
+        max_output_tokens: c.maxOutputTokens ?? null,
+        supports_reasoning: c.supportsReasoning ?? false,
+        supports_tool_call: c.supportsToolCall ?? false,
+        supports_structured_output: c.supportsStructuredOutput ?? false,
+      }
+    }
+    case "image": {
+      const c = model.capability
+      return {
+        ...EMPTY_CAPABILITY_FIELDS,
+        supports_image_input: c.supportsImageInput ?? false,
+        max_input_images: c.maxInputImages ?? null,
+      }
+    }
+    case "tts": {
+      const c = model.capability
+      return {
+        ...EMPTY_CAPABILITY_FIELDS,
+        supports_subtitle: c.supportsSubtitle ?? false,
+        supports_subtitle_granularity: c.supportsSubtitleGranularity
+          ? [...c.supportsSubtitleGranularity]
+          : null,
+      }
+    }
+    case "transcription":
+    case "3d":
+      return { ...EMPTY_CAPABILITY_FIELDS }
+  }
+}
+
+/** Size validation lives only on image models; everything else is unconstrained. */
+function modelSizeValidation(model: CatalogModel): ImageSizeValidation | null {
+  return model.modelType === "image"
+    ? model.capability.sizeValidation ?? null
+    : null
+}
 
 /**
  * Map catalog `sizeValidation` shape to the DB enum.
@@ -44,14 +129,13 @@ import type {
  *
  * The 'multiplier' mode is legacy and not modeled by the catalog. Callers that
  * need multiplier-mode validation should live in DB-only territory or extend
- * CatalogCapability later.
+ * ImageCapability later.
  */
-function mapSizeValidation(cap: CatalogCapability): {
+function mapSizeValidation(sv: ImageSizeValidation | null): {
   size_validation_mode: PlatformModelTemplate["size_validation_mode"]
   size_validation_enum: string[] | null
   size_aspect_ratio_map: Record<string, string> | null
 } {
-  const sv = cap.sizeValidation
   if (!sv || sv.mode === null) {
     return {
       size_validation_mode: "free",
@@ -121,7 +205,8 @@ export function projectBinding(
   dbIdLookup?: ReadonlyMap<string, string>,
 ): PlatformModelTemplate {
   const { model, binding, provider, code, anchorUuid } = rb
-  const sv = mapSizeValidation(model.capability)
+  const sv = mapSizeValidation(modelSizeValidation(model))
+  const cap = flattenCapability(model)
   const isPool = provider.keyRef.endsWith(":*")
   const id = dbIdLookup?.get(code) ?? anchorUuid
 
@@ -175,20 +260,23 @@ export function projectBinding(
     weight: binding.weight,
     priority: binding.priority ?? 1,
 
-    // Capability — model-level fields apply to all bindings.
-    supports_image_input: model.capability.supportsImageInput ?? false,
-    max_input_images: model.capability.maxInputImages ?? null,
+    // Capability — model-level fields apply to all bindings. Flattened from the
+    // per-modelType union; absent fields default to false/null (see flattenCapability).
+    supports_image_input: cap.supports_image_input,
+    max_input_images: cap.max_input_images,
+    supports_subtitle: cap.supports_subtitle,
+    supports_subtitle_granularity: cap.supports_subtitle_granularity,
     // Per-binding override wins; else model-level default (none).
     is_multimodal_text_model:
       binding.isMultimodalTextModel ?? false,
 
     // models.dev-aligned specs — authored into the catalog by
     // `pnpm catalog:sync-models-dev` (text models only). Undefined → null/false.
-    context_window: model.capability.contextWindow ?? null,
-    max_output_tokens: model.capability.maxOutputTokens ?? null,
-    supports_reasoning: model.capability.supportsReasoning ?? false,
-    supports_tool_call: model.capability.supportsToolCall ?? false,
-    supports_structured_output: model.capability.supportsStructuredOutput ?? false,
+    context_window: cap.context_window,
+    max_output_tokens: cap.max_output_tokens,
+    supports_reasoning: cap.supports_reasoning,
+    supports_tool_call: cap.supports_tool_call,
+    supports_structured_output: cap.supports_structured_output,
     models_dev_provider_id: splitModelsDevId(model.modelsDevId).providerId,
     models_dev_model_id: splitModelsDevId(model.modelsDevId).modelId,
     models_dev_snapshot: null,
@@ -206,7 +294,8 @@ export function projectBinding(
  * config, size validation defaults). Per-binding fields go on the templates.
  */
 export function projectModel(m: CatalogModel): ModelProviderGroup {
-  const sv = mapSizeValidation(m.capability)
+  const sv = mapSizeValidation(modelSizeValidation(m))
+  const cap = flattenCapability(m)
   return {
     id: modelNameToUuid(m.modelName),
     model_name: m.modelName,
@@ -220,14 +309,16 @@ export function projectModel(m: CatalogModel): ModelProviderGroup {
     updated_at: new Date(0).toISOString(),
     deleted_at: null,
 
-    supports_image_input: m.capability.supportsImageInput ?? false,
-    max_input_images: m.capability.maxInputImages ?? null,
+    supports_image_input: cap.supports_image_input,
+    max_input_images: cap.max_input_images,
     // Group-level isMultimodalTextModel: true iff any binding declares it.
     is_multimodal_text_model: m.providers.some(
       (b) => b.isMultimodalTextModel === true,
     ),
-    supports_audio_input: m.capability.supportsAudioInput ?? false,
-    max_input_audios: m.capability.maxInputAudios ?? null,
+    supports_audio_input: cap.supports_audio_input,
+    max_input_audios: cap.max_input_audios,
+    supports_subtitle: cap.supports_subtitle,
+    supports_subtitle_granularity: cap.supports_subtitle_granularity,
     // NOTE: models.dev-aligned specs (context_window / max_output_tokens /
     // supports_*) live on PlatformModelTemplate (see projectBinding), which is
     // what feeds the dashboard via getActiveTemplates. ModelProviderGroup does

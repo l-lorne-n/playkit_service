@@ -1,4 +1,13 @@
 /**
+ * ⚠️ DEFUNCT (do not run). This was the one-shot DB→code generator used during
+ * the Stage-5 migration. It reads `model_provider_groups`, which migration 0013
+ * DROPPED — so the query no longer resolves. Kept only as historical reference
+ * (`sync-models-dev.ts` is the live spec updater now). It ALSO predates the
+ * per-modelType capability discriminated union: its emitter (see the `cap`
+ * builder near the bottom) writes `sizeValidation: null` and image-only fields
+ * for every model type, which no longer typechecks. If ever revived, gate
+ * capability-field emission on `modelType` to match `define.ts`.
+ *
  * Catalog generator: reads `platform_model_templates JOIN model_provider_groups`
  * from a live DB (staging is expected; `DATABASE_URL` env required) and writes
  * the corresponding `model-catalog/providers/*.ts` + `models/*.ts` files plus

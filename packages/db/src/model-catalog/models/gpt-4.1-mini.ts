@@ -9,7 +9,6 @@ export default defineModel({
     series: "OpenAI",
   },
   capability: {
-    sizeValidation: null,
     // models.dev:start
     contextWindow: 1047576,
     maxOutputTokens: 32768,

@@ -45,6 +45,8 @@ export interface ModelInfo {
   max_input_images: number | null
   supports_audio_input: boolean
   max_input_audios: number | null
+  supports_subtitle: boolean
+  supports_subtitle_granularity: string[] | null
   size_validation_mode: string | null
   size_validation_max_width: number | null
   size_validation_max_height: number | null
@@ -182,6 +184,8 @@ export async function queryAvailableModels(
       max_input_images: group?.max_input_images ?? null,
       supports_audio_input: Boolean(group?.supports_audio_input),
       max_input_audios: group?.max_input_audios ?? null,
+      supports_subtitle: Boolean(group?.supports_subtitle),
+      supports_subtitle_granularity: group?.supports_subtitle_granularity ?? null,
       size_validation_mode: group?.size_validation_mode ?? "free",
       size_validation_max_width: group?.size_validation_max_width ?? null,
       size_validation_max_height: group?.size_validation_max_height ?? null,
@@ -219,6 +223,8 @@ export async function queryAvailableModels(
       max_input_images: null,
       supports_audio_input: false,
       max_input_audios: null,
+      supports_subtitle: false,
+      supports_subtitle_granularity: null,
       size_validation_mode: null,
       size_validation_max_width: null,
       size_validation_max_height: null,

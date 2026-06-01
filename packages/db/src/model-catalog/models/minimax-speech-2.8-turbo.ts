@@ -9,7 +9,11 @@ export default defineModel({
     series: "MiniMax",
   },
   capability: {
-    sizeValidation: null,
+    // MiniMax T2A subtitle service: timestamped subtitles in sentence/word
+    // granularity (word_streaming additionally needs a streaming request, which
+    // the sync /v2/audio/speech endpoint does not use — the route rejects it).
+    supportsSubtitle: true,
+    supportsSubtitleGranularity: ["sentence", "word", "word_streaming"] as const,
   },
   // MiniMax bills per `usage_characters`. Modelled as token billing where input
   // characters map to prompt tokens, so `inputUsdPerMtok` is USD per **million
