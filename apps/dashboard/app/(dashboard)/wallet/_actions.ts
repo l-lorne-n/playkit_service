@@ -1,7 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { claimGiftForUser } from "@playkit/db"
+import { claimGiftForUser, redeemGiftCode } from "@playkit/db"
 import {
   fail,
   isActor,
@@ -12,8 +12,10 @@ import {
   type ActionResult,
 } from "@playkit/console/server"
 import {
+  GiftCodeSchema,
   RedeemGiftSchema,
   StripeCheckoutSchema,
+  type GiftCodeInput,
   type RedeemGiftInput,
   type StripeCheckoutInput,
 } from "./_schemas"
@@ -59,6 +61,37 @@ export async function redeemDeveloperGiftAction(
   } catch (err) {
     console.error("[ACTION] redeemDeveloperGiftAction failed", err)
     return fail("INTERNAL", "领取礼包失败")
+  }
+}
+
+export async function redeemGiftCodeAction(
+  input: GiftCodeInput,
+): Promise<ActionResult<{ amountUsd: number }>> {
+  const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(GiftCodeSchema, input)
+  if (!parsed.ok) return parsed
+
+  // 兑换码大小写不敏感：与库内存储保持一致（大写、去空格）
+  const code = parsed.data.code.trim().toUpperCase()
+
+  try {
+    const result = await redeemGiftCode(code, actor.userId)
+    if (!result.success) {
+      return fail("INTERNAL", result.message ?? "兑换失败")
+    }
+    await writeAudit(actor, {
+      action: "wallet_gift_code_redeem",
+      targetType: "gift_code",
+      targetId: code,
+      details: { amountUsd: result.amountUsd ?? 0 },
+    })
+    revalidate()
+    return ok({ amountUsd: result.amountUsd ?? 0 })
+  } catch (err) {
+    console.error("[ACTION] redeemGiftCodeAction failed", err)
+    return fail("INTERNAL", "兑换失败")
   }
 }
 

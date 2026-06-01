@@ -3,7 +3,16 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { CreditCard, Gift, PlusCircle, TrendingDown, Wallet } from "lucide-react"
+import { toast } from "sonner"
+import {
+  CreditCard,
+  Gift,
+  Loader2,
+  PlusCircle,
+  Ticket,
+  TrendingDown,
+  Wallet,
+} from "lucide-react"
 import {
   formatTransactionAmount,
   formatUsdAmount,
@@ -17,6 +26,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Input,
   Tabs,
   TabsContent,
   TabsList,
@@ -40,7 +50,7 @@ import type {
   RechargeRow,
   WalletBundle,
 } from "../_types"
-import { redeemDeveloperGiftAction } from "../_actions"
+import { redeemDeveloperGiftAction, redeemGiftCodeAction } from "../_actions"
 
 type Props = {
   bundle: WalletBundle
@@ -89,6 +99,12 @@ export function WalletPageClient({ bundle }: Props) {
     })
     return [
       mk("balance", "Balance", ["balance", "wallet", "余额", "钱包"]),
+      mk("gift-code", "Redeem a code", [
+        "gift code",
+        "redeem",
+        "兑换码",
+        "兑换",
+      ]),
       mk("gifts", "Gifts", ["gifts", "gift", "礼物", "赠送"]),
       mk("recharge", "Recharge history", [
         "recharge",
@@ -109,6 +125,7 @@ export function WalletPageClient({ bundle }: Props) {
   return (
     <div className="space-y-4">
       <BalanceCard bundle={bundle} t={t} />
+      <GiftCodeCard t={t} />
       <GiftsCard gifts={bundle.availableGifts} t={t} />
       <HistoryTabs
         bundle={bundle}
@@ -195,6 +212,69 @@ function BalanceCard({
         onOpenChange={setRechargeOpen}
         defaultAmount={20}
       />
+    </Card>
+  )
+}
+
+function GiftCodeCard({
+  t,
+}: {
+  t: ReturnType<typeof useTranslations>
+}) {
+  const router = useRouter()
+  const [code, setCode] = React.useState("")
+  const [pending, startTransition] = React.useTransition()
+
+  const submit = () => {
+    const trimmed = code.trim()
+    if (!trimmed || pending) return
+    startTransition(async () => {
+      const result = await redeemGiftCodeAction({ code: trimmed })
+      if (result.ok) {
+        toast.success(t("giftCode.success"), {
+          description: t("giftCode.successDesc", {
+            amount: formatUsdAmount(result.data.amountUsd),
+          }),
+        })
+        setCode("")
+        router.refresh()
+      } else {
+        toast.error(t("giftCode.error"), { description: result.message })
+      }
+    })
+  }
+
+  return (
+    <Card id="gift-code">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Ticket className="h-4 w-4" />
+          {t("giftCode.title")}
+        </CardTitle>
+        <CardDescription>{t("giftCode.desc")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") submit()
+            }}
+            placeholder={t("giftCode.placeholder")}
+            disabled={pending}
+            className="font-mono uppercase sm:max-w-xs"
+          />
+          <Button onClick={submit} disabled={pending || !code.trim()}>
+            {pending ? (
+              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            ) : (
+              <Ticket className="mr-1 h-4 w-4" />
+            )}
+            {t("giftCode.cta")}
+          </Button>
+        </div>
+      </CardContent>
     </Card>
   )
 }

@@ -154,6 +154,15 @@
           "desc": "Note",
           "at": "At"
         }
+      },
+      "giftCode": {
+        "title": "Redeem a code",
+        "desc": "Enter a gift code to add balance to your wallet.",
+        "placeholder": "Enter code",
+        "cta": "Redeem",
+        "success": "Code redeemed",
+        "successDesc": "{amount} added to your wallet.",
+        "error": "Could not redeem"
       }
     },
     "sdk": {

@@ -167,6 +167,15 @@
           "desc": "備註",
           "at": "時間"
         }
+      },
+      "giftCode": {
+        "title": "兌換碼",
+        "desc": "輸入兌換碼，為錢包充值餘額。",
+        "placeholder": "輸入兌換碼",
+        "cta": "兌換",
+        "success": "兌換成功",
+        "successDesc": "已到帳 {amount}",
+        "error": "兌換失敗"
       }
     },
     "sdk": {

@@ -154,6 +154,15 @@
           "desc": "备注",
           "at": "时间"
         }
+      },
+      "giftCode": {
+        "title": "兑换码",
+        "desc": "输入兑换码，为钱包充值余额。",
+        "placeholder": "输入兑换码",
+        "cta": "兑换",
+        "success": "兑换成功",
+        "successDesc": "已到账 {amount}",
+        "error": "兑换失败"
       }
     },
     "sdk": {
