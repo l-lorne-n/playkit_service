@@ -127,20 +127,34 @@ export async function removeKeyNameAt(
     .where(eq(provider_metadata.provider_id, providerId))
 }
 
-/** Rename key_names[index]. */
+/**
+ * Set key_names[index]. Upserts the row and pads key_names up to `index` so the
+ * rename persists even when the provider has no metadata row yet, or key_names
+ * has drifted shorter than the Edge Config keys[] — e.g. a legacy provider with
+ * no row, or a row created label-first (setProviderLabel inserts key_names: []).
+ * Without the upsert/pad this silently no-ops and the new name is never stored.
+ */
 export async function setKeyNameAt(
   providerId: string,
   index: number,
   name: string,
 ): Promise<void> {
+  if (index < 0) return
   const existing = await getProviderMetadata(providerId)
-  if (!existing) return
-  if (index < 0 || index >= existing.key_names.length) return
-  const next = existing.key_names.map((n, i) => (i === index ? name : n))
+  const next = [...(existing?.key_names ?? [])]
+  while (next.length <= index) next.push("")
+  next[index] = name
   await db
-    .update(provider_metadata)
-    .set({ key_names: next, updated_at: sql`NOW()` })
-    .where(eq(provider_metadata.provider_id, providerId))
+    .insert(provider_metadata)
+    .values({
+      provider_id: providerId,
+      label: existing?.label ?? null,
+      key_names: next,
+    })
+    .onConflictDoUpdate({
+      target: provider_metadata.provider_id,
+      set: { key_names: next, updated_at: sql`NOW()` },
+    })
 }
 
 export async function deleteProviderMetadata(providerId: string): Promise<void> {
