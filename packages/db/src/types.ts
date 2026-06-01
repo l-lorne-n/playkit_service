@@ -656,7 +656,8 @@ export interface GenerationTask {
   game_id: string
   user_id: string
   token_id: string
-  template_id: string
+  /** Legacy anchor id; null on new rows (FK removed, bound via model_name). */
+  template_id: string | null
   model_name: string
   provider: string
   input: Record<string, any>              // 任务输入参数

@@ -74,14 +74,6 @@ export type {
 export { readAllDisplay, lookupDisplay } from "./display"
 export type { DisplayRow, DisplayScope } from "./display"
 
-// ----- Reconcile -------------------------------------------------------------
-export {
-  reconcileAnchors,
-  reconcileAnchorsAtStartup,
-  findOrphanAnchorIds,
-} from "./reconcile"
-export type { ReconcileResult } from "./reconcile"
-
 // ----- Variant (forward-compat stub) -----------------------------------------
 export { resolveVariant } from "./variant"
 export type { ResolvedVariant } from "./variant"

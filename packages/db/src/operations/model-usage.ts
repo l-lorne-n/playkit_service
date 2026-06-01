@@ -5,7 +5,11 @@ import { toNumericString, NUMERIC_PRECISION } from "../schema/custom-types"
 
 export interface ModelUsageRecord {
   id: string
-  template_id: string
+  /**
+   * Legacy anchor id. No longer written (the FK to platform_model_templates was
+   * dropped); records bind to the model via `model_name`. Null on new rows.
+   */
+  template_id: string | null
   game_id: string | null
   user_id: string
   model_name: string
@@ -31,7 +35,11 @@ export interface ModelUsageRecord {
  * 记录模型使用
  */
 export async function recordModelUsage(data: {
-  templateId: string
+  /**
+   * Deprecated: the FK anchor was removed. Accepted for source-compat with
+   * existing callers but no longer written — records bind via `modelName`.
+   */
+  templateId?: string
   gameId: string | null
   userId: string
   modelName: string
@@ -53,7 +61,8 @@ export async function recordModelUsage(data: {
   const usageResult = await db
     .insert(model_usage)
     .values({
-      template_id: data.templateId,
+      // template_id intentionally not written — the FK anchor was removed;
+      // records bind to the model via model_name.
       game_id: data.gameId,
       user_id: data.userId,
       model_name: data.modelName,
@@ -91,26 +100,6 @@ export async function getGameModelUsage(
     .orderBy(desc(model_usage.created_at))
     .limit(limit)
     .offset(offset) as ModelUsageRecord[]
-}
-
-/**
- * 获取模板的使用统计
- */
-export async function getTemplateUsageStats(templateId: string) {
-  const result = await db
-    .select({
-      total_calls: sql<number>`COUNT(*)::int`,
-      active_games: sql<number>`COUNT(DISTINCT ${model_usage.game_id})::int`,
-      total_cost_usd: sql<string>`COALESCE(SUM(${model_usage.total_cost_usd}), 0)`,
-      total_input_tokens: sql<number>`COALESCE(SUM(${model_usage.prompt_tokens}), 0)::int`,
-      total_output_tokens: sql<number>`COALESCE(SUM(${model_usage.completion_tokens}), 0)::int`,
-      first_usage: sql<string>`MIN(${model_usage.created_at})`,
-      latest_usage: sql<string>`MAX(${model_usage.created_at})`,
-    })
-    .from(model_usage)
-    .where(eq(model_usage.template_id, templateId))
-
-  return result[0]
 }
 
 /**

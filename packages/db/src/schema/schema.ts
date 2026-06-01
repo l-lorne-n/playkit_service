@@ -604,7 +604,9 @@ export const verification_sessions = pgTable("verification_sessions", {
 
 export const model_usage = pgTable("model_usage", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	template_id: uuid().notNull(),
+	// Legacy anchor id. FK to platform_model_templates dropped (migration 0020);
+	// no longer written. Records bind to the model via model_name.
+	template_id: uuid(),
 	game_id: uuid(),
 	user_id: text().notNull(),
 	model_name: text().notNull(),
@@ -631,13 +633,6 @@ export const model_usage = pgTable("model_usage", {
 	index("idx_model_usage_game_created").using("btree", table.game_id.asc().nullsLast().op("uuid_ops"), table.created_at.desc().nullsFirst().op("uuid_ops")),
 	index("idx_model_usage_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
 	index("idx_model_usage_selection_reason").using("btree", table.selection_reason.asc().nullsLast().op("text_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")).where(sql`(selection_reason IS NOT NULL)`),
-	index("idx_model_usage_template_created").using("btree", table.template_id.asc().nullsLast().op("uuid_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_model_usage_template_id").using("btree", table.template_id.asc().nullsLast().op("uuid_ops")),
-	foreignKey({
-			columns: [table.template_id],
-			foreignColumns: [platform_model_templates.id],
-			name: "model_usage_template_id_fkey"
-		}).onDelete("restrict"),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1059,7 +1054,8 @@ export const generation_tasks = pgTable("generation_tasks", {
 	game_id: uuid().notNull(),
 	user_id: text().notNull(),
 	token_id: text().notNull(),
-	template_id: uuid().notNull(),
+	// Legacy anchor id. FK dropped (migration 0020); no longer written.
+	template_id: uuid(),
 	model_name: text().notNull(),
 	provider: text().notNull(),
 	input: jsonb().notNull(),
@@ -1085,11 +1081,6 @@ export const generation_tasks = pgTable("generation_tasks", {
 	index("idx_gt_provider_task").using("btree", table.provider.asc().nullsLast().op("text_ops"), table.provider_task_id.asc().nullsLast().op("text_ops")),
 	index("idx_gt_status_expires").using("btree", table.status.asc().nullsLast().op("text_ops"), table.expires_at.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = ANY (ARRAY['queued'::text, 'running'::text]))`),
 	index("idx_gt_user_type_status").using("btree", table.user_id.asc().nullsLast().op("text_ops"), table.task_type.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
-	foreignKey({
-			columns: [table.template_id],
-			foreignColumns: [platform_model_templates.id],
-			name: "fk_gt_template"
-		}).onDelete("restrict"),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1318,33 +1309,11 @@ export const iap_products = pgTable("iap_products", {
 	unique("unique_iap_product_game_sku").on(table.game_id, table.sku),
 ]);
 
-// Stage 5 final slim: `platform_model_templates` is now an FK anchor table
-// only. All business fields (model_name, provider, pricing, capability flags,
-// models.dev anchors, etc.) are owned by the code-defined catalog in
-// `packages/db/src/model-catalog/`. routing-table.ts surfaces the runtime
-// shape via `projectBinding(rb)`. Admin edits go through PR + Redis overrides.
-//
-// FKs from model_usage.template_id and generation_tasks.template_id (both
-// ON DELETE RESTRICT) reference this id — that's why the row still exists.
-//
-// `model_provider_groups` was dropped entirely in 0013; the runtime
-// `ModelProviderGroup` shape is still projected via `projectModel(model)`,
-// but there is no DB row to mutate. Grouping is implicit in the catalog
-// (one Model definition aggregates its bindings).
-export const platform_model_templates = pgTable("platform_model_templates", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	// Catalog binding code (e.g. "gpt-4o@openai"). Nullable: active rows
-	// (deleted_at IS NULL) all have a non-null code per 0011b's backfill and
-	// reconcile.ts always supplies one; historically soft-deleted rows carry
-	// code=NULL to avoid colliding with active codes in the UNIQUE index
-	// (multiple NULLs are allowed by standard SQL UNIQUE semantics).
-	code: text("code"),
-	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
-	deleted_at: timestamp({ withTimezone: true, mode: 'string' }),
-}, (table) => [
-	index("idx_platform_model_templates_code").using("btree", table.code.asc().nullsLast().op("text_ops")),
-	index("idx_platform_model_templates_deleted_at").using("btree", table.deleted_at.asc().nullsLast().op("timestamptz_ops")).where(sql`(deleted_at IS NULL)`),
-]);
+// `platform_model_templates` was DROPPED in migration 0021 (Workstream B3).
+// It was a Stage-5 FK anchor with no business data; the code-defined catalog in
+// `packages/db/src/model-catalog/` is the source of truth and template ids are
+// derived as uuidv5(code) by `projectBinding`. The model_usage/generation_tasks
+// FKs that kept it alive were dropped in 0020.
 
 export const platform_failover_config = pgTable("platform_failover_config", {
 	id: uuid().defaultRandom().primaryKey().notNull(),

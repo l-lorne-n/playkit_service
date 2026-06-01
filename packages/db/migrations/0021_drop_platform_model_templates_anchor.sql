@@ -1,0 +1,13 @@
+-- Workstream B3: drop the platform_model_templates FK anchor table.
+--
+-- Prerequisites (must already be applied / deployed):
+--   - 0020 dropped the two RESTRICT FKs that referenced this table.
+--   - The routing/reconcile code that read it is removed in the same deploy
+--     (routing-table no longer SELECTs it; reconcile.ts / reconcile-anchors.ts
+--     are deleted). Template ids are now derived as uuidv5(code) by projectBinding.
+--
+-- The anchor carried no business data (Stage-5 slimmed it to id/code/timestamps),
+-- so dropping it loses nothing the catalog can't reproduce.
+--
+-- No CASCADE: if any unexpected object still depends on this table, fail loudly.
+DROP TABLE IF EXISTS platform_model_templates;

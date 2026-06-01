@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { games, credit_transactions, tokens, game_player_nicknames, game_transfers, refresh_tokens, gift_codes, gift_code_redemptions, device_auth_sessions, _deprecated_developer_accounts, developer_records, model_usage, developer_gift_types, developer_gift_claims, unified_wallet, unified_transactions, platform_model_templates, tickets, ticket_replies, ticket_categories, ticket_category_maintainers, ticket_status_history, ticket_subscriptions, ticket_attachments, developer_recharge_records, recharge_promotions, recharge_promotion_claims, player_recharge_records, external_auth_authorizations, generation_tasks, channel_player_wallets, channel_wallet_transactions, steam_transactions, game_currency_configs, iap_products, failover_events } from "./schema";
+import { games, credit_transactions, tokens, game_player_nicknames, game_transfers, refresh_tokens, gift_codes, gift_code_redemptions, device_auth_sessions, _deprecated_developer_accounts, developer_records, model_usage, developer_gift_types, developer_gift_claims, unified_wallet, unified_transactions, tickets, ticket_replies, ticket_categories, ticket_category_maintainers, ticket_status_history, ticket_subscriptions, ticket_attachments, developer_recharge_records, recharge_promotions, recharge_promotion_claims, player_recharge_records, external_auth_authorizations, generation_tasks, channel_player_wallets, channel_wallet_transactions, steam_transactions, game_currency_configs, iap_products, failover_events } from "./schema";
 
 export const credit_transactionsRelations = relations(credit_transactions, ({one}) => ({
 	game: one(games, {
@@ -97,10 +97,6 @@ export const _deprecated_developer_accountsRelations = relations(_deprecated_dev
 export const model_usageRelations = relations(model_usage, ({one, many}) => ({
 	developer_records: many(developer_records),
 	unified_transactions: many(unified_transactions),
-	platform_model_template: one(platform_model_templates, {
-		fields: [model_usage.template_id],
-		references: [platform_model_templates.id]
-	}),
 	game: one(games, {
 		fields: [model_usage.game_id],
 		references: [games.id]
@@ -136,14 +132,6 @@ export const unified_transactionsRelations = relations(unified_transactions, ({o
 
 export const unified_walletRelations = relations(unified_wallet, ({many}) => ({
 	unified_transactions: many(unified_transactions),
-}));
-
-// Stage 5: platform_model_templates is now an FK anchor only. Relations to
-// model_provider_groups (also dropped) are gone. The remaining hooks let
-// model_usage / generation_tasks resolve the anchor row by template_id.
-export const platform_model_templatesRelations = relations(platform_model_templates, ({many}) => ({
-	model_usages: many(model_usage),
-	generation_tasks: many(generation_tasks),
 }));
 
 export const ticket_repliesRelations = relations(ticket_replies, ({one, many}) => ({
@@ -241,10 +229,6 @@ export const external_auth_authorizationsRelations = relations(external_auth_aut
 }));
 
 export const generation_tasksRelations = relations(generation_tasks, ({one}) => ({
-	platform_model_template: one(platform_model_templates, {
-		fields: [generation_tasks.template_id],
-		references: [platform_model_templates.id]
-	}),
 	game: one(games, {
 		fields: [generation_tasks.game_id],
 		references: [games.id]

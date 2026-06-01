@@ -24,8 +24,8 @@
  */
 
 import { db } from "./drizzle"
-import { model_reroutes, platform_model_templates } from "./schema/schema"
-import { eq, isNull } from "drizzle-orm"
+import { model_reroutes } from "./schema/schema"
+import { eq } from "drizzle-orm"
 import { getRedis } from "./redis"
 import { loadProviderKeys, type DecryptedProviderKeys } from "./provider-keys"
 import type { ModelProviderGroup, PlatformModelTemplate } from "./types"
@@ -304,7 +304,6 @@ async function refreshFromL2OrL3(): Promise<RoutingTableData | null> {
  * Build the RoutingTableData from the in-process catalog, plus DB reads that
  * the catalog does NOT model:
  *   - model_reroutes     (admin-driven alias / default mapping)
- *   - platform_model_templates (id+code only — see below)
  *
  * Provider API keys come from Vercel Edge Config (`provider_keys` item),
  * loaded via `loadProviderKeys()` in `./provider-keys`. They are decrypted
@@ -313,11 +312,10 @@ async function refreshFromL2OrL3(): Promise<RoutingTableData | null> {
  * request time via `selectKeyForProvider` — templates carry no `api_key`
  * pre-resolution anymore.
  *
- * Why we still read platform_model_templates: staging carries historical anchor
- * rows whose `id` is a random pre-uuidv5 UUID. Legacy FKs (model_usage,
- * generation_tasks) reference those ids. Routing-table must therefore emit the
- * DB-actual id, not the catalog-derived uuidv5, for any historical row. The
- * `dbIdLookup` map (code → id) plumbed into projectBinding solves this.
+ * Template ids are derived deterministically as `uuidv5(code)` by
+ * `projectBinding`. (Pre-B3 we also read `platform_model_templates` to honor
+ * historical random anchor ids; that table — and its FKs — are gone now, so the
+ * catalog-derived id is authoritative.)
  *
  * Override and display overlays come from Redis (`readBindingOverridesBulk`,
  * `readModelOverridesBulk`) and from the `model_display` table
@@ -341,7 +339,6 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
     const [
       reroutes,
       providerKeys,
-      anchorRows,
       bindingOverrides,
       modelOverrides,
       displayMap,
@@ -352,13 +349,6 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
       }).from(model_reroutes).where(eq(model_reroutes.is_active, true)),
 
       loadProviderKeys(),
-
-      db.select({
-        id: platform_model_templates.id,
-        code: platform_model_templates.code,
-      })
-        .from(platform_model_templates)
-        .where(isNull(platform_model_templates.deleted_at)),
 
       readBindingOverridesBulk(allCodes),
       readModelOverridesBulk(allModelNames),
@@ -373,19 +363,10 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
     )
     console.log(
       `[ROUTING-TABLE] Parallel reads done (${Date.now() - queryStart}ms): ` +
-      `${reroutes.length} reroutes, ${Object.keys(providerKeys).length} provider pools (${providerKeyTotal} keys), ${anchorRows.length} anchors, ` +
+      `${reroutes.length} reroutes, ${Object.keys(providerKeys).length} provider pools (${providerKeyTotal} keys), ` +
       `${bindingOverrides.size} binding-overrides, ${modelOverrides.size} model-overrides, ` +
       `${displayMap.size} display rows`,
     )
-
-    // ---- dbIdLookup: code → DB-actual id ------------------------------------
-    // Historical rows keep their random UUID; catalog-only rows fall back to
-    // codeToUuid(code) (via projectBinding's default). The reconciler will
-    // INSERT the latter on its next pass.
-    const dbIdLookup = new Map<string, string>()
-    for (const row of anchorRows) {
-      if (row.code) dbIdLookup.set(row.code, row.id)
-    }
 
     // ---- Reroutes (pre-expand chains) ---------------------------------------
     // Code-defined reroutes seed the map first (retired ids + SDK default
@@ -427,7 +408,7 @@ async function loadFromCatalog(): Promise<RoutingTableData | null> {
       const templatesForModel: PlatformModelTemplate[] = []
       for (const rb of allBindings) {
         if (rb.model.modelName !== model.modelName) continue
-        let tpl = projectBinding(rb, dbIdLookup)
+        let tpl = projectBinding(rb)
         tpl = applyBindingOverride(tpl, bindingOverrides.get(rb.code))
         // Model-level disable cascades to every binding (matches applyOverrides).
         if (modelGloballyDisabled) tpl = { ...tpl, is_active: false }

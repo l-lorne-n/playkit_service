@@ -19,7 +19,12 @@ export interface CreateTaskParams {
   gameId: string
   userId: string
   tokenId: string
-  templateId: string
+  /**
+   * Deprecated: the FK anchor was removed. Accepted for source-compat but no
+   * longer written — tasks bind to the model via `modelName` (3D billing
+   * re-resolves the template by model name, not this id).
+   */
+  templateId?: string
   modelName: string
   provider: string
   input: Record<string, any>
@@ -68,7 +73,8 @@ export async function createGenerationTask(
       game_id: params.gameId,
       user_id: params.userId,
       token_id: params.tokenId,
-      template_id: params.templateId,
+      // template_id intentionally not written — the FK anchor was removed;
+      // tasks bind to the model via model_name.
       model_name: params.modelName,
       provider: params.provider,
       input: params.input,
