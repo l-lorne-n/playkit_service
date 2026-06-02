@@ -61,7 +61,7 @@ export function ThreeDPanel({ model, gameId }: Props) {
             overflow-y-auto so the controls scroll inside the fixed-height
             playground slot instead of being clipped (the parent shell wraps
             this panel in overflow-hidden). */}
-        <div className="flex w-full min-h-0 shrink-0 flex-col gap-3 overflow-y-auto border-t p-3 md:w-72 md:border-r md:border-t-0">
+        <div className="flex w-full max-h-[60%] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto border-t p-3 md:max-h-none md:w-72 md:border-r md:border-t-0">
           <div className="flex flex-col">
             <Label className="mb-1 block text-[12px]">Prompt</Label>
             <Textarea
