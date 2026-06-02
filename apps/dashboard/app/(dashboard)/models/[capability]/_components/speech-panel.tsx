@@ -94,11 +94,15 @@ export function SpeechPanel({ model }: Props) {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1">
-        {/* Left: config — min-h-0 + overflow-y-auto so the controls scroll
-            inside the fixed-height playground slot instead of being clipped
-            (the parent shell wraps this panel in overflow-hidden). */}
-        <div className="flex w-72 min-h-0 shrink-0 flex-col gap-3 overflow-y-auto border-r p-3">
+      {/* Mobile: stack vertically — output on top, input panel pinned at the
+          bottom (flex-col-reverse keeps the result, last in the DOM, on top).
+          Desktop (md+): original left config / right result split. */}
+      <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
+        {/* Input panel (bottom on mobile, left on desktop) — min-h-0 +
+            overflow-y-auto so the controls scroll inside the fixed-height
+            playground slot instead of being clipped (the parent shell wraps
+            this panel in overflow-hidden). */}
+        <div className="flex w-full min-h-0 shrink-0 flex-col gap-3 overflow-y-auto border-t p-3 md:w-72 md:border-r md:border-t-0">
           <div className="flex flex-1 flex-col">
             <Label className="mb-1 block text-[12px]">文本</Label>
             <Textarea
