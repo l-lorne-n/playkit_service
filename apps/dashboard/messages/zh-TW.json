@@ -1912,7 +1912,9 @@
       "submitting": "正在開通…",
       "validation": "請回答這兩個問題。",
       "success": "已完成，歡迎加入！",
-      "error": "發生錯誤，請重試。"
+      "error": "發生錯誤，請重試。",
+      "finishing": "正在完成設定…",
+      "continue": "繼續"
     }
   },
   "common": {

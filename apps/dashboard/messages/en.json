@@ -1895,7 +1895,9 @@
       "submitting": "Setting up…",
       "validation": "Please answer both questions.",
       "success": "You’re all set — welcome aboard!",
-      "error": "Something went wrong. Please try again."
+      "error": "Something went wrong. Please try again.",
+      "finishing": "Finishing setup…",
+      "continue": "Continue"
     }
   },
   "common": {

@@ -63,12 +63,21 @@ export function OnboardingSurvey() {
       toast.success(t("success"))
 
       // The role just changed in Clerk's backend, but the active session JWT
-      // still carries `role: player`. Reload the user and force a fresh token
-      // (skipCache) so the next request's sessionClaims see `developer`, then
-      // hard-navigate so the server re-reads the refreshed session cookie —
-      // a soft router.push would re-gate on the stale claims and loop back.
-      await user?.reload()
-      await getToken({ skipCache: true })
+      // still carries `role: player`. Reload the user until the new role is
+      // visible client-side (bounded), force a fresh token (skipCache) so the
+      // next request's sessionClaims see `developer`, then hard-navigate so the
+      // server re-reads the refreshed session cookie — a soft router.push would
+      // re-gate on stale claims. If the cookie is still momentarily stale, the
+      // dashboard bounces to /onboarding, which now shows the self-healing
+      // "finishing" state rather than the survey again.
+      for (let i = 0; i < 5; i++) {
+        await user?.reload().catch(() => {})
+        if (user?.publicMetadata?.role && user.publicMetadata.role !== "player") {
+          break
+        }
+        await new Promise((r) => setTimeout(r, 600))
+      }
+      await getToken({ skipCache: true }).catch(() => null)
       window.location.assign("/")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("error"))

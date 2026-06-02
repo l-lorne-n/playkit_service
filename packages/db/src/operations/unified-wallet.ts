@@ -180,7 +180,9 @@ export async function ensureWallet(ownerId: string): Promise<UnifiedWallet> {
       return parseWallet(existing[0])
     }
 
-    // 创建新钱包
+    // 创建新钱包。onConflictDoNothing 让并发创建（如 promotion 端点与
+    // Clerk user.updated webhook 几乎同时调用）安全收敛——撞到 user_id /
+    // owner_id 唯一约束时不抛错，而是回查已存在的行。
     const id = crypto.randomUUID()
     const [wallet] = await db
       .insert(unified_wallet)
@@ -190,10 +192,21 @@ export async function ensureWallet(ownerId: string): Promise<UnifiedWallet> {
         owner_id: ownerId,
         balance_usd: '0'
       })
+      .onConflictDoNothing()
       .returning()
 
-    console.log(`[WALLET] Created new wallet for owner ${ownerId}`)
-    return parseWallet(wallet)
+    if (wallet) {
+      console.log(`[WALLET] Created new wallet for owner ${ownerId}`)
+      return parseWallet(wallet)
+    }
+
+    // 并发竞争中由另一路径插入了同一所有者的钱包，回查返回。
+    const [raced] = await db
+      .select()
+      .from(unified_wallet)
+      .where(eq(unified_wallet.owner_id, ownerId))
+      .limit(1)
+    return parseWallet(raced)
   } catch (error) {
     Sentry.captureException(error, {
       tags: { module: 'unified-wallet', action: 'ensureWallet' },

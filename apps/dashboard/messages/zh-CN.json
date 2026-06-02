@@ -1895,7 +1895,9 @@
       "submitting": "正在开通…",
       "validation": "请回答这两个问题。",
       "success": "已完成，欢迎加入！",
-      "error": "出错了，请重试。"
+      "error": "出错了，请重试。",
+      "finishing": "正在完成设置…",
+      "continue": "继续"
     }
   },
   "common": {
