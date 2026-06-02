@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { ChevronLeft } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { ModelBrowser } from "./model-browser"
@@ -15,6 +16,9 @@ import {
 } from "../_types"
 
 export type ModelTab = "models" | "playground" | "presets" | "voices"
+
+// Mobile drill-in levels: model list → model card → playground.
+type MobileView = "list" | "detail" | "playground"
 
 interface Props {
   bootstrap: StudioBootstrap
@@ -33,10 +37,11 @@ interface Props {
  *   models     → ModelDetailPanel  (specs + "Try in Playground" CTA)
  *   playground → PlaygroundTab     (SDK panel; SDKProvider mounted lazily)
  *
- * Mobile (<md): single-panel view.
- *   models, no selection → ModelBrowser list full-width
- *   models, model picked → ModelDetailPanel with back button
- *   playground           → PlaygroundTab full-width
+ * Mobile (<md): single-panel view with an extra drill-in level.
+ *   list      → ModelBrowser list full-width
+ *   detail    → ModelDetailPanel (specs + "Try in Playground" CTA), back → list
+ *   playground→ PlaygroundTab full-width (output on top, input panel pinned at
+ *               the bottom), back → detail
  *
  * SDKProvider is mounted lazily (only once playground is first visited) so the
  * catalog view never waits on SDK initialization.
@@ -79,9 +84,10 @@ export function ModelsPageShell({
   )
   const [search, setSearch] = React.useState("")
 
-  // Mobile: track whether the detail+playground pane is shown (list → tap → pane).
-  const [mobileShowDetail, setMobileShowDetail] = React.useState(
-    Boolean(bootstrap.initialModel),
+  // Mobile: drill-in level. Tap a model → "detail" (model card); tap the
+  // "Try in Playground" CTA → "playground". Each level has a back affordance.
+  const [mobileView, setMobileView] = React.useState<MobileView>(
+    bootstrap.initialModel ? "detail" : "list",
   )
 
   const handleToggleFavorite = React.useCallback((modelName: string) => {
@@ -116,7 +122,7 @@ export function ModelsPageShell({
   // detail on mobile.
   const onSelectModel = React.useCallback((m: ModelRow) => {
     setSelectedModel(m.modelName)
-    setMobileShowDetail(true)
+    setMobileView("detail")
   }, [])
 
   const selectedRow: ModelRow | null = React.useMemo(() => {
@@ -218,11 +224,38 @@ export function ModelsPageShell({
         {detailWithPlayground()}
       </div>
 
-      {/* ── Mobile single-panel layout (<md) ─────────────────────────────── */}
+      {/* ── Mobile single-panel layout (<md): list → card → playground ───── */}
       <div className="flex flex-1 flex-col md:hidden">
-        {mobileShowDetail
-          ? detailWithPlayground(() => setMobileShowDetail(false))
-          : browser}
+        {mobileView === "list" && browser}
+
+        {/* Model card: specs + "在 Playground 中测试" CTA. The standalone
+            (non-inline) ModelDetailPanel renders its own back button and the
+            bottom CTA for us. */}
+        {mobileView === "detail" && (
+          <ModelDetailPanel
+            model={selectedRow}
+            onBack={() => setMobileView("list")}
+            onTryInPlayground={() => setMobileView("playground")}
+          />
+        )}
+
+        {/* Playground drill-in: output on top, input panel pinned at bottom
+            (each capability panel owns that layout). */}
+        {mobileView === "playground" && (
+          <div className="flex h-full flex-col">
+            <button
+              type="button"
+              onClick={() => setMobileView("detail")}
+              className="flex shrink-0 items-center gap-1 border-b px-3 py-2 text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              {selectedRow?.modelName ?? "返回"}
+            </button>
+            <div className="min-h-0 flex-1 overflow-hidden">
+              {playgroundWrapped}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
