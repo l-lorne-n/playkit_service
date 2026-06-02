@@ -861,6 +861,13 @@ export async function createGameWithTitle(
 
   const game = gameResult[0] as any as Game
 
+  // Grant the creator owner-level membership. `getTitlesWithAccessibleGames`
+  // inner-joins `game_members` in the default 'my' view mode, so without this
+  // row the creator cannot see the title/channel they just created — it would
+  // be silently filtered out of the switcher and overview.
+  const { addGameMember } = await import("./game-members")
+  await addGameMember(game.id, createdBy, "owner", createdBy)
+
   return { title, game }
 }
 
@@ -947,6 +954,11 @@ export async function createChannelVersion(
     .returning()
 
   const game = gameResult[0] as any as Game
+
+  // Creator gets owner membership on the new channel so it's visible in the
+  // default 'my' view mode (see createGameWithTitle for the rationale).
+  const { addGameMember } = await import("./game-members")
+  await addGameMember(game.id, createdBy, "owner", createdBy)
 
   return game
 }
