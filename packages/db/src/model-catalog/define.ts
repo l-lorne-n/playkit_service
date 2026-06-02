@@ -146,6 +146,13 @@ export interface TtsCapability {
    * when the model lists it (model-truth vs serving-path split).
    */
   readonly supportsSubtitleGranularity?: readonly SubtitleGranularity[]
+  /**
+   * Whether the model interprets inline interjection / non-verbal tags
+   * (e.g. `(laughs)`, `(breath)`). MiniMax supports these only on the 2.8
+   * family, so this genuinely varies per model — unlike voice-mix / pronunciation
+   * which are MiniMax-engine-wide and provider-gated instead.
+   */
+  readonly supportsInterjections?: boolean
 }
 
 /** Capability for transcription (STT) models. No tunable specs today. */

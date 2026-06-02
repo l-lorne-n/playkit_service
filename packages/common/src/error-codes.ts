@@ -75,6 +75,11 @@ export const ERROR_CODES = {
   // Speech / TTS errors
   INVALID_VOICE_ID: "INVALID_VOICE_ID",
   SUBTITLE_NOT_SUPPORTED: "SUBTITLE_NOT_SUPPORTED",
+  INVALID_OUTPUT_FORMAT: "INVALID_OUTPUT_FORMAT",
+  VOICE_MIX_CONFLICT: "VOICE_MIX_CONFLICT",
+  INVALID_VOICE_MIX: "INVALID_VOICE_MIX",
+  INVALID_AUDIO_TAG: "INVALID_AUDIO_TAG",
+  INTERJECTIONS_NOT_SUPPORTED: "INTERJECTIONS_NOT_SUPPORTED",
 
   // Content moderation errors
   MODERATION_FLAGGED: "MODERATION_FLAGGED",
@@ -347,6 +352,11 @@ export function getErrorMessage(code: ErrorCode): string {
     [ERROR_CODES.TOO_MANY_INPUT_AUDIOS]: "Too many input audios provided.提供的输入音频过多。",
     [ERROR_CODES.INVALID_VOICE_ID]: "Voice is not in the supported list.音色不在支持的列表中。",
     [ERROR_CODES.SUBTITLE_NOT_SUPPORTED]: "Subtitles are not supported for this model or granularity.该模型或该字幕粒度不支持字幕。",
+    [ERROR_CODES.INVALID_OUTPUT_FORMAT]: "Invalid output_format.无效的 output_format 音频格式参数。",
+    [ERROR_CODES.VOICE_MIX_CONFLICT]: "Provide either voice or voice_mix, not both.voice 与 voice_mix 只能二选一。",
+    [ERROR_CODES.INVALID_VOICE_MIX]: "Invalid voice_mix (1-4 entries, each with a valid voice and weight 1-100).voice_mix 非法（1-4 个，每个需有效音色且权重 1-100）。",
+    [ERROR_CODES.INVALID_AUDIO_TAG]: "Unknown inline tag in text.文本中包含未知的内联标记。",
+    [ERROR_CODES.INTERJECTIONS_NOT_SUPPORTED]: "This model does not support interjection tags.该模型不支持语气词标记。",
     [ERROR_CODES.TIMEOUT_REACHED]: "AI request took too long, try using shorter prompts or other models.AI请求时间过长，尝试使用更短的提示词或者使用其他模型。",
     [ERROR_CODES.MODEL_RESOLUTION_LOOP]: "Model resolution configuration is incorrect, please contact our staff.模型解析配置不正确，请联系我们的工作人员。",
     [ERROR_CODES.MODERATION_FLAGGED]: "Content flagged by moderation.内容审核未通过。",

@@ -402,6 +402,7 @@ export interface PlatformModelTemplate {
   // TTS subtitle capability
   supports_subtitle?: boolean                   // Whether the TTS model can emit timestamp subtitles
   supports_subtitle_granularity?: string[] | null  // Supported granularities (sentence/word/word_streaming)
+  supports_interjections?: boolean              // Whether the TTS model interprets inline interjection tags ((laughs) etc.)
 
   // Multimodal text model (uses text API but outputs images, e.g., GPT-4o)
   is_multimodal_text_model?: boolean

@@ -35,6 +35,11 @@ const ERROR_STATUS_MAP: Partial<Record<ErrorCode, number>> = {
   [ERROR_CODES.TOO_MANY_INPUT_IMAGES]: 400,
   [ERROR_CODES.INVALID_VOICE_ID]: 400,
   [ERROR_CODES.SUBTITLE_NOT_SUPPORTED]: 400,
+  [ERROR_CODES.INVALID_OUTPUT_FORMAT]: 400,
+  [ERROR_CODES.VOICE_MIX_CONFLICT]: 400,
+  [ERROR_CODES.INVALID_VOICE_MIX]: 400,
+  [ERROR_CODES.INVALID_AUDIO_TAG]: 400,
+  [ERROR_CODES.INTERJECTIONS_NOT_SUPPORTED]: 400,
   [ERROR_CODES.MODERATION_FLAGGED]: 400,
   [ERROR_CODES.OUTPUT_MODERATION_FLAGGED]: 400,
   [ERROR_CODES.PROMPT_TOO_LONG]: 400,
@@ -281,6 +286,16 @@ export const AIErrors = {
       traceId,
       details: { voiceId },
     }),
+
+  // Speech / TTS — generic 400 for the request-validation codes
+  // (INVALID_OUTPUT_FORMAT / VOICE_MIX_CONFLICT / INVALID_VOICE_MIX /
+  // INVALID_AUDIO_TAG / INTERJECTIONS_NOT_SUPPORTED). Message is passed via
+  // details so the caller sees the specific reason.
+  ttsBadRequest: (
+    code: string,
+    detail?: unknown,
+    traceId?: string,
+  ) => createAIErrorResponse(code, { traceId, details: detail }),
 
   // Speech / TTS subtitle capability
   subtitleNotSupported: (

@@ -25,9 +25,7 @@ export interface MiniMaxTtsParams {
   text: string
   /** System / cloned voice id. */
   voiceId?: string
-  /** Full voice_setting passthrough (merged over the derived defaults). */
-  voiceSetting?: Record<string, unknown>
-  /** Full audio_setting passthrough (merged over the derived defaults). */
+  /** audio_setting fragment (format/sample_rate/bitrate from output_format). */
   audioSetting?: Record<string, unknown>
   /** e.g. "auto" | "Chinese" | "English" — small-language boost hint. */
   languageBoost?: string
@@ -40,6 +38,18 @@ export interface MiniMaxTtsParams {
   subtitleEnable?: boolean
   /** Subtitle granularity: "sentence" | "word" | "word_streaming". */
   subtitleType?: string
+  /**
+   * Voice mixing. When set, MiniMax mixes these voices (≤4, weights 1-100) and
+   * `voice_id` is sent empty. Maps to MiniMax `timbre_weights`.
+   */
+  timbreWeights?: Array<{ voice_id: string; weight: number }>
+  /**
+   * Escape hatch: extra top-level MiniMax fields not modeled by the neutral
+   * contract (e.g. `voice_modify`, `pronunciation_dict`, `latex_read`). Spread
+   * at the top level BEFORE the managed fields, so it can add unmanaged keys but
+   * never clobber `text`/`model`/`stream`/`voice_setting`/`audio_setting`.
+   */
+  providerOptions?: Record<string, unknown>
 }
 
 export interface MiniMaxTtsResult {
@@ -126,13 +136,15 @@ export async function synthesizeSpeechMiniMax(
   const modelId = template.corresponding_model_name
   const isRelay = template.provider === "jiekou-minimax"
 
+  // Voice mixing (timbre_weights) requires an empty voice_id per MiniMax.
+  const mixing = !!params.timbreWeights && params.timbreWeights.length > 0
+
   const voiceSetting: Record<string, unknown> = {
-    voice_id: params.voiceId ?? DEFAULT_VOICE_ID,
+    voice_id: mixing ? "" : (params.voiceId ?? DEFAULT_VOICE_ID),
     ...(params.speed != null ? { speed: params.speed } : {}),
     ...(params.vol != null ? { vol: params.vol } : {}),
     ...(params.pitch != null ? { pitch: params.pitch } : {}),
     ...(params.emotion ? { emotion: params.emotion } : {}),
-    ...(params.voiceSetting ?? {}),
   }
 
   const audioSetting: Record<string, unknown> = {
@@ -144,12 +156,15 @@ export async function synthesizeSpeechMiniMax(
   }
 
   const body: Record<string, unknown> = {
+    // Unmodeled passthrough first, so managed fields below always win.
+    ...(params.providerOptions ?? {}),
     text: params.text,
     stream: false,
     output_format: "hex",
     voice_setting: voiceSetting,
     audio_setting: audioSetting,
   }
+  if (mixing) body.timbre_weights = params.timbreWeights
   if (params.languageBoost) body.language_boost = params.languageBoost
   if (params.subtitleEnable) {
     body.subtitle_enable = true

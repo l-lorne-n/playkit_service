@@ -43,6 +43,7 @@ export interface FlatCapabilityFields {
   max_input_audios: number | null
   supports_subtitle: boolean
   supports_subtitle_granularity: string[] | null
+  supports_interjections: boolean
   context_window: number | null
   max_output_tokens: number | null
   supports_reasoning: boolean
@@ -57,6 +58,7 @@ const EMPTY_CAPABILITY_FIELDS: FlatCapabilityFields = {
   max_input_audios: null,
   supports_subtitle: false,
   supports_subtitle_granularity: null,
+  supports_interjections: false,
   context_window: null,
   max_output_tokens: null,
   supports_reasoning: false,
@@ -103,6 +105,7 @@ export function flattenCapability(model: CatalogModel): FlatCapabilityFields {
         supports_subtitle_granularity: c.supportsSubtitleGranularity
           ? [...c.supportsSubtitleGranularity]
           : null,
+        supports_interjections: c.supportsInterjections ?? false,
       }
     }
     case "transcription":
@@ -266,6 +269,7 @@ export function projectBinding(
     max_input_images: cap.max_input_images,
     supports_subtitle: cap.supports_subtitle,
     supports_subtitle_granularity: cap.supports_subtitle_granularity,
+    supports_interjections: cap.supports_interjections,
     // Per-binding override wins; else model-level default (none).
     is_multimodal_text_model:
       binding.isMultimodalTextModel ?? false,

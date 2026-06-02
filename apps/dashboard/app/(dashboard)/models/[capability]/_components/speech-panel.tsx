@@ -1,10 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { Loader2, Volume2, Download } from "lucide-react"
+import { Loader2, Volume2, Download, Captions } from "lucide-react"
 import { Button, Label, Textarea } from "@playkit/ui"
 import { MINIMAX_VOICE_GROUPS } from "@playkit/common/minimax-voices"
-import type { TTSResult } from "playkit-sdk"
+import type { TTSResult, Alignment } from "playkit-sdk"
 import { useTTSClient } from "./sdk-provider"
 import type { ModelRow } from "../_types"
 
@@ -18,21 +18,27 @@ const MAX_CHARS = 10000
 /**
  * Speech (text → audio) panel.
  *
- * Dog-foods the JS SDK: `useTTSClient(modelName)` returns a `TTSClient`
- * equivalent to `new PlayKitSDK(...).createTTSClient(modelName)`.
- * `client.synthesize({ text })` hits /ai/{gameId}/v2/audio/speech and returns
- * raw audio bytes; we wrap them in a Blob URL for playback and download.
+ * Dog-foods the JS SDK: `useTTSClient(modelName)` returns a `TTSClient`.
+ * `client.synthesize({ text })` returns raw audio bytes; when "字幕时间戳" is on
+ * (and the model supports it) we instead call `synthesizeWithTimestamps`, which
+ * returns the audio plus word-level `alignment` — rendered as a karaoke-style
+ * highlight synced to playback.
  */
 export function SpeechPanel({ model }: Props) {
   const client = useTTSClient(model?.modelName ?? null)
   const [text, setText] = React.useState<string>("")
   const [voice, setVoice] = React.useState<string>("")
   const [speed, setSpeed] = React.useState<string>("")
+  const [withTimestamps, setWithTimestamps] = React.useState(false)
   const [result, setResult] = React.useState<TTSResult | null>(null)
+  const [alignment, setAlignment] = React.useState<Alignment | null>(null)
+  const [currentMs, setCurrentMs] = React.useState(0)
   const [audioUrl, setAudioUrl] = React.useState<string | null>(null)
   const [isLoading, setIsLoading] = React.useState(false)
   const [error, setError] = React.useState<Error | null>(null)
   const audioRef = React.useRef<HTMLAudioElement>(null)
+
+  const supportsSubtitle = model?.supportsSubtitle === true
 
   // Release the previous object URL whenever it is replaced or the panel unmounts.
   React.useEffect(() => {
@@ -45,16 +51,31 @@ export function SpeechPanel({ model }: Props) {
     if (!client || !text.trim() || isLoading) return
     setIsLoading(true)
     setError(null)
+    setAlignment(null)
+    setCurrentMs(0)
     try {
       const speedNum = speed.trim() ? Number(speed) : undefined
-      const res = await client.synthesize({
+      const config = {
         text: text.trim(),
         voice: voice.trim() || undefined,
-        speed:
+        voiceSettings:
           speedNum !== undefined && Number.isFinite(speedNum)
-            ? speedNum
+            ? { speed: speedNum }
             : undefined,
-      })
+      }
+
+      let res: TTSResult
+      if (withTimestamps && supportsSubtitle) {
+        const ts = await client.synthesizeWithTimestamps({
+          ...config,
+          granularity: "word",
+        })
+        res = ts
+        setAlignment(ts.alignment ?? null)
+      } else {
+        res = await client.synthesize(config)
+      }
+
       const type = res.format.includes("/") ? res.format : "audio/mpeg"
       const url = URL.createObjectURL(new Blob([res.audio], { type }))
       setResult(res)
@@ -71,7 +92,15 @@ export function SpeechPanel({ model }: Props) {
     } finally {
       setIsLoading(false)
     }
-  }, [client, text, voice, speed, isLoading])
+  }, [client, text, voice, speed, withTimestamps, supportsSubtitle, isLoading])
+
+  // Active word index from the audio clock (karaoke highlight).
+  const activeIndex = React.useMemo(() => {
+    if (!alignment?.items?.length) return -1
+    return alignment.items.findIndex(
+      (it) => currentMs >= it.startMs && currentMs < it.endMs,
+    )
+  }, [alignment, currentMs])
 
   if (!model) {
     return (
@@ -104,7 +133,7 @@ export function SpeechPanel({ model }: Props) {
             <Textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="输入要合成语音的文本…"
+              placeholder="输入要合成语音的文本…可用 [pause 1s] 停顿、[laughs] 语气词"
               className="min-h-[120px] flex-1 resize-none text-[12px]"
             />
             <div
@@ -154,6 +183,19 @@ export function SpeechPanel({ model }: Props) {
             />
           </div>
 
+          {supportsSubtitle && (
+            <label className="flex cursor-pointer items-center gap-2 text-[12px]">
+              <input
+                type="checkbox"
+                checked={withTimestamps}
+                onChange={(e) => setWithTimestamps(e.target.checked)}
+                className="h-3.5 w-3.5"
+              />
+              <Captions className="h-3.5 w-3.5 text-muted-foreground" />
+              返回字幕时间戳
+            </label>
+          )}
+
           <Button
             onClick={onSynthesize}
             disabled={!client || !text.trim() || overLimit || isLoading}
@@ -175,7 +217,7 @@ export function SpeechPanel({ model }: Props) {
         </div>
 
         {/* Right: result */}
-        <div className="flex flex-1 flex-col p-4">
+        <div className="flex min-h-0 flex-1 flex-col p-4">
           {result && audioUrl ? (
             <>
               <div className="mb-3 flex items-center justify-between">
@@ -206,7 +248,34 @@ export function SpeechPanel({ model }: Props) {
                 src={audioUrl}
                 controls
                 className="w-full"
+                onTimeUpdate={(e) =>
+                  setCurrentMs(e.currentTarget.currentTime * 1000)
+                }
               />
+
+              {alignment?.items?.length ? (
+                <div className="mt-4 min-h-0 flex-1 overflow-y-auto rounded-md border p-3 text-[13px] leading-7">
+                  {alignment.items.map((it, i) => (
+                    <span
+                      key={i}
+                      onClick={() => {
+                        if (audioRef.current) {
+                          audioRef.current.currentTime = it.startMs / 1000
+                          void audioRef.current.play().catch(() => {})
+                        }
+                      }}
+                      className={`cursor-pointer rounded px-0.5 transition-colors ${
+                        i === activeIndex
+                          ? "bg-primary text-primary-foreground"
+                          : "hover:bg-muted"
+                      }`}
+                      title={`${(it.startMs / 1000).toFixed(2)}s – ${(it.endMs / 1000).toFixed(2)}s`}
+                    >
+                      {it.text}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </>
           ) : (
             <div className="flex h-full items-center justify-center text-center text-[12px] text-muted-foreground">

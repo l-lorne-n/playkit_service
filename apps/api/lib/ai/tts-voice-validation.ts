@@ -55,3 +55,56 @@ export function validateTtsVoice(
   // Unknown TTS family — no catalog to validate against, so don't gate it.
   return { valid: true }
 }
+
+export interface VoiceMixEntry {
+  voice: string
+  weight: number
+}
+
+export interface VoiceMixValidationResult {
+  valid: boolean
+  /** Human-readable reason, present only when `valid` is false. */
+  reason?: string
+}
+
+/** MiniMax mixes up to 4 voices; each weight is an integer in [1, 100]. */
+const MAX_MIX = 4
+
+/**
+ * Validate a `voice_mix` array: 1–4 entries, each a valid voice (same catalog
+ * rules as `validateTtsVoice`) with an integer weight 1–100. Like the single
+ * voice path, unknown-family models are not gated.
+ */
+export function validateVoiceMix(
+  template: PlatformModelTemplate | null | undefined,
+  mix: VoiceMixEntry[],
+  customVoiceIds: ReadonlyArray<string> = [],
+): VoiceMixValidationResult {
+  if (!Array.isArray(mix) || mix.length === 0) {
+    return { valid: false, reason: "voice_mix must have 1–4 entries" }
+  }
+  if (mix.length > MAX_MIX) {
+    return { valid: false, reason: `voice_mix supports at most ${MAX_MIX} voices` }
+  }
+  for (const entry of mix) {
+    if (!entry || typeof entry.voice !== "string" || !entry.voice) {
+      return { valid: false, reason: "each voice_mix entry needs a 'voice' id" }
+    }
+    if (
+      typeof entry.weight !== "number" ||
+      !Number.isInteger(entry.weight) ||
+      entry.weight < 1 ||
+      entry.weight > 100
+    ) {
+      return {
+        valid: false,
+        reason: `voice_mix weight for '${entry.voice}' must be an integer 1–100`,
+      }
+    }
+    const voiceCheck = validateTtsVoice(template, entry.voice, customVoiceIds)
+    if (!voiceCheck.valid) {
+      return { valid: false, reason: `voice '${entry.voice}' is not a supported system voice` }
+    }
+  }
+  return { valid: true }
+}

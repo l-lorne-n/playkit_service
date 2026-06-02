@@ -14,6 +14,8 @@ export default defineModel({
     // the sync /v2/audio/speech endpoint does not use — the route rejects it).
     supportsSubtitle: true,
     supportsSubtitleGranularity: ["sentence", "word", "word_streaming"] as const,
+    // speech-2.8 interprets inline interjection tags like (laughs)/(breath).
+    supportsInterjections: true,
   },
   // MiniMax bills per `usage_characters`. Modelled as token billing where input
   // characters map to prompt tokens, so `inputUsdPerMtok` is USD per **million
