@@ -1,35 +1,38 @@
 import { redirect } from "next/navigation"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { auth } from "@clerk/nextjs/server"
+import type { UserRole } from "@playkit/auth/client"
 import { ErrorBoundary, SidebarInset, SidebarProvider } from "@playkit/ui"
 import { CaptainHeader } from "@/components/captain/captain-header"
 import { CaptainSidebar } from "@/components/captain/captain-sidebar"
 
 export const dynamic = "force-dynamic"
 
+const ADMIN_ROLES: UserRole[] = [
+  "maintainer",
+  "administrator",
+  "super_admin",
+  "creator",
+]
+
 export default async function CaptainLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  let userRole
-  try {
-    const session = await requirePlatformRole([
-      "maintainer",
-      "administrator",
-      "super_admin",
-      "creator",
-    ])
-    userRole = session.userRole
-  } catch (error) {
-    // Don't dead-end wrong-role visitors on a bare 404 (the same bug class we
-    // fixed in the dashboard). Unauthenticated → central authenticator;
-    // insufficient role → homepage hub, which routes them to the right app.
-    if (error instanceof Error && error.message === "Unauthorized") {
-      redirect(
-        process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ??
-          "https://authenticator.playkit.ai/sign-in",
-      )
-    }
+  // Mirror the dashboard gate: read the role straight off sessionClaims (no
+  // throw / error.message string-matching), and don't dead-end wrong-role
+  // visitors on a bare 404. Unauthenticated → central authenticator;
+  // insufficient role → homepage hub, which routes them to the right app.
+  const { userId, sessionClaims } = await auth()
+  if (!userId) {
+    redirect(
+      process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ??
+        "https://authenticator.playkit.ai/sign-in",
+    )
+  }
+
+  const userRole = sessionClaims?.metadata?.role
+  if (!userRole || !ADMIN_ROLES.includes(userRole)) {
     redirect(process.env.NEXT_PUBLIC_APP_URL ?? "https://playkit.ai")
   }
 
