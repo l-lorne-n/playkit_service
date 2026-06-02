@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { loadBillingModeView } from "./_loaders"
 import { ModePageClient } from "./_components/mode-page-client"
 import { NoBuildState } from "../_lib/no-channel"
@@ -14,13 +14,7 @@ export default async function BillingModePage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requirePlatformRole([
-    "developer",
-    "maintainer",
-    "administrator",
-    "super_admin",
-    "creator",
-  ])
+  await requireDashboardAccess()
 
   const { channel } = await searchParams
   const view = await loadBillingModeView(channel ?? null)

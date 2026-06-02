@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { clerkClient } from "@clerk/nextjs/server"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { hasScope } from "@playkit/auth/scopes"
 import { getGameById, getGameMembership } from "@playkit/db"
 import { getOwnerContext } from "@/utils/owner"
@@ -19,13 +19,7 @@ export default async function GameSettingsPage({
 }) {
   const { gameId } = await params
 
-  const auth = await requirePlatformRole([
-    "developer",
-    "maintainer",
-    "administrator",
-    "super_admin",
-    "creator",
-  ])
+  const auth = await requireDashboardAccess()
   const userId = auth.userId
 
   const ctx = await getOwnerContext()

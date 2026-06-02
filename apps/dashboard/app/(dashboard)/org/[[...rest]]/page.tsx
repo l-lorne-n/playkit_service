@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { clerkClient, currentUser } from "@clerk/nextjs/server"
 import { getOwnerContext } from "@/utils/owner"
 import { getGamesByOwner, getWallet } from "@playkit/db"
@@ -11,13 +11,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic"
 
 export default async function OrgPage() {
-  await requirePlatformRole([
-    "developer",
-    "maintainer",
-    "administrator",
-    "super_admin",
-    "creator",
-  ])
+  await requireDashboardAccess()
 
   const ctx = await getOwnerContext()
   const user = await currentUser()

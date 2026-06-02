@@ -1872,6 +1872,30 @@
       "personalBadge": "Personal Workspace",
       "personalHint": "Team management isn't available in a personal workspace. Create an organization to invite members and assign roles.",
       "paletteOrg": "Organization"
+    },
+    "onboarding": {
+      "title": "Welcome to PlayKit",
+      "subtitle": "Answer two quick questions and your developer workspace is ready.",
+      "occupationLabel": "What best describes you?",
+      "occupation": {
+        "student": "Student",
+        "indie_developer": "Indie developer",
+        "developer": "Professional developer",
+        "enterprise": "Enterprise / studio",
+        "planner": "Game designer"
+      },
+      "engineLabel": "Which engine do you mainly build with?",
+      "engine": {
+        "unity": "Unity",
+        "godot": "Godot",
+        "unreal": "Unreal",
+        "javascript": "JavaScript / Web"
+      },
+      "submit": "Enter dashboard",
+      "submitting": "Setting up…",
+      "validation": "Please answer both questions.",
+      "success": "You’re all set — welcome aboard!",
+      "error": "Something went wrong. Please try again."
     }
   },
   "common": {

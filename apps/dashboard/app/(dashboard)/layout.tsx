@@ -1,6 +1,5 @@
 import { cookies } from "next/headers"
-import { notFound, redirect } from "next/navigation"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { getTitlesWithAccessibleGames } from "@playkit/db"
 import { ErrorBoundary, SidebarInset, SidebarProvider } from "@playkit/ui"
 import { DashboardSidebar } from "@/components/dashboard-shell/dashboard-sidebar"
@@ -30,33 +29,7 @@ export default async function StudioLayout({
 }: {
   children: React.ReactNode
 }) {
-  let userId: string
-  try {
-    const auth = await requirePlatformRole([
-      "developer",
-      "maintainer",
-      "administrator",
-      "super_admin",
-      "creator",
-    ])
-    userId = auth.userId
-  } catch (error) {
-    if (error instanceof Error) {
-      if (error.message === "Unauthorized") {
-        // Belt-and-suspenders: middleware normally intercepts unauthenticated
-        // requests first. Send to the central authenticator (same target the
-        // middleware uses), not the local /sign-in.
-        redirect(
-          process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ??
-            "https://authenticator.playkit.ai/sign-in",
-        )
-      }
-      if (error.message === "Insufficient permissions") {
-        notFound()
-      }
-    }
-    throw error
-  }
+  const { userId } = await requireDashboardAccess()
 
   const ctx = await getOwnerContext()
   const isAdmin = ctx.orgRole === "org:admin" || ctx.orgRole === null

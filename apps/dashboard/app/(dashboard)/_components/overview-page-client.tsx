@@ -81,12 +81,11 @@ export function OverviewPageClient({ bundle }: Props) {
           </div>
         </CardHeader>
         <CardContent className="pt-0">
-          {/* Stack label above the UUID button on its own row so the button
-              gets full container width and can wrap a 36-char UUID on
-              narrow viewports. Earlier sibling-flex layout left the button
-              with only the residual width after the label and an unbounded
-              intrinsic min-width, which forced the card past the viewport
-              edge on phone widths. */}
+          {/* Stack label above the UUID button on its own row. Size the
+              button to its content (w-fit) so the copy icon sits right next
+              to the UUID instead of being pushed to the far card edge on
+              wide screens, while max-w-full keeps it inside the container so
+              break-all can still wrap a 36-char UUID on narrow viewports. */}
           <div className="space-y-1.5">
             <span className="block text-xs text-muted-foreground">
               {t("gameId")}
@@ -94,9 +93,9 @@ export function OverviewPageClient({ bundle }: Props) {
             <button
               onClick={handleCopyId}
               title={t("clickToCopy")}
-              className="flex w-full items-start gap-1.5 rounded border bg-muted/50 px-2 py-1 text-left font-mono text-xs transition-colors hover:bg-muted"
+              className="flex w-fit max-w-full items-start gap-1.5 rounded border bg-muted/50 px-2 py-1 text-left font-mono text-xs transition-colors hover:bg-muted"
             >
-              <code className="min-w-0 flex-1 break-all">{bundle.channelId}</code>
+              <code className="min-w-0 break-all">{bundle.channelId}</code>
               {copied ? (
                 <Check className="mt-0.5 h-3 w-3 shrink-0 text-green-600" />
               ) : (

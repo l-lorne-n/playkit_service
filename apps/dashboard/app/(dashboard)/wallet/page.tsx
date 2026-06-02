@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { getTranslations } from "next-intl/server"
 import { loadWalletBundle } from "./_loaders"
 import { WalletPageClient } from "./_components/wallet-page-client"
@@ -9,13 +9,7 @@ export const metadata: Metadata = { title: "My Wallet · PlayKit" }
 export const dynamic = "force-dynamic"
 
 export default async function WalletPage() {
-  await requirePlatformRole([
-    "developer",
-    "maintainer",
-    "administrator",
-    "super_admin",
-    "creator",
-  ])
+  await requireDashboardAccess()
   const t = await getTranslations("dashboard.wallet")
   const bundle = await loadWalletBundle()
   if (!bundle) {

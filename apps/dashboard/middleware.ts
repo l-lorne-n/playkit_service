@@ -11,8 +11,11 @@ const isProtectedRoute = createRouteMatcher([
   "/api/developer(.*)",
   "/api/user(.*)",
   "/api/survey(.*)",
+  "/api/onboarding(.*)",
   "/payment(.*)",
   "/invitationRegister(.*)",
+  // Developer onboarding (player-reachable; auto-promotes to developer)
+  "/onboarding(.*)",
   // (dashboard) shell paths
   "/models(.*)",
   "/configure(.*)",

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { getTitlesWithGamesByOwner } from "@playkit/db"
 import { getOwnerContext } from "@/utils/owner"
 import { buildScopeUrl, resolveScope } from "@/lib/dashboard/scope"
@@ -15,13 +15,7 @@ export default async function WorkflowsPage({
 }: {
   searchParams: Promise<{ title?: string; channel?: string }>
 }) {
-  await requirePlatformRole([
-    "developer",
-    "maintainer",
-    "administrator",
-    "super_admin",
-    "creator",
-  ])
+  await requireDashboardAccess()
 
   const params = await searchParams
   const { ownerId } = await getOwnerContext()

@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { loadIapView } from "./_loaders"
 import { IapPageClient } from "./_components/iap-page-client"
 import { NoBuildState } from "../_lib/no-channel"
@@ -14,13 +14,7 @@ export default async function IapPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requirePlatformRole([
-    "developer",
-    "maintainer",
-    "administrator",
-    "super_admin",
-    "creator",
-  ])
+  await requireDashboardAccess()
 
   const { channel } = await searchParams
   const view = await loadIapView(channel ?? null)

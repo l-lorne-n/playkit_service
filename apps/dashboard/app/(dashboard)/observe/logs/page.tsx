@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { getOwnerContext } from "@/utils/owner"
 import { loadLogs } from "./_loaders"
 import { LogsPageClient } from "./_components/logs-page-client"
@@ -24,13 +24,7 @@ export default async function LogsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requirePlatformRole([
-    "developer",
-    "maintainer",
-    "administrator",
-    "super_admin",
-    "creator",
-  ])
+  await requireDashboardAccess()
 
   const params = await searchParams
   const { userId, ownerId } = await getOwnerContext()

@@ -1889,6 +1889,30 @@
       "personalBadge": "個人工作區",
       "personalHint": "個人工作區暫無團隊管理。建立組織後即可邀請成員、指派角色。",
       "paletteOrg": "組織"
+    },
+    "onboarding": {
+      "title": "歡迎加入 PlayKit",
+      "subtitle": "回答兩個小問題，即可開通你的開發者工作台。",
+      "occupationLabel": "你的身分是？",
+      "occupation": {
+        "student": "學生",
+        "indie_developer": "獨立開發者",
+        "developer": "專業開發者",
+        "enterprise": "企業 / 工作室",
+        "planner": "遊戲企劃"
+      },
+      "engineLabel": "你主要使用哪個引擎？",
+      "engine": {
+        "unity": "Unity",
+        "godot": "Godot",
+        "unreal": "Unreal",
+        "javascript": "JavaScript / Web"
+      },
+      "submit": "進入工作台",
+      "submitting": "正在開通…",
+      "validation": "請回答這兩個問題。",
+      "success": "已完成，歡迎加入！",
+      "error": "發生錯誤，請重試。"
     }
   },
   "common": {

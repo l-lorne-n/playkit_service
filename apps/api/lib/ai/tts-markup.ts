@@ -6,11 +6,14 @@
  *   - Pause:        `[pause 1.5s]` or SSML `<break time="1.5s"/>`  →  `<#1.5#>`
  *   - Interjection: `[laughs]` / `[clears throat]` / …             →  `(laughs)` / `(clear-throat)`
  *
- * This is convenience, NOT enforcement: anything we don't recognize (including
- * raw MiniMax syntax like `(laughs)` / `<#1.5#>`, or unrelated bracketed text)
- * is left untouched and forwarded verbatim. We only hard-fail on two things the
- * caller clearly intended: a malformed pause duration, and a neutral
- * interjection tag on a model that can't do interjections.
+ * Bracketed text that is NOT a known tag is **stripped** by default — square
+ * brackets are markup, not something a speaker reads aloud. Pass
+ * `stripUnknownTags: false` to keep such text verbatim instead.
+ *
+ * We only hard-fail on two things the caller clearly intended: a malformed pause
+ * duration, and a neutral interjection tag on a model that can't do interjections.
+ * Raw MiniMax syntax (`(laughs)` / `<#1.5#>`) uses parentheses/angle brackets, so
+ * it is never touched here and passes through verbatim.
  */
 
 /** Neutral interjection name (normalized) → MiniMax tag. */
@@ -84,11 +87,14 @@ function toPauseMarker(seconds: string): string | null {
 /**
  * Translate neutral markup in `text` to MiniMax syntax.
  * @param allowInterjections whether the target model supports interjection tags.
+ * @param stripUnknownTags drop bracketed text that isn't a known tag (default
+ *        true); pass false to keep it verbatim and read it literally.
  */
 export function translateMarkup(
   text: string,
-  opts: { allowInterjections: boolean },
+  opts: { allowInterjections: boolean; stripUnknownTags?: boolean },
 ): MarkupResult {
+  const stripUnknown = opts.stripUnknownTags !== false
   let badPause: string | null = null
 
   const replacePause = (_m: string, secs: string): string => {
@@ -114,7 +120,7 @@ export function translateMarkup(
   out = out.replace(TAG_RE, (m, rawName: string) => {
     const key = rawName.trim().toLowerCase().replace(/\s+/g, " ")
     const mm = INTERJECTIONS[key]
-    if (!mm) return m // unknown bracket → leave untouched (convenience)
+    if (!mm) return stripUnknown ? "" : m // unknown tag → strip (default) or keep
     if (!opts.allowInterjections) {
       blockedInterjection ??= key
       return m

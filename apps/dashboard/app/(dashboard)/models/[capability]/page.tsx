@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { getTitlesWithGamesByOwner } from "@playkit/db"
 import { loadStudioBootstrap } from "./_loaders"
 import { ModelsPageShell, type ModelTab } from "./_components/models-page-shell"
@@ -60,13 +60,7 @@ export default async function ModelCapabilityPage({
   if (!isValidCapability(rawCapability)) notFound()
   const capability: ModelCapability = rawCapability
 
-  const { userId, userRole } = await requirePlatformRole([
-    "developer",
-    "maintainer",
-    "administrator",
-    "super_admin",
-    "creator",
-  ])
+  const { userId, userRole } = await requireDashboardAccess()
 
   const search = await searchParams
 

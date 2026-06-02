@@ -11,6 +11,7 @@
  *   - language:        `language`
  *   - passthrough:     `provider_options`
  *   - inline markup in text: neutral `[pause 1.5s]` / `<break>` / `[laughs]`.
+ *   - strip_unknown_tags: drop unknown bracket tags (default true).
  *
  * On any validation failure it logs an `ai_error` and returns a ready `{ error }`
  * response; on success it returns the normalized model + `MiniMaxTtsParams`.
@@ -163,8 +164,11 @@ export async function prepareTtsRequest(
   const emotion = str(vs.emotion)
 
   // ----- Inline markup translation ------------------------------------------
+  // Unknown bracket tags are stripped by default; `strip_unknown_tags: false`
+  // keeps them verbatim.
   const markup = translateMarkup(rawText, {
     allowInterjections: ctx.template?.supports_interjections === true,
+    stripUnknownTags: body.strip_unknown_tags !== false,
   })
   if (!markup.ok) {
     return fail(markup.code, markup.message, (t) =>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { loadActivityView, parseRange } from "./_loaders"
 import { ActivityPageClient } from "./_components/activity-page-client"
 import { NoBuildState } from "../../monetize/_lib/no-channel"
@@ -14,13 +14,7 @@ export default async function ActivityPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requirePlatformRole([
-    "developer",
-    "maintainer",
-    "administrator",
-    "super_admin",
-    "creator",
-  ])
+  await requireDashboardAccess()
 
   const { channel, range } = await searchParams
   const parsedRange = parseRange(range)

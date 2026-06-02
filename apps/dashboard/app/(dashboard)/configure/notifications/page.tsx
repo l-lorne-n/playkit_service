@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { requirePlatformRole } from "@playkit/auth/server"
+import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { loadNotificationsView } from "./_loaders"
 import { NotificationsPageClient } from "./_components/notifications-page-client"
 import { NoBuildState } from "../_lib/no-channel"
@@ -16,13 +16,7 @@ export default async function NotificationsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
-  await requirePlatformRole([
-    "developer",
-    "maintainer",
-    "administrator",
-    "super_admin",
-    "creator",
-  ])
+  await requireDashboardAccess()
 
   const params = await searchParams
   const view = await loadNotificationsView(params.channel ?? null)
