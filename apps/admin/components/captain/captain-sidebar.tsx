@@ -203,7 +203,15 @@ export function CaptainSidebar({ userRole }: { userRole: UserRole }) {
                     账户设置
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => signOut()}>
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      signOut({
+                        redirectUrl:
+                          process.env.NEXT_PUBLIC_APP_URL ||
+                          "https://playkit.ai",
+                      })
+                    }
+                  >
                     <LogOut className="mr-2 size-4" />
                     退出登录
                   </DropdownMenuItem>

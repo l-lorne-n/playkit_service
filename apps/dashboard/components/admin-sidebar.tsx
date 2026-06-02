@@ -356,7 +356,15 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
                     账户
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => signOut()}>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      signOut({
+                        redirectUrl:
+                          process.env.NEXT_PUBLIC_HOMEPAGE_URL ||
+                          "https://playkit.ai",
+                      })
+                    }
+                  >
                     <LogOut className="size-4 mr-2" />
                     退出登录
                   </DropdownMenuItem>

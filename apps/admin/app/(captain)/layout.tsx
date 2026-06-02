@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation"
+import { redirect } from "next/navigation"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { ErrorBoundary, SidebarInset, SidebarProvider } from "@playkit/ui"
 import { CaptainHeader } from "@/components/captain/captain-header"
@@ -20,8 +20,17 @@ export default async function CaptainLayout({
       "creator",
     ])
     userRole = session.userRole
-  } catch {
-    notFound()
+  } catch (error) {
+    // Don't dead-end wrong-role visitors on a bare 404 (the same bug class we
+    // fixed in the dashboard). Unauthenticated → central authenticator;
+    // insufficient role → homepage hub, which routes them to the right app.
+    if (error instanceof Error && error.message === "Unauthorized") {
+      redirect(
+        process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ??
+          "https://authenticator.playkit.ai/sign-in",
+      )
+    }
+    redirect(process.env.NEXT_PUBLIC_APP_URL ?? "https://playkit.ai")
   }
 
   return (

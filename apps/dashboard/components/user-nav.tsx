@@ -33,6 +33,12 @@ export function UserNav({ showName = false }: UserNavProps) {
     <ErrorBoundary name="UserNav">
       <UserButton
         showName={showName}
+        // After sign-out the user is unauthenticated; landing back on a gated
+        // dashboard route would just bounce through the authenticator. Send
+        // them to the homepage hub instead.
+        afterSignOutUrl={
+          process.env.NEXT_PUBLIC_HOMEPAGE_URL || "https://playkit.ai"
+        }
         appearance={{
           elements: {
             rootBox: showName ? "w-full" : undefined,
