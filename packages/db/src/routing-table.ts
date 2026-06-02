@@ -91,27 +91,20 @@ let loadPromise: Promise<RoutingTableData | null> | null = null
 const healthMap = new Map<string, number>()
 
 // ============================================================================
-// Cold start: eager async load during Vercel INIT phase
+// Lazy initialization — load on first getRoutingTable(), never at module import
 // ============================================================================
-
-loadPromise = loadFromSource()
-  .then(data => {
-    tableData = data
-    loadPromise = null
-    if (data) {
-      const totalKeys = Object.values(data.providerKeys).reduce(
-        (n, entry) => n + (entry.keys?.length ?? 0),
-        0,
-      )
-      console.log(`[ROUTING-TABLE] Initial load complete: ${data.rerouteMap.size} reroutes, ${data.groupMap.size} groups, ${totalKeys} provider keys`)
-    }
-    return data
-  })
-  .catch(err => {
-    console.error("[ROUTING-TABLE] Initial load failed, callers will see null routing table:", err)
-    loadPromise = null
-    return null
-  })
+//
+// We deliberately do NOT kick off a load at module-init. The `@playkit/db` barrel
+// re-exports from this module, so importing *anything* from `@playkit/db` pulls this
+// file in — and an eager top-level load made every cold lambda run a full catalog
+// warm (Redis override HGETALLs + `model_reroutes`/`model_display` SELECTs + Edge
+// Config fetch) for routes that never resolve a model (e.g. /my-role, dashboard home,
+// player-info). Post-catalog-migration only the AI/model-routing helpers call
+// `getRoutingTable()`, so only those paths should pay the load.
+//
+// `tableData`/`loadPromise` stay null until the first `getRoutingTable()` call. The
+// concurrency guard there (set `loadPromise` once, await it) collapses a cold-start
+// request burst into a single load, so we lose nothing by not warming eagerly.
 
 /**
  * Top-level loader. Post-Stage-5 the catalog is the only source of truth;
