@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import {
@@ -29,6 +28,8 @@ import {
   type DashboardScope,
 } from "@/lib/dashboard/scope"
 import { setGameViewModeAction } from "./view-mode-actions"
+import { CreateTitleDialog, type CreatedTitle } from "./create-title-dialog"
+import { CreateChannelDialog } from "./create-channel-dialog"
 
 /**
  * Shape passed from the RSC layout. Mirrors `getTitlesWithGamesByOwner`,
@@ -76,6 +77,8 @@ export function TitleChannelSwitcher({ titles, orgRole, viewMode = "my" }: Props
 
   const [titleOpen, setTitleOpen] = React.useState(false)
   const [channelOpen, setChannelOpen] = React.useState(false)
+  const [createTitleOpen, setCreateTitleOpen] = React.useState(false)
+  const [createChannelOpen, setCreateChannelOpen] = React.useState(false)
 
   const requested = React.useMemo(
     () => parseScope(searchParams ?? new URLSearchParams()),
@@ -151,24 +154,74 @@ export function TitleChannelSwitcher({ titles, orgRole, viewMode = "my" }: Props
     [pathname, router, searchParams],
   )
 
+  // After creating a title (with its first channel), select the new scope and
+  // refresh so the RSC layout re-fetches the titles list that feeds this picker.
+  const handleTitleCreated = React.useCallback(
+    (result: CreatedTitle) => {
+      router.replace(
+        buildScopeUrl("/", {
+          titleId: result.title.id,
+          channelId: result.game.id,
+        }),
+      )
+      router.refresh()
+    },
+    [router],
+  )
+
+  // After adding a channel, select it within the current title and refresh.
+  const handleChannelCreated = React.useCallback(
+    (game: { id: string }) => {
+      if (currentTitle) {
+        router.replace(
+          buildScopeUrl("/", { titleId: currentTitle.id, channelId: game.id }),
+        )
+      }
+      router.refresh()
+    },
+    [currentTitle, router],
+  )
+
+  // Shared dialog instances — rendered once, opened from any of the entry
+  // points below. Kept outside the popovers so they don't fight the popover's
+  // focus trap.
+  const dialogs = (
+    <>
+      <CreateTitleDialog
+        open={createTitleOpen}
+        onOpenChange={setCreateTitleOpen}
+        onCreated={handleTitleCreated}
+      />
+      <CreateChannelDialog
+        open={createChannelOpen}
+        onOpenChange={setCreateChannelOpen}
+        titleId={currentTitle?.id}
+        existingChannels={currentTitle?.channels ?? []}
+        onCreated={handleChannelCreated}
+      />
+    </>
+  )
+
   // No titles at all -> render a "create title" prompt.
   if (titles.length === 0) {
     return (
-      <Button
-        asChild
-        variant="outline"
-        size="sm"
-        className="h-7 gap-1.5 px-2 text-[12px]"
-      >
-        <Link href="/new">
+      <>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 gap-1.5 px-2 text-[12px]"
+          onClick={() => setCreateTitleOpen(true)}
+        >
           <Plus className="h-3.5 w-3.5" />
           <span>{t("createTitle")}</span>
-        </Link>
-      </Button>
+        </Button>
+        {dialogs}
+      </>
     )
   }
 
   return (
+    <>
     <div className="flex items-center gap-1">
       {/* Title picker */}
       <Popover open={titleOpen} onOpenChange={setTitleOpen}>
@@ -227,15 +280,16 @@ export function TitleChannelSwitcher({ titles, orgRole, viewMode = "my" }: Props
           <Separator />
           <div className="flex flex-col gap-0.5 p-1">
             <Button
-              asChild
               variant="ghost"
               size="sm"
               className="h-7 w-full justify-start gap-2 text-[12px]"
+              onClick={() => {
+                setTitleOpen(false)
+                setCreateTitleOpen(true)
+              }}
             >
-              <Link href="/new" onClick={() => setTitleOpen(false)}>
-                <Plus className="h-3.5 w-3.5" />
-                {t("createTitle")}
-              </Link>
+              <Plus className="h-3.5 w-3.5" />
+              {t("createTitle")}
             </Button>
             {isAdmin && orgRole !== undefined ? (
               <Button
@@ -333,27 +387,23 @@ export function TitleChannelSwitcher({ titles, orgRole, viewMode = "my" }: Props
           <Separator />
           <div className="p-1">
             <Button
-              asChild
               variant="ghost"
               size="sm"
               className="h-7 w-full justify-start gap-2 text-[12px]"
               disabled={!currentTitle}
+              onClick={() => {
+                setChannelOpen(false)
+                setCreateChannelOpen(true)
+              }}
             >
-              <Link
-                href={
-                  currentTitle
-                    ? `/new?title=${encodeURIComponent(currentTitle.id)}`
-                    : "/new"
-                }
-                onClick={() => setChannelOpen(false)}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {t("createChannel")}
-              </Link>
+              <Plus className="h-3.5 w-3.5" />
+              {t("createChannel")}
             </Button>
           </div>
         </PopoverContent>
       </Popover>
     </div>
+    {dialogs}
+    </>
   )
 }

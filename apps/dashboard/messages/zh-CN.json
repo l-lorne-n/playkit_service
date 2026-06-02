@@ -584,7 +584,9 @@
       "creating": "创建中...",
       "createChannelBtn": "创建渠道",
       "createFailed": "创建失败",
-      "unknownError": "未知错误"
+      "unknownError": "未知错误",
+      "title": "新建渠道",
+      "success": "渠道已创建"
     },
     "shell": {
       "sidebar": {
@@ -1898,6 +1900,18 @@
       "error": "出错了，请重试。",
       "finishing": "正在完成设置…",
       "continue": "继续"
+    },
+    "channels": {
+      "standalone": "独立发布",
+      "steam_release": "Steam 正式版",
+      "steam_demo": "Steam 体验版",
+      "steam_playtest": "Steam 测试"
+    },
+    "channelDesc": {
+      "standalone": "自有渠道（itch.io、官网等）",
+      "steam_release": "Steam 正式发行",
+      "steam_demo": "Steam 体验版",
+      "steam_playtest": "Steam 测试版"
     }
   },
   "common": {

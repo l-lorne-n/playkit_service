@@ -1,28 +1,57 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { EmptyState } from "@playkit/console/components"
 import { PackageOpen } from "lucide-react"
 import { Button } from "@playkit/ui"
-import Link from "next/link"
+import { buildScopeUrl } from "@/lib/dashboard/scope"
+import {
+  CreateTitleDialog,
+  type CreatedTitle,
+} from "@/components/dashboard-shell/create-title-dialog"
 
 /**
  * 当前 owner 尚无任何 Channel 时展示的空状态。monetize 域所有页面共用。
+ * 首个作品尚不存在，这里开的是"新建作品"弹窗（会连带创建第一个渠道）。
  */
 export function NoBuildState() {
   const t = useTranslations("dashboard.monetize.shared")
+  const router = useRouter()
+  const [open, setOpen] = React.useState(false)
+
+  const handleCreated = React.useCallback(
+    (result: CreatedTitle) => {
+      router.replace(
+        buildScopeUrl("/", {
+          titleId: result.title.id,
+          channelId: result.game.id,
+        }),
+      )
+      router.refresh()
+    },
+    [router],
+  )
+
   return (
-    <EmptyState
-      icon={<PackageOpen className="h-8 w-8" />}
-      title={t("noChannelTitle")}
-      description={t("noChannelDescription")}
-      action={
-        <Button asChild size="sm">
-          <Link href="/new">{t("createChannel")}</Link>
-        </Button>
-      }
-    />
+    <>
+      <EmptyState
+        icon={<PackageOpen className="h-8 w-8" />}
+        title={t("noChannelTitle")}
+        description={t("noChannelDescription")}
+        action={
+          <Button size="sm" onClick={() => setOpen(true)}>
+            {t("createChannel")}
+          </Button>
+        }
+      />
+      <CreateTitleDialog
+        open={open}
+        onOpenChange={setOpen}
+        onCreated={handleCreated}
+      />
+    </>
   )
 }
 

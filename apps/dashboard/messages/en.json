@@ -584,7 +584,9 @@
       "creating": "Creating...",
       "createChannelBtn": "Create Channel",
       "createFailed": "Creation failed",
-      "unknownError": "Unknown error"
+      "unknownError": "Unknown error",
+      "title": "Add channel",
+      "success": "Channel created"
     },
     "shell": {
       "sidebar": {
@@ -1898,6 +1900,18 @@
       "error": "Something went wrong. Please try again.",
       "finishing": "Finishing setup…",
       "continue": "Continue"
+    },
+    "channels": {
+      "standalone": "Standalone",
+      "steam_release": "Steam Release",
+      "steam_demo": "Steam Demo",
+      "steam_playtest": "Steam Playtest"
+    },
+    "channelDesc": {
+      "standalone": "Self-published (itch.io, your own site)",
+      "steam_release": "Steam full release",
+      "steam_demo": "Steam demo build",
+      "steam_playtest": "Steam playtest"
     }
   },
   "common": {
