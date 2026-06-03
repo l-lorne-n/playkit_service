@@ -5,7 +5,8 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev -p 15602",
-    "lint": "next lint",
+    "check:audit": "node scripts/check-admin-audit.mjs",
+    "lint": "node scripts/check-admin-audit.mjs && next lint",
     "start": "next start",
     "typecheck": "tsc --noEmit"
   },

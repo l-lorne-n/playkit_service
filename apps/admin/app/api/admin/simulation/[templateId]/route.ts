@@ -10,6 +10,7 @@ import { auth } from "@clerk/nextjs/server"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 import { requirePlatformRole } from "@playkit/auth/server"
+import { createAdminAction } from "@playkit/db"
 import {
   getSimulationConfig,
   disableSimulation,
@@ -71,6 +72,8 @@ export async function DELETE(
 
     const { templateId } = await params
     await disableSimulation(templateId)
+
+    await createAdminAction(userId, "simulation_disable", "model_template", templateId, {})
 
     return NextResponse.json({
       success: true,

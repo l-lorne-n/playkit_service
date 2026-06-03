@@ -7,7 +7,7 @@
 
 import { type NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { setWalletActive, ensureWallet } from "@playkit/db"
+import { setWalletActive, ensureWallet, createAdminAction } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -22,7 +22,7 @@ interface StatusRequest {
  */
 export async function POST(request: NextRequest) {
   try {
-    const { userId: adminUserId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const body: StatusRequest = await request.json()
     const { userId, isActive } = body
@@ -41,6 +41,11 @@ export async function POST(request: NextRequest) {
     const updatedWallet = await setWalletActive(userId, isActive)
 
     console.log(`[WALLET] Admin ${adminUserId} ${isActive ? "activated" : "suspended"} wallet for user ${userId}`)
+
+    await createAdminAction(adminUserId, "user_wallet_status", "user", userId, {
+      actorRole: adminRole,
+      isActive,
+    })
 
     return NextResponse.json({
       success: true,

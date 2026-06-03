@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requirePlatformRole } from "@playkit/auth/server"
-import { db } from "@playkit/db"
+import { db, createAdminAction } from "@playkit/db"
 import { registered_clients } from "@playkit/db/schema"
 import { eq } from '@playkit/db/orm'
 import { hashClientSecret } from '@/lib/registered-clients'
@@ -9,7 +9,7 @@ import { randomBytes } from 'crypto'
 // POST - 重新生成 secret
 export async function POST(request: NextRequest) {
   try {
-    await requirePlatformRole(['administrator', 'super_admin', 'creator'])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(['administrator', 'super_admin', 'creator'])
 
     const body = await request.json()
     const { id } = body
@@ -29,6 +29,10 @@ export async function POST(request: NextRequest) {
         updated_at: new Date().toISOString(),
       })
       .where(eq(registered_clients.id, id))
+
+    await createAdminAction(adminUserId, "registered_client_regenerate_secret", "registered_client", id, {
+      actorRole: adminRole,
+    })
 
     return NextResponse.json({
       success: true,

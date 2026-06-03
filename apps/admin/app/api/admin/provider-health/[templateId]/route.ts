@@ -13,6 +13,7 @@ import { requirePlatformRole } from "@playkit/auth/server"
 import {
   getProviderHealthInfo,
   resetProviderHealth,
+  createAdminAction,
 } from "@playkit/db"
 
 // GET - Get health info for a specific provider
@@ -72,6 +73,8 @@ export async function DELETE(
 
     const { templateId } = await params
     await resetProviderHealth(templateId)
+
+    await createAdminAction(userId, "provider_health_reset", "model_template", templateId, {})
 
     return NextResponse.json({
       success: true,

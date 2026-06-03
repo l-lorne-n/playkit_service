@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { getAllSDKVersions, createSDKVersion, SDK_CHANNELS } from "@playkit/db"
+import { getAllSDKVersions, createSDKVersion, SDK_CHANNELS, createAdminAction } from "@playkit/db"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { ERROR_CODES } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 // POST: 创建新SDK版本
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const body = await request.json()
     const {
@@ -84,6 +84,13 @@ export async function POST(request: NextRequest) {
       changelog,
       minEngineVersion,
       createdBy: userId,
+    })
+
+    await createAdminAction(userId, "sdk_version_create", "sdk_version", sdkVersion.id, {
+      actorRole: userRole,
+      platform,
+      version,
+      channel: channel || 'stable',
     })
 
     return NextResponse.json(sdkVersion, { status: 201 })

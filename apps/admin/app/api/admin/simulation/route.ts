@@ -13,6 +13,7 @@ import { auth } from "@clerk/nextjs/server"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 import { requirePlatformRole } from "@playkit/auth/server"
+import { createAdminAction } from "@playkit/db"
 import {
   getAllActiveSimulations,
   enableSimulation,
@@ -100,6 +101,11 @@ export async function POST(request: NextRequest) {
 
     const config = await enableSimulation(templateId, mode, userId, resolvedErrorType)
 
+    await createAdminAction(userId, "simulation_enable", "model_template", templateId, {
+      mode,
+      errorType: resolvedErrorType,
+    })
+
     return NextResponse.json({
       success: true,
       simulation: config,
@@ -135,6 +141,10 @@ export async function DELETE(request: NextRequest) {
     await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const count = await clearAllSimulations()
+
+    await createAdminAction(userId, "simulation_clear_all", "simulation", "all", {
+      cleared: count,
+    })
 
     return NextResponse.json({
       success: true,

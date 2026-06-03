@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
-import { db } from "@playkit/db"
+import { db, createAdminAction } from "@playkit/db"
 import { recharge_promotions } from "@playkit/db/schema"
 import { desc, eq } from "@playkit/db/orm"
 
@@ -36,7 +36,7 @@ export async function GET() {
 // POST - 创建新的充值活动
 export async function POST(request: NextRequest) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const {
       name,
@@ -108,6 +108,13 @@ export async function POST(request: NextRequest) {
         metadata
       })
       .returning()
+
+    await createAdminAction(adminUserId, "recharge_promotion_create", "recharge_promotion", result[0].id, {
+      actorRole: adminRole,
+      name,
+      promotionType: promotion_type,
+      isActive: is_active !== false,
+    })
 
     return NextResponse.json({
       success: true,

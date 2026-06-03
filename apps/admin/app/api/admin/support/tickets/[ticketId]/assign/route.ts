@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { assignTicket, getTicketById, createTicketReply } from "@playkit/db"
+import { assignTicket, getTicketById, createTicketReply, createAdminAction } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 // PATCH /api/admin/support/tickets/[ticketId]/assign - 指派工单
@@ -48,6 +48,11 @@ export async function PATCH(
     })
 
     console.log(`[ADMIN] Ticket ${ticketId} assigned to ${assignedTo} by ${userId}`)
+
+    await createAdminAction(userId, "ticket_assign", "ticket", ticketId, {
+      actorRole: userRole,
+      assignedTo,
+    })
 
     return NextResponse.json({
       success: true,

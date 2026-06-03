@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requirePlatformRole } from "@playkit/auth/server"
-import { db } from "@playkit/db"
+import { db, createAdminAction } from "@playkit/db"
 import { registered_clients } from "@playkit/db/schema"
 import { eq } from '@playkit/db/orm'
 import { hashClientSecret } from '@/lib/registered-clients'
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 // POST - 创建新 client
 export async function POST(request: NextRequest) {
   try {
-    await requirePlatformRole(['administrator', 'super_admin', 'creator'])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(['administrator', 'super_admin', 'creator'])
 
     const body = await request.json()
     const { client_id, client_name, auto_consent, allowed_scopes, allowed_game_ids, notes } = body
@@ -63,6 +63,13 @@ export async function POST(request: NextRequest) {
       })
       .returning()
 
+    await createAdminAction(adminUserId, "registered_client_create", "registered_client", newClient.id, {
+      actorRole: adminRole,
+      clientId: client_id,
+      clientName: client_name,
+      autoConsent: auto_consent || false,
+    })
+
     // 返回 secret（仅此一次）
     return NextResponse.json({
       success: true,
@@ -81,7 +88,7 @@ export async function POST(request: NextRequest) {
 // PATCH - 更新 client
 export async function PATCH(request: NextRequest) {
   try {
-    await requirePlatformRole(['administrator', 'super_admin', 'creator'])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(['administrator', 'super_admin', 'creator'])
 
     const body = await request.json()
     const { id, ...updates } = body
@@ -101,6 +108,11 @@ export async function PATCH(request: NextRequest) {
       })
       .where(eq(registered_clients.id, id))
 
+    await createAdminAction(adminUserId, "registered_client_update", "registered_client", id, {
+      actorRole: adminRole,
+      updatedFields: Object.keys(updates),
+    })
+
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('[admin/registered-clients] PATCH error:', error)
@@ -111,7 +123,7 @@ export async function PATCH(request: NextRequest) {
 // DELETE - 删除 client
 export async function DELETE(request: NextRequest) {
   try {
-    await requirePlatformRole(['administrator', 'super_admin', 'creator'])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(['administrator', 'super_admin', 'creator'])
 
     const body = await request.json()
     const { id } = body
@@ -123,6 +135,10 @@ export async function DELETE(request: NextRequest) {
     await db
       .delete(registered_clients)
       .where(eq(registered_clients.id, id))
+
+    await createAdminAction(adminUserId, "registered_client_delete", "registered_client", id, {
+      actorRole: adminRole,
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
-import { db } from "@playkit/db"
+import { db, createAdminAction } from "@playkit/db"
 import { developer_gift_types, developer_gift_claims } from "@playkit/db/schema"
 import { eq, and, ne, sql } from "@playkit/db/orm"
 
 // PUT - 更新礼物类型
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { id } = await params
     const {
@@ -86,6 +86,13 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       .where(eq(developer_gift_types.id, id))
       .returning()
 
+    await createAdminAction(adminUserId, "gift_type_update", "gift_type", id, {
+      actorRole: adminRole,
+      name,
+      giftType: gift_type,
+      isActive: is_active !== false,
+    })
+
     return NextResponse.json({
       success: true,
       giftType: result[0],
@@ -108,7 +115,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 // DELETE - 删除礼物类型
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { id } = await params
 
@@ -142,6 +149,11 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
         })
         .where(eq(developer_gift_types.id, id))
 
+      await createAdminAction(adminUserId, "gift_type_disable", "gift_type", id, {
+        actorRole: adminRole,
+        reason: "has_claims",
+      })
+
       return NextResponse.json({
         success: true,
         message: "礼物类型已禁用（因为存在领取记录）"
@@ -151,6 +163,10 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       await db
         .delete(developer_gift_types)
         .where(eq(developer_gift_types.id, id))
+
+      await createAdminAction(adminUserId, "gift_type_delete", "gift_type", id, {
+        actorRole: adminRole,
+      })
 
       return NextResponse.json({
         success: true,

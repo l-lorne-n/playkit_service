@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
-import { db } from "@playkit/db"
+import { db, createAdminAction } from "@playkit/db"
 import { developer_gift_types } from "@playkit/db/schema"
 import { desc, eq, sql } from "@playkit/db/orm"
 
@@ -36,7 +36,7 @@ export async function GET() {
 // POST - 创建新的礼物类型
 export async function POST(request: NextRequest) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const {
       name,
@@ -94,6 +94,13 @@ export async function POST(request: NextRequest) {
         metadata
       })
       .returning()
+
+    await createAdminAction(adminUserId, "gift_type_create", "gift_type", result[0].id, {
+      actorRole: adminRole,
+      name,
+      giftType: gift_type,
+      amount: String(amount || 0),
+    })
 
     return NextResponse.json({
       success: true,

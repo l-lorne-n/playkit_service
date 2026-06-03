@@ -8,6 +8,7 @@ import {
   setGlobalLastResortEnabled,
   setCircuitBreakerDbConfig,
   getAvailableTemplatesForGlobalLastResort,
+  createAdminAction,
   ModelType,
 } from "@playkit/db"
 import {
@@ -218,11 +219,13 @@ export async function PUT(request: NextRequest) {
         // data: { modelName?: string, resetAll?: boolean }
         if (data.resetAll) {
           const count = await resetAllCircuits()
+          await createAdminAction(userId || "unknown", "failover_circuit_reset", "failover_config", "all", { resetAll: true, count })
           return NextResponse.json({ success: true, message: `Reset ${count} circuit keys` })
         }
 
         if (data.modelName) {
           await resetModelCircuit(data.modelName)
+          await createAdminAction(userId || "unknown", "failover_circuit_reset", "failover_config", data.modelName, { modelName: data.modelName })
           return NextResponse.json({ success: true, message: `Reset circuit for ${data.modelName}` })
         }
 
@@ -238,6 +241,8 @@ export async function PUT(request: NextRequest) {
           { status: 400 }
         )
     }
+
+    await createAdminAction(userId || "unknown", "failover_config_update", "failover_config", type, { type })
 
     // Return updated config
     const updatedConfig = await getFullFailoverConfig()

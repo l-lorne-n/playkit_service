@@ -7,7 +7,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { adjustBalance, ensureWallet } from "@playkit/db"
+import { adjustBalance, ensureWallet, createAdminAction } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -42,7 +42,14 @@ export async function POST(request: NextRequest) {
       : `[LEGACY] 管理员扣减 - 操作人: ${currentUserId}`
 
     // 使用 adjustBalance 进行余额调整
-    await adjustBalance(userId, adjustmentAmount, reason, currentUserId)
+    const updatedWallet = await adjustBalance(userId, adjustmentAmount, reason, currentUserId)
+
+    await createAdminAction(currentUserId, "user_wallet_adjust", "user", userId, {
+      legacy: "/api/admin/developer-account/balance",
+      operation,
+      amount,
+      balanceAfter: updatedWallet.balance_usd,
+    })
 
     return NextResponse.json({
       success: true,

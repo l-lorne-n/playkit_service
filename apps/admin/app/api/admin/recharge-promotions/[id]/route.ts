@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
-import { db } from "@playkit/db"
+import { db, createAdminAction } from "@playkit/db"
 import { recharge_promotions } from "@playkit/db/schema"
 import { eq, and, ne, sql } from "@playkit/db/orm"
 
@@ -11,7 +11,7 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     // Await params for Next.js 15+
     const params = await context.params
@@ -84,6 +84,12 @@ export async function PUT(
       }, { status: 404 })
     }
 
+    await createAdminAction(adminUserId, "recharge_promotion_update", "recharge_promotion", promotionId, {
+      actorRole: adminRole,
+      name,
+      isActive: is_active,
+    })
+
     return NextResponse.json({
       success: true,
       promotion: result[0],
@@ -109,7 +115,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     // Await params for Next.js 15+
     const params = await context.params
@@ -126,6 +132,10 @@ export async function DELETE(
         error: "活动不存在"
       }, { status: 404 })
     }
+
+    await createAdminAction(adminUserId, "recharge_promotion_delete", "recharge_promotion", promotionId, {
+      actorRole: adminRole,
+    })
 
     return NextResponse.json({
       success: true,

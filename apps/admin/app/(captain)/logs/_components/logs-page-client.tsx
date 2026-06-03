@@ -46,6 +46,7 @@ import {
 } from "@playkit/console/components"
 import { useAction } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
+import { ADMIN_ACTION_LABELS, TARGET_TYPE_LABELS } from "@/lib/admin-action-labels"
 import type {
   AdminActionRow,
   AdminActionsResult,
@@ -63,40 +64,6 @@ type Props = {
 }
 
 const ALL_SENTINEL = "__all__"
-
-const ADMIN_ACTION_LABELS: Record<string, string> = {
-  user_role_update: "修改用户角色",
-  user_ban: "封禁用户",
-  user_unban: "解封用户",
-  wallet_adjust: "调整钱包",
-  wallet_activate: "激活钱包",
-  wallet_suspend: "停用钱包",
-  game_suspend: "暂停游戏",
-  game_unsuspend: "恢复游戏",
-  game_delete: "删除游戏",
-  game_discount_update: "更新折扣",
-  model_reroute_create: "创建重路由",
-  model_reroute_update: "更新重路由",
-  model_reroute_delete: "删除重路由",
-  model_reroute_activate: "启用重路由",
-  model_reroute_deactivate: "停用重路由",
-  failover_circuit_breaker_update: "更新熔断配置",
-  failover_circuit_reset: "重置单个熔断",
-  failover_circuit_reset_all: "重置全部熔断",
-  failover_global_last_resort_toggle: "切换全局兜底",
-  failover_global_last_resort_set: "设置兜底模型",
-  logs_view: "查看日志",
-}
-
-const TARGET_TYPE_LABELS: Record<string, string> = {
-  user: "用户",
-  game: "游戏",
-  wallet: "钱包",
-  model_reroute: "重路由",
-  failover_config: "熔断配置",
-  failover_circuit: "熔断状态",
-  logs: "日志",
-}
 
 function renderUser(userId: string, users: Record<string, LogUserInfo>) {
   const info = users[userId]
