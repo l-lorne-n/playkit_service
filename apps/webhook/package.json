@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "dev": "vercel dev -l 15605",
+    "dev": "vercel dev -l 15607",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -14,7 +14,7 @@
     "@playkit/db": "workspace:*",
     "@sentry/node": "^10.0.0",
     "hono": "^4.7.0",
-    "stripe": "^17.5.0",
+    "stripe": "22.2.0",
     "svix": "^1.70.0"
   },
   "devDependencies": {

@@ -94,7 +94,7 @@
     "require-in-the-middle": "^8.0.1",
     "resend": "^6.4.2",
     "sonner": "latest",
-    "stripe": "latest",
+    "stripe": "22.2.0",
     "svix": "^1.70.0",
     "tailwind-merge": "^2.5.5",
     "tailwindcss-animate": "^1.0.7",
