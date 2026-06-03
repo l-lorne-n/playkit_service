@@ -50,5 +50,15 @@ export default defineModel({
       weight: 100,
       enabled: true,
     },
+    {
+      // 302.ai aggregator, native Gemini protocol. @ai-sdk/google appends
+      // /models/{model}:streamGenerateContent to baseUrl.
+      provider: "302ai",
+      sdkType: "google" as const,
+      baseUrl: "https://api.302.ai/v1beta",
+      correspondingModelName: "gemini-2.5-flash",
+      weight: 100,
+      enabled: true,
+    },
   ],
 })

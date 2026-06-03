@@ -35,8 +35,9 @@ export default defineModel({
   providers: [
     {
       provider: "gateway",
-      correspondingModelName: "anthropic/claude-opus-4.8",
+      correspondingModelName: "anthropic/claude-opus-4-8",
       weight: 100,
+      priority: 2,
       enabled: true,
     },
     {
@@ -45,7 +46,7 @@ export default defineModel({
       baseUrl: "https://api.highwayapi.ai/anthropic/v1",
       correspondingModelName: "claude-opus-4-8",
       weight: 100,
-      priority: 2,
+      priority: 1,
       enabled: true,
     },
   ],

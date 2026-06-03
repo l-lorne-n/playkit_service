@@ -37,6 +37,26 @@ export default defineModel({
       provider: "v36",
       correspondingModelName: "gpt-5",
       weight: 100,
+      priority: 1,
+      enabled: true,
+    },
+    {
+      // 302.ai aggregator, OpenAI-compatible protocol. createOpenAI.chat()
+      // appends /chat/completions to baseUrl.
+      provider: "302ai",
+      sdkType: "openai-compatible" as const,
+      baseUrl: "https://api.302.ai/v1",
+      correspondingModelName: "gpt-5",
+      weight: 100,
+      priority: 1,
+      enabled: true,
+    },
+    {
+      // Vercel AI Gateway as the priority-2 failover backstop.
+      provider: "gateway",
+      correspondingModelName: "openai/gpt-5",
+      weight: 100,
+      priority: 2,
       enabled: true,
     },
   ],

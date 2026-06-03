@@ -36,8 +36,9 @@ export default defineModel({
   providers: [
     {
       provider: "gateway",
-      correspondingModelName: "anthropic/claude-opus-4.5",
+      correspondingModelName: "anthropic/claude-opus-4-5",
       weight: 100,
+      priority: 2,
       enabled: true,
     },
     {
@@ -46,7 +47,18 @@ export default defineModel({
       baseUrl: "https://api.highwayapi.ai/anthropic/v1",
       correspondingModelName: "claude-opus-4-5-20251101",
       weight: 100,
-      priority: 2,
+      priority: 1,
+      enabled: true,
+    },
+    {
+      // 302.ai aggregator, native Anthropic protocol. createAnthropic appends
+      // /messages to baseUrl.
+      provider: "302ai",
+      sdkType: "anthropic" as const,
+      baseUrl: "https://api.302.ai/v1",
+      correspondingModelName: "claude-opus-4-5-20251101",
+      weight: 100,
+      priority: 1,
       enabled: true,
     },
   ],

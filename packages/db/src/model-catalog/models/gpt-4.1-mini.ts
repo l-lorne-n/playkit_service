@@ -20,7 +20,7 @@ export default defineModel({
     billingMode: "token" as const,
     usdCostPerCall: "0.01000000",
     inputUsdPerMtok: "0.40000000",
-    outputUsdPerMtok: "0.10000000",
+    outputUsdPerMtok: "1.60000000",
     billingEnabled: true,
   },
   failover: {
@@ -42,6 +42,18 @@ export default defineModel({
       sdkType: "openai-compatible" as const,
       correspondingModelName: "gpt-4.1-mini",
       weight: 100,
+      priority: 1,
+      enabled: true,
+    },
+    {
+      // 302.ai aggregator, OpenAI-compatible protocol. createOpenAI.chat()
+      // appends /chat/completions to baseUrl.
+      provider: "302ai",
+      sdkType: "openai-compatible" as const,
+      baseUrl: "https://api.302.ai/v1",
+      correspondingModelName: "gpt-4.1-mini",
+      weight: 100,
+      priority: 1,
       enabled: true,
     },
   ],

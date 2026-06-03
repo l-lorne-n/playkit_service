@@ -35,12 +35,29 @@ export default defineModel({
   },
   variantSupport: { kinds: [] as const },
   providers: [
-    // Single route: Vercel AI Gateway does not list Gemini 3.x yet, so there is
-    // no gateway binding to fail over to. Add one when the gateway carries it.
+    // Standard LLM topology: jiekou + 302.ai load-balance the primary tier
+    // (priority 1, 50/50), Vercel AI Gateway is the priority-2 failover backstop.
+    {
+      provider: "gateway",
+      correspondingModelName: "google/gemini-3-pro-preview",
+      weight: 100,
+      priority: 2,
+      enabled: true,
+    },
     {
       provider: "jiekou",
       sdkType: "google" as const,
       baseUrl: "https://api.highwayapi.ai/gemini/v1",
+      correspondingModelName: "gemini-3-pro-preview",
+      weight: 100,
+      enabled: true,
+    },
+    {
+      // 302.ai aggregator, native Gemini protocol. @ai-sdk/google appends
+      // /models/{model}:streamGenerateContent to baseUrl.
+      provider: "302ai",
+      sdkType: "google" as const,
+      baseUrl: "https://api.302.ai/v1beta",
       correspondingModelName: "gemini-3-pro-preview",
       weight: 100,
       enabled: true,
