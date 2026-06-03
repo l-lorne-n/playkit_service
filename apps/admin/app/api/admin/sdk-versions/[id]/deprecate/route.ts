@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { deprecateSDKVersion, getSDKVersionById } from "@playkit/db"
+import { deprecateSDKVersion, getSDKVersionById, createAdminAction } from "@playkit/db"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { ERROR_CODES } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -10,7 +10,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { userId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { id } = await params
 
@@ -48,6 +48,13 @@ export async function POST(
         { status: 500 }
       )
     }
+
+    await createAdminAction(userId, "sdk_version_deprecate", "sdk_version", id, {
+      actorRole: userRole,
+      platform: existing.platform,
+      version: existing.version,
+      deprecationReason: deprecationReason ?? null,
+    })
 
     return NextResponse.json(deprecated)
   } catch (error) {

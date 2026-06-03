@@ -7,6 +7,8 @@ const clerkClient = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY,
 })
 
+// audit-exempt: read-only batch user lookup — POST is used only to carry the
+// userIds array in the request body; this handler performs no mutation.
 export async function POST(request: NextRequest) {
   try {
     await requirePlatformRole(["maintainer", "administrator", "super_admin","creator"])

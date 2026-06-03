@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { getSDKVersionById, updateSDKVersion, deleteSDKVersion } from "@playkit/db"
+import { getSDKVersionById, updateSDKVersion, deleteSDKVersion, createAdminAction } from "@playkit/db"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { ERROR_CODES } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -45,7 +45,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { userId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { id } = await params
     const body = await request.json()
@@ -77,6 +77,10 @@ export async function PUT(
         { status: 404 }
       )
     }
+
+    await createAdminAction(userId, "sdk_version_update", "sdk_version", id, {
+      actorRole: userRole,
+    })
 
     return NextResponse.json(updated)
   } catch (error) {
@@ -111,7 +115,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { userId } = await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { id } = await params
     const success = await deleteSDKVersion(id, userId)
@@ -122,6 +126,10 @@ export async function DELETE(
         { status: 404 }
       )
     }
+
+    await createAdminAction(userId, "sdk_version_delete", "sdk_version", id, {
+      actorRole: userRole,
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

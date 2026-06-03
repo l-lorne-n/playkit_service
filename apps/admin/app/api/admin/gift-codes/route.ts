@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { createGiftCode, getGiftCodes, deactivateGiftCode } from "@playkit/db"
+import { createGiftCode, getGiftCodes, deactivateGiftCode, createAdminAction } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -34,6 +34,11 @@ export async function POST(request: NextRequest) {
           // Deactivate gift code
           const deactivatedGiftCode = await deactivateGiftCode(id, userId)
           console.log("[API] Gift code deactivated:", deactivatedGiftCode.code)
+
+          await createAdminAction(userId, "gift_code_deactivate", "gift_code", id, {
+            actorRole: userRole,
+            code: deactivatedGiftCode.code,
+          })
 
           return NextResponse.json({
             success: true,
@@ -84,6 +89,13 @@ export async function POST(request: NextRequest) {
     console.log("[API] Creating gift code with:", { credits, maxUses, expiresAt, userId })
     const giftCode = await createGiftCode(credits, maxUses, userId, expiresAt)
     console.log("[API] Gift code created successfully:", giftCode.code)
+
+    await createAdminAction(userId, "gift_code_create", "gift_code", giftCode.id, {
+      actorRole: userRole,
+      code: giftCode.code,
+      credits: giftCode.credits,
+      maxUses: giftCode.max_uses,
+    })
 
     return NextResponse.json({
       success: true,
@@ -191,6 +203,11 @@ export async function DELETE(request: NextRequest) {
     console.log("[API] Deactivating gift code:", giftCodeId)
     const deactivatedGiftCode = await deactivateGiftCode(giftCodeId, userId)
     console.log("[API] Gift code deactivated successfully:", deactivatedGiftCode.code)
+
+    await createAdminAction(userId, "gift_code_deactivate", "gift_code", giftCodeId, {
+      actorRole: userRole,
+      code: deactivatedGiftCode.code,
+    })
 
     return NextResponse.json({
       success: true,

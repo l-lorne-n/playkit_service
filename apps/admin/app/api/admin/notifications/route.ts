@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { createNotification, getNotifications, getNotificationStats } from "@playkit/db"
+import { createNotification, getNotifications, getNotificationStats, createAdminAction } from "@playkit/db"
 import { NotificationConditions } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
 // POST /api/admin/notifications - 创建新通知
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const body = await request.json()
     const {
@@ -103,6 +103,13 @@ export async function POST(request: NextRequest) {
       endTime,
       isActive
     )
+
+    await createAdminAction(userId, "notification_create", "notification", notification.id, {
+      actorRole: userRole,
+      title,
+      type,
+      isActive,
+    })
 
     return NextResponse.json(notification, { status: 201 })
   } catch (error: any) {

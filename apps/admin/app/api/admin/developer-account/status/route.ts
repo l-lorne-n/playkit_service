@@ -7,7 +7,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { setWalletActive, ensureWallet } from "@playkit/db"
+import { setWalletActive, ensureWallet, createAdminAction } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   console.warn("[DEPRECATED] /api/admin/developer-account/status is deprecated. Use /api/admin/wallet/status instead.")
 
   try {
-    await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId: adminUserId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { userId, isActive } = await request.json()
 
@@ -29,6 +29,11 @@ export async function POST(request: NextRequest) {
 
     // 使用 setWalletActive 更新状态
     await setWalletActive(userId, isActive)
+
+    await createAdminAction(adminUserId, "user_wallet_status", "user", userId, {
+      legacy: "/api/admin/developer-account/status",
+      isActive,
+    })
 
     return NextResponse.json({
       success: true,

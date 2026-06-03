@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { db } from "@playkit/db"
+import { db, createAdminAction } from "@playkit/db"
 import { sql, eq } from "@playkit/db/orm"
 import { ticket_categories } from "@playkit/db/schema"
 import { captureApiError } from "@playkit/common/sentry"
@@ -101,6 +101,11 @@ export async function POST(request: NextRequest) {
 
       console.log(`[ADMIN] Created ${results.length} default categories`)
 
+      await createAdminAction(userId, "ticket_category_create_defaults", "ticket_category", "defaults", {
+        actorRole: userRole,
+        created: results.length,
+      })
+
       return NextResponse.json({
         success: true,
         message: `成功创建 ${results.length} 个默认分类`,
@@ -132,6 +137,11 @@ export async function POST(request: NextRequest) {
     }
 
     console.log(`[ADMIN] Created category: ${name}`)
+
+    await createAdminAction(userId, "ticket_category_create", "ticket_category", result[0].id, {
+      actorRole: userRole,
+      name,
+    })
 
     return NextResponse.json({
       success: true,

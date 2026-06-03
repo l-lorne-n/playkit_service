@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { getRerouteById, updateReroute, deleteReroute, toggleRerouteStatus, checkRerouteLoop } from "@playkit/db"
+import { getRerouteById, updateReroute, deleteReroute, toggleRerouteStatus, checkRerouteLoop, createAdminAction } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 // GET /api/admin/model-reroutes/[rerouteId] - 获取单个重路由规则
@@ -35,7 +35,7 @@ export async function PUT(
   { params }: { params: Promise<{ rerouteId: string }> }
 ) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { rerouteId } = await params
 
     const body = await request.json()
@@ -48,6 +48,11 @@ export async function PUT(
       if (!reroute) {
         return NextResponse.json({ error: "Reroute not found" }, { status: 404 })
       }
+
+      await createAdminAction(userId, "model_reroute_toggle", "model_reroute", rerouteId, {
+        actorRole: userRole,
+        isActive: reroute.is_active,
+      })
 
       return NextResponse.json(reroute)
     }
@@ -108,6 +113,11 @@ export async function PUT(
       return NextResponse.json({ error: "Reroute not found" }, { status: 404 })
     }
 
+    await createAdminAction(userId, "model_reroute_update", "model_reroute", rerouteId, {
+      actorRole: userRole,
+      updatedFields: Object.keys(updates),
+    })
+
     return NextResponse.json(reroute)
   } catch (error: any) {
     if (error.message === "Insufficient permissions") {
@@ -125,7 +135,7 @@ export async function DELETE(
   { params }: { params: Promise<{ rerouteId: string }> }
 ) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { rerouteId } = await params
 
     const success = await deleteReroute(rerouteId)
@@ -133,6 +143,10 @@ export async function DELETE(
     if (!success) {
       return NextResponse.json({ error: "Reroute not found" }, { status: 404 })
     }
+
+    await createAdminAction(userId, "model_reroute_delete", "model_reroute", rerouteId, {
+      actorRole: userRole,
+    })
 
     return NextResponse.json({ success: true })
   } catch (error: any) {

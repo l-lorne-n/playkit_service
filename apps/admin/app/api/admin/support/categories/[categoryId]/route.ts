@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { db } from "@playkit/db"
+import { db, createAdminAction } from "@playkit/db"
 import { sql, eq } from "@playkit/db/orm"
 import { ticket_categories, tickets } from "@playkit/db/schema"
 import { captureApiError } from "@playkit/common/sentry"
@@ -45,6 +45,12 @@ export async function PUT(
     }
 
     console.log(`[ADMIN] Updated category ${categoryId} by ${userId}`)
+
+    await createAdminAction(userId, "ticket_category_update", "ticket_category", categoryId, {
+      actorRole: userRole,
+      name,
+      isActive: is_active !== undefined ? is_active : true,
+    })
 
     return NextResponse.json({
       success: true,
@@ -124,6 +130,12 @@ export async function DELETE(
 
       console.log(`[ADMIN] Deactivated category ${categoryId} (has ${ticketCount} tickets) by ${userId}`)
 
+      await createAdminAction(userId, "ticket_category_disable", "ticket_category", categoryId, {
+        actorRole: userRole,
+        reason: "has_tickets",
+        ticketCount,
+      })
+
       return NextResponse.json({
         success: true,
         message: `分类已禁用（因为有 ${ticketCount} 个关联工单）`,
@@ -136,6 +148,10 @@ export async function DELETE(
         .where(eq(ticket_categories.id, categoryId))
 
       console.log(`[ADMIN] Deleted category ${categoryId} by ${userId}`)
+
+      await createAdminAction(userId, "ticket_category_delete", "ticket_category", categoryId, {
+        actorRole: userRole,
+      })
 
       return NextResponse.json({
         success: true,

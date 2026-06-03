@@ -10,7 +10,7 @@
 
 import { type NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { adjustBalance, ensureWallet, getWallet } from "@playkit/db"
+import { adjustBalance, ensureWallet, getWallet, createAdminAction } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -27,7 +27,7 @@ interface AdjustRequest {
  */
 export async function POST(request: NextRequest) {
   try {
-    const { userId: adminUserId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const body: AdjustRequest = await request.json()
     const { userId, amount, operation, reason } = body
@@ -71,6 +71,15 @@ export async function POST(request: NextRequest) {
     const updatedWallet = await adjustBalance(userId, adjustmentAmount, adjustmentReason, adminUserId)
 
     console.log(`[WALLET] Admin ${adminUserId} ${operation}ed $${amount} for user ${userId}. Balance: $${balanceBefore} -> $${updatedWallet.balance_usd}`)
+
+    await createAdminAction(adminUserId, "user_wallet_adjust", "user", userId, {
+      actorRole: adminRole,
+      operation,
+      amount: Number(amount),
+      reason: reason ?? null,
+      balanceBefore,
+      balanceAfter: updatedWallet.balance_usd,
+    })
 
     return NextResponse.json({
       success: true,

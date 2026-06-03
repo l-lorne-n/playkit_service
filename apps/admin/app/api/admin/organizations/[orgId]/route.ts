@@ -9,7 +9,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { createClerkClient } from "@clerk/backend"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { getOwnerFullSummary } from "@playkit/db"
-import { getWallet, updateMaxOverdraft, ensureWallet } from "@playkit/db"
+import { getWallet, updateMaxOverdraft, ensureWallet, createAdminAction } from "@playkit/db"
 import { getGamesByOwner } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -183,7 +183,7 @@ export async function PUT(
 ) {
   try {
     // 只有 super_admin 和 creator 可以修改透支额度
-    await requirePlatformRole(["super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["super_admin", "creator"])
 
     const { orgId } = await params
     const body = await request.json()
@@ -218,6 +218,11 @@ export async function PUT(
 
     // 更新透支额度
     const wallet = await updateMaxOverdraft(orgId, maxOverdraft)
+
+    await createAdminAction(adminUserId, "org_overdraft_update", "organization", orgId, {
+      actorRole: adminRole,
+      maxOverdraftUsd: maxOverdraft,
+    })
 
     return NextResponse.json({
       success: true,

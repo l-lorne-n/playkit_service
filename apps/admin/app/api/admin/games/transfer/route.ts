@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { createGameTransfer, getGameById } from "@playkit/db"
+import { createAdminAction, createGameTransfer, getGameById } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -28,6 +28,13 @@ export async function POST(request: NextRequest) {
     console.log(`[SERVER] Admin transferring game ${gameId} from ${game.user_id} to ${toUserId} - admin: ${userId}`)
 
     const transfer = await createGameTransfer(gameId, game.user_id, toUserId, userId, reason)
+
+    await createAdminAction(userId, "game_transfer", "game", gameId, {
+      actorRole: userRole,
+      fromUserId: game.user_id,
+      toUserId,
+      reason: reason ?? null,
+    })
 
     return NextResponse.json(transfer)
   } catch (error) {

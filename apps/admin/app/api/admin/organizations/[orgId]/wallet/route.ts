@@ -8,7 +8,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { createClerkClient } from "@clerk/backend"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { getWallet, getTransactions, adjustBalance, ensureWallet, transactionToApiResponse } from "@playkit/db"
+import { getWallet, getTransactions, adjustBalance, ensureWallet, transactionToApiResponse, createAdminAction } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -88,7 +88,7 @@ export async function POST(
   { params }: { params: Promise<{ orgId: string }> }
 ) {
   try {
-    const { userId: adminUserId } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["maintainer", "administrator", "super_admin", "creator"])
 
     const { orgId } = await params
     const body = await request.json()
@@ -140,6 +140,14 @@ export async function POST(
 
     // 调整余额
     const wallet = await adjustBalance(orgId, adjustmentAmount, reason, adminUserId)
+
+    await createAdminAction(adminUserId, "org_wallet_adjust", "organization", orgId, {
+      actorRole: adminRole,
+      action,
+      amount,
+      reason,
+      balanceAfter: wallet.balance_usd,
+    })
 
     return NextResponse.json({
       success: true,

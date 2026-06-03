@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { createClerkClient } from "@clerk/nextjs/server"
+import { createAdminAction } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -11,16 +12,13 @@ const clerkClient = createClerkClient({
 // 封禁用户
 export async function POST(request: NextRequest) {
   try {
-    const { userId: adminUserId } = await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { userId } = await request.json()
 
     if (!userId) {
       return NextResponse.json({ error: getErrorMessage(ERROR_CODES.USER_ID_REQUIRED), code: ERROR_CODES.USER_ID_REQUIRED }, { status: 400 })
     }
-
-    // 获取管理员角色信息
-    const { userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     // 获取目标用户信息
     const targetUser = await clerkClient.users.getUser(userId)
@@ -43,7 +41,12 @@ export async function POST(request: NextRequest) {
 
       console.log(`[SERVER] User ${userId} has been banned successfully`)
 
-      return NextResponse.json({ 
+      await createAdminAction(adminUserId, "user_ban", "user", userId, {
+        actorRole: adminRole,
+        targetRole: currentRole,
+      })
+
+      return NextResponse.json({
         success: true,
         message: "用户已成功封禁"
       })
@@ -69,16 +72,13 @@ export async function POST(request: NextRequest) {
 // 解封用户
 export async function DELETE(request: NextRequest) {
   try {
-    const { userId: adminUserId } = await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     const { userId } = await request.json()
 
     if (!userId) {
       return NextResponse.json({ error: getErrorMessage(ERROR_CODES.USER_ID_REQUIRED), code: ERROR_CODES.USER_ID_REQUIRED }, { status: 400 })
     }
-
-    // 获取管理员角色信息
-    const { userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
 
     // 获取目标用户信息
     const targetUser = await clerkClient.users.getUser(userId)
@@ -101,7 +101,12 @@ export async function DELETE(request: NextRequest) {
 
       console.log(`[SERVER] User ${userId} has been unbanned successfully`)
 
-      return NextResponse.json({ 
+      await createAdminAction(adminUserId, "user_unban", "user", userId, {
+        actorRole: adminRole,
+        targetRole: currentRole,
+      })
+
+      return NextResponse.json({
         success: true,
         message: "用户已成功解封"
       })

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { captureApiError } from "@playkit/common/sentry"
-import { db } from "@playkit/db"
+import { db, createAdminAction } from "@playkit/db"
 import { recharge_promotions } from "@playkit/db/schema"
 import { eq, sql } from "@playkit/db/orm"
 
@@ -11,7 +11,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId: adminUserId, userRole: adminRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { id } = await params
 
     const { is_active } = await request.json()
@@ -38,6 +38,11 @@ export async function PATCH(
         error: "活动不存在"
       }, { status: 404 })
     }
+
+    await createAdminAction(adminUserId, "recharge_promotion_toggle", "recharge_promotion", id, {
+      actorRole: adminRole,
+      isActive: is_active,
+    })
 
     return NextResponse.json({
       success: true,

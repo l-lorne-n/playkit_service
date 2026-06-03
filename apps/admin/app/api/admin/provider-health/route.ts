@@ -14,6 +14,7 @@ import {
   getGroupTemplates,
   getProviderHealthInfo,
   resetGroupHealth,
+  createAdminAction,
 } from "@playkit/db"
 import { getCircuitBreakerDbConfig } from "@playkit/db"
 
@@ -100,6 +101,10 @@ export async function DELETE(request: NextRequest) {
     }
 
     const count = await resetGroupHealth(groupId)
+
+    await createAdminAction(userId, "provider_health_reset", "model_group", groupId, {
+      resetCount: count,
+    })
 
     return NextResponse.json({
       success: true,

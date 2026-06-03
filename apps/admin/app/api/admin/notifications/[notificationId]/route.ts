@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { getNotificationById, updateNotification, deleteNotification, toggleNotificationStatus } from "@playkit/db"
+import { getNotificationById, updateNotification, deleteNotification, toggleNotificationStatus, createAdminAction } from "@playkit/db"
 import { NotificationConditions } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -36,7 +36,7 @@ export async function PUT(
   { params }: { params: Promise<{ notificationId: string }> }
 ) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { notificationId } = await params
 
     const body = await request.json()
@@ -49,6 +49,11 @@ export async function PUT(
       if (!notification) {
         return NextResponse.json({ error: "Notification not found" }, { status: 404 })
       }
+
+      await createAdminAction(userId, "notification_toggle", "notification", notificationId, {
+        actorRole: userRole,
+        isActive: notification.is_active,
+      })
 
       return NextResponse.json(notification)
     }
@@ -109,6 +114,11 @@ export async function PUT(
       return NextResponse.json({ error: "Notification not found" }, { status: 404 })
     }
 
+    await createAdminAction(userId, "notification_update", "notification", notificationId, {
+      actorRole: userRole,
+      updatedFields: Object.keys(updates),
+    })
+
     return NextResponse.json(notification)
   } catch (error: any) {
     if (error.message === "Insufficient permissions") {
@@ -126,7 +136,7 @@ export async function DELETE(
   { params }: { params: Promise<{ notificationId: string }> }
 ) {
   try {
-    await requirePlatformRole(["administrator", "super_admin", "creator"])
+    const { userId, userRole } = await requirePlatformRole(["administrator", "super_admin", "creator"])
     const { notificationId } = await params
 
     const success = await deleteNotification(notificationId)
@@ -134,6 +144,10 @@ export async function DELETE(
     if (!success) {
       return NextResponse.json({ error: "Notification not found" }, { status: 404 })
     }
+
+    await createAdminAction(userId, "notification_delete", "notification", notificationId, {
+      actorRole: userRole,
+    })
 
     return NextResponse.json({ success: true })
   } catch (error: any) {
