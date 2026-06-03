@@ -16,5 +16,5 @@ export const OPTIONS = createOptionsHandler()
 
 export const POST = createAIHandler(
   { modelType: "chat", requireGameId: true, requireWallet: false, skipModelResolution: true },
-  (ctx, request) => handleChatRequest(ctx, request, { defaultRaw: false }),
+  (ctx, request) => handleChatRequest(ctx, request, {}),
 )

@@ -2,8 +2,7 @@
  * Image Core Handler
  *
  * Shared implementation for image generation endpoints:
- * - /ai/[gameId]/v2/image (game-scoped, raw=false default)
- * - /ai/v2/images/generations (direct API, raw=true default)
+ * - /ai/[gameId]/v2/image (game-scoped, PlayKit format)
  *
  * Handles text-to-image, img2img, inpainting, size validation,
  * failover, moderation, background removal, and response formatting.
@@ -27,7 +26,6 @@ import { resolveModel } from "@/lib/ai/middleware/resolve-model"
 import { AIErrors } from "@/lib/ai/response/error-response"
 import { recordUsageAndCharge } from "@/lib/ai/billing/record-usage"
 import { extractPricing, extractBilling, extractTokenLimit } from "@/lib/ai/billing/extract-billing-params"
-import { formatOpenAIImageResponse } from "@/lib/ai/response/openai-format"
 import { emitPlayStatusMetric } from "@/lib/observe/emit-playstatus"
 
 import {
@@ -40,10 +38,7 @@ import type { PlatformModelTemplate } from "@playkit/db"
 // Configuration
 // ============================================================
 
-export interface ImageCoreConfig {
-  /** Default value for raw parameter (OpenAI format vs PlayKit format) */
-  defaultRaw: boolean
-}
+export interface ImageCoreConfig {}
 
 // ============================================================
 // Main handler
@@ -67,7 +62,6 @@ export async function handleImageRequest(
     providerOptions,
     transparent = false,
     fix_request: fixRequest = true,
-    raw = config.defaultRaw,
     background,
     quality,
     output_format: outputFormat,
@@ -467,27 +461,6 @@ export async function handleImageRequest(
     billedTo: ctx.billingInfo.billedTo,
     billingMode: ctx.billingInfo.billingMode,
   }, request)
-
-  // Return OpenAI-compatible format
-  if (raw) {
-    const effectiveBackground = useTransparent ? "transparent" : (background && background !== "auto" ? background : undefined)
-    return createCorsResponse(
-      formatOpenAIImageResponse(processedImages, {
-        background: effectiveBackground,
-        outputFormat,
-        size: effectiveSize || size,
-        quality: quality && quality !== "auto" ? quality : undefined,
-        usage: (result as any)._tokenUsage ? {
-          inputTokens: (result as any)._tokenUsage.inputTokens,
-          outputTokens: (result as any)._tokenUsage.outputTokens,
-          totalTokens: ((result as any)._tokenUsage.inputTokens || 0) + ((result as any)._tokenUsage.outputTokens || 0),
-        } : undefined,
-      }),
-      { status: 200 },
-      undefined,
-      true,
-    )
-  }
 
   // Return PlayKit format
   const responseData: any = {

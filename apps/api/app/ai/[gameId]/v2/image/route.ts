@@ -16,5 +16,5 @@ export const OPTIONS = createOptionsHandler()
 
 export const POST = createAIHandler(
   { modelType: "image", requireGameId: true, requireWallet: false, skipModelResolution: true },
-  (ctx, request) => handleImageRequest(ctx, request, { defaultRaw: false }),
+  (ctx, request) => handleImageRequest(ctx, request, {}),
 )

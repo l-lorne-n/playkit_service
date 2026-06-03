@@ -3,7 +3,7 @@ import {
   ensureWallet,
   getWalletStats,
   walletToApiResponse,
-  getGameById,
+  isGameOwner,
 } from "@playkit/db"
 import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
@@ -21,23 +21,19 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const gameId = searchParams.get("gameId")
 
-    let ownerId: string
-    let isOrganization: boolean
+    // Always scope the wallet to the CALLER's owner (org id in org context, else
+    // personal). Never adopt an arbitrary game's owner_id from the query — that
+    // let any developer read another tenant's wallet (cross-tenant IDOR). When a
+    // gameId is supplied we only validate the caller owns it.
+    const ownerContext = await getOwnerContext()
+    const ownerId = ownerContext.ownerId
+    const isOrganization = ownerContext.isOrganization
 
-    if (gameId) {
-      const game = await getGameById(gameId)
-      if (game?.owner_id) {
-        ownerId = game.owner_id
-        isOrganization = ownerId.startsWith("org_")
-      } else {
-        const ownerContext = await getOwnerContext()
-        ownerId = ownerContext.ownerId
-        isOrganization = ownerContext.isOrganization
-      }
-    } else {
-      const ownerContext = await getOwnerContext()
-      ownerId = ownerContext.ownerId
-      isOrganization = ownerContext.isOrganization
+    if (gameId && !(await isGameOwner(gameId, ownerId))) {
+      return NextResponse.json(
+        { error: "Game not found or access denied" },
+        { status: 404 },
+      )
     }
 
     const wallet = await ensureWallet(ownerId)

@@ -10,11 +10,8 @@ import {
 import { useScrollToHash } from "@/components/dashboard-shell/use-scroll-to-hash"
 import {
   CartesianGrid,
-  Cell,
   LineChart,
   Line,
-  Pie,
-  PieChart,
   XAxis,
   YAxis,
 } from "recharts"
@@ -40,28 +37,17 @@ import {
   DollarSign,
   Hash,
   LineChart as LineChartIcon,
-  PieChart as PieChartIcon,
   Layers,
 } from "lucide-react"
 import { ChannelPicker } from "../../../monetize/_lib/no-channel"
 import type {
   SpendBundle,
   SpendByModelRow,
-  SpendByProviderRow,
   SpendRange,
 } from "../_types"
 import { exportSpendCsvAction } from "../_actions"
 
 const RANGES: SpendRange[] = ["24h", "7d", "30d", "90d"]
-
-// Chart palette cycles through --chart-1..5 which are defined globally.
-const CHART_COLORS = [
-  "hsl(var(--chart-1))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
-]
 
 type Props = {
   bundle: SpendBundle
@@ -121,7 +107,7 @@ export function SpendPageClient({ bundle, channels }: Props) {
         "趋势",
         "时间线",
       ]),
-      mk("breakdown", "Model and provider breakdown", [
+      mk("breakdown", "Model breakdown", [
         "breakdown",
         "model breakdown",
         "明细",
@@ -186,26 +172,12 @@ export function SpendPageClient({ bundle, channels }: Props) {
     [t],
   )
 
-  const providerConfig: ChartConfig = React.useMemo(() => {
-    const cfg: ChartConfig = {}
-    bundle.byProvider.forEach((p, idx) => {
-      cfg[p.provider] = {
-        label: p.provider,
-        color: CHART_COLORS[idx % CHART_COLORS.length],
-      }
-    })
-    return cfg
-  }, [bundle.byProvider])
-
   const columns: DataTableColumn<SpendByModelRow>[] = [
     {
       key: "model",
       header: t("table.model"),
       cell: (row: SpendByModelRow) => (
-        <div className="flex flex-col">
-          <span className="font-medium">{row.modelName}</span>
-          <span className="text-xs text-muted-foreground">{row.provider}</span>
-        </div>
+        <span className="font-medium">{row.modelName}</span>
       ),
     },
     {
@@ -324,9 +296,6 @@ export function SpendPageClient({ bundle, channels }: Props) {
             <div className="text-2xl font-semibold">
               {bundle.byModel.length.toLocaleString()}
             </div>
-            <div className="text-xs text-muted-foreground">
-              {t("totals.providers")}: {bundle.byProvider.length}
-            </div>
           </CardContent>
         </Card>
       </div>
@@ -394,8 +363,7 @@ export function SpendPageClient({ bundle, channels }: Props) {
         </CardContent>
       </Card>
 
-      <div id="breakdown" className="grid gap-3 lg:grid-cols-[2fr_1fr]">
-        {/* By model table */}
+      <div id="breakdown">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -408,78 +376,9 @@ export function SpendPageClient({ bundle, channels }: Props) {
             <DataTable
               columns={columns}
               rows={bundle.byModel}
-              rowKey={(r: SpendByModelRow) => `${r.provider}:${r.modelName}`}
+              rowKey={(r: SpendByModelRow) => r.modelName}
               emptyTitle={t("byModel.empty")}
             />
-          </CardContent>
-        </Card>
-
-        {/* By provider pie */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <PieChartIcon className="h-4 w-4" />
-              {t("byProvider.title")}
-            </CardTitle>
-            <CardDescription>{t("byProvider.description")}</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-0">
-            {bundle.byProvider.length === 0 ? (
-              <EmptyChart t={t} />
-            ) : (
-              <>
-                <ChartContainer config={providerConfig} className="h-60 w-full">
-                  <PieChart>
-                    <ChartTooltip
-                      content={
-                        <ChartTooltipContent
-                          formatter={(value) =>
-                            `$${Number(value).toFixed(4)}`
-                          }
-                        />
-                      }
-                    />
-                    <Pie
-                      data={bundle.byProvider}
-                      dataKey="costUsd"
-                      nameKey="provider"
-                      innerRadius={40}
-                      outerRadius={80}
-                      paddingAngle={2}
-                    >
-                      {bundle.byProvider.map((_, idx) => (
-                        <Cell
-                          key={idx}
-                          fill={CHART_COLORS[idx % CHART_COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ChartContainer>
-                <div className="mt-3 space-y-1 text-xs">
-                  {bundle.byProvider.map((p: SpendByProviderRow, idx) => (
-                    <div
-                      key={p.provider}
-                      className="flex items-center justify-between gap-2"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{
-                            background:
-                              CHART_COLORS[idx % CHART_COLORS.length],
-                          }}
-                        />
-                        <span className="truncate">{p.provider}</span>
-                      </div>
-                      <span className="font-mono text-muted-foreground">
-                        ${p.costUsd.toFixed(4)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
           </CardContent>
         </Card>
       </div>

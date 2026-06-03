@@ -2,8 +2,7 @@
  * Chat Core Handler
  *
  * Shared implementation for chat endpoints:
- * - /ai/[gameId]/v2/chat (game-scoped, raw=false default)
- * - /ai/v2/chat/completions (direct API, raw=true default)
+ * - /ai/[gameId]/v2/chat (game-scoped, PlayKit format)
  *
  * Handles streaming/non-streaming, structured output, tool calling,
  * thinking/reasoning, failover, moderation, and response formatting.
@@ -44,22 +43,13 @@ import { recordProviderFailure, resolveTemplateApiKey } from "@playkit/db"
 import type { PlatformModelTemplate } from "@playkit/db"
 import { createTimeoutController } from "@/lib/utils/timeout-controller"
 
-import {
-  createOpenAIStreamingResponse,
-  formatOpenAIResponse,
-} from "@/lib/ai/response/openai-format"
-
-export interface ChatCoreConfig {
-  /** Default value for raw parameter (OpenAI format) */
-  defaultRaw: boolean
-}
+export interface ChatCoreConfig {}
 
 /**
  * Core chat request handler shared by both game-scoped and direct API endpoints.
  *
  * Both endpoints use createAIHandler for auth/middleware, then call this function.
- * Differences are controlled by config and ctx.game nullability:
- * - defaultRaw: true for /ai/v2/chat/completions, false for /ai/[gameId]/v2/chat
+ * Differences are controlled by ctx.game nullability:
  * - Moderation: only runs when ctx.game is non-null and has moderation enabled
  */
 export async function handleChatRequest(
@@ -74,7 +64,6 @@ export async function handleChatRequest(
     model,
     messages,
     stream = false,
-    raw = config.defaultRaw,
     // fix_request: accepted for backward compatibility with older clients but
     // ignored on chat — message normalization is always applied because the
     // Vercel AI SDK UserContent schema rejects un-transformed OpenAI/legacy shapes.
@@ -435,13 +424,13 @@ export async function handleChatRequest(
       return await executeStreamingChat({
         ctx, request, requestId, failoverContext, modelResult,
         validMessages, model, thinking, tools, tool_choice, useTools, useStructuredOutput,
-        structuredOutputParams, raw, circuitState,
+        structuredOutputParams, circuitState,
       })
     } else {
       return await executeNonStreamingChat({
         ctx, request, requestId, failoverContext, modelResult,
         validMessages, model, thinking, tools, tool_choice, useTools, useStructuredOutput,
-        structuredOutputParams, raw, inputModeration, transformationsApplied, circuitState,
+        structuredOutputParams, inputModeration, transformationsApplied, circuitState,
       })
     }
   } catch (error) {
@@ -500,7 +489,6 @@ interface StreamingChatParams {
   useTools: boolean
   useStructuredOutput: boolean
   structuredOutputParams: any
-  raw: boolean
   circuitState: string
 }
 
@@ -508,7 +496,7 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
   const {
     ctx, request, requestId, failoverContext, modelResult,
     validMessages, model, thinking, tools, tool_choice, useTools, useStructuredOutput,
-    structuredOutputParams, raw, circuitState,
+    structuredOutputParams, circuitState,
   } = params
 
   let selectedTemplate = modelResult.template
@@ -624,9 +612,6 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
         console.log(`[AI-STREAM] Failover success: using ${template.provider} (attempt ${attemptIndex + 1})`)
       }
 
-      if (raw) {
-        return createOpenAIStreamingResponse(streamResult, model, requestId, { startTime: ctx.startTime })
-      }
       // `sendReasoning: true` forwards the model's reasoning parts to the client
       // (default is already true in AI SDK v6, but make it explicit).
       const response = streamResult.toUIMessageStreamResponse({
@@ -664,7 +649,7 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
   const {
     ctx, request, requestId, failoverContext, modelResult,
     validMessages, model, thinking, tools, tool_choice, useTools, useStructuredOutput,
-    structuredOutputParams, raw, inputModeration, transformationsApplied,
+    structuredOutputParams, inputModeration, transformationsApplied,
   } = params
 
   const failoverCtx: FailoverContext = {
@@ -793,16 +778,6 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
           },
         }
       : {}
-
-  // raw mode: clean OpenAI format (no moderation fields)
-  if (raw) {
-    return createCorsResponse(
-      formatOpenAIResponse(result, model, { isStructuredOutput: useStructuredOutput }),
-      undefined,
-      undefined,
-      true,
-    )
-  }
 
   // PlayKit format
   if (useStructuredOutput) {

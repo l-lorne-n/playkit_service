@@ -20,17 +20,25 @@ type LogData = {
 }
 
 /**
- * 计算日志的费用归属
+ * 计算日志的费用归属。
+ *
+ * 谁付费由 `games.billing_to`（'developer' | 'player'）决定 —— 不是 `billing_mode`
+ * （后者是 on_demand/iap/free，schema 约束里根本没有 'developer'，旧实现读它永远
+ * 落到 'player'，导致 developer-billed 的日志 billed_to 全写成玩家）。developer
+ * 计费归属到 owner（org id），回退到 user_id，与真正的扣款方
+ * （getWalletOwnerId = owner_id || user_id）保持一致。
+ *
  * @param game - 游戏对象
- * @param callerId - 实际调用者的 user_id
- * @returns { billedTo, billingMode }
+ * @param callerId - 实际调用者的 user_id（玩家计费时归属于他）
  */
 export function getBillingInfo(
-  game: { user_id: string; billing_mode?: 'developer' | 'player' | string },
+  game: { user_id: string; owner_id?: string | null; billing_to?: string | null },
   callerId: string
 ): { billedTo: string; billingMode: 'developer' | 'player' } {
-  const billingMode = (game.billing_mode === 'developer' ? 'developer' : 'player') as 'developer' | 'player'
-  const billedTo = billingMode === 'developer' ? game.user_id : callerId
+  const billingMode: 'developer' | 'player' =
+    game.billing_to === 'developer' ? 'developer' : 'player'
+  const billedTo =
+    billingMode === 'developer' ? game.owner_id ?? game.user_id : callerId
   return { billedTo, billingMode }
 }
 
