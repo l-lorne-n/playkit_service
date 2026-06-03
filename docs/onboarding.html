@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PlayKit-Services · 新人 Onboarding</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-2: #f4f4f5;
+    --border: #e4e4e7;
+    --text: #18181b;
+    --text-dim: #52525b;
+    --text-faint: #a1a1aa;
+    --accent: #6d28d9;
+    --accent-soft: #ede9fe;
+    --fe: #2563eb;       /* frontend */
+    --be: #059669;       /* backend */
+    --infra: #d97706;    /* infra */
+    --warn-bg: #fef3c7;
+    --warn-border: #f59e0b;
+    --danger-bg: #fee2e2;
+    --danger-border: #ef4444;
+    --ok-bg: #dcfce7;
+    --ok-border: #22c55e;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09090b; --surface: #18181b; --surface-2: #27272a;
+      --border: #27272a; --text: #fafafa; --text-dim: #a1a1aa; --text-faint: #71717a;
+      --accent: #a78bfa; --accent-soft: #2e1065;
+      --warn-bg: #422006; --warn-border: #d97706;
+      --danger-bg: #450a0a; --danger-border: #dc2626;
+      --ok-bg: #052e16; --ok-border: #16a34a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); line-height: 1.6; font-size: 15px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono); font-size: 0.86em;
+    background: var(--surface-2); padding: 0.1em 0.4em; border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1.1rem; overflow-x: auto;
+    font-family: var(--mono); font-size: 0.85rem; line-height: 1.55;
+  }
+  pre code { background: none; border: none; padding: 0; }
+
+  .layout { display: grid; grid-template-columns: 256px 1fr; max-width: 1280px; margin: 0 auto; }
+  /* Sidebar */
+  aside {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 1.5rem 1rem; border-right: 1px solid var(--border);
+  }
+  aside .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; margin-bottom: 0.2rem; }
+  aside .brand span { color: var(--accent); }
+  aside .tag { font-size: 0.72rem; color: var(--text-faint); margin-bottom: 1.2rem; }
+  nav a {
+    display: block; padding: 0.34rem 0.6rem; border-radius: 7px; color: var(--text-dim);
+    font-size: 0.85rem; font-weight: 500;
+  }
+  nav a:hover { background: var(--surface-2); text-decoration: none; color: var(--text); }
+  nav .nsec { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-faint); margin: 1rem 0.6rem 0.3rem; font-weight: 700; }
+
+  main { padding: 2.5rem 3rem 6rem; min-width: 0; }
+  section { margin-bottom: 3.5rem; scroll-margin-top: 1.5rem; }
+  h1 { font-size: 2rem; letter-spacing: -0.03em; margin: 0 0 0.4rem; }
+  h2 { font-size: 1.35rem; letter-spacing: -0.02em; margin: 0 0 1rem; padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--border); }
+  h3 { font-size: 1rem; margin: 1.6rem 0 0.6rem; }
+  .lede { color: var(--text-dim); font-size: 1.05rem; max-width: 62ch; }
+
+  .grid { display: grid; gap: 1rem; }
+  .cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .cols-3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 1000px) { .cols-2, .cols-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 1.1rem 1.2rem;
+  }
+  .card h4 { margin: 0 0 0.15rem; font-size: 0.98rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .card .purpose { color: var(--text-dim); font-size: 0.88rem; margin: 0.15rem 0 0.7rem; }
+  .card .meta { font-size: 0.78rem; color: var(--text-faint); margin-top: 0.5rem; }
+  .card .meta b { color: var(--text-dim); font-weight: 600; }
+  .card ul { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.82rem; color: var(--text-dim); }
+  .card ul li { margin: 0.1rem 0; }
+
+  .badge {
+    display: inline-block; font-size: 0.66rem; font-weight: 700; padding: 0.12rem 0.5rem;
+    border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: middle;
+  }
+  .b-fe { background: color-mix(in srgb, var(--fe) 15%, transparent); color: var(--fe); }
+  .b-be { background: color-mix(in srgb, var(--be) 15%, transparent); color: var(--be); }
+  .b-infra { background: color-mix(in srgb, var(--infra) 15%, transparent); color: var(--infra); }
+  .b-port { font-family: var(--mono); background: var(--accent-soft); color: var(--accent); text-transform: none; }
+  .b-clerk { background: color-mix(in srgb, #8b5cf6 15%, transparent); color: #8b5cf6; }
+  .b-none  { background: var(--surface-2); color: var(--text-faint); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0; }
+  th, td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint); }
+  tbody tr:hover { background: var(--surface-2); }
+  td code { white-space: nowrap; }
+
+  .callout { border-radius: 10px; padding: 0.9rem 1.1rem; margin: 1rem 0; font-size: 0.88rem; border: 1px solid; }
+  .callout p { margin: 0.3rem 0; }
+  .callout strong { font-weight: 700; }
+  .c-warn { background: var(--warn-bg); border-color: var(--warn-border); }
+  .c-danger { background: var(--danger-bg); border-color: var(--danger-border); }
+  .c-ok { background: var(--ok-bg); border-color: var(--ok-border); }
+  .callout .ttl { font-weight: 700; display: block; margin-bottom: 0.2rem; }
+
+  .steps { counter-reset: step; padding: 0; list-style: none; margin: 0; }
+  .steps li { position: relative; padding-left: 2.6rem; margin-bottom: 1.1rem; }
+  .steps li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 0; top: 0; width: 1.8rem; height: 1.8rem;
+    background: var(--accent); color: #fff; border-radius: 50%; display: grid; place-items: center;
+    font-weight: 700; font-size: 0.85rem;
+  }
+  .steps li b { display: block; margin-bottom: 0.2rem; }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+  .pill { font-size: 0.78rem; background: var(--surface-2); border: 1px solid var(--border);
+    padding: 0.25rem 0.65rem; border-radius: 999px; color: var(--text-dim); }
+  .pill b { color: var(--text); }
+
+  .hero-stats { display: flex; gap: 2rem; flex-wrap: wrap; margin: 1.4rem 0 0; }
+  .hero-stats .s { }
+  .hero-stats .n { font-size: 1.7rem; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+  .hero-stats .l { font-size: 0.78rem; color: var(--text-faint); }
+
+  .muted { color: var(--text-faint); font-size: 0.8rem; }
+  hr.soft { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+  .topnote { font-size: 0.78rem; color: var(--text-faint); margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">Play<span>Kit</span>-Services</div>
+    <div class="tag">新人 Onboarding · 内部文档</div>
+    <nav>
+      <a href="#intro">概览</a>
+      <a href="#quickstart">快速上手</a>
+      <div class="nsec">架构</div>
+      <a href="#apps">应用 (9)</a>
+      <a href="#ports">端口分配</a>
+      <a href="#packages">共享包 (7)</a>
+      <a href="#data">数据模型</a>
+      <div class="nsec">基础设施</div>
+      <a href="#datastores">数据存储</a>
+      <a href="#services">外部服务</a>
+      <a href="#env">环境变量</a>
+      <div class="nsec">工作流</div>
+      <a href="#run">运行 / 构建</a>
+      <a href="#migrations">数据库迁移</a>
+      <a href="#deploy">分支 / 部署</a>
+      <a href="#gotchas">⚠️ 已知的坑</a>
+    </nav>
+  </aside>
+
+  <main>
+    <!-- INTRO -->
+    <section id="intro">
+      <h1>PlayKit-Services 工程导览</h1>
+      <p class="lede">面向游戏开发者的 AI 基础设施平台。这是一个 <b>pnpm + Turborepo</b> 单体仓库,包含 9 个应用与 7 个共享包,跑在 Vercel + Neon + Upstash 之上。</p>
+      <div class="hero-stats">
+        <div class="s"><div class="n">9</div><div class="l">Apps</div></div>
+        <div class="s"><div class="n">7</div><div class="l">共享包</div></div>
+        <div class="s"><div class="n">4</div><div class="l">数据存储</div></div>
+        <div class="s"><div class="n">~60</div><div class="l">数据表</div></div>
+        <div class="s"><div class="n">pnpm 10.30</div><div class="l">包管理器</div></div>
+      </div>
+      <div class="callout c-warn">
+        <span class="ttl">⚠️ 仓库目前没有 README / docs / docker-compose</span>
+        <p>本地数据库需要自己提供(见 <a href="#run">运行</a>);动手前先读 <a href="#gotchas">已知的坑</a>。</p>
+      </div>
+    </section>
+
+    <!-- QUICKSTART -->
+    <section id="quickstart">
+      <h2>快速上手</h2>
+      <ol class="steps">
+        <li><b>装依赖</b><code>pnpm install</code>(必须用 pnpm@10.30.0,仓库用 workspace 协议;别用 npm/yarn)</li>
+        <li><b>准备数据存储</b>本地起 Postgres + MongoDB + Redis(Docker),或用云上 dev 实例。仓库<u>没有</u> docker-compose,需自备连接串。</li>
+        <li><b>配置环境变量</b>进你要开发的 app 目录,把 <code>.env.example</code> 复制成 <code>.env.local</code>,填上连接串 + Clerk/Stripe 的 <b>test</b> key。</li>
+        <li><b>跑迁移</b><code>cd packages/db &amp;&amp; pnpm db:push</code>(主库),需要 microbackend 再 <code>cd packages/microbackend-db &amp;&amp; pnpm db:push</code>。</li>
+        <li><b>启动你要改的那个 app</b>(别一次全起,见下)<code>pnpm dev:dashboard</code> → <a href="http://localhost:15601">localhost:15601</a></li>
+      </ol>
+      <div class="callout c-ok">
+        <span class="ttl">✅ 经验法则</span>
+        <p>纯功能 / UI 改动在本地用 <b>test key + 本地库</b> 测;任何依赖 webhook 回调(Stripe 付款、Clerk 事件)或想给同事 review 的,<b>推分支走 Preview 部署</b>测(有公网 URL,外部服务能回调)。本地永远不碰 prod / staging 数据。</p>
+      </div>
+    </section>
+
+    <!-- APPS -->
+    <section id="apps">
+      <h2>应用 (apps/)</h2>
+      <p class="muted">所有 Next.js 应用统一为 Next 16 + App Router。登录统一走中心认证器 <code>apps/account</code>(Clerk)。</p>
+
+      <h3>前端 / 全栈 <span class="badge b-fe">Frontend</span></h3>
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>homepage <span class="badge b-port">:15600</span></h4>
+          <p class="purpose">公开营销首页 + 登录后按角色分流的 hub(开发者 / 玩家 / 管理)。</p>
+          <ul><li>3D/WebGL 场景(three + react-three-fiber)</li><li><code>/whatsthis</code>、<code>/mobile-notice</code></li></ul>
+          <div class="meta"><b>Auth:</b> Clerk 可选 · <b>i18n:</b> zh-CN/zh-TW/en</div>
+        </div>
+        <div class="card">
+          <h4>dashboard <span class="badge b-port">:15601</span></h4>
+          <p class="purpose">开发者控制台:管理 AI 模型、用量分析、变现、SDK 集成、钱包。</p>
+          <ul><li><code>/models/[capability]</code> 模型浏览</li><li><code>/dev/{workflows,usage,storage}</code> microbackend</li><li><code>/monetize/*</code>、<code>/wallet</code>、<code>/sdk</code></li></ul>
+          <div class="meta"><b>Auth:</b> Clerk(developer 角色) · <b>含:</b> Stripe Elements、AI SDK、recharts、xyflow</div>
+        </div>
+        <div class="card">
+          <h4>admin <span class="badge b-port">:15602</span></h4>
+          <p class="purpose">平台管理后台(captain):用户/游戏/组织管理、模型路由、失败转移、工单。</p>
+          <ul><li><code>/users</code>、<code>/games</code>、<code>/organizations</code></li><li><code>/models</code>、<code>/reroutes</code>、<code>/failover</code></li><li><code>/tickets</code>、<code>/logs</code>、<code>/activity</code></li></ul>
+          <div class="meta"><b>Auth:</b> Clerk(maintainer / admin / super_admin)</div>
+        </div>
+        <div class="card">
+          <h4>player <span class="badge b-port">:15604</span></h4>
+          <p class="purpose">玩家门户:游戏内钱包、充值、交易记录、礼品码兑换。</p>
+          <ul><li><code>/recharge</code>、<code>/transactions</code>、<code>/gift-redeem</code></li><li><code>/payment/{success,cancel}</code> Stripe 回调</li></ul>
+          <div class="meta"><b>Auth:</b> Clerk 或 playerToken(嵌入/访客流)</div>
+        </div>
+        <div class="card">
+          <h4>account <span class="badge b-port">:15605</span></h4>
+          <p class="purpose">中心认证器 & 授权枢纽(Clerk)。按角色把登录用户分流到对应 app。</p>
+          <ul><li><code>/sign-in</code>、<code>/sign-up</code>、<code>/sso-callback</code></li><li><code>/oauth/authorize</code>、<code>/device</code></li></ul>
+          <div class="meta"><b>Auth:</b> Clerk(本服务即认证源)</div>
+        </div>
+      </div>
+
+      <h3>后端 / 服务 <span class="badge b-be">Backend</span></h3>
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>api <span class="badge b-port">:15603</span></h4>
+          <p class="purpose">核心游戏 API:AI 推理、玩家鉴权、支付、配置。对外 SDK 的主入口。</p>
+          <ul>
+            <li><code>/ai/[gameId]/v2/{chat,image,3d}</code> 多模型推理</li>
+            <li><code>/api/auth/{send-code,verify-code,refresh}</code> 无密码 OTP 登录</li>
+            <li><code>/api/device-auth/*</code> 设备码流(主机/TV)· <code>/api/auth/steam/*</code></li>
+            <li><code>/api/service/*</code> 机器对机器(MACHINE_VERIFICATION_TOKEN)</li>
+            <li><code>/api/stripe/webhook</code>、<code>/api/health</code></li>
+          </ul>
+          <div class="meta"><b>Runtime:</b> Next 16 · <b>Auth:</b> OTP token / Clerk / Bearer 机器 token / Stripe 签名</div>
+        </div>
+        <div class="card">
+          <h4>webhook <span class="badge b-port">:15607</span></h4>
+          <p class="purpose">专职 webhook 消费者(Hono):Stripe 支付 + Clerk 身份事件。</p>
+          <ul>
+            <li><code>POST /api/stripe/webhook</code> 付款完成 → 入账钱包</li>
+            <li><code>POST /api/clerk</code> user.* 同步 / sms.created(+86 经 spug 发) / 成员移除 → 吊销 token</li>
+          </ul>
+          <div class="meta"><b>Runtime:</b> Hono 4 / Vercel Functions · <b>Auth:</b> Stripe 签名 + Svix 签名</div>
+        </div>
+        <div class="card">
+          <h4>microbackend <span class="badge b-port">:15608</span></h4>
+          <p class="purpose">游戏自定义 workflow 执行引擎 + 文档/Blob 存储 + 用量计费。</p>
+          <ul>
+            <li><code>/api/workflows/*</code> 定义/发布/测试</li>
+            <li><code>/api/microbackend/[gameId]/[...path]</code> 执行已发布 workflow</li>
+            <li><code>/api/storage/[gameId]/{documents,blobs}</code>(Mongo + Vercel Blob)</li>
+            <li><code>/api/cron/microbackend-usage</code> 每日 3:00 聚合计费</li>
+          </ul>
+          <div class="meta"><b>Runtime:</b> Next 16 · <b>Auth:</b> Clerk + 角色 / Bearer / CRON_SECRET</div>
+        </div>
+        <div class="card">
+          <h4>internal-team <span class="badge b-port">:15606</span></h4>
+          <p class="purpose">内部事件处理小服务(Hono):如 Sentry 事件转发。</p>
+          <ul><li><code>/api/sentry-reforward</code></li></ul>
+          <div class="meta"><b>Runtime:</b> Hono / Vercel Functions · <b>Auth:</b> Bearer / 签名</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PORTS -->
+    <section id="ports">
+      <h2>端口分配</h2>
+      <table>
+        <thead><tr><th>端口</th><th>App</th><th>启动</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>15600</code></td><td>homepage</td><td><code>pnpm dev:homepage</code></td><td>营销首页</td></tr>
+          <tr><td><code>15601</code></td><td>dashboard</td><td><code>pnpm dev:dashboard</code></td><td>开发者控制台</td></tr>
+          <tr><td><code>15602</code></td><td>admin</td><td><code>pnpm dev:admin</code></td><td>管理后台</td></tr>
+          <tr><td><code>15603</code></td><td>api</td><td><code>pnpm dev:api</code></td><td>核心 API</td></tr>
+          <tr><td><code>15604</code></td><td>player</td><td><code>pnpm dev:player</code></td><td>玩家门户</td></tr>
+          <tr><td><code>15605</code></td><td>account</td><td><code>turbo dev --filter=@playkit/account</code></td><td>中心认证器</td></tr>
+          <tr><td><code>15606</code></td><td>internal-team</td><td><code>turbo dev --filter=@playkit/internal-team</code></td><td>内部服务</td></tr>
+          <tr><td><code>15607</code></td><td>webhook</td><td><code>turbo dev --filter=@playkit/webhook</code></td><td>webhook 消费者</td></tr>
+          <tr><td><code>15608</code></td><td>microbackend</td><td><code>turbo dev --filter=@playkit/microbackend</code></td><td>workflow 引擎</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- PACKAGES -->
+    <section id="packages">
+      <h2>共享包 (packages/)</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <h4>@playkit/db</h4>
+          <p class="purpose">主数据层(Postgres + Drizzle)。~56 张表,43 个按域拆的 operations 模块。</p>
+          <div class="meta"><b>导出:</b> <code>/schema</code> <code>/operations/*</code> <code>/model-catalog</code> · <b>读:</b> DATABASE_URL, ENCRYPTION_KEY</div>
+        </div>
+        <div class="card">
+          <h4>@playkit/microbackend-db</h4>
+          <p class="purpose">microbackend 专用 Postgres(与主库隔离):workflow 定义/执行、用量、blob 元数据。</p>
+          <div class="meta"><b>表:</b> 4 张 · <b>读:</b> MICROBACKEND_DATABASE_URL</div>
+        </div>
+        <div class="card">
+          <h4>@playkit/common</h4>
+          <p class="purpose">通用基础设施:错误码、Sentry 封装、Redis 单例、汇率缓存、TTS 音色目录。</p>
+          <div class="meta"><b>导出:</b> <code>/errors</code> <code>/redis</code> <code>/sentry[-node]</code> <code>/exchange-rates</code> · <b>读:</b> REDIS_URL</div>
+        </div>
+        <div class="card">
+          <h4>@playkit/auth</h4>
+          <p class="purpose">Clerk 鉴权 + 角色体系 + scope/权限原语。</p>
+          <div class="meta"><b>导出:</b> <code>/server</code> <code>/client</code> <code>/scopes</code> · <b>读:</b> CLERK_SECRET_KEY</div>
+        </div>
+        <div class="card">
+          <h4>@playkit/ui</h4>
+          <p class="purpose">共享组件库(Shadcn + Radix + Tailwind):30+ 基础组件 + 自定义组件 + 图表。</p>
+          <div class="meta"><b>用于:</b> 几乎所有前端 app · <b>含:</b> DataTable、recharts、<code>cn()</code></div>
+        </div>
+        <div class="card">
+          <h4>@playkit/console</h4>
+          <p class="purpose">后台 UI 基建:校验式 server actions(<code>ok()/fail()</code>)、表单/表格 hooks、审计。</p>
+          <div class="meta"><b>用于:</b> admin、dashboard · <b>含:</b> react-hook-form + zod</div>
+        </div>
+        <div class="card">
+          <h4>@playkit/observe</h4>
+          <p class="purpose">OpenTelemetry 可观测层:span 处理、健康事件、Axiom 日志格式化。</p>
+          <div class="meta"><b>用于:</b> api · <b>读:</b> PLAYSTATUS_WEBHOOK_URL, PLAYSTATUS_INGEST_TOKEN</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATA MODEL -->
+    <section id="data">
+      <h2>数据模型</h2>
+      <p class="muted">主库(<code>@playkit/db</code> → DATABASE_URL)约 56 张表。下面按域给一个心智模型,不是完整列。所有访问走 Drizzle 类型化 operations。</p>
+      <div class="grid cols-3">
+        <div class="card"><h4>用户 & 鉴权</h4><ul>
+          <li><code>users</code> 用户档案(关联 Clerk)</li>
+          <li><code>verification_sessions</code> OTP 验证</li>
+          <li><code>device_auth_sessions</code> 设备码流</li>
+          <li><code>refresh_tokens</code> 会话刷新</li>
+          <li><code>external_auth_authorizations</code> Steam 等</li>
+        </ul></div>
+        <div class="card"><h4>游戏 & 项目</h4><ul>
+          <li><code>games</code> 游戏元数据 + 渠道</li>
+          <li><code>titles</code> 作品(一作品多渠道游戏)</li>
+          <li><code>game_members</code> 协作成员</li>
+          <li><code>game_transfers</code> 所有权转移审计</li>
+        </ul></div>
+        <div class="card"><h4>Token & API</h4><ul>
+          <li><code>tokens</code> API key(external/dev/player)</li>
+          <li><code>registered_clients</code> OAuth 客户端</li>
+          <li><code>sdk_versions</code> SDK 版本</li>
+        </ul></div>
+        <div class="card"><h4>钱包 & 计费</h4><ul>
+          <li><code>unified_wallet</code> 统一 USD 钱包</li>
+          <li><code>unified_transactions</code> 全部流水</li>
+          <li><code>pending_payments</code> Stripe 幂等状态</li>
+          <li><code>*_recharge_records</code> 充值记录</li>
+          <li><code>_deprecated_*</code> 旧 CNY/credits(已迁移)</li>
+        </ul></div>
+        <div class="card"><h4>AI 模型 & 成本</h4><ul>
+          <li><code>model_usage</code> 每次调用的 token/成本</li>
+          <li><code>model_reroutes</code> 模型重路由规则</li>
+          <li><code>platform_failover_config</code> 失败转移</li>
+          <li><code>provider_keys</code> 加密的供应商 key</li>
+        </ul></div>
+        <div class="card"><h4>促销 / 礼品</h4><ul>
+          <li><code>recharge_promotions</code> + claims</li>
+          <li><code>gift_codes</code> + redemptions</li>
+        </ul></div>
+        <div class="card"><h4>管理 / 工单</h4><ul>
+          <li><code>admin_actions</code> 审计日志</li>
+          <li><code>tickets</code> + replies / history</li>
+          <li><code>system_notifications</code></li>
+        </ul></div>
+        <div class="card"><h4>microbackend 库</h4><ul>
+          <li><code>workflow_definitions</code> / <code>workflow_executions</code></li>
+          <li><code>developer_blob_metadata</code></li>
+          <li><code>microbackend_usage</code> 用量计费</li>
+        </ul></div>
+        <div class="card"><h4>MongoDB</h4><ul>
+          <li>microbackend 的<b>文档存储</b></li>
+          <li>无迁移工具,纯 driver/应用代码</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <!-- DATASTORES -->
+    <section id="datastores">
+      <h2>数据存储</h2>
+      <table>
+        <thead><tr><th>存储</th><th>变量</th><th>用途</th><th>提供方</th></tr></thead>
+        <tbody>
+          <tr><td>Postgres(主)</td><td><code>DATABASE_URL</code></td><td>用户/游戏/钱包/模型 — <code>@playkit/db</code></td><td>Neon(serverless)</td></tr>
+          <tr><td>Postgres(microbackend)</td><td><code>MICROBACKEND_DATABASE_URL</code></td><td>workflow/用量/blob元数据</td><td>Neon</td></tr>
+          <tr><td>MongoDB</td><td><code>MICROBACKEND_MONGODB_URI</code> + <code>MONGODB_DB_NAME</code></td><td>microbackend 文档存储</td><td>Mongo Atlas</td></tr>
+          <tr><td>Redis</td><td><code>REDIS_URL</code></td><td>限流、路由表缓存、汇率、断路器、workflow 缓存</td><td>Upstash(ioredis)</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">Redis key 命名空间:<code>routing:table:*</code> · <code>exchange_rates:*</code> · <code>circuit-breaker:*</code> · <code>rate-limit:*</code>。单例在 <code>@playkit/common/redis</code>。</p>
+    </section>
+
+    <!-- SERVICES -->
+    <section id="services">
+      <h2>外部服务</h2>
+      <div class="grid cols-2">
+        <div class="card"><h4>Clerk <span class="badge b-clerk">Auth</span></h4><p class="purpose">认证 / OAuth。统一中心认证器 <code>apps/account</code>。webhook 同步用户与角色。</p></div>
+        <div class="card"><h4>Stripe</h4><p class="purpose">支付。PaymentIntent / Checkout + webhook 入账。CNY(支付宝/微信)+ USD。</p></div>
+        <div class="card"><h4>Vercel AI Gateway</h4><p class="purpose">AI 调用路由 / 失败转移。生产走 OIDC,本地用 <code>AI_GATEWAY_API_KEY</code>。</p></div>
+        <div class="card"><h4>Langfuse</h4><p class="purpose">LLM 可观测(OpenTelemetry),在 <code>apps/api/instrumentation.ts</code>。</p></div>
+        <div class="card"><h4>PlayStatus</h4><p class="purpose">AI 模型健康/状态采集:每次推理的延迟/TTFT/tokens/成本/成功率 + 断路器事件,经 <code>@playkit/observe</code> fire-and-forget 上报(仅 <code>apps/api</code>)。<code>PLAYSTATUS_WEBHOOK_URL</code> + <code>PLAYSTATUS_INGEST_TOKEN</code>,未配则跳过。</p></div>
+        <div class="card"><h4>Sentry</h4><p class="purpose">错误追踪,全 app 接入(<code>@sentry/nextjs</code> + <code>@sentry/node</code>)。</p></div>
+        <div class="card"><h4>Axiom</h4><p class="purpose">结构化游戏日志(<code>AXIOM_GAME_LOGS_*</code>),<code>packages/db/src/axiom.ts</code>。</p></div>
+        <div class="card"><h4>Resend</h4><p class="purpose">邮件发送(验证码、通知)。</p></div>
+        <div class="card"><h4>spug.cc</h4><p class="purpose">中国 +86 短信 OTP。Clerk <code>sms.created</code> 经 webhook 转发。</p></div>
+        <div class="card"><h4>Vercel Edge Config / Blob</h4><p class="purpose">Edge feature flag + microbackend 文件存储。</p></div>
+      </div>
+    </section>
+
+    <!-- ENV -->
+    <section id="env">
+      <h2>环境变量</h2>
+      <p class="muted">每个 app 自己的 <code>.env.example</code> 是本地模板。下表是各 app 跑起来的核心必需项(非穷尽)。所有变量也在根 <code>turbo.json</code> 的 <code>globalEnv</code> 声明。</p>
+      <table>
+        <thead><tr><th>App</th><th>核心必需变量</th></tr></thead>
+        <tbody>
+          <tr><td><b>dashboard</b></td><td><code>DATABASE_URL</code> · Clerk(secret+publishable) · <code>STRIPE_SECRET_KEY</code> + publishable · <code>ENCRYPTION_KEY</code> · <code>NEXT_PUBLIC_API_URL</code> · <code>NEXT_PUBLIC_MICROBACKEND_URL</code></td></tr>
+          <tr><td><b>api</b></td><td><code>DATABASE_URL</code> · <code>REDIS_URL</code> · Clerk · <code>STRIPE_SECRET_KEY</code> · <code>RESEND_API_KEY</code> · <code>SMS_*</code> · <code>ENCRYPTION_KEY</code> · <code>MACHINE_VERIFICATION_TOKEN</code></td></tr>
+          <tr><td><b>microbackend</b></td><td><code>DATABASE_URL</code> · <code>MICROBACKEND_DATABASE_URL</code> · <code>MICROBACKEND_MONGODB_URI</code> + <code>MONGODB_DB_NAME</code> · <code>REDIS_URL</code> · <code>CLERK_SECRET_KEY</code> · <code>ENCRYPTION_KEY</code> · <code>CRON_SECRET</code> · <code>AI_GATEWAY_API_KEY</code></td></tr>
+          <tr><td><b>admin</b></td><td><code>DATABASE_URL</code> · <code>REDIS_URL</code> · Clerk · <code>RESEND_API_KEY</code></td></tr>
+          <tr><td><b>player</b></td><td>Clerk(publishable) · <code>NEXT_PUBLIC_API_URL</code> · Stripe publishable</td></tr>
+          <tr><td><b>account</b></td><td>Clerk(secret+publishable) · <code>NEXT_PUBLIC_HOMEPAGE_URL</code></td></tr>
+          <tr><td><b>homepage</b></td><td>Clerk publishable · <code>NEXT_PUBLIC_{API,DASHBOARD,PLAYER}_URL</code> · sign-in/up URL</td></tr>
+          <tr><td><b>webhook</b></td><td><code>DATABASE_URL</code> · <code>CLERK_WEBHOOK_SECRET</code> · <code>STRIPE_WEBHOOK_SECRET</code></td></tr>
+        </tbody>
+      </table>
+      <div class="callout c-warn">
+        <span class="ttl">关键约束</span>
+        <p><b>ENCRYPTION_KEY:</b> staging 必须与 production <u>同值</u>(staging 用 prod 数据副本,要能解开密文)。</p>
+        <p><b>非生产环境用 test key:</b> Stripe / Resend / Clerk 在 Preview/Dev 都应是 test/sandbox,否则 preview 部署可能真扣款、真发邮件。</p>
+        <p><b>AI_GATEWAY_API_KEY:</b> 仅本地/非 Vercel 需要;生产在 Vercel 上走 OIDC 自动鉴权。</p>
+      </div>
+    </section>
+
+    <!-- RUN -->
+    <section id="run">
+      <h2>运行 / 构建</h2>
+<pre><code># 安装(必须 pnpm)
+pnpm install
+
+# 跑单个 app(推荐 —— 别一次全起)
+pnpm dev:dashboard          # :15601
+pnpm dev:api                # :15603
+turbo dev --filter=@playkit/microbackend
+
+# 全部并行(机器扛得住再用)
+pnpm dev
+
+# 质量
+pnpm build        # turbo run build
+pnpm lint
+pnpm typecheck</code></pre>
+      <div class="callout c-warn">
+        <span class="ttl">本地数据库:需自备</span>
+        <p>仓库<b>没有 docker-compose.yml</b>。自己起 Postgres + MongoDB + Redis(Docker 或云 dev 实例),把连接串填进 <code>.env.local</code>。连接串可写 <code>localhost</code>。</p>
+      </div>
+      <p class="muted">注:<code>apps/api</code> 用了 <code>@vercel/functions</code> 的 <code>geolocation()</code>/<code>ipAddress()</code>,本地 <code>next dev</code> 下返回空 —— 测地理逻辑需用 <code>vercel dev</code> 或接受 fallback。</p>
+    </section>
+
+    <!-- MIGRATIONS -->
+    <section id="migrations">
+      <h2>数据库迁移(Drizzle)</h2>
+<pre><code># 主库
+cd packages/db
+pnpm db:generate     # 由 schema 生成 SQL
+pnpm db:push         # 直接推到 DB(开发常用)
+pnpm db:studio       # 本地可视化 :5173
+
+# microbackend 库(同样命令)
+cd packages/microbackend-db
+pnpm db:push</code></pre>
+      <div class="callout c-warn">
+        <span class="ttl">改 schema / 引用列名前</span>
+        <p>以 <code>packages/db/src/schema/schema.ts</code> 的真实列名为准,<b>不要信 TypeScript 接口字段名</b>(两者可能不一致)。MongoDB 无迁移工具。</p>
+      </div>
+    </section>
+
+    <!-- DEPLOY -->
+    <section id="deploy">
+      <h2>分支 / 部署(Vercel)</h2>
+      <table>
+        <thead><tr><th>环境</th><th>对应</th><th>数据</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><b>Production</b></td><td><code>main</code></td><td>真实生产库,独占</td><td>线上</td></tr>
+          <tr><td><b>Staging</b>(自定义)</td><td><code>staging</code> 分支</td><td>prod 副本(按需刷新),独占</td><td>测破坏性部署/迁移</td></tr>
+          <tr><td><b>Preview</b></td><td>每个 PR/分支</td><td>独立 dev 库(理想用 Neon 每 PR 分支)</td><td>合并前 review,test key</td></tr>
+          <tr><td><b>Development</b></td><td>本地</td><td>localhost(Docker),test key</td><td>日常开发</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">主库是 Neon → 可装 Neon-Vercel 集成,给每个 Preview 自动开 copy-on-write 数据库分支(合并/删分支后自动清理)。连接串差异即"每档不同值":Production / Staging副本 / Preview / Development 各一份。</p>
+      <p class="muted">默认分支 <code>main</code> 移动很快;<code>--amend</code>/<code>reset</code> 前先确认 HEAD 还是自己的 commit,优先新建 commit。仓库当前无 <code>.github/workflows</code>。</p>
+    </section>
+
+    <!-- GOTCHAS -->
+    <section id="gotchas">
+      <h2>⚠️ 已知的坑(先读这个)</h2>
+      <div class="callout c-danger">
+        <span class="ttl">🔴 Preview 环境变量不全(若你用 Preview)</span>
+        <p>线上 Vercel 上 <code>CLERK_SECRET_KEY</code> / Clerk publishable / Stripe / <code>REDIS_URL</code> 等当前未覆盖 Preview 作用域,导致 preview 部署认证/microbackend 跑不起来。用 Preview 前需把这些以 test 值补到 Preview 作用域。</p>
+      </div>
+      <div class="callout c-warn">
+        <span class="ttl">🟡 没有 docker-compose / README / docs</span>
+        <p>本地库需自备(Postgres + MongoDB + Redis)。</p>
+      </div>
+      <div class="callout c-warn">
+        <span class="ttl">🟡 SMS 有两条路径</span>
+        <p>(1) 自研 native 流 <code>/api/auth/send-code</code> 用 <code>SMS_API_KEY</code> → spug.cc;(2) Clerk <code>sms.created</code> webhook 用<b>硬编码</b>的 spug token。两套都依赖 spug.cc 发 +86 短信,改动前确认哪条还在被外部 SDK 使用。</p>
+      </div>
+      <div class="callout c-warn">
+        <span class="ttl">🟡 钱 / 数据相关高危</span>
+        <p>microbackend(workflow + billing)、Stripe 入账、钱包扣费都涉及真实状态。non-prod 一律 test key;staging 绝不能与 prod 共用同一个库实例(只能用副本)。</p>
+      </div>
+      <div class="callout c-ok">
+        <span class="ttl">✅ UI 文案规范</span>
+        <p>禁止"软删除""保留在存储""联系 support"等实现细节/元语言;美元金额用 <code>lib/currency-display</code>,按 schema 精度展示,禁止 <code>toFixed(2)</code> 截子分钱、禁止 "&lt;$0.01"。</p>
+      </div>
+    </section>
+
+    <p class="topnote">结构 / 端口 / 变量随仓库演进可能变化,引用前以源码为准。</p>
+  </main>
+</div>
+</body>
+</html>
