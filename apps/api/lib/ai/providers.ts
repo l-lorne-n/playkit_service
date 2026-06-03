@@ -92,8 +92,12 @@ export function createChatModel(
     }
 
     case "google": {
+      // baseURL override lets an aggregator (e.g. Jiekou/Highway gemini endpoint)
+      // serve the native Gemini protocol under its own key. Empty/undefined →
+      // official generativelanguage.googleapis.com.
       const google = createGoogleGenerativeAI({
         apiKey: decryptedApiKey,
+        baseURL: template.base_url || undefined,
       })
       return google(template.corresponding_model_name)
     }
@@ -174,6 +178,7 @@ export function createImageModel(
     case "google": {
       const google = createGoogleGenerativeAI({
         apiKey: decryptedApiKey,
+        baseURL: template.base_url || undefined,
       })
       return google.image(template.corresponding_model_name)
     }
