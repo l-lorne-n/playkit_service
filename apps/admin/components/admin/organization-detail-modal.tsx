@@ -45,6 +45,10 @@ import {
   AlertTriangle
 } from "lucide-react"
 import { toast } from "sonner"
+import {
+  setOrgMaxOverdraft,
+  adjustOrgWallet,
+} from "@/app/(captain)/organizations/_actions"
 
 interface OrganizationMember {
   userId: string
@@ -183,15 +187,15 @@ export function OrganizationDetailModal({
 
     setSaving(true)
     try {
-      const response = await fetch(`/api/admin/organizations/${orgId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ maxOverdraft: overdraftValue })
+      // 走已审计的 server action（替代旧的 PUT /api/admin/organizations/[orgId]）
+      const result = await setOrgMaxOverdraft({
+        orgId,
+        maxOverdraftUsd: overdraftValue,
       })
 
-      if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || "Failed to update")
+      if (!result.ok) {
+        toast.error(result.message)
+        return
       }
 
       toast.success("最大透支额度已更新")
@@ -221,19 +225,17 @@ export function OrganizationDetailModal({
 
     setAdjusting(true)
     try {
-      const response = await fetch(`/api/admin/organizations/${orgId}/wallet`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: adjustAction,
-          amount,
-          reason: adjustReason.trim()
-        })
+      // 走已审计的 server action（替代旧的 POST /api/admin/organizations/[orgId]/wallet）
+      const result = await adjustOrgWallet({
+        orgId,
+        operation: adjustAction === "recharge" ? "add" : "subtract",
+        amount,
+        reason: adjustReason.trim(),
       })
 
-      if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || "Failed to adjust balance")
+      if (!result.ok) {
+        toast.error(result.message)
+        return
       }
 
       toast.success(`余额${adjustAction === "recharge" ? "充值" : "扣减"}成功`)

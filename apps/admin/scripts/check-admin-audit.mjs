@@ -11,11 +11,12 @@
  *   in that file. A route may opt out with an explicit, justified marker:
  *       // audit-exempt: <reason>
  *
- * Rule B (WARN): client code that issues a mutating fetch (method !== GET) to
- *   `/api/admin/...` should move to a server action. Reported as a warning in
- *   Phase 1; promoted to an error in Phase 2 once the migration is complete.
+ * Rule B (ERROR): client code that issues a mutating fetch (method !== GET) to
+ *   `/api/admin/...` must instead call a server action (the audited, validated
+ *   path). Promoted from warning to error in Phase 2 now that the admin client
+ *   surfaces have been migrated.
  *
- * Exit code 1 if any Rule A violation remains. Warnings never fail the build.
+ * Exit code 1 if any Rule A or Rule B violation remains.
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs"
@@ -89,14 +90,10 @@ for (const dir of CLIENT_SCAN_DIRS) {
 // ── Report ──────────────────────────────────────────────────────────────────
 console.log(`[check:audit] audited mutating routes: ${auditedCount}`)
 
-if (ruleBWarnings.length > 0) {
-  console.log(
-    `\n[check:audit] WARN — client mutating fetch() to /api/admin (migrate to server actions):`,
-  )
-  for (const w of ruleBWarnings) console.log(`  ⚠ ${w.method.padEnd(6)} ${w.file}`)
-}
+let failed = false
 
 if (ruleAViolations.length > 0) {
+  failed = true
   console.error(
     `\n[check:audit] ERROR — ${ruleAViolations.length} mutating /api/admin route(s) write no audit record:`,
   )
@@ -105,7 +102,16 @@ if (ruleAViolations.length > 0) {
     `\nFix: call createAdminAction(...) after the mutation succeeds, or add\n` +
       `  // audit-exempt: <reason>\nif the route is genuinely non-auditable (e.g. idempotent sync).`,
   )
-  process.exit(1)
 }
 
-console.log("[check:audit] OK — all mutating /api/admin routes are audited or exempt.")
+if (ruleBWarnings.length > 0) {
+  failed = true
+  console.error(
+    `\n[check:audit] ERROR — client mutating fetch() to /api/admin (call a server action instead):`,
+  )
+  for (const w of ruleBWarnings) console.error(`  ✗ ${w.method.padEnd(6)} ${w.file}`)
+}
+
+if (failed) process.exit(1)
+
+console.log("[check:audit] OK — all mutating /api/admin routes are audited; no client mutating fetch.")
