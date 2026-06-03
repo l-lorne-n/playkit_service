@@ -16,6 +16,7 @@ export function create3DProvider(
 ): GenerationProvider {
   switch (name) {
     case 'tripo':
+    case '302ai-tripo':
       return new TripoProvider(config)
     // 未来可扩展其他 Provider
     // case 'meshy':

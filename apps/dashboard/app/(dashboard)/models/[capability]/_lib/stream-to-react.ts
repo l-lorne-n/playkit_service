@@ -12,14 +12,22 @@ import type { ChatClient, Message } from "playkit-sdk"
  * with no dependency on `@ai-sdk/react`.
  */
 
+/** Reasoning effort levels accepted by the SDK's `thinking.effort`. */
+export type Effort = "minimal" | "low" | "medium" | "high" | "max"
+
+/** SDK `Message` plus the UI-only reasoning the model streamed for it. */
+export type PlaygroundMessage = Message & { reasoning?: string }
+
 export interface UseChatOptions {
   systemPrompt?: string
   temperature?: number
   maxTokens?: number
+  /** When set, requests thinking at this effort and captures the reasoning. */
+  effort?: Effort
 }
 
 export interface UseChatResult {
-  messages: Message[]
+  messages: PlaygroundMessage[]
   send: (text: string) => Promise<void>
   isStreaming: boolean
   error: Error | null
@@ -30,13 +38,13 @@ export function useChat(
   client: ChatClient | null,
   opts: UseChatOptions = {},
 ): UseChatResult {
-  const [messages, setMessages] = React.useState<Message[]>([])
+  const [messages, setMessages] = React.useState<PlaygroundMessage[]>([])
   const [isStreaming, setIsStreaming] = React.useState(false)
   const [error, setError] = React.useState<Error | null>(null)
 
   // Stable reference for the latest messages, so `send` doesn't capture
   // a stale array if called twice in quick succession.
-  const messagesRef = React.useRef<Message[]>([])
+  const messagesRef = React.useRef<PlaygroundMessage[]>([])
   React.useEffect(() => {
     messagesRef.current = messages
   }, [messages])
@@ -47,35 +55,57 @@ export function useChat(
       const trimmed = text.trim()
       if (!trimmed) return
 
-      const userMsg: Message = { role: "user", content: trimmed }
-      const assistantMsg: Message = { role: "assistant", content: "" }
+      const userMsg: PlaygroundMessage = { role: "user", content: trimmed }
+      const assistantMsg: PlaygroundMessage = { role: "assistant", content: "" }
       const baseHistory = messagesRef.current
-      const fullHistory: Message[] = [...baseHistory, userMsg]
-      const optimistic: Message[] = [...fullHistory, assistantMsg]
+      const fullHistory: PlaygroundMessage[] = [...baseHistory, userMsg]
+      const optimistic: PlaygroundMessage[] = [...fullHistory, assistantMsg]
 
       messagesRef.current = optimistic
       setMessages(optimistic)
       setError(null)
       setIsStreaming(true)
 
+      // Send only {role, content} to the API — drop the UI-only `reasoning`.
+      const history: Message[] = fullHistory.map((m) => ({
+        role: m.role,
+        content: m.content,
+      }))
       const messagesForApi: Message[] = opts.systemPrompt
-        ? [{ role: "system", content: opts.systemPrompt }, ...fullHistory]
-        : fullHistory
+        ? [{ role: "system", content: opts.systemPrompt }, ...history]
+        : history
 
       let acc = ""
+      let reasoningAcc = ""
       try {
         await client.textGenerationStream({
           messages: messagesForApi,
           temperature: opts.temperature,
           maxTokens: opts.maxTokens,
+          ...(opts.effort
+            ? { thinking: { enabled: true, effort: opts.effort } }
+            : {}),
           onChunk: (chunk: string) => {
             acc += chunk
             setMessages((prev) => {
               const last = prev[prev.length - 1]
               if (last?.role !== "assistant") return prev
-              const next: Message[] = [
+              const next: PlaygroundMessage[] = [
                 ...prev.slice(0, -1),
                 { ...last, content: acc },
+              ]
+              messagesRef.current = next
+              return next
+            })
+          },
+          onReasoning: (chunk: string) => {
+            reasoningAcc += chunk
+            setMessages((prev) => {
+              const last = prev[prev.length - 1]
+              if (last?.role !== "assistant") return prev
+              const next: PlaygroundMessage[] = [
+                ...prev.slice(0, -1),
+                { ...last, reasoning: reasoningAcc },
               ]
               messagesRef.current = next
               return next
@@ -94,7 +124,7 @@ export function useChat(
         setIsStreaming(false)
       }
     },
-    [client, opts.systemPrompt, opts.temperature, opts.maxTokens],
+    [client, opts.systemPrompt, opts.temperature, opts.maxTokens, opts.effort],
   )
 
   const clear = React.useCallback(() => {

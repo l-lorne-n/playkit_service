@@ -581,7 +581,7 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
         },
       }
 
-      const providerOptions = buildThinkingProviderOptions(thinking, template.provider)
+      const providerOptions = buildThinkingProviderOptions(thinking, template)
       if (providerOptions) {
         aiParams.providerOptions = providerOptions
       }
@@ -627,7 +627,11 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
       if (raw) {
         return createOpenAIStreamingResponse(streamResult, model, requestId, { startTime: ctx.startTime })
       }
-      const response = streamResult.toUIMessageStreamResponse()
+      // `sendReasoning: true` forwards the model's reasoning parts to the client
+      // (default is already true in AI SDK v6, but make it explicit).
+      const response = streamResult.toUIMessageStreamResponse({
+        sendReasoning: true,
+      })
       addStreamCorsHeaders(response)
       return response
 
@@ -691,7 +695,7 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
       },
     }
 
-    const providerOptions = buildThinkingProviderOptions(thinking, template.provider)
+    const providerOptions = buildThinkingProviderOptions(thinking, template)
     if (providerOptions) {
       aiParams.providerOptions = providerOptions
     }
@@ -847,6 +851,11 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
         message: {
           role: "assistant",
           content: result.text || "",
+          // OpenAI/DeepSeek-compatible reasoning passthrough (only when the
+          // model emitted thinking).
+          ...(result.reasoningText
+            ? { reasoning_content: result.reasoningText }
+            : {}),
           ...(result.toolCalls && result.toolCalls.length > 0
             ? {
                 tool_calls: result.toolCalls.map((tc: any) => ({

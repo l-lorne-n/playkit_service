@@ -34,15 +34,15 @@ export default defineModel({
   providers: [
     {
       provider: "gateway",
-      correspondingModelName: "anthropic/claude-opus-4.5",
+      correspondingModelName: "anthropic/claude-sonnet-4.5",
       weight: 100,
-      priority: 2,
       enabled: true,
     },
     {
-      provider: "jiekou",
+      provider: "highway-anthropic",
       correspondingModelName: "claude-sonnet-4-5-20250929",
       weight: 100,
+      priority: 2,
       enabled: true,
     },
   ],

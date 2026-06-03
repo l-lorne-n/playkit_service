@@ -65,35 +65,74 @@ export type TranscriptionModelResult =
   | NextResponse
 
 /**
- * Thinking/Reasoning configuration for AI models
- * Uses unified budgetTokens parameter, automatically mapped to provider-specific formats
+ * Reasoning depth — the industry-standard enum (OpenAI `reasoning_effort`,
+ * Anthropic `effort`, Gemini 3 `thinking_level`). Mapped to each provider's
+ * native knob in `buildThinkingProviderOptions`.
+ */
+export type Effort = "minimal" | "low" | "medium" | "high" | "max"
+
+/**
+ * Thinking/Reasoning configuration for AI models. Public contract is `effort`;
+ * mapped to each provider's native format automatically.
  */
 export interface ThinkingConfig {
   /**
-   * Enable thinking/reasoning mode
+   * Enable thinking/reasoning mode. Presence of `effort`/`budgetTokens` already
+   * implies enabled; set `false` to force-disable.
    */
   enabled?: boolean
 
+  /** Reasoning depth — the public contract. */
+  effort?: Effort
+
   /**
-   * Budget in tokens for thinking/reasoning
-   * - Anthropic: Used directly (minimum 1024 tokens)
-   * - OpenAI: Mapped to reasoningEffort (minimal/low/medium/high/xhigh)
-   * - Google: Used directly as thinkingBudget
+   * @deprecated Use `effort`. Legacy numeric token budget; normalized to an
+   * `effort` bucket via `budgetTokensToEffort`. Kept for backward compatibility.
    */
   budgetTokens?: number
 }
 
 /**
- * Maps budgetTokens to OpenAI reasoningEffort level
- * @param budgetTokens - Token budget for reasoning
- * @returns OpenAI reasoning effort level
+ * effort → token budget, for providers whose native knob is a number
+ * (Anthropic `budgetTokens`, Gemini 2.5 `thinkingBudget`).
  */
-export function mapBudgetToReasoningEffort(budgetTokens: number): "minimal" | "low" | "medium" | "high" | "xhigh" {
+export function effortToBudgetTokens(effort: Effort): number {
+  switch (effort) {
+    case "minimal":
+      return 1024
+    case "low":
+      return 4096
+    case "medium":
+      return 8192
+    case "high":
+      return 16384
+    case "max":
+      return 32768
+  }
+}
+
+/** Deprecated-alias normalizer: bucket a legacy `budgetTokens` into an effort. */
+export function budgetTokensToEffort(budgetTokens: number): Effort {
   if (budgetTokens < 2000) return "minimal"
   if (budgetTokens < 5000) return "low"
   if (budgetTokens < 10000) return "medium"
   if (budgetTokens < 20000) return "high"
-  return "xhigh"
+  return "max"
+}
+
+/**
+ * Canonical effort for a thinking config: prefer `effort`, else bucket the
+ * deprecated `budgetTokens`. Returns undefined when neither is set.
+ */
+export function resolveEffort(
+  thinking: { effort?: Effort; budgetTokens?: number } | undefined,
+): Effort | undefined {
+  if (!thinking) return undefined
+  if (thinking.effort) return thinking.effort
+  if (typeof thinking.budgetTokens === "number") {
+    return budgetTokensToEffort(thinking.budgetTokens)
+  }
+  return undefined
 }
 
 /**

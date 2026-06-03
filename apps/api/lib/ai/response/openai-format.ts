@@ -171,11 +171,28 @@ export function createOpenAIStreamingResponse(
           break
         }
 
+        case "reasoning-delta": {
+          // OpenAI/DeepSeek-compatible reasoning passthrough. v6 reasoning parts
+          // carry the chunk text on `.delta`.
+          controller.enqueue({
+            id: completionId,
+            object: "chat.completion.chunk",
+            created,
+            model: modelName,
+            choices: [{
+              index: 0,
+              delta: { reasoning_content: event.delta },
+              finish_reason: null,
+            }],
+          })
+          break
+        }
+
         // Note: step-finish is intentionally not handled here.
         // Tool call index tracking is done by the tool-call handler (non-streaming)
         // and tool-call-streaming-start handler (streaming).
 
-        // Ignore other event types (reasoning, source, file, start-step, etc.)
+        // Ignore other event types (source, file, start-step, etc.)
         default:
           break
       }
@@ -234,6 +251,7 @@ export function createOpenAIStreamingResponse(
 export function formatOpenAIResponse(
   result: {
     text?: string
+    reasoningText?: string
     toolCalls?: any[]
     output?: any
     usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number }
@@ -251,6 +269,11 @@ export function formatOpenAIResponse(
     content: options?.isStructuredOutput
       ? JSON.stringify(result.output)
       : (result.text || ""),
+  }
+
+  // OpenAI/DeepSeek-compatible reasoning passthrough (only when present).
+  if (result.reasoningText) {
+    message.reasoning_content = result.reasoningText
   }
 
   // Add tool calls if present

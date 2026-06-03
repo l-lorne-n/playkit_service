@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { gateway, createGateway } from "ai"
 import { createOpenAI } from "@ai-sdk/openai"
+import { createAnthropic } from "@ai-sdk/anthropic"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { createReplicate } from "@ai-sdk/replicate"
 import { createDeepSeek } from "@ai-sdk/deepseek"
@@ -68,6 +69,18 @@ export function createChatModel(
       })
       console.log("[AI] Using OpenAI adapter via base_url:", template.base_url)
       return openai.chat(template.corresponding_model_name)
+    }
+
+    case "anthropic": {
+      // Native Anthropic `/v1/messages` protocol via @ai-sdk/anthropic. Carries
+      // native extended-thinking (`providerOptions.anthropic.thinking`) that an
+      // OpenAI-compatible shim can't. `apiKey` → `x-api-key`; baseURL gets
+      // `/messages` appended. Empty base_url → official api.anthropic.com.
+      const anthropic = createAnthropic({
+        apiKey: decryptedApiKey,
+        baseURL: template.base_url || undefined,
+      })
+      return anthropic(template.corresponding_model_name)
     }
 
     case "google": {

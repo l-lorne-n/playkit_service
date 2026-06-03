@@ -40,9 +40,10 @@ export default defineModel({
       enabled: true,
     },
     {
-      provider: "v36",
+      provider: "highway-anthropic",
       correspondingModelName: "claude-opus-4-5-20251101",
       weight: 100,
+      priority: 2,
       enabled: true,
     },
   ],

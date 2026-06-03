@@ -10,6 +10,7 @@
 
 export type SdkType =
   | "openai"
+  | "anthropic"
   | "google"
   | "openai-compatible"
   | "gateway"
@@ -236,6 +237,7 @@ const KEY_REF_RE = /^[a-z0-9-]+:[*A-Za-z0-9_.-]+$/
  */
 const NATIVE_SDK_TYPES: ReadonlySet<SdkType> = new Set([
   "openai",
+  "anthropic",
   "google",
   "gateway",
   "deepseek",

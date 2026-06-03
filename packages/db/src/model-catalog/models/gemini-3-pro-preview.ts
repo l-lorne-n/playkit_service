@@ -1,0 +1,47 @@
+import { defineModel } from "../define"
+
+export default defineModel({
+  modelName: "gemini-3-pro-preview",
+  modelType: "text" as const,
+  modelsDevId: "google/gemini-3-pro-preview",
+  display: {
+    description: "{\"zh-CN\":\"Gemini 3 家族的 Pro 档（预览版），主打更深的推理与复杂任务处理，支持原生思考与文本/图片/音频/视频多模态输入，上下文 100 万 token。适合复杂逻辑、长链推理与 Agent 化玩法。\",\"en\":\"The Pro tier of Google's Gemini 3 family (preview) — built for deeper reasoning and complex tasks, with native thinking and multimodal text/image/audio/video input and a 1M-token context. Suited to complex logic, long-chain reasoning, and agentic gameplay.\",\"zh-TW\":\"Gemini 3 家族的 Pro 檔（預覽版），主打更深的推理與複雜任務處理，支援原生思考與文字/圖片/音訊/影片多模態輸入，上下文 100 萬 token。適合複雜邏輯、長鏈推理與 Agent 化玩法。\"}",
+    icon: "google",
+    series: "Gemini",
+    speed: 3,
+  },
+  capability: {
+    supportsImageInput: true,
+    supportsAudioInput: true,
+    // models.dev:start
+    contextWindow: 1048576,
+    maxOutputTokens: 65536,
+    supportsReasoning: true,
+    supportsToolCall: true,
+    supportsStructuredOutput: true,
+    // models.dev:end
+  },
+  pricing: {
+    billingMode: "token" as const,
+    usdCostPerCall: "0.01000000",
+    inputUsdPerMtok: "2.00000000",
+    outputUsdPerMtok: "12.00000000",
+    billingEnabled: true,
+  },
+  failover: {
+    enabled: true,
+    maxAttempts: 3,
+    delayMs: 500,
+  },
+  variantSupport: { kinds: [] as const },
+  providers: [
+    // Single route: Vercel AI Gateway does not list Gemini 3.x yet, so there is
+    // no gateway binding to fail over to. Add one when the gateway carries it.
+    {
+      provider: "highway-gemini",
+      correspondingModelName: "gemini-3-pro-preview",
+      weight: 100,
+      enabled: true,
+    },
+  ],
+})

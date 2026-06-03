@@ -42,7 +42,7 @@ export default defineModel({
       enabled: true,
     },
     {
-      provider: "jiekou",
+      provider: "highway-gemini",
       correspondingModelName: "gemini-2.5-flash",
       weight: 100,
       enabled: true,

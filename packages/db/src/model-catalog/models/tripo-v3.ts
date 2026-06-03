@@ -26,7 +26,7 @@ export default defineModel({
   variantSupport: { kinds: [] as const },
   providers: [
     {
-      provider: "tripo",
+      provider: "302ai-tripo",
       correspondingModelName: "v3.0-20250812",
       weight: 100,
       enabled: true,

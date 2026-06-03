@@ -23,8 +23,9 @@
  *   pnpm --filter=@playkit/db catalog:sync-models-dev            # all text models w/ modelsDevId
  *   pnpm --filter=@playkit/db catalog:sync-models-dev openai/gpt-5   # one model
  *
- * Also rebuilds the model barrel (models/index.ts) from the directory listing,
- * since the old generate-catalog generator is defunct post-slim.
+ * Also rebuilds the model barrel (models/index.ts) from the directory listing.
+ * (This is the only barrel rebuilt automatically; the providers barrel is
+ * hand-maintained now that the legacy generate-catalog generator is removed.)
  *
  * No DB connection. Network fetch of https://models.dev/api.json only.
  */
@@ -115,7 +116,7 @@ function writeSpecRegion(src: string, lines: string[]): string {
   return src.replace(regionRe, startLine + (body ? body + "\n" : "") + endLine)
 }
 
-// --- barrel rebuild (mirrors generate-catalog's writeBarrel) ---------------
+// --- barrel rebuild (models/index.ts) --------------------------------------
 function identForId(id: string): string {
   let s = id.replace(/[^a-zA-Z0-9_]/g, "_")
   if (/^[0-9]/.test(s)) s = "_" + s

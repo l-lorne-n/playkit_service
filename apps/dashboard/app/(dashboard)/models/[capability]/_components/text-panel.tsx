@@ -8,13 +8,20 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Slider,
   Textarea,
   cn,
 } from "@playkit/ui"
 import { useChatClient } from "./sdk-provider"
-import { useChat } from "../_lib/stream-to-react"
+import { useChat, type Effort } from "../_lib/stream-to-react"
 import type { ModelRow } from "../_types"
+
+const EFFORT_LEVELS: Effort[] = ["minimal", "low", "medium", "high", "max"]
 
 interface Props {
   model: ModelRow | null
@@ -32,14 +39,19 @@ export function TextPanel({ model }: Props) {
   const [systemPrompt, setSystemPrompt] = React.useState("")
   const [temperature, setTemperature] = React.useState(0.7)
   const [maxTokens, setMaxTokens] = React.useState(1024)
+  // "off" = no thinking; otherwise the reasoning effort to request.
+  const [effort, setEffort] = React.useState<Effort | "off">("off")
   const [input, setInput] = React.useState("")
   const inputRef = React.useRef<HTMLTextAreaElement>(null)
   const scrollRef = React.useRef<HTMLDivElement>(null)
+
+  const supportsReasoning = model?.supportsReasoning ?? false
 
   const { messages, send, isStreaming, error, clear } = useChat(client, {
     systemPrompt: systemPrompt.trim() || undefined,
     temperature,
     maxTokens,
+    effort: supportsReasoning && effort !== "off" ? effort : undefined,
   })
 
   // Auto-scroll to bottom when new content streams in.
@@ -93,6 +105,9 @@ export function TextPanel({ model }: Props) {
                 maxOutputTokens={model.maxOutputTokens ?? 8192}
                 systemPrompt={systemPrompt}
                 onSystemPromptChange={setSystemPrompt}
+                supportsReasoning={supportsReasoning}
+                effort={effort}
+                onEffortChange={setEffort}
               />
             </PopoverContent>
           </Popover>
@@ -121,6 +136,7 @@ export function TextPanel({ model }: Props) {
               key={idx}
               role={m.role === "system" ? "assistant" : (m.role as "user" | "assistant")}
               content={typeof m.content === "string" ? m.content : JSON.stringify(m.content)}
+              reasoning={m.reasoning}
               streaming={isStreaming && idx === messages.length - 1 && m.role === "assistant"}
             />
           ))}
@@ -164,10 +180,12 @@ export function TextPanel({ model }: Props) {
 function MessageBubble({
   role,
   content,
+  reasoning,
   streaming,
 }: {
   role: "user" | "assistant"
   content: string
+  reasoning?: string
   streaming: boolean
 }) {
   return (
@@ -177,21 +195,40 @@ function MessageBubble({
         role === "user" ? "justify-end" : "justify-start",
       )}
     >
-      <div
-        className={cn(
-          "max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-[13px] leading-relaxed",
-          role === "user"
-            ? "bg-primary text-primary-foreground"
-            : "bg-muted text-foreground",
-        )}
-      >
-        {content}
-        {streaming && content === "" && (
-          <span className="text-muted-foreground">…</span>
-        )}
-        {streaming && content !== "" && (
-          <span className="ml-0.5 inline-block h-3 w-1 animate-pulse bg-current align-middle" />
-        )}
+      <div className="flex max-w-[85%] flex-col gap-1.5">
+        {/* Reasoning / thinking — collapsible, shown above the answer. Open by
+            default so it streams live; the user can fold it away. */}
+        {role === "assistant" && reasoning ? (
+          <details
+            open
+            className="rounded-lg border border-dashed border-muted-foreground/30 bg-muted/40 px-3 py-2 text-[12px] text-muted-foreground"
+          >
+            <summary className="cursor-pointer select-none text-[11px] font-medium">
+              思考过程
+            </summary>
+            <div className="mt-1.5 whitespace-pre-wrap leading-relaxed">
+              {reasoning}
+            </div>
+          </details>
+        ) : null}
+        <div
+          className={cn(
+            "whitespace-pre-wrap rounded-lg px-3 py-2 text-[13px] leading-relaxed",
+            role === "user"
+              ? "self-end bg-primary text-primary-foreground"
+              : "self-start bg-muted text-foreground",
+          )}
+        >
+          {content}
+          {streaming && content === "" && (
+            <span className="text-muted-foreground">
+              {reasoning ? "思考中…" : "…"}
+            </span>
+          )}
+          {streaming && content !== "" && (
+            <span className="ml-0.5 inline-block h-3 w-1 animate-pulse bg-current align-middle" />
+          )}
+        </div>
       </div>
     </div>
   )
@@ -205,6 +242,9 @@ function ParameterControls({
   maxOutputTokens,
   systemPrompt,
   onSystemPromptChange,
+  supportsReasoning,
+  effort,
+  onEffortChange,
 }: {
   temperature: number
   onTemperatureChange: (v: number) => void
@@ -213,9 +253,34 @@ function ParameterControls({
   maxOutputTokens: number
   systemPrompt: string
   onSystemPromptChange: (v: string) => void
+  supportsReasoning: boolean
+  effort: Effort | "off"
+  onEffortChange: (v: Effort | "off") => void
 }) {
   return (
     <div className="flex flex-col gap-3">
+      {/* Reasoning effort — only for thinking-capable models. */}
+      {supportsReasoning ? (
+        <div id="param-effort" tabIndex={-1}>
+          <Label className="mb-1 block text-[12px]">思考强度 (Effort)</Label>
+          <Select
+            value={effort}
+            onValueChange={(v) => onEffortChange(v as Effort | "off")}
+          >
+            <SelectTrigger className="h-8 text-[12px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="off">关闭</SelectItem>
+              {EFFORT_LEVELS.map((lvl) => (
+                <SelectItem key={lvl} value={lvl}>
+                  {lvl}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
       <div id="param-temperature" tabIndex={-1}>
         <div className="mb-1 flex items-center justify-between">
           <Label className="text-[12px]">Temperature</Label>

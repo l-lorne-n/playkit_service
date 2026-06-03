@@ -16,7 +16,8 @@ import { extractPricing, extractBilling, extractTokenLimit } from "@/lib/ai/bill
 import { calculateBillingUsd } from "@/lib/billing-utils"
 import { type NextRequest, after } from "next/server"
 import { logAfterResponse } from "@/lib/log-utils"
-import { mapBudgetToReasoningEffort } from "@/lib/ai/types"
+import { type Effort, type ThinkingConfig, effortToBudgetTokens, resolveEffort } from "@/lib/ai/types"
+import { getProviderById } from "@playkit/db/model-catalog"
 import { recordProviderSuccessAsync, recordProviderFailureAsync } from "@playkit/db"
 import { recordFailoverEventAsync, type FailedProviderAttempt } from "@playkit/db"
 import { classifyAIError } from "@/lib/ai/error-classifier"
@@ -106,49 +107,76 @@ export function buildStructuredOutputParams(options: {
 }
 
 /**
- * Build thinking/reasoning provider options
+ * Build thinking/reasoning provider options from the canonical `effort`,
+ * dispatched by the template's **sdkType** (and, for the Vercel AI Gateway, the
+ * upstream creator inferred from the model id `creator/model`). Each branch also
+ * enables RETURNING reasoning text so the client can receive `reasoning_content`.
+ *
+ * Why sdkType and not the raw provider string: Claude/Gemini route via
+ * `gateway` or the Highway native providers (`highway-anthropic`/`highway-gemini`),
+ * so the old `provider === "anthropic"` check never matched and thinking was a
+ * silent no-op for them.
  */
 export function buildThinkingProviderOptions(
-  thinking: { enabled?: boolean; budgetTokens?: number } | undefined,
-  provider: string
+  thinking: ThinkingConfig | undefined,
+  template: { provider: string; corresponding_model_name: string },
 ): any {
-  if (!thinking?.enabled || !thinking?.budgetTokens) {
-    return undefined
-  }
+  if (thinking?.enabled === false) return undefined
+  const effort = resolveEffort(thinking)
+  if (!effort) return undefined
 
-  const lowerProvider = provider.toLowerCase()
-  const budgetTokens = thinking.budgetTokens
+  const sdkType = getProviderById(template.provider)?.sdkType ?? template.provider
+  const modelId = template.corresponding_model_name
 
-  if (lowerProvider === "anthropic" || lowerProvider === "compatible") {
-    return {
-      anthropic: {
-        thinking: {
-          type: "enabled",
-          budgetTokens: Math.max(1024, budgetTokens),
-        },
-      },
-    }
-  }
+  // OpenAI natively supports `xhigh`; everyone else caps at `high`.
+  const openaiEffort = (e: Effort) => (e === "max" ? "xhigh" : e)
+  const cappedEffort = (e: Effort) => (e === "max" ? "high" : e)
 
-  if (lowerProvider === "openai") {
-    return {
-      openai: {
-        reasoningEffort: mapBudgetToReasoningEffort(budgetTokens),
-      },
-    }
-  }
-
-  if (lowerProvider === "google") {
+  const anthropic = () => ({
+    anthropic: {
+      thinking: { type: "enabled", budgetTokens: effortToBudgetTokens(effort) },
+    },
+  })
+  // `reasoningSummary` makes the model emit visible reasoning text. Only safe on
+  // first-party / gateway OpenAI; third-party openai-compatible shims may reject it.
+  const openai = (includeSummary: boolean) => ({
+    openai: {
+      reasoningEffort: openaiEffort(effort),
+      ...(includeSummary ? { reasoningSummary: "auto" } : {}),
+    },
+  })
+  const google = () => {
+    const isGemini3 = /(^|\/)gemini-3/i.test(modelId)
     return {
       google: {
-        thinkingConfig: {
-          thinkingBudget: budgetTokens,
-        },
+        thinkingConfig: isGemini3
+          ? { thinkingLevel: cappedEffort(effort), includeThoughts: true }
+          : { thinkingBudget: effortToBudgetTokens(effort), includeThoughts: true },
       },
     }
   }
 
-  return undefined
+  switch (sdkType) {
+    case "anthropic":
+      return anthropic()
+    case "google":
+      return google()
+    case "openai":
+      return openai(true)
+    case "openai-compatible":
+      return openai(false)
+    case "gateway": {
+      const creator = modelId.split("/")[0]?.toLowerCase()
+      if (creator === "anthropic") return anthropic()
+      if (creator === "google") return google()
+      if (creator === "openai") return openai(true)
+      return undefined
+    }
+    // deepseek-reasoner reasons natively and emits reasoning by default — no
+    // provider option needed.
+    default:
+      return undefined
+  }
 }
 
 /**

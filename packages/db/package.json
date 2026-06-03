@@ -19,7 +19,6 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/model-catalog/__tests__/*.test.ts",
-    "catalog:generate": "tsx scripts/generate-catalog.ts",
     "catalog:sync-models-dev": "tsx scripts/sync-models-dev.ts",
     "catalog:lookup": "tsx scripts/models-dev-lookup.ts",
     "archive:model-usage": "tsx scripts/archive-old-model-usage.ts",
