@@ -16,9 +16,7 @@ import { generateUUID } from "@playkit/db"
 import {
   validateRechargeAmount,
   getRechargePackage,
-  USD_TO_CNY_DISPLAY_RATE
 } from "@/lib/currency-display"
-import { getExchangeRate } from "@/lib/redis"
 
 // ============================================
 // 类型定义
@@ -28,7 +26,7 @@ interface CreatePaymentIntentRequest {
   userId: string              // Clerk user ID (required)
   packageId: string           // 套餐 ID 或 'custom'
   customAmount?: number       // 自定义金额（当 packageId='custom' 时必需）
-  isChinaUser?: boolean       // 是否中国用户（决定支付方式）
+  isChinaUser?: boolean       // 已忽略：统一以 USD 收款，支付方式由 Stripe 动态呈现
   returnUrl?: string          // 支付成功后的返回 URL
 }
 
@@ -37,7 +35,7 @@ interface CreatePaymentIntentResponse {
   clientSecret: string
   paymentIntentId: string
   amountUsd: number
-  paymentCurrency: 'usd' | 'cny'
+  paymentCurrency: 'usd'
   paymentAmount: number
 }
 
@@ -60,19 +58,6 @@ function createErrorResponse(
     error: message
   }
   return createCorsResponse(response, { status }, request)
-}
-
-// 获取USD到CNY汇率（优先从Redis获取实时汇率）
-async function getUsdToCnyRate(): Promise<number> {
-  try {
-    const rate = await getExchangeRate('CNY')
-    if (rate) {
-      return rate
-    }
-  } catch (error) {
-    console.warn('[SERVICE/CREATE-PAYMENT-INTENT] Failed to get exchange rate from Redis, using default:', error)
-  }
-  return USD_TO_CNY_DISPLAY_RATE // fallback to 7.0
 }
 
 // ============================================
@@ -118,7 +103,7 @@ export async function POST(request: NextRequest) {
       return createErrorResponse("Invalid JSON request body", 400, request)
     }
 
-    const { userId, packageId, customAmount, isChinaUser = false, returnUrl } = body
+    const { userId, packageId, customAmount, returnUrl } = body
 
     // Step 3: Validate required parameters
     if (!userId) {
@@ -160,45 +145,30 @@ export async function POST(request: NextRequest) {
 
     const stripe = getStripeInstance()
 
-    // Step 5: Configure payment currency
-    let paymentCurrency: 'usd' | 'cny'
-    let paymentAmountCents: number
-    let exchangeRate = 1
+    // Step 5: Always charge in USD. Currency conversion is display-only
+    // (preview during recharge, served from /api/geolocation); the charge
+    // settles in USD. Dynamic payment methods (configured in the Stripe
+    // Dashboard) surface the right methods per customer — incl. WeChat/Alipay,
+    // which present the USD amount and convert at checkout.
+    const paymentCurrency = 'usd'
+    const paymentAmountCents = priceInCents
 
-    if (isChinaUser) {
-      paymentCurrency = 'cny'
-      exchangeRate = await getUsdToCnyRate()
-      const amountCny = amountUsd * exchangeRate
-      paymentAmountCents = Math.round(amountCny * 100)
-    } else {
-      paymentCurrency = 'usd'
-      paymentAmountCents = priceInCents
-    }
-
-    console.log(`${LOG_PREFIX} User ${userId}, amount: $${amountUsd} (${paymentCurrency.toUpperCase()} ${(paymentAmountCents / 100).toFixed(2)}), exchange rate: ${exchangeRate}`)
+    console.log(`${LOG_PREFIX} User ${userId}, amount: $${amountUsd} (USD ${(paymentAmountCents / 100).toFixed(2)})`)
 
     // Step 6: Create PaymentIntent
     const paymentIntentParams: Parameters<typeof stripe.paymentIntents.create>[0] = {
       amount: paymentAmountCents,
       currency: paymentCurrency,
+      automatic_payment_methods: { enabled: true },
       metadata: {
         user_id: userId,
         amount_usd: amountUsd.toString(),
         account_type: 'unified',
         package_id: packageId,
-        original_currency: paymentCurrency,
-        exchange_rate: exchangeRate.toString(),
+        original_currency: 'usd',
         source: 'service_api', // 标记来源为 service API
       },
       description: `Wallet Recharge ${displayName}`,
-    }
-
-    if (isChinaUser) {
-      paymentIntentParams.payment_method_options = {
-        wechat_pay: {
-          client: "web"
-        }
-      }
     }
 
     const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams)

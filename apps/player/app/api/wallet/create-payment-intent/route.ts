@@ -19,22 +19,7 @@ import {
   USD_RECHARGE_PACKAGES,
   validateRechargeAmount,
   getRechargePackage,
-  USD_TO_CNY_DISPLAY_RATE
 } from "@/lib/currency-display"
-import { getExchangeRate } from "@playkit/common"
-
-// 获取USD到CNY汇率（优先从Redis获取实时汇率）
-async function getUsdToCnyRate(): Promise<number> {
-  try {
-    const rate = await getExchangeRate('CNY')
-    if (rate) {
-      return rate
-    }
-  } catch (error) {
-    console.warn('[WALLET] Failed to get exchange rate from Redis, using default:', error)
-  }
-  return USD_TO_CNY_DISPLAY_RATE // fallback to 7.0
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -48,7 +33,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { packageId, customAmount, isChinaUser } = body
+    const { packageId, customAmount } = body
 
     // 处理套餐选择
     let amountUsd: number
@@ -88,46 +73,26 @@ export async function POST(request: NextRequest) {
 
     const stripe = getStripeInstance()
 
-    // 支付货币和金额配置
-    // 中国用户：使用 CNY（支付宝/微信只支持 CNY）
-    // 其他用户：使用 USD
-    let paymentCurrency: 'usd' | 'cny'
-    let paymentAmountCents: number
-    let exchangeRate = 1
+    // 统一以 USD 收款。汇率仅用于充值预览（见 /api/geolocation），不参与收款。
+    // 支付方式由 Stripe 动态支付方式（Dashboard 配置）按客户/币种呈现卡/微信/支付宝等。
+    const paymentCurrency = 'usd'
+    const paymentAmountCents = priceInCents
 
-    if (isChinaUser) {
-      paymentCurrency = 'cny'
-      exchangeRate = await getUsdToCnyRate()
-      const amountCny = amountUsd * exchangeRate
-      paymentAmountCents = Math.round(amountCny * 100)
-    } else {
-      paymentCurrency = 'usd'
-      paymentAmountCents = priceInCents
-    }
-
-    console.log(`[WALLET PAYMENT INTENT] User ${userId}, amount: $${amountUsd} (${paymentCurrency.toUpperCase()} ${(paymentAmountCents / 100).toFixed(2)}), exchange rate: ${exchangeRate}`)
+    console.log(`[WALLET PAYMENT INTENT] User ${userId}, amount: $${amountUsd} (USD ${(paymentAmountCents / 100).toFixed(2)})`)
 
     // 创建 PaymentIntent
     const paymentIntentParams: Parameters<typeof stripe.paymentIntents.create>[0] = {
       amount: paymentAmountCents,
       currency: paymentCurrency,
+      automatic_payment_methods: { enabled: true },
       metadata: {
         user_id: userId,
         amount_usd: amountUsd.toString(),
         account_type: 'unified',
         package_id: packageId,
-        original_currency: paymentCurrency,
-        exchange_rate: exchangeRate.toString(),
+        original_currency: 'usd',
       },
       description: `Wallet Recharge ${displayName}`,
-    }
-
-    if (isChinaUser) {
-      paymentIntentParams.payment_method_options = {
-        wechat_pay: {
-          client: "web"
-        }
-      }
     }
 
     const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams)

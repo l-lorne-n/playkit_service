@@ -83,16 +83,12 @@ export async function POST(request: NextRequest) {
 
     console.log("Creating checkout session with URLs:", { successUrl, cancelUrl })
 
+// 统一以 USD 收款；支付方式由 Stripe 动态支付方式（Dashboard 配置）按客户呈现。
 const session = await stripe.checkout.sessions.create({
-  payment_method_options: {
-    wechat_pay: {
-      client: "web"
-    }
-  },
   line_items: [
     {
       price_data: {
-        currency: "cny", // 人民币
+        currency: "usd",
         product_data: {
           name: promotion
             ? `${selectedPackage.name} (${promotion.display_name})`
@@ -127,7 +123,7 @@ const session = await stripe.checkout.sessions.create({
         session_id: session.id,
         user_id: userId,
         account_type: 'developer',
-        currency: 'cny',
+        currency: 'usd',
         amount: finalAmount.toString(),
         credits_granted: finalCredits.toString(),
         promotion_id: promotion?.id || null,

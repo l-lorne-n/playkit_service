@@ -2,9 +2,9 @@
  * 统一钱包 PaymentIntent 创建 API
  * POST /api/wallet/create-payment-intent
  *
- * 使用 Stripe PaymentIntent 创建嵌入式支付
- * - 中国用户：使用 CNY 支付（支持支付宝、微信），USD * 实时汇率 转换
- * - 其他用户：使用 USD 支付（仅信用卡）
+ * 使用 Stripe PaymentIntent 创建嵌入式支付。统一以 USD 收款；支付方式由
+ * Stripe 动态支付方式（Dashboard 配置）按客户/币种呈现（卡、微信、支付宝等）。
+ * 汇率仅用于充值时的预览展示（见 /api/geolocation），不参与收款。
  *
  * 实际到账金额以 amount_usd 为准
  */
@@ -15,24 +15,11 @@ import { getStripeInstance } from "@/lib/stripe"
 import {
   validateRechargeAmount,
   getRechargePackage,
-  USD_TO_CNY_DISPLAY_RATE,
 } from "@/lib/currency-display"
-import { getExchangeRate } from "@playkit/common/redis"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { capturePaymentError } from "@playkit/common/sentry"
 import { db } from "@playkit/db"
 import { pending_payments } from "@playkit/db/schema"
-
-// 获取 USD 到 CNY 汇率（优先从 Redis 获取实时汇率，回退到展示汇率）
-async function getUsdToCnyRate(): Promise<number> {
-  try {
-    const rate = await getExchangeRate("CNY")
-    if (rate) return rate
-  } catch (error) {
-    console.warn("[WALLET] Failed to get exchange rate from Redis, using default:", error)
-  }
-  return USD_TO_CNY_DISPLAY_RATE
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,7 +32,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { packageId, customAmount, isChinaUser } = await request.json()
+    const { packageId, customAmount } = await request.json()
 
     // 解析充值金额
     let amountUsd: number
@@ -83,38 +70,23 @@ export async function POST(request: NextRequest) {
 
     const stripe = getStripeInstance()
 
-    // 支付货币与金额：中国用户走 CNY（支付宝/微信仅支持 CNY），其他用户走 USD
-    let paymentCurrency: "usd" | "cny"
-    let paymentAmountCents: number
-    let exchangeRate = 1
-
-    if (isChinaUser) {
-      paymentCurrency = "cny"
-      exchangeRate = await getUsdToCnyRate()
-      paymentAmountCents = Math.round(amountUsd * exchangeRate * 100)
-    } else {
-      paymentCurrency = "usd"
-      paymentAmountCents = priceInCents
-    }
+    // 统一以 USD 收款。动态支付方式（Dashboard 配置）按客户/币种呈现卡/微信/支付宝等，
+    // 重定向类方式（如微信）以 USD 计价、结账时由方式侧换汇。
+    const paymentCurrency = "usd"
+    const paymentAmountCents = priceInCents
 
     const paymentIntentParams: Parameters<typeof stripe.paymentIntents.create>[0] = {
       amount: paymentAmountCents,
       currency: paymentCurrency,
+      automatic_payment_methods: { enabled: true },
       metadata: {
         user_id: userId,
         amount_usd: amountUsd.toString(),
         account_type: "unified",
         package_id: packageId,
-        original_currency: paymentCurrency,
-        exchange_rate: exchangeRate.toString(),
+        original_currency: "usd",
       },
       description: `Wallet Recharge ${displayName}`,
-    }
-
-    if (isChinaUser) {
-      paymentIntentParams.payment_method_options = {
-        wechat_pay: { client: "web" },
-      }
     }
 
     const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams)
