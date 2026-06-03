@@ -7,7 +7,7 @@
  */
 import type { ProviderDefinition } from "../define"
 
-import ai302_tripo from "./ai302-tripo"
+import ai302 from "./302ai"
 import deepseek from "./deepseek"
 import gateway from "./gateway"
 import jiekou from "./jiekou"
@@ -17,7 +17,7 @@ import tripo from "./tripo"
 import v36 from "./v36"
 
 export const ALL_PROVIDERS: readonly ProviderDefinition[] = [
-  ai302_tripo,
+  ai302,
   deepseek,
   gateway,
   jiekou,

@@ -16,7 +16,12 @@ export function create3DProvider(
 ): GenerationProvider {
   switch (name) {
     case 'tripo':
-    case '302ai-tripo':
+    case '302ai':
+      // Dispatched by provider (platform) name, not sdk_type: the 3D path reads
+      // template.provider, and template comes from the Redis routing table whose
+      // rows may predate the sdk_type field. The binding still carries
+      // sdkType: "tripo" as the catalog marker; this factory just doesn't read
+      // it. A future non-Tripo 3D service on 302.ai would need its own case.
       return new TripoProvider(config)
     // 未来可扩展其他 Provider
     // case 'meshy':

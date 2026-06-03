@@ -26,7 +26,12 @@ export default defineModel({
   variantSupport: { kinds: [] as const },
   providers: [
     {
-      provider: "302ai-tripo",
+      // 302.ai aggregator platform; the Tripo3D protocol + service path live on
+      // the binding (provider carries no sdkType). Tripo has its own client
+      // (not an AI-SDK type), dispatched by the 3D provider factory.
+      provider: "302ai",
+      sdkType: "tripo" as const,
+      baseUrl: "https://api.302.ai/tripo3d/v2/openapi",
       correspondingModelName: "v3.0-20250812",
       weight: 100,
       enabled: true,

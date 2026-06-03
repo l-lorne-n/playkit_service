@@ -12,9 +12,9 @@
 
 import { MongoClient, type Db, type MongoClientOptions } from "mongodb"
 
-const uri = process.env.MONGODB_URI
+const uri = process.env.MICROBACKEND_MONGODB_URI
 
-// 允许在没有 MONGODB_URI 时不崩溃（本地开发可能不需要 MongoDB）
+// 允许在没有 MICROBACKEND_MONGODB_URI 时不崩溃（本地开发可能不需要 MongoDB）
 // 但调用 getMongoDb() 时会抛错
 const options: MongoClientOptions = {
   maxPoolSize: 5,
@@ -35,7 +35,7 @@ declare global {
 function getClientPromise(): Promise<MongoClient> {
   if (!uri) {
     throw new Error(
-      "Missing environment variable: MONGODB_URI. " +
+      "Missing environment variable: MICROBACKEND_MONGODB_URI. " +
       "Set it to your MongoDB Atlas connection string."
     )
   }

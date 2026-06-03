@@ -10,7 +10,7 @@ import { zhCN, zhTW, enGB } from "@clerk/localizations";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getLocale, getTranslations } from "next-intl/server";
 import { BrowserCheckProvider } from "@/components/browser-check-provider";
-import { isCN } from "@/lib/region-utils";
+
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -137,13 +137,6 @@ export default async function RootLayout({
             </BrowserCheckProvider>
             <Toaster />
           </NextIntlClientProvider>
-          {isCN() && (
-            <footer className="w-full py-2 text-center text-xs text-muted-foreground border-t">
-              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className="hover:underline">
-                此处显示备案号
-              </a>
-            </footer>
-          )}
         </body>
       </html>
     </ClerkProvider>
