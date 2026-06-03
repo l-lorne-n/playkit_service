@@ -19,13 +19,21 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
 } from "@playkit/ui"
 import {
   CheckCircle,
   Clock,
   Copy,
   Gift,
+  Pencil,
   Plus,
+  Receipt,
+  RotateCcw,
   Trash2,
   Users,
   XCircle,
@@ -37,17 +45,23 @@ import {
   FormDialog,
   PageToolbar,
 } from "@playkit/console/components"
+import { useAction } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import type { z } from "zod"
 import {
   CreateGiftCodeSchema,
+  UpdateGiftCodeSchema,
   type CreateGiftCodeInput,
+  type UpdateGiftCodeInput,
 } from "../_schemas"
 import {
   createGiftCodeAction,
   deactivateGiftCodeAction,
+  reactivateGiftCodeAction,
+  updateGiftCodeAction,
+  listGiftCodeRedemptionsAction,
 } from "../_actions"
-import type { GiftCodeRow } from "../_types"
+import type { GiftCodeRow, GiftCodeRedemptionRow } from "../_types"
 
 type Props = {
   rows: GiftCodeRow[]
@@ -61,8 +75,34 @@ function isExpired(expiresAt: string | null) {
 export function GiftCodesTab({ rows }: Props) {
   const [search, setSearch] = React.useState("")
   const [createOpen, setCreateOpen] = React.useState(false)
+  const [editTarget, setEditTarget] = React.useState<GiftCodeRow | null>(null)
   const [deactivateTarget, setDeactivateTarget] =
     React.useState<GiftCodeRow | null>(null)
+  const [claimsTarget, setClaimsTarget] = React.useState<GiftCodeRow | null>(
+    null,
+  )
+  const [claims, setClaims] = React.useState<GiftCodeRedemptionRow[]>([])
+  const [claimsLoading, setClaimsLoading] = React.useState(false)
+
+  const reactivate = useAction(reactivateGiftCodeAction, {
+    successToast: "礼品码已重新启用",
+  })
+
+  React.useEffect(() => {
+    if (!claimsTarget) return
+    let cancelled = false
+    setClaimsLoading(true)
+    setClaims([])
+    listGiftCodeRedemptionsAction({ giftCodeId: claimsTarget.id }).then((res) => {
+      if (cancelled) return
+      if (res.ok) setClaims(res.data)
+      else toast.error(res.message)
+      setClaimsLoading(false)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [claimsTarget])
 
   const filtered = React.useMemo(() => {
     if (!search.trim()) return rows
@@ -218,23 +258,64 @@ export function GiftCodesTab({ rows }: Props) {
     {
       key: "actions",
       header: "",
-      width: "80px",
+      width: "160px",
       align: "right",
-      cell: (row) =>
-        row.isActive ? (
+      cell: (row) => (
+        <div className="flex items-center justify-end gap-1">
           <Button
             variant="ghost"
             size="sm"
-            className="text-destructive hover:text-destructive"
-            title="停用"
+            className="h-7 w-7 p-0"
+            title="领取记录"
             onClick={(e) => {
               e.stopPropagation()
-              setDeactivateTarget(row)
+              setClaimsTarget(row)
             }}
           >
-            <Trash2 className="h-4 w-4" />
+            <Receipt className="h-4 w-4" />
           </Button>
-        ) : null,
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0"
+            title="编辑"
+            onClick={(e) => {
+              e.stopPropagation()
+              setEditTarget(row)
+            }}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          {row.isActive ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+              title="停用"
+              onClick={(e) => {
+                e.stopPropagation()
+                setDeactivateTarget(row)
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0 text-green-600 hover:text-green-600"
+              title="重新启用"
+              disabled={reactivate.isPending}
+              onClick={(e) => {
+                e.stopPropagation()
+                void reactivate.run({ id: row.id })
+              }}
+            >
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      ),
     },
   ]
 
@@ -385,6 +466,153 @@ export function GiftCodesTab({ rows }: Props) {
           }
         />
       ) : null}
+
+      {editTarget ? (
+        <FormDialog<UpdateGiftCodeInput, { id: string }>
+          open
+          onOpenChange={(o) => !o && setEditTarget(null)}
+          title="编辑礼品码"
+          description={
+            <span>
+              修改 <code>{editTarget.code}</code> 的积分、最大使用次数或过期时间。已使用次数（
+              {editTarget.currentUses}）不变。
+            </span>
+          }
+          schema={UpdateGiftCodeSchema as unknown as z.ZodType<UpdateGiftCodeInput, z.ZodTypeDef, UpdateGiftCodeInput>}
+          defaultValues={{
+            id: editTarget.id,
+            credits: editTarget.credits,
+            maxUses: editTarget.maxUses,
+            expiresInDays: -1,
+          }}
+          action={updateGiftCodeAction}
+          successToast="已更新礼品码"
+          submitLabel="保存"
+        >
+          {(form) => (
+            <>
+              <FormField
+                control={form.control}
+                name="credits"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>积分数量</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.1" min="0.1" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="maxUses"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>最大使用次数</FormLabel>
+                    <FormControl>
+                      <Input type="number" min="1" {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      不能小于已使用次数（{editTarget.currentUses}）。
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="expiresInDays"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>过期时间</FormLabel>
+                    <Select
+                      value={String(field.value ?? -1)}
+                      onValueChange={(v) => field.onChange(Number(v))}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="-1">保持不变</SelectItem>
+                        <SelectItem value="0">永不过期</SelectItem>
+                        <SelectItem value="1">从现在起 1 天</SelectItem>
+                        <SelectItem value="7">从现在起 7 天</SelectItem>
+                        <SelectItem value="30">从现在起 30 天</SelectItem>
+                        <SelectItem value="90">从现在起 90 天</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      当前：{editTarget.expiresAt
+                        ? formatDbTimestamp(editTarget.expiresAt, "zh-CN")
+                        : "永不过期"}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
+          )}
+        </FormDialog>
+      ) : null}
+
+      <Sheet
+        open={Boolean(claimsTarget)}
+        onOpenChange={(o) => !o && setClaimsTarget(null)}
+      >
+        <SheetContent className="w-full sm:max-w-lg">
+          <SheetHeader>
+            <SheetTitle>领取记录</SheetTitle>
+            <SheetDescription>
+              {claimsTarget ? (
+                <>
+                  礼品码 <code>{claimsTarget.code}</code> 的兑换记录
+                  （{claimsTarget.currentUses}/{claimsTarget.maxUses}）
+                </>
+              ) : null}
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-4">
+            <DataTable<GiftCodeRedemptionRow>
+              columns={[
+                {
+                  key: "userId",
+                  header: "用户",
+                  cell: (r) => (
+                    <code className="text-xs" title={r.userId}>
+                      {r.userId.slice(0, 18)}…
+                    </code>
+                  ),
+                },
+                {
+                  key: "creditsReceived",
+                  header: "获得积分",
+                  width: "100px",
+                  cell: (r) => <span className="font-medium">{r.creditsReceived}</span>,
+                },
+                {
+                  key: "redeemedAt",
+                  header: "兑换时间",
+                  width: "180px",
+                  cell: (r) => (
+                    <span className="text-xs text-muted-foreground">
+                      {r.redeemedAt
+                        ? formatDbTimestamp(r.redeemedAt, "zh-CN")
+                        : "-"}
+                    </span>
+                  ),
+                },
+              ]}
+              rows={claims}
+              rowKey={(r) => r.id}
+              isLoading={claimsLoading}
+              emptyTitle="暂无领取记录"
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   )
 }

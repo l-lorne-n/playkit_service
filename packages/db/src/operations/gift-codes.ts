@@ -262,3 +262,41 @@ export async function deactivateGiftCode(giftCodeId: string, adminUserId: string
 
   return giftCode
 }
+
+/**
+ * 更新礼品码（积分 / 最大使用次数 / 过期时间）。
+ * 不修改 code 本身与已使用次数。
+ */
+export async function updateGiftCode(
+  giftCodeId: string,
+  updates: { credits?: number; maxUses?: number; expiresAt?: string | null },
+): Promise<GiftCode> {
+  const set: Record<string, unknown> = {
+    updated_at: drizzleSql`CURRENT_TIMESTAMP`,
+  }
+  if (updates.credits !== undefined) set.credits = updates.credits.toString()
+  if (updates.maxUses !== undefined) set.max_uses = updates.maxUses
+  if (updates.expiresAt !== undefined) set.expires_at = updates.expiresAt
+
+  const result = await db
+    .update(gift_codes)
+    .set(set)
+    .where(eq(gift_codes.id, giftCodeId))
+    .returning()
+
+  return result[0] as GiftCode
+}
+
+/** 重新启用一个已停用的礼品码。 */
+export async function reactivateGiftCode(giftCodeId: string): Promise<GiftCode> {
+  const result = await db
+    .update(gift_codes)
+    .set({
+      is_active: true,
+      updated_at: drizzleSql`CURRENT_TIMESTAMP`,
+    })
+    .where(eq(gift_codes.id, giftCodeId))
+    .returning()
+
+  return result[0] as GiftCode
+}

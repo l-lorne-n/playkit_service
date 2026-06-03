@@ -40,6 +40,8 @@ export {
   getGiftCodes,
   getGiftCodeRedemptions,
   deactivateGiftCode,
+  updateGiftCode,
+  reactivateGiftCode,
 } from "./operations/gift-codes"
 
 // Export admin functions

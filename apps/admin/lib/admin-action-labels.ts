@@ -47,6 +47,8 @@ export const ADMIN_ACTION_LABELS: Record<string, string> = {
   gift_type_delete: "删除礼物类型",
   gift_code_create: "创建礼品码",
   gift_code_deactivate: "停用礼品码",
+  gift_code_update: "编辑礼品码",
+  gift_code_reactivate: "重新启用礼品码",
   ticket_category_create: "创建工单分类",
   ticket_category_create_defaults: "创建默认工单分类",
   ticket_category_update: "更新工单分类",

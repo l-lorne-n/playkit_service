@@ -11,6 +11,22 @@ export const DeactivateGiftCodeSchema = z.object({
   id: z.string().min(1, "缺少 Gift Code ID"),
 })
 
+export const ReactivateGiftCodeSchema = z.object({
+  id: z.string().min(1, "缺少 Gift Code ID"),
+})
+
+export const UpdateGiftCodeSchema = z.object({
+  id: z.string().min(1, "缺少 Gift Code ID"),
+  credits: z.coerce.number().positive("积分必须大于 0"),
+  maxUses: z.coerce.number().int().positive("最大使用次数必须大于 0"),
+  // -1 = 保持过期时间不变；0 = 永不过期；>0 = 从现在起 N 天后过期
+  expiresInDays: z.coerce.number().int().min(-1).max(3650).default(-1),
+})
+
+export const ListGiftCodeRedemptionsSchema = z.object({
+  giftCodeId: z.string().min(1),
+})
+
 /* ------- 开发者礼品类型 ------- */
 export const GiftTypeEnum = z.enum(["balance", "credits", "features"])
 
@@ -102,6 +118,11 @@ export const DeletePromotionSchema = z.object({
 
 export type CreateGiftCodeInput = z.infer<typeof CreateGiftCodeSchema>
 export type DeactivateGiftCodeInput = z.infer<typeof DeactivateGiftCodeSchema>
+export type ReactivateGiftCodeInput = z.infer<typeof ReactivateGiftCodeSchema>
+export type UpdateGiftCodeInput = z.infer<typeof UpdateGiftCodeSchema>
+export type ListGiftCodeRedemptionsInput = z.infer<
+  typeof ListGiftCodeRedemptionsSchema
+>
 export type CreateDeveloperGiftTypeInput = z.infer<
   typeof CreateDeveloperGiftTypeSchema
 >
