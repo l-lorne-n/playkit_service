@@ -31,6 +31,11 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Textarea,
 } from "@playkit/ui"
 import type { Roles } from "@playkit/auth/types"
@@ -50,12 +55,22 @@ import {
   updateDiscountAction,
 } from "../_actions"
 
+type GameStatus = "all" | "active" | "suspended" | "hosted"
+
+const STATUS_OPTIONS: { value: GameStatus; label: string }[] = [
+  { value: "all", label: "全部状态" },
+  { value: "active", label: "正常" },
+  { value: "suspended", label: "已暂停" },
+  { value: "hosted", label: "已托管" },
+]
+
 type Props = {
   rows: GameRow[]
   total: number
   page: number
   pageSize: number
   search: string
+  status: GameStatus
   viewerRole: Roles
 }
 
@@ -65,6 +80,7 @@ export function GamesPageClient({
   page,
   pageSize,
   search,
+  status,
   viewerRole,
 }: Props) {
   const { update } = useTableState({ page, pageSize, search })
@@ -279,6 +295,25 @@ export function GamesPageClient({
           search={searchValue}
           onSearchChange={setSearchValue}
           searchPlaceholder="按名称、开发者 ID 搜索……"
+          right={
+            <Select
+              value={status}
+              onValueChange={(v) =>
+                update({ filters: { status: v === "all" ? null : v } })
+              }
+            >
+              <SelectTrigger className="w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
         />
         <DataTable
           columns={columns}

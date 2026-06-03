@@ -277,87 +277,54 @@ export async function getGames(userId: string): Promise<Game[]> {
     .orderBy(desc(games.created_at)) as any as Game[]
 }
 
+export type GameStatusFilter = "all" | "active" | "suspended" | "hosted"
+
 export async function getAllGames(filters: {
   page: number
   limit: number
   search: string
+  status?: GameStatusFilter
 }): Promise<{ games: Game[]; total: number }> {
   // 使用输入清理和验证函数
   const { page: validPage, limit: validLimit } = validatePaginationParams(filters.page, filters.limit)
   const cleanSearch = sanitizeSearchInput(filters.search)
   const offset = (validPage - 1) * validLimit
+  const status = filters.status ?? "all"
 
   try {
-    console.log(`[DATABASE] getAllGames called with:`, {
-      originalPage: filters.page,
-      originalLimit: filters.limit,
-      originalSearch: filters.search,
-      validPage,
-      validLimit,
-      cleanSearch,
-      offset,
-    })
-
-    let gamesResult: Game[]
-    let total: number
+    // 统一构造过滤条件：软删除 + 可选搜索 + 可选状态
+    const conditions = [isNull(games.deleted_at)]
 
     if (cleanSearch && cleanSearch.trim()) {
-      // 有搜索条件 - 使用清理后的搜索字符串
       const searchPattern = `%${cleanSearch.trim()}%`
-
-      gamesResult = await db
-        .select()
-        .from(games)
-        .where(
-          and(
-            or(
-              ilike(games.name, searchPattern),
-              ilike(games.user_id, searchPattern)
-            ),
-            isNull(games.deleted_at)
-          )
-        )
-        .orderBy(desc(games.created_at))
-        .limit(validLimit)
-        .offset(offset) as any as Game[]
-
-      const countResult = await db
-        .select({ count: count() })
-        .from(games)
-        .where(
-          and(
-            or(
-              ilike(games.name, searchPattern),
-              ilike(games.user_id, searchPattern)
-            ),
-            isNull(games.deleted_at)
-          )
-        )
-
-      total = Number(countResult[0]?.count || 0)
-    } else {
-      // 无搜索条件
-      gamesResult = await db
-        .select()
-        .from(games)
-        .where(isNull(games.deleted_at))
-        .orderBy(desc(games.created_at))
-        .limit(validLimit)
-        .offset(offset) as any as Game[]
-
-      const countResult = await db
-        .select({ count: count() })
-        .from(games)
-        .where(isNull(games.deleted_at))
-
-      total = Number(countResult[0]?.count || 0)
+      conditions.push(
+        or(
+          ilike(games.name, searchPattern),
+          ilike(games.user_id, searchPattern),
+        )!,
+      )
     }
 
-    console.log(`[DATABASE] getAllGames result:`, {
-      gamesCount: gamesResult.length,
-      total,
-      firstGame: gamesResult[0] || null,
-    })
+    if (status === "suspended") conditions.push(eq(games.is_suspended, true))
+    else if (status === "hosted") conditions.push(eq(games.is_hosted, true))
+    else if (status === "active") conditions.push(eq(games.is_suspended, false))
+
+    const whereClause = and(...conditions)
+
+    const gamesResult = (await db
+      .select()
+      .from(games)
+      .where(whereClause)
+      .orderBy(desc(games.created_at))
+      .limit(validLimit)
+      .offset(offset)) as any as Game[]
+
+    const countResult = await db
+      .select({ count: count() })
+      .from(games)
+      .where(whereClause)
+
+    const total = Number(countResult[0]?.count || 0)
 
     return { games: gamesResult, total }
   } catch (error) {
