@@ -5,7 +5,7 @@ import { model_reroutes } from "../schema/schema"
 import { ALL_MODELS, listAllResolvedBindings, projectBinding } from "../model-catalog"
 import { DEFAULT_MODELS } from "../model-catalog/default-models"
 import { ModelReroute } from "../types"
-import { getRedis } from "../redis"
+import { getRedis } from "@playkit/common/redis"
 
 const REROUTE_CACHE_PREFIX = "model:reroute"
 const REROUTE_CACHE_TTL = 300 // 5 minutes, consistent with model group cache

@@ -16,7 +16,7 @@
  *   5. setAiBlocked()      — block user if balance critically low (in after())
  */
 
-import { getRedis } from "./redis"
+import { getRedis } from "@playkit/common/redis"
 import { db } from "./drizzle"
 import { unified_wallet } from "./schema/schema"
 import { eq } from "drizzle-orm"

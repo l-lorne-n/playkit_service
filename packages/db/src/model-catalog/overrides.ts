@@ -16,7 +16,7 @@
  *                                                failover_max_attempts,
  *                                                failover_delay_ms
  */
-import { getRedis } from "../redis"
+import { getRedis } from "@playkit/common/redis"
 import { projectBinding, projectModel } from "./projection"
 import type { ResolvedBinding } from "./registry"
 import type { CatalogModel } from "./define"

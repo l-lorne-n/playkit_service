@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import * as Sentry from "@sentry/nextjs"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError, logger } from "@playkit/common/sentry"
-import { saveExchangeRates, type ExchangeRateData } from "@/lib/redis"
+import { saveExchangeRates, type ExchangeRateData } from "@playkit/common/exchange-rates"
 
 const EXCHANGE_RATE_API_URL =
   "https://v6.exchangerate-api.com/v6/f79625908ae863aafd856997/latest/USD"

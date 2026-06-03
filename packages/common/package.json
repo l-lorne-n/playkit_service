@@ -10,7 +10,8 @@
     "./minimax-voices": "./src/minimax-voices.ts",
     "./sentry": "./src/sentry-utils.ts",
     "./sentry-node": "./src/sentry-node.ts",
-    "./redis": "./src/redis.ts"
+    "./redis": "./src/redis.ts",
+    "./exchange-rates": "./src/exchange-rates.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

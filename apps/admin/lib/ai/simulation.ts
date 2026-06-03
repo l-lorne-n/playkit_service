@@ -11,7 +11,7 @@
  * - Clear logging with [SIMULATION] prefix
  */
 
-import { getRedis } from "@/lib/redis"
+import { getRedis } from "@playkit/common/redis"
 
 // ============================================================================
 // Types

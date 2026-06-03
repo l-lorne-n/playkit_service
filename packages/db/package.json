@@ -11,7 +11,6 @@
     "./utils": "./src/operations/utils.ts",
     "./operations/*": "./src/operations/*.ts",
     "./balance-gate": "./src/balance-gate.ts",
-    "./redis": "./src/redis.ts",
     "./orm": "./src/orm.ts",
     "./model-catalog": "./src/model-catalog/index.ts",
     "./models-dev": "./src/model-catalog/models-dev.ts"

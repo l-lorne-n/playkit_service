@@ -24,7 +24,7 @@ function after(fn: () => Promise<void> | void): void {
   })
 }
 import { ModelProviderGroup, PlatformModelTemplate, ProviderSelectionResult } from "../types"
-import { getRedis } from "../redis"
+import { getRedis } from "@playkit/common/redis"
 import { selectKeyForProvider } from "../provider-keys"
 import {
   getRoutingTable,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { geolocation } from '@vercel/functions'
 import { USD_TO_CNY_DISPLAY_RATE } from '@/lib/currency-display'
-import { getExchangeRate } from '@/lib/redis'
+import { getExchangeRate } from '@playkit/common/exchange-rates'
 
 /**
  * 地区检测API

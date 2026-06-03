@@ -26,7 +26,7 @@
 import { db } from "./drizzle"
 import { model_reroutes } from "./schema/schema"
 import { eq } from "drizzle-orm"
-import { getRedis } from "./redis"
+import { getRedis } from "@playkit/common/redis"
 import { loadProviderKeys, type DecryptedProviderKeys } from "./provider-keys"
 import type { ModelProviderGroup, PlatformModelTemplate } from "./types"
 import {

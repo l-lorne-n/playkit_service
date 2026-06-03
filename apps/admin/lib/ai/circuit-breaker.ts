@@ -24,7 +24,7 @@
  *                       (back to OPEN)
  */
 
-import { getRedis } from "@/lib/redis"
+import { getRedis } from "@playkit/common/redis"
 
 // ============================================================================
 // Types

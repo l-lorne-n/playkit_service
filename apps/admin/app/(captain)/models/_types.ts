@@ -97,7 +97,8 @@ export type ModelRowVM = {
 export type ProviderRefVM = {
   id: string
   displayName: string
-  sdkType: string
+  /** Optional: aggregator providers (jiekou, 302ai) carry no provider-level sdkType. */
+  sdkType?: string
   baseUrl: string
 }
 

@@ -8,3 +8,6 @@ export * from "./sentry-utils"
 
 // Redis utilities
 export * from "./redis"
+
+// Exchange-rate cache
+export * from "./exchange-rates"

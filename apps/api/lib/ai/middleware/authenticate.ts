@@ -24,7 +24,7 @@ import type { Token, Game } from "@playkit/db/types"
 // On warm instance within TTL: 0ms. On L1 miss: ~5ms Redis. On L2 miss: ~200ms DB.
 // ============================================================================
 
-import { getRedis } from "@playkit/db/redis"
+import { getRedis } from "@playkit/common/redis"
 
 const L1_AUTH_TTL_MS = 120_000    // Memory: 2 minutes
 const L2_AUTH_TTL_S = 300         // Redis: 5 minutes
