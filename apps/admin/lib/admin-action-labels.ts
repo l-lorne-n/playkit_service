@@ -70,6 +70,39 @@ export const ADMIN_ACTION_LABELS: Record<string, string> = {
   failover_global_last_resort_toggle: "切换全局兜底",
   failover_global_last_resort_set: "设置兜底模型",
   logs_view: "查看日志",
+
+  // ── Legacy aliases ───────────────────────────────────────────────────────
+  // Historical action_type strings written by the old db-operation audit layer
+  // and by runtime/system events (both removed in P0). Kept so pre-existing
+  // admin_actions rows still render with a friendly label.
+  create_gift_code: "创建礼品码",
+  deactivate_gift_code: "停用礼品码",
+  update_game: "更新游戏",
+  update_game_discount_rate: "更新折扣",
+  delete_game: "删除游戏",
+  suspend_game: "暂停游戏",
+  unsuspend_game: "恢复游戏",
+  host_game: "托管游戏",
+  unhost_game: "取消托管",
+  enable_steam_auth: "启用 Steam 登录",
+  disable_steam_auth: "停用 Steam 登录",
+  transfer_game: "转移游戏",
+  revoke_developer_tokens: "吊销开发者令牌",
+  create_sdk_version: "创建 SDK 版本",
+  update_sdk_version: "更新 SDK 版本",
+  delete_sdk_version: "删除 SDK 版本",
+  publish_sdk_version: "发布 SDK 版本",
+  republish_sdk_version: "重新发布 SDK 版本",
+  deprecate_sdk_version: "弃用 SDK 版本",
+  set_recommended_sdk_version: "设为推荐版本",
+  unset_recommended_sdk_version: "取消推荐版本",
+  wallet_gift_code_redeem: "（历史·玩家）兑换礼品码",
+  wallet_developer_gift_claim: "（历史·玩家）领取赠送",
+  wallet_recharge_checkout: "（历史·玩家）发起充值",
+  user_signup_with_role: "（历史·系统）注册即带角色",
+  user_role_updated_via_clerk: "（历史·系统）Clerk 角色更新",
+  member_left_org_tokens_revoked: "（历史·系统）成员离组吊销令牌",
+  upgrade_role: "（历史·系统）升级角色",
 }
 
 export const TARGET_TYPE_LABELS: Record<string, string> = {
@@ -92,6 +125,9 @@ export const TARGET_TYPE_LABELS: Record<string, string> = {
   failover_config: "熔断配置",
   failover_circuit: "熔断状态",
   logs: "日志",
+  // Legacy target types from removed db-op / runtime audit writes.
+  developer_gift: "开发者赠送",
+  developer_gift_type: "赠送类型",
 }
 
 /** Friendly label for an action_type, falling back to the raw value. */
