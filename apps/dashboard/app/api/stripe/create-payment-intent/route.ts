@@ -72,8 +72,6 @@ export async function POST(request: NextRequest) {
     const paymentIntent = await stripe.paymentIntents.create({
       amount: finalPrice,
       currency: "cny",
-      // 支持的支付方式
-      payment_method_types: ["card", "alipay", "wechat_pay"],
       payment_method_options: {
         wechat_pay: {
           client: "web"

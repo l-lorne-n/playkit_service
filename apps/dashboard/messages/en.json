@@ -862,7 +862,11 @@
         "platformDefaults": "Platform defaults ({count})",
         "all": "All models ({count})",
         "noResults": "No matching models",
-        "selectChannelHint": "Select a Channel in the top bar to apply defaults."
+        "selectChannelHint": "Select a Channel in the top bar to apply defaults.",
+        "sectionDefault": "Default",
+        "sectionRecommended": "Recommended",
+        "showMore": "Show more",
+        "showLess": "Show less"
       },
       "noModelMobile": "No model",
       "mobile": {

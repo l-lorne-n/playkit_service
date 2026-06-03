@@ -862,7 +862,11 @@
         "platformDefaults": "平台默认 ({count})",
         "all": "全部模型 ({count})",
         "noResults": "未找到匹配的模型",
-        "selectChannelHint": "请在顶栏选择一个渠道以应用默认模型。"
+        "selectChannelHint": "请在顶栏选择一个渠道以应用默认模型。",
+        "sectionDefault": "默认模型",
+        "sectionRecommended": "推荐模型",
+        "showMore": "显示更多",
+        "showLess": "收起"
       },
       "noModelMobile": "未选模型",
       "mobile": {

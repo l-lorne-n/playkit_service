@@ -86,24 +86,20 @@ export async function POST(request: NextRequest) {
     // 支付货币与金额：中国用户走 CNY（支付宝/微信仅支持 CNY），其他用户走 USD
     let paymentCurrency: "usd" | "cny"
     let paymentAmountCents: number
-    let paymentMethodTypes: ("card" | "alipay" | "wechat_pay")[]
     let exchangeRate = 1
 
     if (isChinaUser) {
       paymentCurrency = "cny"
       exchangeRate = await getUsdToCnyRate()
       paymentAmountCents = Math.round(amountUsd * exchangeRate * 100)
-      paymentMethodTypes = ["alipay", "wechat_pay", "card"]
     } else {
       paymentCurrency = "usd"
       paymentAmountCents = priceInCents
-      paymentMethodTypes = ["card"]
     }
 
     const paymentIntentParams: Parameters<typeof stripe.paymentIntents.create>[0] = {
       amount: paymentAmountCents,
       currency: paymentCurrency,
-      payment_method_types: paymentMethodTypes,
       metadata: {
         user_id: userId,
         amount_usd: amountUsd.toString(),
@@ -159,7 +155,6 @@ export async function POST(request: NextRequest) {
       amountUsd,
       paymentCurrency,
       paymentAmount: paymentAmountDisplay,
-      paymentMethods: paymentMethodTypes,
     })
   } catch (error) {
     console.error("[WALLET PAYMENT INTENT] Error:", error)

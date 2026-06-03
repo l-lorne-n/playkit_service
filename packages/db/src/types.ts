@@ -363,6 +363,8 @@ export interface PlatformModelTemplate {
   corresponding_model_name: string
   provider: string
   base_url: string
+  /** SDK type resolved from binding.sdkType ?? provider.sdkType at projection time. */
+  sdk_type?: string | null
   api_key: string | null
   api_key_id?: string | null
   api_key_pool?: boolean

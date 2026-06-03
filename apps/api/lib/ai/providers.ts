@@ -24,10 +24,18 @@ export interface SdkCallOptions {
  * Throws if the template's provider id is not in the catalog (mis-seeded data).
  */
 function getSdkType(template: PlatformModelTemplate): string {
+  // Binding-level override (set when a provider platform serves multiple protocols).
+  if (template.sdk_type) return template.sdk_type
+  // Fallback: provider-level default (covers providers with a single fixed sdkType).
   const provider = getProviderById(template.provider)
   if (!provider) {
     throw new Error(
       `Unknown catalog provider '${template.provider}' for template '${template.model_name}' (id=${template.id})`,
+    )
+  }
+  if (!provider.sdkType) {
+    throw new Error(
+      `No sdkType resolved for template '${template.model_name}' (provider='${template.provider}'): aggregator provider requires a binding-level sdkType override`,
     )
   }
   return provider.sdkType

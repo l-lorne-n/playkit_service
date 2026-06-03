@@ -34,7 +34,13 @@ export interface ProviderDefinition {
   /** Matches `provider_keys.provider` column value. */
   readonly id: string
   readonly displayName: string
-  readonly sdkType: SdkType
+  /**
+   * Default SDK dispatch type for this provider. Optional: aggregator providers
+   * (e.g. Jiekou/Highway) serve multiple protocols and carry no single sdkType —
+   * each binding declares its own. Single-protocol providers (e.g. official
+   * OpenAI, Replicate) set this so bindings don't need to repeat it.
+   */
+  readonly sdkType?: SdkType
   readonly baseUrl: string
   /** `providerId:keyName` for a specific key, or `providerId:*` for pool mode. */
   readonly keyRef: string
@@ -77,6 +83,18 @@ export interface CatalogBinding {
   readonly enabled: boolean
   /** Optional per-binding capability override (e.g. GPT-4o image-out via text API). */
   readonly isMultimodalTextModel?: boolean
+  /**
+   * Per-binding SDK type override. When set, overrides `provider.sdkType`.
+   * Use this when one provider platform serves multiple protocols (e.g. Jiekou
+   * provides both OpenAI-compatible and native Anthropic/Google endpoints under
+   * the same key, so sdkType belongs on the binding, not the provider).
+   */
+  readonly sdkType?: SdkType
+  /**
+   * Per-binding base URL override. When set, overrides `provider.baseUrl`.
+   * Enables a single provider (same key) to target different upstream endpoints.
+   */
+  readonly baseUrl?: string
 }
 
 export interface CatalogDisplay {
@@ -85,6 +103,8 @@ export interface CatalogDisplay {
   readonly series?: string
   /** 1..5; 1=slowest (turtle), 2..5=lightning bolts. Matches existing schema. */
   readonly speed?: number
+  /** Surfaces this model in the "推荐模型" section of the playground browser. */
+  readonly isRecommended?: boolean
 }
 
 /** Subtitle timestamp granularities a TTS model can emit. */
@@ -250,9 +270,9 @@ export function defineProvider(def: ProviderDefinition): ProviderDefinition {
     )
   }
   if (def.baseUrl === "") {
-    if (!NATIVE_SDK_TYPES.has(def.sdkType)) {
+    if (!def.sdkType || !NATIVE_SDK_TYPES.has(def.sdkType)) {
       throw new Error(
-        `defineProvider(${def.id}): baseUrl may be empty only for native SDK types (${[...NATIVE_SDK_TYPES].join(", ")}); got sdkType='${def.sdkType}'`,
+        `defineProvider(${def.id}): baseUrl may be empty only for native SDK types (${[...NATIVE_SDK_TYPES].join(", ")}); got sdkType='${def.sdkType ?? "undefined"}'`,
       )
     }
   } else if (!/^https?:\/\//.test(def.baseUrl)) {

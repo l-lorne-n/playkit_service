@@ -84,7 +84,6 @@ export async function POST(request: NextRequest) {
     console.log("Creating checkout session with URLs:", { successUrl, cancelUrl })
 
 const session = await stripe.checkout.sessions.create({
-  payment_method_types: ["card", "alipay", "wechat_pay"], // 支持信用卡、支付宝和微信支付
   payment_method_options: {
     wechat_pay: {
       client: "web"

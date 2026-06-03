@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useLocale, useTranslations } from "next-intl"
-import { Star, StarOff, Search } from "lucide-react"
+import { Star, StarOff, Search, ChevronDown, ChevronUp } from "lucide-react"
 import { Badge, Button, Input, ScrollArea, cn } from "@playkit/ui"
 import { getLocalizedText } from "@/lib/i18n-utils"
 import { useAction } from "@playkit/console/hooks"
@@ -39,6 +39,7 @@ export function ModelBrowser({
 }: Props) {
   const t = useTranslations("dashboard.aiStudio")
   const locale = useLocale()
+  const [showMore, setShowMore] = React.useState(false)
 
   const addFav = useAction(addFavoriteAction, { errorToast: true })
   const removeFav = useAction(removeFavoriteAction, { errorToast: true })
@@ -60,6 +61,18 @@ export function ModelBrowser({
     })
   }, [models, search, locale])
 
+  const { defaults, recommended, more } = React.useMemo(() => {
+    const defaults: ModelRow[] = []
+    const recommended: ModelRow[] = []
+    const more: ModelRow[] = []
+    for (const m of filtered) {
+      if (m.isDefault) defaults.push(m)
+      else if (m.isRecommended) recommended.push(m)
+      else more.push(m)
+    }
+    return { defaults, recommended, more }
+  }, [filtered])
+
   const handleToggleFav = React.useCallback(
     (modelName: string) => {
       onToggleFavorite(modelName)
@@ -70,6 +83,20 @@ export function ModelBrowser({
       }
     },
     [favorites, onToggleFavorite, addFav, removeFav],
+  )
+
+  const isSearching = search.trim().length > 0
+
+  const renderItem = (m: ModelRow) => (
+    <ModelRowItem
+      key={m.id}
+      model={m}
+      selected={selectedModel === m.modelName}
+      isFavorite={favorites.has(m.modelName)}
+      isPlatformDefault={platformDefaultModelNames.has(m.modelName)}
+      onSelect={() => onSelect(m)}
+      onToggleFav={() => handleToggleFav(m.modelName)}
+    />
   )
 
   return (
@@ -93,21 +120,66 @@ export function ModelBrowser({
               {t("browser.noResults")}
             </div>
           )}
-          {filtered.map((m) => (
-            <ModelRowItem
-              key={m.id}
-              model={m}
-              selected={selectedModel === m.modelName}
-              isFavorite={favorites.has(m.modelName)}
-              isPlatformDefault={platformDefaultModelNames.has(m.modelName)}
-              onSelect={() => onSelect(m)}
-              onToggleFav={() => handleToggleFav(m.modelName)}
-            />
-          ))}
+
+          {isSearching ? (
+            // Flat list while searching
+            filtered.map(renderItem)
+          ) : (
+            <>
+              {/* Section: 默认模型 */}
+              {defaults.length > 0 && (
+                <>
+                  <SectionLabel>{t("browser.sectionDefault")}</SectionLabel>
+                  {defaults.map(renderItem)}
+                </>
+              )}
+
+              {/* Section: 推荐模型 */}
+              {recommended.length > 0 && (
+                <>
+                  {defaults.length > 0 && <Divider />}
+                  <SectionLabel>{t("browser.sectionRecommended")}</SectionLabel>
+                  {recommended.map(renderItem)}
+                </>
+              )}
+
+              {/* Section: 更多模型 */}
+              {more.length > 0 && (
+                <>
+                  {(defaults.length > 0 || recommended.length > 0) && <Divider />}
+                  <button
+                    type="button"
+                    onClick={() => setShowMore((v) => !v)}
+                    className="flex w-full items-center justify-between px-1 py-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <span>{showMore ? t("browser.showLess") : t("browser.showMore")}</span>
+                    {showMore ? (
+                      <ChevronUp className="h-3 w-3" />
+                    ) : (
+                      <ChevronDown className="h-3 w-3" />
+                    )}
+                  </button>
+                  {showMore && more.map(renderItem)}
+                </>
+              )}
+            </>
+          )}
         </div>
       </ScrollArea>
     </div>
   )
+}
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="px-1 pb-1 pt-0.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+      {children}
+    </div>
+  )
+}
+
+function Divider() {
+  return <div className="my-1.5 border-t" />
 }
 
 function ModelRowItem({

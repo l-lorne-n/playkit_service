@@ -40,7 +40,9 @@ export default defineModel({
       enabled: true,
     },
     {
-      provider: "highway-anthropic",
+      provider: "jiekou",
+      sdkType: "anthropic" as const,
+      baseUrl: "https://api.highwayapi.ai/anthropic/v1",
       correspondingModelName: "claude-opus-4-8",
       weight: 100,
       priority: 2,

@@ -39,6 +39,7 @@ export default defineModel({
     },
     {
       provider: "jiekou",
+      sdkType: "openai-compatible" as const,
       correspondingModelName: "gpt-4.1-mini",
       weight: 100,
       enabled: true,

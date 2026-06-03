@@ -11,7 +11,7 @@ export const getStripeInstance = (): Stripe => {
       throw new Error("STRIPE_SECRET_KEY is not set in environment variables")
     }
     stripeInstance = new Stripe(apiKey, {
-      apiVersion: "2026-01-28.clover",
+      apiVersion: "2026-05-27.dahlia" as any,
     })
   }
   return stripeInstance

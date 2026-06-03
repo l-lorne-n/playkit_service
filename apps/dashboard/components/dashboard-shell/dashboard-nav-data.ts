@@ -23,6 +23,7 @@ import {
   Database,
   Gauge,
   FileCode,
+  Wallet,
   Users,
 } from "lucide-react"
 
@@ -167,6 +168,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { href: "/tokens", titleKey: "sidebar.tokens", icon: Key },
       { href: "/sdk", titleKey: "sidebar.sdk", icon: FileCode },
+      { href: "/wallet", titleKey: "sidebar.account.wallet", icon: Wallet },
     ],
   },
 ]

@@ -93,30 +93,24 @@ export async function POST(request: NextRequest) {
     // 其他用户：使用 USD
     let paymentCurrency: 'usd' | 'cny'
     let paymentAmountCents: number
-    let paymentMethodTypes: ("card" | "alipay" | "wechat_pay")[]
     let exchangeRate = 1
 
     if (isChinaUser) {
-      // 中国用户：USD 转 CNY（使用实时汇率）
       paymentCurrency = 'cny'
       exchangeRate = await getUsdToCnyRate()
       const amountCny = amountUsd * exchangeRate
-      paymentAmountCents = Math.round(amountCny * 100) // 分
-      paymentMethodTypes = ["alipay", "wechat_pay", "card"]
+      paymentAmountCents = Math.round(amountCny * 100)
     } else {
-      // 其他用户：直接使用 USD
       paymentCurrency = 'usd'
       paymentAmountCents = priceInCents
-      paymentMethodTypes = ["card"]
     }
 
-    console.log(`[WALLET PAYMENT INTENT] User ${userId}, amount: $${amountUsd} (${paymentCurrency.toUpperCase()} ${(paymentAmountCents / 100).toFixed(2)}), exchange rate: ${exchangeRate}, payment methods: ${paymentMethodTypes.join(', ')}`)
+    console.log(`[WALLET PAYMENT INTENT] User ${userId}, amount: $${amountUsd} (${paymentCurrency.toUpperCase()} ${(paymentAmountCents / 100).toFixed(2)}), exchange rate: ${exchangeRate}`)
 
     // 创建 PaymentIntent
     const paymentIntentParams: Parameters<typeof stripe.paymentIntents.create>[0] = {
       amount: paymentAmountCents,
       currency: paymentCurrency,
-      payment_method_types: paymentMethodTypes,
       metadata: {
         user_id: userId,
         amount_usd: amountUsd.toString(),
@@ -128,7 +122,6 @@ export async function POST(request: NextRequest) {
       description: `Wallet Recharge ${displayName}`,
     }
 
-    // 微信支付需要额外配置
     if (isChinaUser) {
       paymentIntentParams.payment_method_options = {
         wechat_pay: {
@@ -190,7 +183,6 @@ export async function POST(request: NextRequest) {
       // 实际支付货币和金额
       paymentCurrency,
       paymentAmount: paymentAmountDisplay,
-      paymentMethods: paymentMethodTypes,
     })
   } catch (error) {
     console.error("[WALLET PAYMENT INTENT] Error:", error)

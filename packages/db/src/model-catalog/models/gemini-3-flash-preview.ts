@@ -38,7 +38,9 @@ export default defineModel({
     // Single route: Vercel AI Gateway does not list Gemini 3.x yet, so there is
     // no gateway binding to fail over to. Add one when the gateway carries it.
     {
-      provider: "highway-gemini",
+      provider: "jiekou",
+      sdkType: "google" as const,
+      baseUrl: "https://api.highwayapi.ai/gemini/v1",
       correspondingModelName: "gemini-3-flash-preview",
       weight: 100,
       enabled: true,

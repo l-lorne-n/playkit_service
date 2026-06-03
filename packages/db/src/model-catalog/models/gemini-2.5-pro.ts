@@ -8,6 +8,7 @@ export default defineModel({
     description: "{\"zh-CN\":\"gemini-2.5-pro综合能力很强，不论是在游戏中做翻译、设计还是对话，都能力很强。但是要注意其思考时间很长。\",\"en\":\"Gemini-2.5-Pro demonstrates formidable capabilities across a broad spectrum, excelling equally in translation, design, and conversational tasks within gaming contexts. However, it is important to note that it requires a considerable amount of processing time.\",\"zh-TW\":\"gemini-2.5-pro 綜合能力很強，不論是在遊戲中做翻譯、設計還是對話，都能力很強。但是要注意其思考時間很長。\"}",
     icon: "google",
     series: "Gemini",
+    isRecommended: true,
   },
   capability: {
     supportsImageInput: true,
@@ -41,7 +42,9 @@ export default defineModel({
       enabled: true,
     },
     {
-      provider: "highway-gemini",
+      provider: "jiekou",
+      sdkType: "google" as const,
+      baseUrl: "https://api.highwayapi.ai/gemini/v1",
       correspondingModelName: "gemini-2.5-pro",
       weight: 100,
       enabled: true,

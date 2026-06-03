@@ -9,6 +9,7 @@ export default defineModel({
     icon: "claude",
     series: "Claude",
     speed: 3,
+    isRecommended: true,
   },
   capability: {
     supportsImageInput: true,
@@ -40,7 +41,9 @@ export default defineModel({
       enabled: true,
     },
     {
-      provider: "highway-anthropic",
+      provider: "jiekou",
+      sdkType: "anthropic" as const,
+      baseUrl: "https://api.highwayapi.ai/anthropic/v1",
       correspondingModelName: "claude-opus-4-5-20251101",
       weight: 100,
       priority: 2,

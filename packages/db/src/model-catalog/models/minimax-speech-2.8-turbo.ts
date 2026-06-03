@@ -42,9 +42,9 @@ export default defineModel({
       priority: 1,
       enabled: true,
     },
-    // Jiekou relay binding intentionally disabled for now — re-enable by adding:
-    //   { provider: "jiekou-minimax", correspondingModelName: "speech-2.8-turbo",
+    // Jiekou/Highway relay binding intentionally disabled for now — re-enable by adding:
+    //   { provider: "jiekou", sdkType: "minimax" as const,
+    //     baseUrl: "https://api.jiekou.ai", correspondingModelName: "speech-2.8-turbo",
     //     weight: 100, priority: 2, enabled: true }
-    // (the `jiekou-minimax` provider definition is kept for that.)
   ],
 })

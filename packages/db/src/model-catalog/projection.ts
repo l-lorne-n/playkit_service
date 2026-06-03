@@ -219,7 +219,8 @@ export function projectBinding(
     model_name: model.modelName,
     corresponding_model_name: binding.correspondingModelName,
     provider: provider.id,
-    base_url: provider.baseUrl,
+    base_url: binding.baseUrl ?? provider.baseUrl,
+    sdk_type: binding.sdkType ?? provider.sdkType,
     // The catalog never holds plaintext keys; runtime fills these from
     // provider_keys + the routing-table pool.
     api_key: null,
@@ -236,7 +237,7 @@ export function projectBinding(
     // Activation: projection always emits true. Overrides layer flips this.
     is_active: true,
     // Display knobs default to safe values; display.ts overlay supplies real values.
-    is_recommended: false,
+    is_recommended: model.display.isRecommended ?? false,
     billing_enabled: model.pricing.billingEnabled,
     billing_mode: model.pricing.billingMode,
     model_type: model.modelType,

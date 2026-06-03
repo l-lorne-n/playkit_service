@@ -2,7 +2,7 @@
 
 import { UserButton, useAuth } from "@clerk/nextjs"
 import { useTranslations } from "next-intl"
-import { Wallet, Building2, Globe } from "lucide-react"
+import { Building2, Globe } from "lucide-react"
 import { ErrorBoundary } from "@playkit/ui"
 import { AccountPreferences } from "@/components/account-preferences"
 
@@ -52,11 +52,6 @@ export function UserNav({ showName = false }: UserNavProps) {
         }}
       >
         <UserButton.MenuItems>
-          <UserButton.Link
-            label={t("sidebar.account.wallet")}
-            labelIcon={<Wallet className="h-4 w-4" />}
-            href="/wallet"
-          />
           {isOrgAdmin && (
             <UserButton.Link
               label={t("sidebar.account.org")}

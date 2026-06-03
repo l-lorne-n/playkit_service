@@ -39,7 +39,9 @@ export default defineModel({
       enabled: true,
     },
     {
-      provider: "highway-anthropic",
+      provider: "jiekou",
+      sdkType: "anthropic" as const,
+      baseUrl: "https://api.highwayapi.ai/anthropic/v1",
       correspondingModelName: "claude-sonnet-4-5-20250929",
       weight: 100,
       priority: 2,

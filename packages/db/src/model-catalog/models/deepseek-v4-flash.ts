@@ -8,6 +8,7 @@ export default defineModel({
     description: "{\"zh-CN\":\"DeepSeek V4 的轻量版（开源，284B/13B MoE），主打高性价比与低延迟，推理能力接近 V4 Pro，支持思考/非思考双模式、工具调用与结构化输出，上下文 100 万 token。适合需要即时反馈的 AI 游戏玩法。\",\"en\":\"The lightweight tier of DeepSeek V4 (open-source, 284B/13B MoE): fast and economical, with reasoning that closely approaches V4 Pro. Supports Thinking/Non-Thinking modes, tool calls, and structured output, with a 1M-token context — well suited to game scenarios needing quick responses.\",\"zh-TW\":\"DeepSeek V4 的輕量版（開源，284B/13B MoE），主打高性價比與低延遲，推理能力接近 V4 Pro，支援思考/非思考雙模式、工具呼叫與結構化輸出，上下文 100 萬 token。適合需要即時回饋的 AI 遊戲玩法。\"}",
     icon: "deepseek",
     series: "DeepSeek",
+    isRecommended: true,
   },
   capability: {
     // models.dev:start

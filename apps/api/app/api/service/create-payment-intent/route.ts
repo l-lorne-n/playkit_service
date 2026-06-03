@@ -39,7 +39,6 @@ interface CreatePaymentIntentResponse {
   amountUsd: number
   paymentCurrency: 'usd' | 'cny'
   paymentAmount: number
-  paymentMethods: string[]
 }
 
 interface ErrorResponse {
@@ -161,33 +160,27 @@ export async function POST(request: NextRequest) {
 
     const stripe = getStripeInstance()
 
-    // Step 5: Configure payment currency and methods
+    // Step 5: Configure payment currency
     let paymentCurrency: 'usd' | 'cny'
     let paymentAmountCents: number
-    let paymentMethodTypes: ("card" | "alipay" | "wechat_pay")[]
     let exchangeRate = 1
 
     if (isChinaUser) {
-      // 中国用户：USD 转 CNY（使用实时汇率）
       paymentCurrency = 'cny'
       exchangeRate = await getUsdToCnyRate()
       const amountCny = amountUsd * exchangeRate
-      paymentAmountCents = Math.round(amountCny * 100) // 分
-      paymentMethodTypes = ["alipay", "wechat_pay", "card"]
+      paymentAmountCents = Math.round(amountCny * 100)
     } else {
-      // 其他用户：直接使用 USD
       paymentCurrency = 'usd'
       paymentAmountCents = priceInCents
-      paymentMethodTypes = ["card"]
     }
 
-    console.log(`${LOG_PREFIX} User ${userId}, amount: $${amountUsd} (${paymentCurrency.toUpperCase()} ${(paymentAmountCents / 100).toFixed(2)}), exchange rate: ${exchangeRate}, payment methods: ${paymentMethodTypes.join(', ')}`)
+    console.log(`${LOG_PREFIX} User ${userId}, amount: $${amountUsd} (${paymentCurrency.toUpperCase()} ${(paymentAmountCents / 100).toFixed(2)}), exchange rate: ${exchangeRate}`)
 
     // Step 6: Create PaymentIntent
     const paymentIntentParams: Parameters<typeof stripe.paymentIntents.create>[0] = {
       amount: paymentAmountCents,
       currency: paymentCurrency,
-      payment_method_types: paymentMethodTypes,
       metadata: {
         user_id: userId,
         amount_usd: amountUsd.toString(),
@@ -200,7 +193,6 @@ export async function POST(request: NextRequest) {
       description: `Wallet Recharge ${displayName}`,
     }
 
-    // 微信支付需要额外配置
     if (isChinaUser) {
       paymentIntentParams.payment_method_options = {
         wechat_pay: {
@@ -256,7 +248,6 @@ export async function POST(request: NextRequest) {
       amountUsd,
       paymentCurrency,
       paymentAmount: paymentAmountDisplay,
-      paymentMethods: paymentMethodTypes,
     }
 
     console.log(`${LOG_PREFIX} === SUCCESS ===`)
