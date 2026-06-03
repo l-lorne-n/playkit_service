@@ -12,7 +12,6 @@ import { gift_codes, gift_code_redemptions } from "../schema/schema"
 import { generateGiftCode } from "./utils"
 import { GiftCode, GiftCodeRedemption } from "../types"
 import { rechargeWallet } from "./unified-wallet"
-import { createAdminAction } from "./admin"
 
 // Gift Code functions
 export async function createGiftCode(
@@ -57,13 +56,6 @@ export async function createGiftCode(
 
   const giftCode = giftCodeResult[0] as GiftCode
 
-  // Record admin action
-  await createAdminAction(createdBy, "create_gift_code", "gift_code", giftCode.id, {
-    code,
-    credits,
-    max_uses: maxUses,
-    expires_at: expiresAt,
-  })
 
   return giftCode
 }
@@ -267,10 +259,6 @@ export async function deactivateGiftCode(giftCodeId: string, adminUserId: string
 
   const giftCode = giftCodeResult[0] as GiftCode
 
-  // Record admin action
-  await createAdminAction(adminUserId, "deactivate_gift_code", "gift_code", giftCodeId, {
-    code: giftCode.code,
-  })
 
   return giftCode
 }

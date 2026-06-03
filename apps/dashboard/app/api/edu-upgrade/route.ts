@@ -1,6 +1,6 @@
 import { auth, clerkClient } from "@clerk/nextjs/server"
 import { NextResponse } from "next/server"
-import { createDeveloperAccount, getDeveloperAccount, createAdminAction } from "@playkit/db"
+import { createDeveloperAccount, getDeveloperAccount } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 // Educational email pattern detection
@@ -83,23 +83,6 @@ export async function POST(request: Request) {
       ? `${user.firstName} ${user.lastName}`
       : user.username || user.id
 
-    await createAdminAction(
-      "system",
-      "upgrade_role",
-      "user",
-      userId,
-      {
-        user: {
-          id: userId,
-          email: user.emailAddresses.find(e => e.id === user.primaryEmailAddressId)?.emailAddress || "",
-          name: userName,
-        },
-        from: currentRole || "player",
-        to: "developer",
-        source: "educational_email_manual",
-        school_name: schoolName.trim(),
-      }
-    )
 
     return NextResponse.json({
       success: true,

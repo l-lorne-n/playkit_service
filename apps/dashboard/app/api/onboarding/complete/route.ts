@@ -13,14 +13,7 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server"
 import { NextResponse } from "next/server"
-import {
-  ensureUser,
-  completeSurvey,
-  updateUserPreferences,
-  createDeveloperAccount,
-  getDeveloperAccount,
-  createAdminAction,
-} from "@playkit/db"
+import { ensureUser, completeSurvey, updateUserPreferences, createDeveloperAccount, getDeveloperAccount } from "@playkit/db"
 import type { SurveyResponsesV1 } from "@playkit/db"
 import { mapSurveyToPreferences, isSurveyComplete } from "@/lib/survey/mapper"
 import { captureApiError } from "@playkit/common/sentry"
@@ -77,12 +70,6 @@ export async function POST(request: Request) {
 
     // 4) Audit trail (only when an actual promotion happened).
     if (promoted) {
-      await createAdminAction("system", "upgrade_role", "user", userId, {
-        from: currentRole,
-        to: "developer",
-        source: "onboarding_survey",
-        survey_id: surveyResult.id,
-      })
     }
 
     return NextResponse.json({ success: true, promoted })

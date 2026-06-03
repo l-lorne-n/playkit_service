@@ -3,7 +3,6 @@ import { eq, and, or, desc, asc, sql, isNull, isNotNull, ne, ilike, count } from
 import { db } from "../drizzle"
 import { games, titles, game_transfers } from "../schema/schema"
 import { Game, GameTransfer, Title } from "../types"
-import { createAdminAction } from "./admin"
 import { sanitizeSearchInput, validatePaginationParams } from "../input-sanitizer"
 import { encryptApiKey, decryptApiKey } from "../encryption"
 import type { DistributionChannel } from "./channel-types"
@@ -49,10 +48,6 @@ export async function updateGame(gameId: string, data: { name: string; descripti
 
   // 记录管理员操作
   if (adminUserId) {
-    await createAdminAction(adminUserId, "update_game", "game", gameId, {
-      old_name: game.name,
-      new_name: data.name,
-    })
   }
 
   return game
@@ -79,11 +74,6 @@ export async function updateGameDiscountRate(gameId: string, discountRate: numbe
     throw new Error("Game not found")
   }
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "update_game_discount_rate", "game", gameId, {
-    old_discount_rate: game.discount_rate,
-    new_discount_rate: discountRate,
-  })
 
   return game
 }
@@ -141,11 +131,6 @@ export async function deleteGame(gameId: string, ownerId?: string, adminUserId?:
 
   // 记录管理员操作
   if (adminUserId && gameInfo) {
-    await createAdminAction(adminUserId, "delete_game", "game", gameId, {
-      game_name: gameInfo.name,
-      original_owner_id: gameInfo.owner_id,
-      original_user_id: gameInfo.user_id,
-    })
   }
 }
 
@@ -163,10 +148,6 @@ export async function suspendGame(gameId: string, adminUserId: string, reason: s
 
   const game = gameResult[0] as any as Game
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "suspend_game", "game", gameId, {
-    reason,
-  })
 
   return game
 }
@@ -185,8 +166,6 @@ export async function unsuspendGame(gameId: string, adminUserId: string): Promis
 
   const game = gameResult[0] as any as Game
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "unsuspend_game", "game", gameId, {})
 
   return game
 }
@@ -218,12 +197,6 @@ export async function hostGame(
     revokedTokensCount = await revokeDeveloperTokens(gameId, adminUserId)
   }
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "host_game", "game", gameId, {
-    reason,
-    revoke_tokens: revokeTokens,
-    revoked_tokens_count: revokedTokensCount,
-  })
 
   return game
 }
@@ -242,8 +215,6 @@ export async function unhostGame(gameId: string, adminUserId: string): Promise<G
 
   const game = gameResult[0] as any as Game
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "unhost_game", "game", gameId, {})
 
   return game
 }
@@ -269,8 +240,6 @@ export async function enableGameSteamAuth(
     throw new Error("Game not found")
   }
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "enable_steam_auth", "game", gameId, {})
 
   return game
 }
@@ -296,8 +265,6 @@ export async function disableGameSteamAuth(
     throw new Error("Game not found")
   }
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "disable_steam_auth", "game", gameId, {})
 
   return game
 }
@@ -469,12 +436,6 @@ export async function createGameTransfer(
     })
     .where(eq(games.id, gameId))
 
-  // 记录管理员操作
-  await createAdminAction(transferredBy, "transfer_game", "game", gameId, {
-    from_user_id: fromUserId,
-    to_user_id: toUserId,
-    reason,
-  })
 
   return transfer
 }
