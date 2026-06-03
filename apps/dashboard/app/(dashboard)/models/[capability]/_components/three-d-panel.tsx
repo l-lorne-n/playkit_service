@@ -1,10 +1,22 @@
 "use client"
 
 import * as React from "react"
+import dynamic from "next/dynamic"
 import { Loader2, Box, Download } from "lucide-react"
 import { Button, Label, Textarea } from "@playkit/ui"
 import { use3DGeneration, type Task3DState } from "../_lib/use-3d-generation"
 import type { ModelRow } from "../_types"
+
+// Lazy-load the three.js viewer: it (and drei/fiber) only needs to ship once a
+// 3D result actually renders, not on every playground page load.
+const ModelViewer3D = dynamic(() => import("./model-viewer-3d"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full w-full items-center justify-center rounded-md border">
+      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+    </div>
+  ),
+})
 
 interface Props {
   model: ModelRow | null
@@ -163,18 +175,29 @@ function Result3D({ state }: { state: Task3DState }) {
       </div>
     )
   }
+  // Tripo (and the 302.ai relay) return these keys as plain string URLs;
+  // `pbr_model` is the GLB, `rendered_image` is a webp turntable render of the
+  // mesh, `generated_image` is the source text2image. Keep object/legacy
+  // shapes as fallbacks so a future provider with a different shape still works.
+  const pbr = output.pbr_model
   const modelUrl =
+    (typeof pbr === "string" ? pbr : (pbr as { url?: string } | undefined)?.url) ??
     (output.model_url as string | undefined) ??
-    (output.pbr_model as { url?: string } | undefined)?.url ??
     (output.model as string | undefined)
   const previewUrl =
+    (output.rendered_image as string | undefined) ??
+    (output.generated_image as string | undefined) ??
     (output.rendered_image_url as string | undefined) ??
     (output.preview_url as string | undefined) ??
     (output.image as string | undefined)
 
   return (
-    <div className="flex max-h-full max-w-full flex-col items-center gap-3">
-      {previewUrl ? (
+    <div className="flex h-full max-h-full w-full max-w-full flex-col items-center justify-center gap-3">
+      {modelUrl ? (
+        <div className="h-[clamp(260px,58vh,560px)] w-full max-w-xl">
+          <ModelViewer3D url={modelUrl} poster={previewUrl} />
+        </div>
+      ) : previewUrl ? (
         <img
           src={previewUrl}
           alt="3D preview"
