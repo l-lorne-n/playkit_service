@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { ROLE_HIERARCHY } from "@playkit/auth"
-import { getUserDetail, getUserWallet } from "../_loaders"
+import { getUserDetail, getUserWallet, getUserGames } from "../_loaders"
 import { UserDetailClient } from "../_components/user-detail-client"
 
 export const metadata: Metadata = { title: "用户详情 · Playkit 管理控制台" }
@@ -19,9 +19,10 @@ export default async function UserDetailPage({
   ])
   const { userId } = await params
 
-  const [user, wallet] = await Promise.all([
+  const [user, wallet, games] = await Promise.all([
     getUserDetail(userId),
     getUserWallet(userId),
+    getUserGames(userId),
   ])
 
   if (!user) notFound()
@@ -30,5 +31,12 @@ export default async function UserDetailPage({
     notFound()
   }
 
-  return <UserDetailClient user={user} wallet={wallet} viewerRole={userRole} />
+  return (
+    <UserDetailClient
+      user={user}
+      wallet={wallet}
+      games={games}
+      viewerRole={userRole}
+    />
+  )
 }

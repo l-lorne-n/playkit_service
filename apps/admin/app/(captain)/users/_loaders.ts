@@ -1,11 +1,12 @@
 import "server-only"
 import { createClerkClient } from "@clerk/nextjs/server"
 import { ROLE_HIERARCHY, type Roles } from "@playkit/auth"
-import { getWallet, getUsersByRole } from "@playkit/db"
+import { getWallet, getUsersByRole, getGamesByOwner } from "@playkit/db"
 import type {
   UserDetail,
   UserListResult,
   UserListRow,
+  UserGameRow,
   WalletSnapshot,
 } from "./_types"
 
@@ -110,6 +111,22 @@ export async function getUserDetail(
     }
   } catch {
     return null
+  }
+}
+
+export async function getUserGames(userId: string): Promise<UserGameRow[]> {
+  try {
+    const games = await getGamesByOwner(userId)
+    return games.map((g) => ({
+      id: g.id,
+      name: g.name,
+      isSuspended: Boolean(g.is_suspended),
+      isHosted: Boolean(g.is_hosted),
+      createdAt: g.created_at ?? null,
+    }))
+  } catch (err) {
+    console.error("[LOADER] getUserGames failed", err)
+    return []
   }
 }
 
