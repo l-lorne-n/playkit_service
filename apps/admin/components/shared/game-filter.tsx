@@ -20,6 +20,12 @@ type Props = {
   selectedName?: string | null
   onSelect: (game: GameLite | null) => void
   className?: string
+  /**
+   * "filter"（默认）：单选筛选器，未选时显示「全部游戏」、可清除。
+   * "add"：用于多选添加场景，触发器恒显示 placeholder，不保留单个选中态。
+   */
+  mode?: "filter" | "add"
+  placeholder?: string
 }
 
 /**
@@ -31,6 +37,8 @@ export function GameFilter({
   selectedName,
   onSelect,
   className,
+  mode = "filter",
+  placeholder,
 }: Props) {
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
@@ -64,9 +72,12 @@ export function GameFilter({
     }
   }, [query])
 
-  const label = selectedId
-    ? localName ?? `${selectedId.slice(0, 8)}…`
-    : "全部游戏"
+  const label =
+    mode === "add"
+      ? placeholder ?? "添加游戏…"
+      : selectedId
+        ? localName ?? `${selectedId.slice(0, 8)}…`
+        : "全部游戏"
 
   const clear = () => {
     onSelect(null)
