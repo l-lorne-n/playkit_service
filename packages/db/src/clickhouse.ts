@@ -2,16 +2,14 @@
 // 自有 ClickHouse 实例替代 Axiom：同为列式/时序存储，HTTP 接口对 serverless 友好。
 import { createClient, type ClickHouseClient } from "@clickhouse/client"
 
-// env 值统一 trim：从仪表盘粘贴时常带尾随换行/空格，会让
-// `database='playkit_logs\n'` 这类匹配永远失败（而 SELECT 1 仍能通过）。
-const CLICKHOUSE_URL = process.env.CLICKHOUSE_URL?.trim()
-const CLICKHOUSE_USER = process.env.CLICKHOUSE_USER?.trim()
-const CLICKHOUSE_PASSWORD = process.env.CLICKHOUSE_PASSWORD?.trim()
-const CLICKHOUSE_DATABASE = process.env.CLICKHOUSE_DATABASE?.trim()
-const CLICKHOUSE_LOGS_TABLE = process.env.CLICKHOUSE_LOGS_TABLE?.trim() || "game_logs"
+const CLICKHOUSE_URL = process.env.CLICKHOUSE_URL
+const CLICKHOUSE_USER = process.env.CLICKHOUSE_USER
+const CLICKHOUSE_PASSWORD = process.env.CLICKHOUSE_PASSWORD
+const CLICKHOUSE_DATABASE = process.env.CLICKHOUSE_DATABASE
+const CLICKHOUSE_LOGS_TABLE = process.env.CLICKHOUSE_LOGS_TABLE || "game_logs"
 // 实例处于 Cloudflare Access 之后，需在每个请求附带 service-token 头。
-const CF_ACCESS_CLIENT_ID = process.env.CLICKHOUSE_CF_ACCESS_CLIENT_ID?.trim()
-const CF_ACCESS_CLIENT_SECRET = process.env.CLICKHOUSE_CF_ACCESS_CLIENT_SECRET?.trim()
+const CF_ACCESS_CLIENT_ID = process.env.CLICKHOUSE_CF_ACCESS_CLIENT_ID
+const CF_ACCESS_CLIENT_SECRET = process.env.CLICKHOUSE_CF_ACCESS_CLIENT_SECRET
 
 let _client: ClickHouseClient | null = null
 
@@ -110,8 +108,6 @@ export type ClickhouseDiagnostics = {
     rowCount: number | null
     latestTime: string | null
     error: string | null
-    /** 该数据库下实际可见的表名（前若干个），便于排查名称/空白不匹配。 */
-    visibleTables: string[] | null
   }
 }
 
@@ -139,7 +135,6 @@ export async function runClickhouseDiagnostics(): Promise<ClickhouseDiagnostics>
     rowCount: null,
     latestTime: null,
     error: null,
-    visibleTables: null,
   }
 
   if (!config.configured) {
@@ -161,25 +156,13 @@ export async function runClickhouseDiagnostics(): Promise<ClickhouseDiagnostics>
   }
 
   try {
-    // 该用户在目标库下「可见」的表（system.tables 受 RBAC 过滤——只列出被授权的对象）。
-    // 若此处为空但表确实存在，多半是当前 ClickHouse 用户缺少对该库/表的 GRANT。
-    try {
-      const visible = await queryRows<{ name: string }>(
-        "SELECT name FROM system.tables WHERE database = {db:String} ORDER BY name LIMIT 50",
-        { db: CLICKHOUSE_DATABASE },
-      )
-      table.visibleTables = visible.map((r) => r.name)
-    } catch {
-      // 忽略——不影响主诊断
-    }
-
     const existsRows = await queryRows<{ c: string }>(
       "SELECT count() AS c FROM system.tables WHERE database = {db:String} AND name = {tbl:String}",
       { db: CLICKHOUSE_DATABASE, tbl: CLICKHOUSE_LOGS_TABLE },
     )
     table.exists = Number(existsRows[0]?.c ?? 0) > 0
     if (!table.exists) {
-      table.error = `表 ${CLICKHOUSE_DATABASE}.${CLICKHOUSE_LOGS_TABLE} 在当前用户视角下不存在（可能是表未建，或当前 ClickHouse 用户缺少 GRANT）`
+      table.error = `表 ${CLICKHOUSE_DATABASE}.${CLICKHOUSE_LOGS_TABLE} 不存在`
     } else {
       const stat = await queryRows<{ c: string; latest: string | null }>(
         `SELECT count() AS c, max(_time) AS latest FROM ${CLICKHOUSE_LOGS_TABLE}`,
