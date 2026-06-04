@@ -42,14 +42,19 @@ import {
   Save,
   Plus,
   Minus,
-  AlertTriangle
+  AlertTriangle,
+  Trash2,
 } from "lucide-react"
 import { toast } from "sonner"
+import { ConfirmDialog } from "@playkit/console/components"
+import { UserChip } from "@/components/shared/user-chip"
 import {
   setOrgMaxOverdraft,
   adjustOrgWallet,
   getOrganizationDetailAction,
   getOrganizationWalletAction,
+  updateOrganizationAction,
+  removeOrgMemberAction,
 } from "@/app/(captain)/organizations/_actions"
 
 interface OrganizationMember {
@@ -131,6 +136,15 @@ export function OrganizationDetailModal({
   const [adjustReason, setAdjustReason] = useState("")
   const [adjusting, setAdjusting] = useState(false)
 
+  // 组织资料编辑
+  const [editName, setEditName] = useState("")
+  const [editSlug, setEditSlug] = useState("")
+  const [savingOrg, setSavingOrg] = useState(false)
+
+  // 成员移除
+  const [memberToRemove, setMemberToRemove] =
+    useState<OrganizationMember | null>(null)
+
   useEffect(() => {
     if (orgId && open) {
       fetchOrgDetail()
@@ -149,6 +163,8 @@ export function OrganizationDetailModal({
       }
       setOrg(result.data)
       setMaxOverdraft(result.data.wallet?.maxOverdraft?.toString() || "10")
+      setEditName(result.data.name)
+      setEditSlug(result.data.slug ?? "")
     } catch (error) {
       console.error("Failed to fetch organization:", error)
       toast.error("加载组织详情失败")
@@ -252,6 +268,35 @@ export function OrganizationDetailModal({
     }
   }
 
+  const handleSaveOrg = async () => {
+    if (!orgId) return
+    if (!editName.trim()) {
+      toast.error("组织名称不能为空")
+      return
+    }
+
+    setSavingOrg(true)
+    try {
+      const result = await updateOrganizationAction({
+        orgId,
+        name: editName.trim(),
+        slug: editSlug.trim() || undefined,
+      })
+      if (!result.ok) {
+        toast.error(result.message)
+        return
+      }
+      toast.success("组织资料已更新")
+      fetchOrgDetail()
+      onUpdated()
+    } catch (error) {
+      console.error("Failed to update organization:", error)
+      toast.error(error instanceof Error ? error.message : "更新失败")
+    } finally {
+      setSavingOrg(false)
+    }
+  }
+
   const formatDate = (timestamp: number | string) => {
     const date = typeof timestamp === "number"
       ? new Date(timestamp)
@@ -312,6 +357,54 @@ export function OrganizationDetailModal({
             <ScrollArea className="flex-1 mt-4">
               {/* Overview Tab */}
               <TabsContent value="overview" className="space-y-4 pr-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Building2 className="h-4 w-4" />
+                      组织资料
+                    </CardTitle>
+                    <CardDescription>名称与 slug 直接同步至 Clerk</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>名称</Label>
+                        <Input
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          placeholder="组织名称"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Slug</Label>
+                        <Input
+                          value={editSlug}
+                          onChange={(e) => setEditSlug(e.target.value)}
+                          placeholder="my-org"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <Button
+                        size="sm"
+                        onClick={handleSaveOrg}
+                        disabled={
+                          savingOrg ||
+                          (editName.trim() === org.name &&
+                            editSlug.trim() === (org.slug ?? ""))
+                        }
+                      >
+                        {savingOrg ? (
+                          <RefreshCw className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Save className="h-4 w-4" />
+                        )}
+                        <span className="ml-2">保存资料</span>
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -422,27 +515,24 @@ export function OrganizationDetailModal({
                           <TableHead>成员</TableHead>
                           <TableHead>角色</TableHead>
                           <TableHead>加入时间</TableHead>
+                          <TableHead className="text-right">操作</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {org.members.map((member) => (
                           <TableRow key={member.userId}>
                             <TableCell>
-                              <div className="flex items-center gap-3">
-                                <Avatar className="h-8 w-8">
-                                  <AvatarImage src={member.imageUrl || undefined} />
-                                  <AvatarFallback>
-                                    {getMemberName(member).charAt(0).toUpperCase()}
-                                  </AvatarFallback>
-                                </Avatar>
-                                <div>
-                                  <div className="font-medium">{getMemberName(member)}</div>
-                                  {member.email && (
-                                    <div className="text-sm text-muted-foreground">
-                                      {member.email}
-                                    </div>
-                                  )}
-                                </div>
+                              <div className="flex flex-col gap-1">
+                                <UserChip
+                                  userId={member.userId}
+                                  name={getMemberName(member)}
+                                  imageUrl={member.imageUrl}
+                                />
+                                {member.email && (
+                                  <div className="text-sm text-muted-foreground">
+                                    {member.email}
+                                  </div>
+                                )}
                               </div>
                             </TableCell>
                             <TableCell>
@@ -452,6 +542,17 @@ export function OrganizationDetailModal({
                             </TableCell>
                             <TableCell className="text-muted-foreground">
                               {formatDate(member.createdAt)}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => setMemberToRemove(member)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                <span className="ml-1">移除</span>
+                              </Button>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -642,6 +743,32 @@ export function OrganizationDetailModal({
           </Tabs>
         ) : null}
       </DialogContent>
+
+      <ConfirmDialog
+        open={!!memberToRemove}
+        onOpenChange={(open) => {
+          if (!open) setMemberToRemove(null)
+        }}
+        title="移除组织成员"
+        description={
+          memberToRemove
+            ? `确定将 ${getMemberName(memberToRemove)} 从该组织移除？此操作会撤销其在组织内的访问权限。`
+            : ""
+        }
+        confirmLabel="移除"
+        variant="destructive"
+        successToast="成员已移除"
+        action={async () => {
+          if (!orgId || !memberToRemove)
+            return { ok: false as const, code: "VALIDATION" as const, message: "缺少成员信息" }
+          return removeOrgMemberAction({ orgId, userId: memberToRemove.userId })
+        }}
+        onSuccess={() => {
+          setMemberToRemove(null)
+          fetchOrgDetail()
+          onUpdated()
+        }}
+      />
     </Dialog>
   )
 }
