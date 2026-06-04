@@ -220,7 +220,7 @@ async function processTaskBilling(task: any, template: any, tokenResult: any) {
       await chargeByBillingMode(
         billingMode,
         tokenResult.user_uuid,
-        game.owner_id || game.user_id,
+        game.owner_id,
         totalCostUsd,
         {
           gameId: game.id,

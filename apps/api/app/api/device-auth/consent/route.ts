@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
 
       // developer:full scope 需要验证游戏所有者
       if (session.scope === SCOPES.DEVELOPER_FULL) {
-        if (game.user_id !== userId) {
+        if (game.owner_id !== userId) {
           return NextResponse.json(
             {
               error: 'access_denied',

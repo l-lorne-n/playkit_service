@@ -106,7 +106,6 @@ export {
   getGame,
   getGameById,
   isGameDeveloper,
-  createGameTransfer,
   transferGameOwner,
   getGameTransfers,
   getSystemConfig,

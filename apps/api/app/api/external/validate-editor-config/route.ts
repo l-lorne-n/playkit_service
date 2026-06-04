@@ -180,7 +180,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 检查 token 的用户是否是游戏所有者
-    if (token.user_uuid !== game.user_id) {
+    if (token.user_uuid !== game.owner_id) {
       return NextResponse.json(
         {
           success: true,

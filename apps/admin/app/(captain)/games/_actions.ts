@@ -142,7 +142,7 @@ export async function transferGameAction(
     if (!game) return fail("NOT_FOUND", "游戏不存在")
 
     // 多租户模型以 owner_id 为权威所有者（user_id 已废弃）。
-    const fromOwnerId = game.owner_id ?? game.user_id
+    const fromOwnerId = game.owner_id
     if (fromOwnerId === data.toUserId)
       return fail("VALIDATION", "不能转移给当前所有者")
 

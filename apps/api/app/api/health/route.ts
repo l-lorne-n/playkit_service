@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     // 获取匹配的通知
     const notifications = await getActiveNotificationsForGame(
       gameId,
-      game.user_id,
+      game.owner_id,
       gameModelNames
     )
 

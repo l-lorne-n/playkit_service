@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
       if (game.is_suspended) {
         return NextResponse.json({ error: 'access_denied', error_description: 'Game is suspended' }, { status: 403 })
       }
-      if (session.scope === SCOPES.DEVELOPER_FULL && game.user_id !== userId) {
+      if (session.scope === SCOPES.DEVELOPER_FULL && game.owner_id !== userId) {
         return NextResponse.json(
           { error: 'access_denied', error_description: 'Only game owner can get developer:full scope' },
           { status: 403 }

@@ -32,13 +32,13 @@ type LogData = {
  * @param callerId - 实际调用者的 user_id（玩家计费时归属于他）
  */
 export function getBillingInfo(
-  game: { user_id: string; owner_id?: string | null; billing_to?: string | null },
+  game: { owner_id: string; billing_to?: string | null },
   callerId: string
 ): { billedTo: string; billingMode: 'developer' | 'player' } {
   const billingMode: 'developer' | 'player' =
     game.billing_to === 'developer' ? 'developer' : 'player'
-  const billedTo =
-    billingMode === 'developer' ? game.owner_id ?? game.user_id : callerId
+  // 开发者计费 → 归属游戏的权威所有者（个人或组织钱包），绝不用创建人。
+  const billedTo = billingMode === 'developer' ? game.owner_id : callerId
   return { billedTo, billingMode }
 }
 

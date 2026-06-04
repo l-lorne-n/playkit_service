@@ -30,7 +30,8 @@ export const credit_transactions = pgTable("credit_transactions", {
 export const games = pgTable("games", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	name: varchar({ length: 255 }).notNull(),
-	user_id: varchar({ length: 255 }).notNull(),
+	// 创建人（最初建游戏的用户）。永不变更，仅作溯源——绝不用于计费/鉴权（用 owner_id）。
+	initial_created_by: varchar({ length: 255 }).notNull(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	is_suspended: boolean().default(false),
@@ -54,7 +55,8 @@ export const games = pgTable("games", {
 	output_moderation_strategy: varchar({ length: 10 }).default('error'),
 	billing_to: varchar({ length: 20 }).default('player'),
 	billing_mode: varchar({ length: 50 }).default('on_demand'),
-	owner_id: text(),
+	// 权威所有者（个人=user_xxx / 组织=org_xxx）。计费/鉴权一律以此为准。
+	owner_id: text().notNull(),
 	title_id: text(),
 	channel_type: varchar({ length: 20 }).default('standalone'),
 	config_sync_source_id: text(),
@@ -74,8 +76,8 @@ export const games = pgTable("games", {
 	index("idx_games_suspended").using("btree", table.is_suspended.asc().nullsLast().op("bool_ops")),
 	uniqueIndex("idx_games_title_channel").using("btree", table.title_id.asc().nullsLast().op("text_ops"), table.channel_type.asc().nullsLast().op("text_ops")).where(sql`((deleted_at IS NULL) AND (title_id IS NOT NULL))`),
 	index("idx_games_title_id").using("btree", table.title_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_games_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
-	index("idx_games_user_id_not_deleted").using("btree", table.user_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
+	index("idx_games_initial_created_by").using("btree", table.initial_created_by.asc().nullsLast().op("text_ops")),
+	index("idx_games_initial_created_by_not_deleted").using("btree", table.initial_created_by.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
 	check("chk_game_short_name_lowercase", sql`(game_short_name IS NULL) OR ((game_short_name)::text ~ '^[a-z]+$'::text)`),
 	check("games_billing_to_check", sql`(billing_to)::text = ANY ((ARRAY['player'::character varying, 'developer'::character varying])::text[])`),
 	check("games_billing_mode_check", sql`(billing_mode)::text = ANY ((ARRAY['on_demand'::character varying, 'iap'::character varying, 'free'::character varying])::text[])`),
