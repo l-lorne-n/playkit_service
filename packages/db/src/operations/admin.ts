@@ -9,6 +9,7 @@ import {
   credit_transactions,
 } from "../schema/schema"
 import { AdminAction, AdminStats } from "../types"
+import { getLogsCount } from "./logs"
 
 // Admin Actions functions
 export async function createAdminAction(
@@ -115,7 +116,12 @@ export async function getAdminStats(requestingUserRole?: string): Promise<AdminS
 
     const activeGames = Number(activeGamesResult[0]?.count || 0)
 
-    const totalApiCalls = 0
+    // 请求日志计数来自 ClickHouse（未配置时安全地返回 0）。
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+    const [totalApiCalls, monthlyApiCalls] = await Promise.all([
+      getLogsCount({}),
+      getLogsCount({ since: thirtyDaysAgo }),
+    ])
 
     // 获取可用的Gift Code数量
     const availableGiftCodesResult = await db
@@ -148,9 +154,6 @@ export async function getAdminStats(requestingUserRole?: string): Promise<AdminS
       )
 
     const totalCreditsDistributed = Number(totalCreditsResult[0]?.total || 0)
-
-    // 获取本月API调用量
-    const monthlyApiCalls = 0
 
     return {
       totalUsers,
