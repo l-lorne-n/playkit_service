@@ -17,6 +17,8 @@ export const ADMIN_ACTION_LABELS: Record<string, string> = {
   game_delete: "删除游戏",
   game_discount_update: "更新折扣",
   game_transfer: "转移游戏",
+  game_host: "托管游戏",
+  game_unhost: "取消托管",
   user_wallet_adjust: "调整用户余额",
   user_wallet_status: "用户钱包启停",
   org_wallet_adjust: "调整组织余额",
