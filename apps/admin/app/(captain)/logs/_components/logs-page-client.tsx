@@ -47,6 +47,8 @@ import {
 import { useAction } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import { ADMIN_ACTION_LABELS, TARGET_TYPE_LABELS } from "@/lib/admin-action-labels"
+import { UserChip } from "@/components/shared/user-chip"
+import { OrgChip } from "@/components/shared/org-chip"
 import type {
   AdminActionRow,
   AdminActionsResult,
@@ -322,7 +324,13 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
       header: "管理员",
       width: "220px",
       cell: (row) =>
-        data.tab === "admin" ? renderUser(row.adminUserId, data.users) : null,
+        data.tab === "admin" ? (
+          <UserChip
+            userId={row.adminUserId}
+            name={data.users[row.adminUserId]?.displayName}
+            imageUrl={data.users[row.adminUserId]?.imageUrl}
+          />
+        ) : null,
     },
     {
       key: "action",
@@ -348,13 +356,19 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
       key: "target",
       header: "目标",
       cell: (row) => (
-        <div className="flex flex-col">
+        <div className="flex flex-col items-start gap-0.5">
           <Badge variant="outline" className="w-fit text-xs">
             {TARGET_TYPE_LABELS[row.targetType] ?? row.targetType}
           </Badge>
-          <span className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
-            {row.targetId}
-          </span>
+          {row.targetType === "user" ? (
+            <UserChip userId={row.targetId} />
+          ) : row.targetType === "organization" ? (
+            <OrgChip orgId={row.targetId} />
+          ) : (
+            <span className="truncate font-mono text-[10px] text-muted-foreground">
+              {row.targetId}
+            </span>
+          )}
         </div>
       ),
     },

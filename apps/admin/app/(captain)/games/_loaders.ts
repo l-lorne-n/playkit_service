@@ -21,7 +21,8 @@ export async function listGames(params: {
     status: params.status,
   })
 
-  const ownerIds = Array.from(new Set(games.map((g) => g.user_id)))
+  // owner_id 是多租户模型的权威所有者（games.user_id 已废弃）。
+  const ownerIds = Array.from(new Set(games.map((g) => g.owner_id ?? g.user_id)))
   const userMap = new Map<
     string,
     { display: string; email: string | null; image: string | null }
@@ -48,19 +49,20 @@ export async function listGames(params: {
   }
 
   const rows: GameRow[] = games.map((g) => {
-    const owner = userMap.get(g.user_id)
+    const ownerId = g.owner_id ?? g.user_id
+    const owner = userMap.get(ownerId)
     return {
       id: g.id,
       name: g.name,
       description: g.description ?? null,
-      userId: g.user_id,
+      userId: ownerId,
       createdAt: g.created_at ?? null,
       updatedAt: g.updated_at ?? null,
       isSuspended: Boolean(g.is_suspended),
       suspensionReason: g.suspension_reason ?? null,
       discountRate: Number(g.discount_rate ?? 1),
       isHosted: Boolean(g.is_hosted),
-      ownerDisplay: owner?.display ?? g.user_id,
+      ownerDisplay: owner?.display ?? ownerId,
       ownerEmail: owner?.email ?? null,
       ownerImage: owner?.image ?? null,
     }

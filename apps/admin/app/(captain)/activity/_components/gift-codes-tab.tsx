@@ -62,6 +62,7 @@ import {
   listGiftCodeRedemptionsAction,
 } from "../_actions"
 import type { GiftCodeRow, GiftCodeRedemptionRow } from "../_types"
+import { UserChip } from "@/components/shared/user-chip"
 
 type Props = {
   rows: GiftCodeRow[]
@@ -580,11 +581,7 @@ export function GiftCodesTab({ rows }: Props) {
                 {
                   key: "userId",
                   header: "用户",
-                  cell: (r) => (
-                    <code className="text-xs" title={r.userId}>
-                      {r.userId.slice(0, 18)}…
-                    </code>
-                  ),
+                  cell: (r) => <UserChip userId={r.userId} />,
                 },
                 {
                   key: "creditsReceived",

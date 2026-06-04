@@ -118,6 +118,25 @@ export async function adjustOrgWallet(
   }
 }
 
+/**
+ * 解析单个组织的简要信息（名称 / 头像），供 OrgChip 内联部件按需懒加载，
+ * 避免展示 raw org id。
+ */
+export async function getOrgBriefAction(
+  orgId: string,
+): Promise<ActionResult<{ id: string; name: string; imageUrl: string | null }>> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+  if (!orgId) return fail("VALIDATION", "缺少组织 ID")
+  try {
+    const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY! })
+    const org = await clerk.organizations.getOrganization({ organizationId: orgId })
+    return ok({ id: org.id, name: org.name, imageUrl: org.imageUrl ?? null })
+  } catch {
+    return fail("NOT_FOUND", "组织不存在")
+  }
+}
+
 export async function updateOrganizationAction(
   input: UpdateOrgInput,
 ): Promise<ActionResult<{ orgId: string }>> {
