@@ -47,6 +47,7 @@ import { formatDbTimestamp } from "@/lib/date-utils"
 import { ADMIN_ACTION_LABELS, TARGET_TYPE_LABELS } from "@/lib/admin-action-labels"
 import { UserChip } from "@/components/shared/user-chip"
 import { OrgChip } from "@/components/shared/org-chip"
+import { GameFilter } from "@/components/shared/game-filter"
 import type {
   AdminActionRow,
   AdminActionsResult,
@@ -61,7 +62,6 @@ type Props = {
   data: SystemLogsResult | AdminActionsResult | SystemEventsResult
   viewerRole: Roles
   canViewSystem: boolean
-  games: Array<{ id: string; name: string }>
 }
 
 const ALL_SENTINEL = "__all__"
@@ -170,7 +170,7 @@ function JsonViewer({ value }: { value: unknown }) {
   )
 }
 
-export function LogsPageClient({ data, canViewSystem, games }: Props) {
+export function LogsPageClient({ data, canViewSystem }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -455,30 +455,18 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
                 searchPlaceholder="搜索操作名称、IP、用户 ID……"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    value={
-                      (data.tab === "system" ? data.filters.gameId : "") ||
-                      ALL_SENTINEL
+                  <GameFilter
+                    selectedId={data.tab === "system" ? data.filters.gameId : ""}
+                    selectedName={
+                      data.tab === "system" ? data.filters.gameName : null
                     }
-                    onValueChange={(v) =>
+                    onSelect={(g) =>
                       updateSearchParams(
-                        { gameId: v === ALL_SENTINEL ? null : v },
+                        { gameId: g?.id ?? null },
                         { resetPage: true },
                       )
                     }
-                  >
-                    <SelectTrigger className="h-8 w-44 text-xs">
-                      <SelectValue placeholder="按游戏过滤" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL_SENTINEL}>全部游戏</SelectItem>
-                      {games.map((g) => (
-                        <SelectItem key={g.id} value={g.id}>
-                          {g.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  />
                   <Input
                     className="h-8 w-44 text-xs"
                     placeholder="按操作类型过滤"

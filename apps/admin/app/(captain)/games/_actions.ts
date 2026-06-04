@@ -9,6 +9,7 @@ import {
   hostGame,
   unhostGame,
   getGameById,
+  getAllGames,
   transferGameOwner,
 } from "@playkit/db"
 import {
@@ -33,6 +34,29 @@ const MANAGERS = [
   "super_admin",
   "creator",
 ] as const
+
+/**
+ * 防抖式游戏搜索（按名称 / id）。供 GameFilter 等选择器使用——平台游戏数以千计，
+ * 绝不应一次性拉全量做下拉。
+ */
+export async function searchGamesAction(
+  query: string,
+): Promise<ActionResult<{ id: string; name: string }[]>> {
+  const actor = await requireActorPlatformRole([
+    "maintainer",
+    ...MANAGERS,
+  ])
+  if (!isActor(actor)) return actor
+  const q = query.trim()
+  if (q.length < 2) return ok([])
+  try {
+    const { games } = await getAllGames({ page: 1, limit: 20, search: q })
+    return ok(games.map((g) => ({ id: g.id, name: g.name })))
+  } catch (err) {
+    console.error("[ACTION] searchGamesAction 失败", err)
+    return fail("INTERNAL", "搜索游戏失败")
+  }
+}
 
 export async function toggleSuspendGame(
   input: SuspendGameInput,

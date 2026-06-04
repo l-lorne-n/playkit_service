@@ -6,7 +6,6 @@ import {
   listAdminActions,
   listSystemEvents,
   listSystemLogs,
-  loadGamesList,
 } from "./_loaders"
 import { LogsPageClient } from "./_components/logs-page-client"
 
@@ -71,7 +70,7 @@ export default async function LogsPage({
   const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 50))
   const search = params.q ?? ""
 
-  const [data, games] = await Promise.all([
+  const data = await (
     effectiveTab === "system"
       ? listSystemLogs({
           page,
@@ -96,16 +95,13 @@ export default async function LogsPage({
           actionType: params.actionType ?? "",
           targetType: params.targetType ?? "",
           search,
-        }),
-    loadGamesList(),
-  ])
+        }))
 
   return (
     <LogsPageClient
       data={data}
       viewerRole={userRole}
       canViewSystem={canViewSystem}
-      games={games}
     />
   )
 }

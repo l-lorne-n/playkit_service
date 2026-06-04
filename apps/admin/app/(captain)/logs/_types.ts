@@ -39,6 +39,8 @@ export type SystemLogsResult = {
   users: Record<string, LogUserInfo>
   filters: {
     gameId: string
+    /** 已选游戏名（loader 解析单个游戏，避免拉全量做下拉）。 */
+    gameName: string | null
     action: string
     userId: string
     search: string

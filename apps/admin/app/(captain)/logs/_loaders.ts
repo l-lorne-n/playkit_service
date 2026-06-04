@@ -3,7 +3,7 @@ import "server-only"
 import { createClerkClient } from "@clerk/nextjs/server"
 import {
   getAdminActions,
-  getAllGames,
+  getGameById,
   getLogs,
   getLogsCount,
   getSystemEvents,
@@ -52,16 +52,14 @@ async function loadUsers(
   }
 }
 
-/** 加载游戏列表（供筛选下拉框使用）。 */
-export async function loadGamesList(): Promise<
-  Array<{ id: string; name: string }>
-> {
+/** 解析单个已选游戏的名称（用于筛选器回显），避免拉全量游戏。 */
+async function resolveGameName(gameId: string): Promise<string | null> {
+  if (!gameId) return null
   try {
-    const { games } = await getAllGames({ page: 1, limit: 1000, search: "" })
-    return games.map((g) => ({ id: g.id, name: g.name }))
-  } catch (err) {
-    console.error("[LOADER] loadGamesList failed", err)
-    return []
+    const game = await getGameById(gameId)
+    return game?.name ?? null
+  } catch {
+    return null
   }
 }
 
@@ -128,7 +126,10 @@ export async function listSystemLogs(params: {
       })
     : rows
 
-  const users = await loadUsers(rows.map((r) => r.userId))
+  const [users, gameName] = await Promise.all([
+    loadUsers(rows.map((r) => r.userId)),
+    resolveGameName(gameId),
+  ])
 
   return {
     tab: "system",
@@ -137,7 +138,7 @@ export async function listSystemLogs(params: {
     page,
     pageSize,
     users,
-    filters: { gameId, userId, action, search },
+    filters: { gameId, gameName, userId, action, search },
   }
 }
 
