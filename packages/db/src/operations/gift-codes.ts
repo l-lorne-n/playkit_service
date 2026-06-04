@@ -182,6 +182,15 @@ export async function redeemGiftCode(
   }
 }
 
+export async function getGiftCodeById(giftCodeId: string): Promise<GiftCode | undefined> {
+  const rows = await db
+    .select()
+    .from(gift_codes)
+    .where(eq(gift_codes.id, giftCodeId))
+    .limit(1)
+  return rows[0] as GiftCode | undefined
+}
+
 export async function getGiftCodes(createdBy?: string): Promise<GiftCode[]> {
   if (createdBy) {
     return await db

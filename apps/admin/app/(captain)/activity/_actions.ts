@@ -7,6 +7,7 @@ import {
   deactivateGiftCode,
   reactivateGiftCode,
   updateGiftCode,
+  getGiftCodeById,
   getGiftCodeRedemptions,
   developer_gift_claims,
   developer_gift_types,
@@ -152,6 +153,17 @@ export async function updateGiftCodeAction(
   const data = parsed.data
 
   try {
+    // 不允许把最大使用次数改到低于已使用次数，否则破坏容量不变量（如 10/1）。
+    const existing = await getGiftCodeById(data.id)
+    if (!existing) return fail("NOT_FOUND", "礼品码不存在")
+    const currentUses = Number(existing.current_uses ?? 0)
+    if (data.maxUses < currentUses) {
+      return fail(
+        "VALIDATION",
+        `最大使用次数不能小于已使用次数（${currentUses}）`,
+      )
+    }
+
     // undefined = 保持不变；null = 永不过期；string = 新的过期时间
     let expiresAt: string | null | undefined = undefined
     if (data.expiresInDays === 0) {

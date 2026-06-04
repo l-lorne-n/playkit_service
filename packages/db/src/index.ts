@@ -38,6 +38,7 @@ export {
   createGiftCode,
   redeemGiftCode,
   getGiftCodes,
+  getGiftCodeById,
   getGiftCodeRedemptions,
   deactivateGiftCode,
   updateGiftCode,

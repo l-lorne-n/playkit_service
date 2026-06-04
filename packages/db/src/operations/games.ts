@@ -307,7 +307,11 @@ export async function getAllGames(filters: {
 
     if (status === "suspended") conditions.push(eq(games.is_suspended, true))
     else if (status === "hosted") conditions.push(eq(games.is_hosted, true))
-    else if (status === "active") conditions.push(eq(games.is_suspended, false))
+    else if (status === "active") {
+      // “正常” = 未暂停且未托管，与列表里的状态分桶（已暂停/已托管/正常）一致
+      conditions.push(eq(games.is_suspended, false))
+      conditions.push(eq(games.is_hosted, false))
+    }
 
     const whereClause = and(...conditions)
 
