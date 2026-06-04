@@ -210,6 +210,23 @@ export const admin_actions = pgTable("admin_actions", {
 	index("idx_admin_actions_target").using("btree", table.target_type.asc().nullsLast().op("text_ops"), table.target_id.asc().nullsLast().op("text_ops")),
 ]);
 
+// 系统发起的非员工平台事件（角色自动升级、Clerk 角色同步、离组吊销令牌、edu 升级、
+// onboarding 等）。与 admin_actions（员工审计）分开，避免污染审计视图。
+export const system_events = pgTable("system_events", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	event_type: varchar({ length: 100 }).notNull(),
+	actor: varchar({ length: 255 }).notNull().default('system'),
+	subject_user_id: varchar({ length: 255 }),
+	target_type: varchar({ length: 50 }),
+	target_id: varchar({ length: 255 }),
+	details: jsonb(),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+	index("idx_system_events_created").using("btree", table.created_at.desc().nullsLast().op("timestamptz_ops")),
+	index("idx_system_events_subject").using("btree", table.subject_user_id.asc().nullsLast().op("text_ops")),
+	index("idx_system_events_type").using("btree", table.event_type.asc().nullsLast().op("text_ops")),
+]);
+
 export const _deprecated_user_credits = pgTable("_deprecated_user_credits", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	user_id: varchar({ length: 255 }).notNull(),

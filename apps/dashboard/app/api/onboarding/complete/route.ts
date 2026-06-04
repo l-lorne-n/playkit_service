@@ -13,7 +13,7 @@
 
 import { auth, clerkClient } from "@clerk/nextjs/server"
 import { NextResponse } from "next/server"
-import { ensureUser, completeSurvey, updateUserPreferences, createDeveloperAccount, getDeveloperAccount } from "@playkit/db"
+import { ensureUser, completeSurvey, updateUserPreferences, createDeveloperAccount, getDeveloperAccount, recordSystemEvent } from "@playkit/db"
 import type { SurveyResponsesV1 } from "@playkit/db"
 import { mapSurveyToPreferences, isSurveyComplete } from "@/lib/survey/mapper"
 import { captureApiError } from "@playkit/common/sentry"
@@ -68,8 +68,15 @@ export async function POST(request: Request) {
       await createDeveloperAccount(userId)
     }
 
-    // 4) Audit trail (only when an actual promotion happened).
+    // 4) 记录系统事件：用户经 onboarding 自助升级为 developer（任何 player 均可，非员工操作）
     if (promoted) {
+      await recordSystemEvent({
+        eventType: "developer_self_upgrade",
+        subjectUserId: userId,
+        targetType: "user",
+        targetId: userId,
+        details: { role: "developer", source: "onboarding", from: currentRole },
+      })
     }
 
     return NextResponse.json({ success: true, promoted })

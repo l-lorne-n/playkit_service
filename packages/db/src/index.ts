@@ -203,6 +203,13 @@ export {
   getLogsByBilledTo,
 } from "./operations/logs"
 
+// 系统事件（非员工平台事件）
+export {
+  recordSystemEvent,
+  getSystemEvents,
+  type SystemEvent,
+} from "./operations/system-events"
+
 // Export role management functions
 export {
   syncUserRole,
