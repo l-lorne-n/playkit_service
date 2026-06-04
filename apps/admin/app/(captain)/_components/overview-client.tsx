@@ -2,9 +2,6 @@
 
 import Link from "next/link"
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Card,
   CardContent,
   CardDescription,
@@ -22,6 +19,8 @@ import {
 } from "lucide-react"
 import { formatRelativeTime } from "@/lib/date-utils"
 import { actionLabel, targetLabel } from "@/lib/admin-action-labels"
+import { UserChip } from "@/components/shared/user-chip"
+import { OrgChip } from "@/components/shared/org-chip"
 import type { AdminOverview } from "../_loaders"
 
 type CardColor = "blue" | "green" | "sky" | "orange"
@@ -110,22 +109,26 @@ export function OverviewClient({ overview }: { overview: AdminOverview }) {
             <ul className="divide-y">
               {recentActions.map((a) => {
                 const actor = actors[a.adminUserId]
-                const name = actor?.displayName ?? a.adminUserId.slice(0, 12)
                 return (
                   <li key={a.id} className="flex items-center gap-3 py-2.5">
-                    <Avatar className="h-7 w-7">
-                      <AvatarImage src={actor?.imageUrl ?? undefined} />
-                      <AvatarFallback className="text-xs">
-                        {name.charAt(0).toUpperCase() || "?"}
-                      </AvatarFallback>
-                    </Avatar>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm">
-                        <span className="font-medium">{name}</span>{" "}
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm">
+                        <UserChip
+                          userId={a.adminUserId}
+                          name={actor?.displayName}
+                          imageUrl={actor?.imageUrl}
+                        />
                         <span className="text-muted-foreground">{actionLabel(a.actionType)}</span>
                       </div>
-                      <div className="truncate text-xs text-muted-foreground">
-                        {targetLabel(a.targetType)} · {a.targetId}
+                      <div className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+                        <span>{targetLabel(a.targetType)} ·</span>
+                        {a.targetType === "user" ? (
+                          <UserChip userId={a.targetId} />
+                        ) : a.targetType === "organization" ? (
+                          <OrgChip orgId={a.targetId} />
+                        ) : (
+                          <span className="truncate">{a.targetId}</span>
+                        )}
                       </div>
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground">

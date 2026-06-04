@@ -11,9 +11,6 @@ import {
   RefreshCw,
 } from "lucide-react"
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Badge,
   Button,
   Card,
@@ -69,22 +66,18 @@ const ALL_SENTINEL = "__all__"
 
 function renderUser(userId: string, users: Record<string, LogUserInfo>) {
   const info = users[userId]
-  const display = info?.displayName ?? userId.slice(0, 12)
-  const fallback = display.charAt(0).toUpperCase() || "?"
   return (
-    <div className="flex items-center gap-2">
-      <Avatar className="h-6 w-6">
-        <AvatarImage src={info?.imageUrl ?? undefined} />
-        <AvatarFallback className="text-xs">{fallback}</AvatarFallback>
-      </Avatar>
-      <div className="min-w-0">
-        <div className="truncate text-xs font-medium">{display}</div>
-        {info?.email ? (
-          <div className="truncate text-[10px] text-muted-foreground">
-            {info.email}
-          </div>
-        ) : null}
-      </div>
+    <div className="min-w-0">
+      <UserChip
+        userId={userId}
+        name={info?.displayName}
+        imageUrl={info?.imageUrl}
+      />
+      {info?.email ? (
+        <div className="truncate pt-0.5 text-[10px] text-muted-foreground">
+          {info.email}
+        </div>
+      ) : null}
     </div>
   )
 }

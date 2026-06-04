@@ -249,12 +249,8 @@ export function GiftCodesTab({ rows }: Props) {
     {
       key: "createdBy",
       header: "创建者",
-      width: "130px",
-      cell: (row) => (
-        <code className="text-xs" title={row.createdBy}>
-          {row.createdBy.slice(0, 12)}…
-        </code>
-      ),
+      width: "150px",
+      cell: (row) => <UserChip userId={row.createdBy} />,
     },
     {
       key: "actions",
