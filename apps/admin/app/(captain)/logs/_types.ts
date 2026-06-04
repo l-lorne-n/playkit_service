@@ -1,4 +1,4 @@
-export type LogTab = "system" | "admin"
+export type LogTab = "system" | "admin" | "events"
 
 export type SystemLogRow = {
   id: string
@@ -55,6 +55,23 @@ export type AdminActionsResult = {
     adminUserId: string
     actionType: string
     targetType: string
+    search: string
+  }
+}
+
+/**
+ * 系统事件（system_events）。复用 AdminActionRow 的行形状以共享审计列与详情抽屉：
+ * adminUserId←actor, actionType←event_type, targetType/targetId←target(或 subject)。
+ */
+export type SystemEventsResult = {
+  tab: "events"
+  rows: AdminActionRow[]
+  page: number
+  pageSize: number
+  users: Record<string, LogUserInfo>
+  filters: {
+    eventType: string
+    subjectUserId: string
     search: string
   }
 }

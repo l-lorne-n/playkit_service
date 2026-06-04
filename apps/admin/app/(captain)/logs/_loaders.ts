@@ -1,11 +1,18 @@
 import "server-only"
 
 import { createClerkClient } from "@clerk/nextjs/server"
-import { getAdminActions, getAllGames, getLogs, getLogsCount } from "@playkit/db"
+import {
+  getAdminActions,
+  getAllGames,
+  getLogs,
+  getLogsCount,
+  getSystemEvents,
+} from "@playkit/db"
 import type {
   AdminActionRow,
   AdminActionsResult,
   LogUserInfo,
+  SystemEventsResult,
   SystemLogRow,
   SystemLogsResult,
 } from "./_types"
@@ -195,5 +202,64 @@ export async function listAdminActions(params: {
     pageSize,
     users,
     filters: { adminUserId, actionType, targetType, search },
+  }
+}
+
+/**
+ * 读取系统事件（system_events，Postgres）。映射为 AdminActionRow 形状以复用审计列：
+ * adminUserId←actor, actionType←event_type, targetType/targetId←target(或 subject)。
+ */
+export async function listSystemEvents(params: {
+  page: number
+  pageSize: number
+  eventType: string
+  subjectUserId: string
+  search: string
+}): Promise<SystemEventsResult> {
+  const { page, pageSize, eventType, subjectUserId, search } = params
+  const offset = (Math.max(1, page) - 1) * pageSize
+
+  const events = await getSystemEvents({
+    eventType: eventType || undefined,
+    subjectUserId: subjectUserId || undefined,
+    limit: pageSize,
+    offset,
+  })
+
+  const rows: AdminActionRow[] = events.map((e) => ({
+    id: e.id,
+    adminUserId: e.actor,
+    actionType: e.event_type,
+    targetType: e.target_type ?? "user",
+    targetId: e.target_id ?? e.subject_user_id ?? "",
+    details: e.details,
+    createdAt: e.created_at ?? "",
+  }))
+
+  const filtered = search
+    ? rows.filter((r) => {
+        const q = search.toLowerCase()
+        if (r.actionType.toLowerCase().includes(q)) return true
+        if (r.targetId.toLowerCase().includes(q)) return true
+        if (r.adminUserId.toLowerCase().includes(q)) return true
+        const detailsStr =
+          r.details == null ? "" : JSON.stringify(r.details).toLowerCase()
+        return detailsStr.includes(q)
+      })
+    : rows
+
+  // 解析 actor + 目标用户（system actor 由 UserChip 渲染为「系统自动化」）。
+  const users = await loadUsers([
+    ...rows.map((r) => r.adminUserId),
+    ...rows.filter((r) => r.targetType === "user").map((r) => r.targetId),
+  ])
+
+  return {
+    tab: "events",
+    rows: filtered,
+    page,
+    pageSize,
+    users,
+    filters: { eventType, subjectUserId, search },
   }
 }

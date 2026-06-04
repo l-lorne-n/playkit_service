@@ -11,8 +11,8 @@ import { writeAudit } from "@playkit/console/server"
  * 刷新时记录审计日志，避免未追踪的查看行为。
  */
 export async function refreshLogsAction(
-  input: { tab: "system" | "admin" },
-): Promise<ActionResult<{ tab: "system" | "admin" }>> {
+  input: { tab: "system" | "admin" | "events" },
+): Promise<ActionResult<{ tab: "system" | "admin" | "events" }>> {
   const actor = await requireActorPlatformRole([
     "maintainer",
     "administrator",
@@ -21,7 +21,11 @@ export async function refreshLogsAction(
   ])
   if (!isActor(actor)) return actor
 
-  if (input.tab !== "system" && input.tab !== "admin") {
+  if (
+    input.tab !== "system" &&
+    input.tab !== "admin" &&
+    input.tab !== "events"
+  ) {
     return fail("VALIDATION", "无效的日志类型")
   }
 
