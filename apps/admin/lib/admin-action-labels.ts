@@ -45,6 +45,8 @@ export const ADMIN_ACTION_LABELS: Record<string, string> = {
   recharge_promotion_update: "更新充值活动",
   recharge_promotion_delete: "删除充值活动",
   recharge_promotion_toggle: "切换充值活动",
+  recharge_promotion_activate: "启用充值活动",
+  recharge_promotion_deactivate: "停用充值活动",
   gift_type_create: "创建礼物类型",
   gift_type_update: "更新礼物类型",
   gift_type_disable: "禁用礼物类型",
