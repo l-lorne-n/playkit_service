@@ -14,8 +14,12 @@ import {
 import {
   AdjustOrgWalletSchema,
   UpdateOverdraftSchema,
+  UpdateOrgSchema,
+  RemoveOrgMemberSchema,
   type AdjustOrgWalletInput,
   type UpdateOverdraftInput,
+  type UpdateOrgInput,
+  type RemoveOrgMemberInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
 import { requireActorPlatformRole, isActor } from "@playkit/console/server"
@@ -111,6 +115,89 @@ export async function adjustOrgWallet(
       return fail("VALIDATION", "扣减金额超过当前余额")
     console.error("[ACTION] adjustOrgWallet 失败", err)
     return fail("INTERNAL", "余额调整失败")
+  }
+}
+
+/**
+ * 解析单个组织的简要信息（名称 / 头像），供 OrgChip 内联部件按需懒加载，
+ * 避免展示 raw org id。
+ */
+export async function getOrgBriefAction(
+  orgId: string,
+): Promise<ActionResult<{ id: string; name: string; imageUrl: string | null }>> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+  if (!orgId) return fail("VALIDATION", "缺少组织 ID")
+  try {
+    const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY! })
+    const org = await clerk.organizations.getOrganization({ organizationId: orgId })
+    return ok({ id: org.id, name: org.name, imageUrl: org.imageUrl ?? null })
+  } catch {
+    return fail("NOT_FOUND", "组织不存在")
+  }
+}
+
+export async function updateOrganizationAction(
+  input: UpdateOrgInput,
+): Promise<ActionResult<{ orgId: string }>> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(UpdateOrgSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY! })
+    await clerk.organizations.updateOrganization(data.orgId, {
+      name: data.name,
+      ...(data.slug ? { slug: data.slug } : {}),
+    })
+    await writeAudit(actor, {
+      action: "org_update",
+      targetType: "organization",
+      targetId: data.orgId,
+      details: { name: data.name, slug: data.slug ?? null },
+    })
+    return ok({ orgId: data.orgId })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : ""
+    if (msg.toLowerCase().includes("slug"))
+      return fail("VALIDATION", "slug 已被占用或无效")
+    console.error("[ACTION] updateOrganizationAction 失败", err)
+    return fail("INTERNAL", "更新组织失败")
+  }
+}
+
+export async function removeOrgMemberAction(
+  input: RemoveOrgMemberInput,
+): Promise<ActionResult<{ orgId: string; userId: string }>> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(RemoveOrgMemberSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY! })
+    await clerk.organizations.deleteOrganizationMembership({
+      organizationId: data.orgId,
+      userId: data.userId,
+    })
+    await writeAudit(actor, {
+      action: "org_member_remove",
+      targetType: "organization",
+      targetId: data.orgId,
+      details: { removedUserId: data.userId },
+    })
+    return ok({ orgId: data.orgId, userId: data.userId })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : ""
+    if (msg.toLowerCase().includes("last") || msg.toLowerCase().includes("admin"))
+      return fail("VALIDATION", "无法移除组织最后一名管理员")
+    console.error("[ACTION] removeOrgMemberAction 失败", err)
+    return fail("INTERNAL", "移除成员失败")
   }
 }
 

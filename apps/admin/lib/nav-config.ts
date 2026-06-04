@@ -4,6 +4,7 @@ import {
   Bell,
   Bot,
   Building2,
+  Database,
   Gamepad2,
   Gift,
   Key,
@@ -42,6 +43,7 @@ export const ADVANCED_NAV: NavItem[] = [
   { href: "/failover", title: "熔断与降级", icon: Zap, description: "熔断与全局兜底" },
   { href: "/notifications", title: "系统通知", icon: Bell, description: "全局通知管理" },
   { href: "/registered-clients", title: "注册客户端", icon: KeyRound, description: "API 客户端和 auto-consent" },
+  { href: "/debug", title: "连接诊断", icon: Database, description: "ClickHouse 连接与日志表自检" },
 ]
 
 export const ADVANCED_ROLES: UserRole[] = ["administrator", "super_admin", "creator"]

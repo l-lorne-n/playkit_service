@@ -37,3 +37,11 @@ export type UserGameRow = {
   isHosted: boolean
   createdAt: string | null
 }
+
+export type UserSearchRow = {
+  id: string
+  fullName: string
+  email: string | null
+  imageUrl: string | null
+  role: string
+}

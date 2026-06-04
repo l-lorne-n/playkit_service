@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   AlertTriangle,
+  ArrowLeftRight,
   PauseCircle,
   Pencil,
   PlayCircle,
@@ -11,9 +12,6 @@ import {
   Trash2,
 } from "lucide-react"
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Badge,
   Button,
   Card,
@@ -55,8 +53,13 @@ import {
   deleteGameAction,
   toggleSuspendGame,
   toggleHostGame,
+  transferGameAction,
   updateDiscountAction,
 } from "../_actions"
+import { UserPicker } from "@/components/shared/user-picker"
+import { UserChip } from "@/components/shared/user-chip"
+import { OrgChip } from "@/components/shared/org-chip"
+import type { UserSearchRow } from "@/app/(captain)/users/_types"
 
 type GameStatus = "all" | "active" | "suspended" | "hosted"
 
@@ -97,6 +100,13 @@ export function GamesPageClient({
   const [hostTarget, setHostTarget] = React.useState<GameRow | null>(null)
   const [hostReason, setHostReason] = React.useState("")
   const [unhostTarget, setUnhostTarget] = React.useState<GameRow | null>(null)
+  const [transferTarget, setTransferTarget] = React.useState<GameRow | null>(
+    null,
+  )
+  const [transferUser, setTransferUser] = React.useState<UserSearchRow | null>(
+    null,
+  )
+  const [transferReason, setTransferReason] = React.useState("")
 
   const discountAction = useAction(updateDiscountAction, {
     successToast: "折扣率已更新",
@@ -111,6 +121,14 @@ export function GamesPageClient({
     onSuccess: () => {
       setHostTarget(null)
       setHostReason("")
+    },
+  })
+  const transferAction = useAction(transferGameAction, {
+    successToast: "游戏已转移",
+    onSuccess: () => {
+      setTransferTarget(null)
+      setTransferUser(null)
+      setTransferReason("")
     },
   })
 
@@ -134,21 +152,25 @@ export function GamesPageClient({
       key: "owner",
       header: "开发者",
       cell: (row) => (
-        <div className="flex items-center gap-2">
-          <Avatar className="h-7 w-7">
-            <AvatarImage src={row.ownerImage ?? undefined} />
-            <AvatarFallback>
-              {row.ownerDisplay.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <div className="truncate text-sm">{row.ownerDisplay}</div>
-            {row.ownerEmail ? (
-              <div className="truncate text-xs text-muted-foreground">
-                {row.ownerEmail}
-              </div>
-            ) : null}
-          </div>
+        <div className="min-w-0">
+          {row.ownerType === "org" ? (
+            <OrgChip
+              orgId={row.userId}
+              name={row.ownerDisplay}
+              imageUrl={row.ownerImage}
+            />
+          ) : (
+            <UserChip
+              userId={row.userId}
+              name={row.ownerDisplay}
+              imageUrl={row.ownerImage}
+            />
+          )}
+          {row.ownerEmail ? (
+            <div className="truncate pt-0.5 text-xs text-muted-foreground">
+              {row.ownerEmail}
+            </div>
+          ) : null}
         </div>
       ),
     },
@@ -296,6 +318,21 @@ export function GamesPageClient({
               <Server className="h-4 w-4 text-muted-foreground" />
             )}
           </Button>
+          {canDelete ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation()
+                setTransferTarget(row)
+                setTransferUser(null)
+                setTransferReason("")
+              }}
+              title="转移游戏"
+            >
+              <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
+            </Button>
+          ) : null}
           {canDelete ? (
             <Button
               variant="ghost"
@@ -492,6 +529,72 @@ export function GamesPageClient({
           }
           successToast="已取消托管"
         />
+      ) : null}
+
+      {transferTarget ? (
+        <Dialog
+          open
+          onOpenChange={(o) => {
+            if (!o && !transferAction.isPending) {
+              setTransferTarget(null)
+              setTransferUser(null)
+              setTransferReason("")
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>转移游戏</DialogTitle>
+              <DialogDescription>
+                将 <strong>{transferTarget.name}</strong> 转移给另一个用户。当前所有者：
+                <span className="font-mono">{transferTarget.ownerDisplay}</span>
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="space-y-3">
+              <UserPicker
+                selected={transferUser}
+                onSelect={setTransferUser}
+                excludeId={transferTarget.userId}
+              />
+              <Textarea
+                placeholder="转移原因（可选）"
+                rows={2}
+                maxLength={500}
+                value={transferReason}
+                onChange={(e) => setTransferReason(e.target.value)}
+              />
+            </DialogBody>
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button
+                variant="outline"
+                disabled={transferAction.isPending}
+                onClick={() => {
+                  setTransferTarget(null)
+                  setTransferUser(null)
+                  setTransferReason("")
+                }}
+              >
+                取消
+              </Button>
+              <Button
+                disabled={transferAction.isPending || !transferUser}
+                onClick={() =>
+                  transferUser &&
+                  transferAction.run({
+                    gameId: transferTarget.id,
+                    toUserId: transferUser.id,
+                    reason: transferReason.trim(),
+                  })
+                }
+              >
+                {transferAction.isPending ? (
+                  <InlineSpinner size="sm" className="mr-1" />
+                ) : null}
+                确认转移
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       ) : null}
 
       {hostTarget ? (
