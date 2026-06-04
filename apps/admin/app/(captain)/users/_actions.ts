@@ -21,6 +21,7 @@ import {
   type UpdateUserRoleInput,
   type WalletStatusInput,
 } from "./_schemas"
+import type { UserSearchRow } from "./_types"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
 import { requireActorPlatformRole, isActor } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
@@ -34,6 +35,51 @@ const MANAGERS: Roles[] = [
   "super_admin",
   "creator",
 ]
+
+/**
+ * 搜索用户（替代已删除的 /api/admin/users/search GET 路由）。
+ * 供选择用户的场景复用，如转移游戏的「选择新主人」。
+ */
+export async function searchUsersAction(
+  query: string,
+): Promise<ActionResult<UserSearchRow[]>> {
+  const actor = await requireActorPlatformRole(MANAGERS)
+  if (!isActor(actor)) return actor
+
+  const q = (query ?? "").trim()
+  if (q.length < 2) return ok([])
+
+  try {
+    const cc = clerk()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let users: any[] = []
+    if (q.startsWith("user_")) {
+      try {
+        users = [await cc.users.getUser(q)]
+      } catch {
+        users = []
+      }
+    } else {
+      const res = await cc.users.getUserList({ query: q, limit: 20 })
+      users = res.data
+    }
+    return ok(
+      users.map((u) => ({
+        id: u.id,
+        fullName:
+          `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() ||
+          u.emailAddresses?.[0]?.emailAddress ||
+          u.id,
+        email: u.emailAddresses?.[0]?.emailAddress ?? null,
+        imageUrl: u.imageUrl ?? null,
+        role: (u.publicMetadata?.role ?? "player") as string,
+      })),
+    )
+  } catch (err) {
+    console.error("[ACTION] searchUsersAction 失败", err)
+    return fail("INTERNAL", "搜索用户失败")
+  }
+}
 
 export async function updateUserRole(
   input: UpdateUserRoleInput,

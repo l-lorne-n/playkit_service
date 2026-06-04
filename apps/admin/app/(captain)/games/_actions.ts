@@ -8,16 +8,20 @@ import {
   updateGameDiscountRate,
   hostGame,
   unhostGame,
+  getGameById,
+  createGameTransfer,
 } from "@playkit/db"
 import {
   DeleteGameSchema,
   SuspendGameSchema,
   UpdateDiscountSchema,
   ToggleHostSchema,
+  TransferGameSchema,
   type DeleteGameInput,
   type SuspendGameInput,
   type UpdateDiscountInput,
   type ToggleHostInput,
+  type TransferGameInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
 import { requireActorPlatformRole, isActor } from "@playkit/console/server"
@@ -120,6 +124,50 @@ export async function toggleHostGame(
   } catch (err) {
     console.error("[ACTION] toggleHostGame 失败", err)
     return fail("INTERNAL", data.hosted ? "托管失败" : "取消托管失败")
+  }
+}
+
+export async function transferGameAction(
+  input: TransferGameInput,
+): Promise<ActionResult<{ gameId: string }>> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(TransferGameSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    const game = await getGameById(data.gameId)
+    if (!game) return fail("NOT_FOUND", "游戏不存在")
+    if (game.user_id === data.toUserId)
+      return fail("VALIDATION", "不能转移给当前所有者")
+
+    await createGameTransfer(
+      data.gameId,
+      game.user_id,
+      data.toUserId,
+      actor.userId,
+      data.reason?.trim() || undefined,
+    )
+
+    await writeAudit(actor, {
+      action: "game_transfer",
+      targetType: "game",
+      targetId: data.gameId,
+      details: {
+        fromUserId: game.user_id,
+        toUserId: data.toUserId,
+        reason: data.reason ?? null,
+      },
+    })
+
+    updateTag("games")
+    revalidatePath("/games")
+    return ok({ gameId: data.gameId })
+  } catch (err) {
+    console.error("[ACTION] transferGameAction 失败", err)
+    return fail("INTERNAL", "转移游戏失败")
   }
 }
 
