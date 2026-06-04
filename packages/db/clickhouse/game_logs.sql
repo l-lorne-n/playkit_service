@@ -4,8 +4,12 @@
 --   写入：apps/api、apps/dashboard、apps/player（createLog → insertEvents，async insert）
 --   查询：apps/admin（getLogs / getLogsCount / getLogsByBilledTo）
 --
--- 在目标数据库（CLICKHOUSE_DATABASE）中执行一次即可。
+-- 在目标数据库（CLICKHOUSE_DATABASE，例如 playkit_logs）中执行一次即可。
 -- 表名需与 CLICKHOUSE_LOGS_TABLE 一致（默认 game_logs）。
+-- 推荐用专用库而非 default：
+--   CREATE DATABASE IF NOT EXISTS playkit_logs;
+-- 然后带 ?database=playkit_logs（或 --database playkit_logs）执行下面的建表语句，
+-- 表会建在 playkit_logs 里（语句本身不写死库名，跟随连接所选库）。
 
 CREATE TABLE IF NOT EXISTS game_logs
 (

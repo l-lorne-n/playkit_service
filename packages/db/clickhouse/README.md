@@ -5,15 +5,34 @@ PlayKit 的请求/游戏日志由自有 ClickHouse 实例承载（替代 Axiom�
 
 ## 一次性建表
 
-在目标数据库执行 [`game_logs.sql`](./game_logs.sql)：
+推荐用专用库（而非 `default`）。先建库，再带 `?database=playkit_logs` 执行
+[`game_logs.sql`](./game_logs.sql)（建表语句不写死库名，跟随连接所选库）：
 
 ```bash
-clickhouse-client --host <host> --database <db> < game_logs.sql
-# 或经 HTTPS：
-curl -sS "$CLICKHOUSE_URL/?database=$CLICKHOUSE_DATABASE" \
+# 1) 建专用库（仅一次）
+curl -sS "$CLICKHOUSE_URL/" \
+  -H "CF-Access-Client-Id: $CLICKHOUSE_CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CLICKHOUSE_CF_ACCESS_CLIENT_SECRET" \
+  --user "$CLICKHOUSE_USER:$CLICKHOUSE_PASSWORD" \
+  --data-binary "CREATE DATABASE IF NOT EXISTS playkit_logs"
+
+# 2) 在该库建表
+curl -sS "$CLICKHOUSE_URL/?database=playkit_logs" \
+  -H "CF-Access-Client-Id: $CLICKHOUSE_CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CLICKHOUSE_CF_ACCESS_CLIENT_SECRET" \
   --user "$CLICKHOUSE_USER:$CLICKHOUSE_PASSWORD" \
   --data-binary @game_logs.sql
+
+# 3) 验证
+curl -sS "$CLICKHOUSE_URL/?database=playkit_logs" \
+  -H "CF-Access-Client-Id: $CLICKHOUSE_CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CLICKHOUSE_CF_ACCESS_CLIENT_SECRET" \
+  --user "$CLICKHOUSE_USER:$CLICKHOUSE_PASSWORD" \
+  --data-binary "SHOW TABLES FROM playkit_logs"   # 期望输出: game_logs
 ```
+
+> 不要 `DROP DATABASE default`——它是 ClickHouse 的隐式默认库，删了无益且可能引发问题；
+> 留空不用即可。若 `default` 里有误建的旧表，单独 `DROP TABLE IF EXISTS default.game_logs;`。
 
 ## 环境变量
 
@@ -25,7 +44,7 @@ curl -sS "$CLICKHOUSE_URL/?database=$CLICKHOUSE_DATABASE" \
 | 变量 | 必填 | 说明 |
 | --- | --- | --- |
 | `CLICKHOUSE_URL` | ✅ | 形如 `https://host:8443`（HTTP 接口，serverless 友好） |
-| `CLICKHOUSE_DATABASE` | ✅ | 目标数据库名 |
+| `CLICKHOUSE_DATABASE` | ✅ | 目标数据库名，推荐 `playkit_logs`（勿用 `default`） |
 | `CLICKHOUSE_USER` | 否 | 默认 `default` |
 | `CLICKHOUSE_PASSWORD` | 否 | 无认证可留空 |
 | `CLICKHOUSE_LOGS_TABLE` | 否 | 默认 `game_logs` |
