@@ -203,6 +203,13 @@ export {
   getLogsByBilledTo,
 } from "./operations/logs"
 
+// ClickHouse 连接自检（admin 调试页用）
+export {
+  runClickhouseDiagnostics,
+  isClickhouseConfigured,
+  type ClickhouseDiagnostics,
+} from "./clickhouse"
+
 // Export role management functions
 export {
   syncUserRole,
