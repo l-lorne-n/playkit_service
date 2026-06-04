@@ -1458,18 +1458,32 @@
                 "runtime": "Runtime"
               },
               "item": {
-                "game.read": "View game settings",
-                "game.edit": "Edit game settings",
-                "game.delete": "Delete game",
-                "members.read": "View collaborators",
-                "members.manage": "Invite, change role, remove",
-                "token.read": "List tokens",
-                "token.create": "Create new tokens",
-                "token.revoke": "Revoke any token",
-                "logs.read": "Read audit logs",
-                "spend.read": "Read spend reports",
-                "activity.read": "Read activity charts",
-                "ai.call": "Call AI endpoints (SDK)"
+                "game": {
+                  "read": "View game settings",
+                  "edit": "Edit game settings",
+                  "delete": "Delete game"
+                },
+                "members": {
+                  "read": "View collaborators",
+                  "manage": "Invite, change role, remove"
+                },
+                "token": {
+                  "read": "List tokens",
+                  "create": "Create new tokens",
+                  "revoke": "Revoke any token"
+                },
+                "logs": {
+                  "read": "Read audit logs"
+                },
+                "spend": {
+                  "read": "Read spend reports"
+                },
+                "activity": {
+                  "read": "Read activity charts"
+                },
+                "ai": {
+                  "call": "Call AI endpoints (SDK)"
+                }
               }
             }
           },

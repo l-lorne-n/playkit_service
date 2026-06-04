@@ -16,10 +16,10 @@ export const credit_transactions = pgTable("credit_transactions", {
 	related_data: jsonb(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_credit_transactions_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_credit_transactions_type").using("btree", table.transaction_type.asc().nullsLast().op("text_ops")),
-	index("idx_credit_transactions_user_created").using("btree", table.user_id.asc().nullsLast().op("text_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_credit_transactions_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_credit_transactions_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_credit_transactions_type").using("btree", table.transaction_type.asc().nullsLast()),
+	index("idx_credit_transactions_user_created").using("btree", table.user_id.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	index("idx_credit_transactions_user_id").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -63,19 +63,19 @@ export const games = pgTable("games", {
 	block_player_ai_access: boolean().default(false),
 	notification_settings: jsonb().notNull().default({}),
 }, (table) => [
-	index("idx_games_channel_type").using("btree", table.channel_type.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_games_config_sync_source").using("btree", table.config_sync_source_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_games_created_at_not_deleted").using("btree", table.created_at.asc().nullsLast().op("timestamp_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_games_deleted_at").using("btree", table.deleted_at.asc().nullsLast().op("timestamp_ops")),
-	index("idx_games_owner_id").using("btree", table.owner_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_games_parent_channel").using("btree", table.parent_channel.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
-	uniqueIndex("idx_games_short_name_unique").using("btree", table.game_short_name.asc().nullsLast().op("text_ops")).where(sql`((game_short_name IS NOT NULL) AND (deleted_at IS NULL))`),
-	index("idx_games_steam_enabled").using("btree", table.id.asc().nullsLast().op("uuid_ops")).where(sql`((enable_steam_auth = true) AND (deleted_at IS NULL))`),
-	index("idx_games_suspended").using("btree", table.is_suspended.asc().nullsLast().op("bool_ops")),
-	uniqueIndex("idx_games_title_channel").using("btree", table.title_id.asc().nullsLast().op("text_ops"), table.channel_type.asc().nullsLast().op("text_ops")).where(sql`((deleted_at IS NULL) AND (title_id IS NOT NULL))`),
-	index("idx_games_title_id").using("btree", table.title_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_games_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
-	index("idx_games_user_id_not_deleted").using("btree", table.user_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
+	index("idx_games_channel_type").using("btree", table.channel_type.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	index("idx_games_config_sync_source").using("btree", table.config_sync_source_id.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	index("idx_games_created_at_not_deleted").using("btree", table.created_at.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	index("idx_games_deleted_at").using("btree", table.deleted_at.asc().nullsLast()),
+	index("idx_games_owner_id").using("btree", table.owner_id.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	index("idx_games_parent_channel").using("btree", table.parent_channel.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	uniqueIndex("idx_games_short_name_unique").using("btree", table.game_short_name.asc().nullsLast()).where(sql`((game_short_name IS NOT NULL) AND (deleted_at IS NULL))`),
+	index("idx_games_steam_enabled").using("btree", table.id.asc().nullsLast()).where(sql`((enable_steam_auth = true) AND (deleted_at IS NULL))`),
+	index("idx_games_suspended").using("btree", table.is_suspended.asc().nullsLast()),
+	uniqueIndex("idx_games_title_channel").using("btree", table.title_id.asc().nullsLast(), table.channel_type.asc().nullsLast()).where(sql`((deleted_at IS NULL) AND (title_id IS NOT NULL))`),
+	index("idx_games_title_id").using("btree", table.title_id.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	index("idx_games_user_id").using("btree", table.user_id.asc().nullsLast()),
+	index("idx_games_user_id_not_deleted").using("btree", table.user_id.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
 	check("chk_game_short_name_lowercase", sql`(game_short_name IS NULL) OR ((game_short_name)::text ~ '^[a-z]+$'::text)`),
 	check("games_billing_to_check", sql`(billing_to)::text = ANY ((ARRAY['player'::character varying, 'developer'::character varying])::text[])`),
 	check("games_billing_mode_check", sql`(billing_mode)::text = ANY ((ARRAY['on_demand'::character varying, 'iap'::character varying, 'free'::character varying])::text[])`),
@@ -101,20 +101,20 @@ export const tokens = pgTable("tokens", {
 	available_balance_usd: numeric({ precision: 16, scale: 8 }),
 	client_id: varchar({ length: 255 }),  // 创建此 token 的客户端来源
 }, (table) => [
-	index("idx_tokens_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_tokens_active_channel").using("btree", table.is_active.asc().nullsLast().op("bool_ops"), table.channel.asc().nullsLast().op("text_ops")),
-	index("idx_tokens_channel").using("btree", table.channel.asc().nullsLast().op("text_ops")),
-	index("idx_tokens_created_by").using("btree", table.created_by.asc().nullsLast().op("text_ops")),
-	index("idx_tokens_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_tokens_game_user").using("btree", table.game_id.asc().nullsLast().op("text_ops"), table.user_uuid.asc().nullsLast().op("uuid_ops")),
-	index("idx_tokens_id").using("btree", table.id.asc().nullsLast().op("text_ops")),
-	index("idx_tokens_owner_active").using("btree", table.owner_id.asc().nullsLast().op("text_ops"), table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_tokens_owner_created_by").using("btree", table.owner_id.asc().nullsLast().op("text_ops"), table.created_by.asc().nullsLast().op("text_ops")),
-	index("idx_tokens_owner_id").using("btree", table.owner_id.asc().nullsLast().op("text_ops")),
-	index("idx_tokens_scopes").using("gin", table.scopes.asc().nullsLast().op("array_ops")),
-	index("idx_tokens_type").using("btree", table.token_type.asc().nullsLast().op("text_ops")),
-	index("idx_tokens_user_type_game_channel").using("btree", table.user_uuid.asc().nullsLast().op("text_ops"), table.token_type.asc().nullsLast().op("uuid_ops"), table.game_id.asc().nullsLast().op("uuid_ops"), table.channel.asc().nullsLast().op("uuid_ops")),
-	index("idx_tokens_user_uuid").using("btree", table.user_uuid.asc().nullsLast().op("text_ops")),
+	index("idx_tokens_active").using("btree", table.is_active.asc().nullsLast()),
+	index("idx_tokens_active_channel").using("btree", table.is_active.asc().nullsLast(), table.channel.asc().nullsLast()),
+	index("idx_tokens_channel").using("btree", table.channel.asc().nullsLast()),
+	index("idx_tokens_created_by").using("btree", table.created_by.asc().nullsLast()),
+	index("idx_tokens_game_id").using("btree", table.game_id.asc().nullsLast()),
+	index("idx_tokens_game_user").using("btree", table.game_id.asc().nullsLast(), table.user_uuid.asc().nullsLast()),
+	index("idx_tokens_id").using("btree", table.id.asc().nullsLast()),
+	index("idx_tokens_owner_active").using("btree", table.owner_id.asc().nullsLast(), table.is_active.asc().nullsLast()),
+	index("idx_tokens_owner_created_by").using("btree", table.owner_id.asc().nullsLast(), table.created_by.asc().nullsLast()),
+	index("idx_tokens_owner_id").using("btree", table.owner_id.asc().nullsLast()),
+	index("idx_tokens_scopes").using("gin", table.scopes.asc().nullsLast()),
+	index("idx_tokens_type").using("btree", table.token_type.asc().nullsLast()),
+	index("idx_tokens_user_type_game_channel").using("btree", table.user_uuid.asc().nullsLast(), table.token_type.asc().nullsLast(), table.game_id.asc().nullsLast(), table.channel.asc().nullsLast()),
+	index("idx_tokens_user_uuid").using("btree", table.user_uuid.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -130,8 +130,8 @@ export const game_player_nicknames = pgTable("game_player_nicknames", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_game_player_nicknames_game_user").using("btree", table.game_id.asc().nullsLast().op("uuid_ops"), table.user_id.asc().nullsLast().op("text_ops")),
-	index("idx_game_player_nicknames_user").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_game_player_nicknames_game_user").using("btree", table.game_id.asc().nullsLast(), table.user_id.asc().nullsLast()),
+	index("idx_game_player_nicknames_user").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -151,11 +151,11 @@ export const user_survey_responses = pgTable("user_survey_responses", {
 	skip_count: integer().default(0).notNull(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_user_survey_responses_complete").using("btree", table.is_complete.asc().nullsLast().op("bool_ops")),
-	index("idx_user_survey_responses_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_user_survey_responses_responses").using("gin", table.responses.asc().nullsLast().op("jsonb_ops")),
-	index("idx_user_survey_responses_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
-	index("idx_user_survey_responses_version").using("btree", table.survey_version.asc().nullsLast().op("text_ops")),
+	index("idx_user_survey_responses_complete").using("btree", table.is_complete.asc().nullsLast()),
+	index("idx_user_survey_responses_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_user_survey_responses_responses").using("gin", table.responses.asc().nullsLast()),
+	index("idx_user_survey_responses_user_id").using("btree", table.user_id.asc().nullsLast()),
+	index("idx_user_survey_responses_version").using("btree", table.survey_version.asc().nullsLast()),
 	unique("unique_user_survey_version").on(table.user_id, table.survey_version),
 ]);
 
@@ -172,10 +172,10 @@ export const stripe_payments = pgTable("stripe_payments", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_stripe_payments_created_at").using("btree", table.created_at.asc().nullsLast().op("timestamptz_ops")),
-	index("idx_stripe_payments_session_id").using("btree", table.stripe_session_id.asc().nullsLast().op("text_ops")),
-	index("idx_stripe_payments_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
-	index("idx_stripe_payments_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_stripe_payments_created_at").using("btree", table.created_at.asc().nullsLast()),
+	index("idx_stripe_payments_session_id").using("btree", table.stripe_session_id.asc().nullsLast()),
+	index("idx_stripe_payments_status").using("btree", table.status.asc().nullsLast()),
+	index("idx_stripe_payments_user_id").using("btree", table.user_id.asc().nullsLast()),
 	unique("stripe_payments_stripe_session_id_key").on(table.stripe_session_id),
 ]);
 
@@ -189,7 +189,7 @@ export const game_transfers = pgTable("game_transfers", {
 	transfer_reason: text(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_game_transfers_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
+	index("idx_game_transfers_game_id").using("btree", table.game_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -206,8 +206,8 @@ export const admin_actions = pgTable("admin_actions", {
 	details: jsonb(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_admin_actions_admin_user").using("btree", table.admin_user_id.asc().nullsLast().op("text_ops")),
-	index("idx_admin_actions_target").using("btree", table.target_type.asc().nullsLast().op("text_ops"), table.target_id.asc().nullsLast().op("text_ops")),
+	index("idx_admin_actions_admin_user").using("btree", table.admin_user_id.asc().nullsLast()),
+	index("idx_admin_actions_target").using("btree", table.target_type.asc().nullsLast(), table.target_id.asc().nullsLast()),
 ]);
 
 export const _deprecated_user_credits = pgTable("_deprecated_user_credits", {
@@ -218,7 +218,7 @@ export const _deprecated_user_credits = pgTable("_deprecated_user_credits", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_user_credits_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_user_credits_user_id").using("btree", table.user_id.asc().nullsLast()),
 	unique("user_credits_user_id_key").on(table.user_id),
 ]);
 
@@ -234,11 +234,11 @@ export const refresh_tokens = pgTable("refresh_tokens", {
 	last_used_at: timestamp({ withTimezone: true, mode: 'string' }),
 	owner_id: varchar({ length: 255 }),
 }, (table) => [
-	index("idx_refresh_tokens_access").using("btree", table.access_token_id.asc().nullsLast().op("text_ops")),
-	index("idx_refresh_tokens_expires").using("btree", table.expires_at.asc().nullsLast().op("timestamptz_ops")).where(sql`(is_revoked = false)`),
-	index("idx_refresh_tokens_game").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")).where(sql`(game_id IS NOT NULL)`),
-	index("idx_refresh_tokens_owner_id").using("btree", table.owner_id.asc().nullsLast().op("text_ops")),
-	index("idx_refresh_tokens_user").using("btree", table.user_uuid.asc().nullsLast().op("text_ops")),
+	index("idx_refresh_tokens_access").using("btree", table.access_token_id.asc().nullsLast()),
+	index("idx_refresh_tokens_expires").using("btree", table.expires_at.asc().nullsLast()).where(sql`(is_revoked = false)`),
+	index("idx_refresh_tokens_game").using("btree", table.game_id.asc().nullsLast()).where(sql`(game_id IS NOT NULL)`),
+	index("idx_refresh_tokens_owner_id").using("btree", table.owner_id.asc().nullsLast()),
+	index("idx_refresh_tokens_user").using("btree", table.user_uuid.asc().nullsLast()),
 	foreignKey({
 			columns: [table.access_token_id],
 			foreignColumns: [tokens.id],
@@ -258,8 +258,8 @@ export const gift_codes = pgTable("gift_codes", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_gift_codes_code").using("btree", table.code.asc().nullsLast().op("text_ops")),
-	index("idx_gift_codes_created_by").using("btree", table.created_by.asc().nullsLast().op("text_ops")),
+	index("idx_gift_codes_code").using("btree", table.code.asc().nullsLast()),
+	index("idx_gift_codes_created_by").using("btree", table.created_by.asc().nullsLast()),
 	unique("gift_codes_code_key").on(table.code),
 ]);
 
@@ -270,8 +270,8 @@ export const gift_code_redemptions = pgTable("gift_code_redemptions", {
 	credits_received: numeric({ precision: 10, scale:  2 }).notNull(),
 	redeemed_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_gift_code_redemptions_gift_code_id").using("btree", table.gift_code_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_gift_code_redemptions_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_gift_code_redemptions_gift_code_id").using("btree", table.gift_code_id.asc().nullsLast()),
+	index("idx_gift_code_redemptions_user_id").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.gift_code_id],
 			foreignColumns: [gift_codes.id],
@@ -299,9 +299,9 @@ export const device_auth_sessions = pgTable("device_auth_sessions", {
 	client_user_agent: text(),
 	client_id: varchar({ length: 255 }),  // 来源客户端标识
 }, (table) => [
-	index("idx_das_game").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_das_status_expires").using("btree", table.status.asc().nullsLast().op("text_ops"), table.expires_at.asc().nullsLast().op("timestamptz_ops")).where(sql`((status)::text = 'pending'::text)`),
-	index("idx_das_user").using("btree", table.user_uuid.asc().nullsLast().op("text_ops")).where(sql`(user_uuid IS NOT NULL)`),
+	index("idx_das_game").using("btree", table.game_id.asc().nullsLast()),
+	index("idx_das_status_expires").using("btree", table.status.asc().nullsLast(), table.expires_at.asc().nullsLast()).where(sql`((status)::text = 'pending'::text)`),
+	index("idx_das_user").using("btree", table.user_uuid.asc().nullsLast()).where(sql`(user_uuid IS NOT NULL)`),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -327,11 +327,11 @@ export const developer_records = pgTable("developer_records", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	model_usage_id: uuid().notNull(),
 }, (table) => [
-	index("idx_developer_records_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_developer_records_developer_account_id").using("btree", table.developer_account_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_developer_records_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_developer_records_model_usage_id").using("btree", table.model_usage_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_developer_records_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_developer_records_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_developer_records_developer_account_id").using("btree", table.developer_account_id.asc().nullsLast()),
+	index("idx_developer_records_game_id").using("btree", table.game_id.asc().nullsLast()),
+	index("idx_developer_records_model_usage_id").using("btree", table.model_usage_id.asc().nullsLast()),
+	index("idx_developer_records_user_id").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.developer_account_id],
 			foreignColumns: [_deprecated_developer_accounts.id],
@@ -361,9 +361,9 @@ export const developer_gift_claims = pgTable("developer_gift_claims", {
 	metadata: jsonb().default({}),
 	processed_at: timestamp({ withTimezone: true, mode: 'string' }),
 }, (table) => [
-	index("idx_developer_gift_claims_gift_type_id").using("btree", table.gift_type_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_developer_gift_claims_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
-	index("idx_developer_gift_claims_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_developer_gift_claims_gift_type_id").using("btree", table.gift_type_id.asc().nullsLast()),
+	index("idx_developer_gift_claims_status").using("btree", table.status.asc().nullsLast()),
+	index("idx_developer_gift_claims_user_id").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.gift_type_id],
 			foreignColumns: [developer_gift_types.id],
@@ -400,14 +400,14 @@ export const unified_transactions = pgTable("unified_transactions", {
 	exclusive_charged_usd: numeric({ precision: 16, scale: 8 }),
 	general_charged_usd: numeric({ precision: 16, scale: 8 }),
 }, (table) => [
-	index("idx_unified_transactions_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_unified_transactions_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_unified_transactions_owner_created").using("btree", table.owner_id.asc().nullsLast().op("text_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_unified_transactions_owner_id").using("btree", table.owner_id.asc().nullsLast().op("text_ops")),
-	index("idx_unified_transactions_type").using("btree", table.transaction_type.asc().nullsLast().op("text_ops")),
-	index("idx_unified_transactions_user_created").using("btree", table.user_id.asc().nullsLast().op("text_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_unified_transactions_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
-	index("idx_unified_transactions_wallet_id").using("btree", table.wallet_id.asc().nullsLast().op("uuid_ops")),
+	index("idx_unified_transactions_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_unified_transactions_game_id").using("btree", table.game_id.asc().nullsLast()),
+	index("idx_unified_transactions_owner_created").using("btree", table.owner_id.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	index("idx_unified_transactions_owner_id").using("btree", table.owner_id.asc().nullsLast()),
+	index("idx_unified_transactions_type").using("btree", table.transaction_type.asc().nullsLast()),
+	index("idx_unified_transactions_user_created").using("btree", table.user_id.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	index("idx_unified_transactions_user_id").using("btree", table.user_id.asc().nullsLast()),
+	index("idx_unified_transactions_wallet_id").using("btree", table.wallet_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.wallet_id],
 			foreignColumns: [unified_wallet.id],
@@ -448,8 +448,8 @@ export const wallet_migration_audit = pgTable("wallet_migration_audit", {
 	completed_at: timestamp({ withTimezone: true, mode: 'string' }),
 	owner_id: varchar({ length: 255 }),
 }, (table) => [
-	index("idx_wallet_migration_audit_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
-	index("idx_wallet_migration_audit_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_wallet_migration_audit_status").using("btree", table.status.asc().nullsLast()),
+	index("idx_wallet_migration_audit_user_id").using("btree", table.user_id.asc().nullsLast()),
 ]);
 
 export const developer_gift_types = pgTable("developer_gift_types", {
@@ -466,8 +466,8 @@ export const developer_gift_types = pgTable("developer_gift_types", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_developer_gift_types_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_developer_gift_types_name").using("btree", table.name.asc().nullsLast().op("text_ops")),
+	index("idx_developer_gift_types_active").using("btree", table.is_active.asc().nullsLast()),
+	index("idx_developer_gift_types_name").using("btree", table.name.asc().nullsLast()),
 	unique("developer_gift_types_name_key").on(table.name),
 ]);
 
@@ -491,11 +491,11 @@ export const pending_payments = pgTable("pending_payments", {
 	payment_intent: varchar({ length: 255 }),
 	amount_usd: numeric({ precision: 16, scale:  8 }),
 }, (table) => [
-	index("idx_pending_payments_expires").using("btree", table.expires_at.asc().nullsLast().op("timestamptz_ops")).where(sql`((status)::text = 'pending'::text)`),
-	index("idx_pending_payments_payment_intent").using("btree", table.payment_intent.asc().nullsLast().op("text_ops")).where(sql`(payment_intent IS NOT NULL)`),
-	index("idx_pending_payments_session").using("btree", table.session_id.asc().nullsLast().op("text_ops")),
-	index("idx_pending_payments_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
-	index("idx_pending_payments_user").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_pending_payments_expires").using("btree", table.expires_at.asc().nullsLast()).where(sql`((status)::text = 'pending'::text)`),
+	index("idx_pending_payments_payment_intent").using("btree", table.payment_intent.asc().nullsLast()).where(sql`(payment_intent IS NOT NULL)`),
+	index("idx_pending_payments_session").using("btree", table.session_id.asc().nullsLast()),
+	index("idx_pending_payments_status").using("btree", table.status.asc().nullsLast()),
+	index("idx_pending_payments_user").using("btree", table.user_id.asc().nullsLast()),
 	unique("pending_payments_session_id_key").on(table.session_id),
 	check("pending_payments_amount_check", sql`amount >= (0)::numeric`),
 	check("pending_payments_credits_granted_check", sql`credits_granted >= (0)::numeric`),
@@ -521,12 +521,12 @@ export const unified_wallet = pgTable("unified_wallet", {
 	max_overdraft_usd: numeric({ precision: 16, scale: 8 }).default('10.00000000'),
 	is_ai_blocked: boolean().default(false).notNull(),
 }, (table) => [
-	index("idx_unified_wallet_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
-	uniqueIndex("idx_unified_wallet_owner_id").using("btree", table.owner_id.asc().nullsLast().op("text_ops")),
-	index("idx_unified_wallet_owner_id_active").using("btree", table.owner_id.asc().nullsLast().op("text_ops"), table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_unified_wallet_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_unified_wallet_active").using("btree", table.is_active.asc().nullsLast()),
+	uniqueIndex("idx_unified_wallet_owner_id").using("btree", table.owner_id.asc().nullsLast()),
+	index("idx_unified_wallet_owner_id_active").using("btree", table.owner_id.asc().nullsLast(), table.is_active.asc().nullsLast()),
+	index("idx_unified_wallet_user_id").using("btree", table.user_id.asc().nullsLast()),
 	unique("unified_wallet_user_id_key").on(table.user_id),
-	index("idx_unified_wallet_ai_blocked").using("btree", table.owner_id.asc().nullsLast().op("text_ops")).where(sql`is_ai_blocked = true`),
+	index("idx_unified_wallet_ai_blocked").using("btree", table.owner_id.asc().nullsLast()).where(sql`is_ai_blocked = true`),
 	// Removed all check constraints due to existing data inconsistencies
 	// These constraints conflict with business requirements (overdraft) and historical data
 	// check("check_unified_wallet_balance_non_negative", sql`balance_usd >= (0)::numeric`),
@@ -542,8 +542,8 @@ export const unified_wallet_exclusive_balances = pgTable("unified_wallet_exclusi
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_exclusive_balances_wallet").using("btree", table.wallet_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_exclusive_balances_game").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
+	index("idx_exclusive_balances_wallet").using("btree", table.wallet_id.asc().nullsLast()),
+	index("idx_exclusive_balances_game").using("btree", table.game_id.asc().nullsLast()),
 	unique("unified_wallet_exclusive_balances_wallet_id_game_id_key").on(table.wallet_id, table.game_id),
 	foreignKey({
 			columns: [table.wallet_id],
@@ -567,8 +567,8 @@ export const _deprecated_developer_accounts = pgTable("_deprecated_developer_acc
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_developer_accounts_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_developer_accounts_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_developer_accounts_active").using("btree", table.is_active.asc().nullsLast()),
+	index("idx_developer_accounts_user_id").using("btree", table.user_id.asc().nullsLast()),
 	unique("developer_accounts_user_id_key").on(table.user_id),
 ]);
 
@@ -591,13 +591,13 @@ export const verification_sessions = pgTable("verification_sessions", {
 	clerk_user_id: text(),
 	game_id: uuid(),
 }, (table) => [
-	index("idx_verification_sessions_clerk_session_id").using("btree", table.clerk_session_id.asc().nullsLast().op("text_ops")),
-	index("idx_verification_sessions_clerk_user_id").using("btree", table.clerk_user_id.asc().nullsLast().op("text_ops")),
-	index("idx_verification_sessions_code_hash").using("btree", table.code_hash.asc().nullsLast().op("text_ops")).where(sql`(code_hash IS NOT NULL)`),
-	index("idx_verification_sessions_created_at").using("btree", table.created_at.asc().nullsLast().op("timestamp_ops")),
-	index("idx_verification_sessions_expires_at").using("btree", table.expires_at.asc().nullsLast().op("timestamp_ops")),
-	index("idx_verification_sessions_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_verification_sessions_identifier").using("btree", table.identifier.asc().nullsLast().op("text_ops")),
+	index("idx_verification_sessions_clerk_session_id").using("btree", table.clerk_session_id.asc().nullsLast()),
+	index("idx_verification_sessions_clerk_user_id").using("btree", table.clerk_user_id.asc().nullsLast()),
+	index("idx_verification_sessions_code_hash").using("btree", table.code_hash.asc().nullsLast()).where(sql`(code_hash IS NOT NULL)`),
+	index("idx_verification_sessions_created_at").using("btree", table.created_at.asc().nullsLast()),
+	index("idx_verification_sessions_expires_at").using("btree", table.expires_at.asc().nullsLast()),
+	index("idx_verification_sessions_game_id").using("btree", table.game_id.asc().nullsLast()),
+	index("idx_verification_sessions_identifier").using("btree", table.identifier.asc().nullsLast()),
 	check("verification_sessions_identifier_type_check", sql`(identifier_type)::text = ANY ((ARRAY['phone'::character varying, 'email'::character varying])::text[])`),
 	check("verification_sessions_clerk_session_type_check", sql`(clerk_session_type)::text = ANY ((ARRAY['sign_in'::character varying, 'sign_up'::character varying])::text[])`),
 ]);
@@ -627,12 +627,12 @@ export const model_usage = pgTable("model_usage", {
 	selection_reason: varchar({ length: 50 }),
 	request_id: varchar({ length: 255 }),
 }, (table) => [
-	index("idx_model_usage_billed_to").using("btree", table.billed_to.asc().nullsLast().op("text_ops")),
-	index("idx_model_usage_billed_to_created").using("btree", table.billed_to.asc().nullsLast().op("text_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_model_usage_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_model_usage_game_created").using("btree", table.game_id.asc().nullsLast().op("uuid_ops"), table.created_at.desc().nullsFirst().op("uuid_ops")),
-	index("idx_model_usage_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_model_usage_selection_reason").using("btree", table.selection_reason.asc().nullsLast().op("text_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")).where(sql`(selection_reason IS NOT NULL)`),
+	index("idx_model_usage_billed_to").using("btree", table.billed_to.asc().nullsLast()),
+	index("idx_model_usage_billed_to_created").using("btree", table.billed_to.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	index("idx_model_usage_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_model_usage_game_created").using("btree", table.game_id.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	index("idx_model_usage_game_id").using("btree", table.game_id.asc().nullsLast()),
+	index("idx_model_usage_selection_reason").using("btree", table.selection_reason.asc().nullsLast(), table.created_at.desc().nullsFirst()).where(sql`(selection_reason IS NOT NULL)`),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -650,8 +650,8 @@ export const model_requests = pgTable("model_requests", {
 	reason: text(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_model_requests_created_at").using("btree", table.created_at.asc().nullsLast().op("timestamptz_ops")),
-	index("idx_model_requests_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_model_requests_created_at").using("btree", table.created_at.asc().nullsLast()),
+	index("idx_model_requests_user_id").using("btree", table.user_id.asc().nullsLast()),
 ]);
 
 export const provider_keys = pgTable("provider_keys", {
@@ -670,10 +670,10 @@ export const provider_keys = pgTable("provider_keys", {
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	expires_at: timestamp({ withTimezone: true, mode: 'string' }),
 }, (table) => [
-	index("idx_provider_keys_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_provider_keys_expires_at").using("btree", table.expires_at.asc().nullsLast().op("timestamp_ops")).where(sql`(expires_at IS NOT NULL)`),
-	index("idx_provider_keys_provider").using("btree", table.provider.asc().nullsLast().op("text_ops")),
-	index("idx_provider_keys_provider_active").using("btree", table.provider.asc().nullsLast().op("text_ops"), table.is_active.asc().nullsLast().op("text_ops")),
+	index("idx_provider_keys_active").using("btree", table.is_active.asc().nullsLast()),
+	index("idx_provider_keys_expires_at").using("btree", table.expires_at.asc().nullsLast()).where(sql`(expires_at IS NOT NULL)`),
+	index("idx_provider_keys_provider").using("btree", table.provider.asc().nullsLast()),
+	index("idx_provider_keys_provider_active").using("btree", table.provider.asc().nullsLast(), table.is_active.asc().nullsLast()),
 	unique("provider_keys_provider_key_name_key").on(table.provider, table.key_name),
 ]);
 
@@ -692,9 +692,9 @@ export const ticket_replies = pgTable("ticket_replies", {
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
 	metadata: jsonb().default({}),
 }, (table) => [
-	index("idx_ticket_replies_author").using("btree", table.author_id.asc().nullsLast().op("text_ops")),
-	index("idx_ticket_replies_created").using("btree", table.created_at.asc().nullsLast().op("timestamptz_ops")),
-	index("idx_ticket_replies_ticket").using("btree", table.ticket_id.asc().nullsLast().op("text_ops")),
+	index("idx_ticket_replies_author").using("btree", table.author_id.asc().nullsLast()),
+	index("idx_ticket_replies_created").using("btree", table.created_at.asc().nullsLast()),
+	index("idx_ticket_replies_ticket").using("btree", table.ticket_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.ticket_id],
 			foreignColumns: [tickets.id],
@@ -756,13 +756,13 @@ export const tickets = pgTable("tickets", {
 	tags: text().array(),
 	metadata: jsonb().default({}),
 }, (table) => [
-	index("idx_tickets_assigned").using("btree", table.assigned_to.asc().nullsLast().op("text_ops")),
-	index("idx_tickets_category").using("btree", table.category_id.asc().nullsLast().op("text_ops")),
-	index("idx_tickets_created_at").using("btree", table.created_at.asc().nullsLast().op("timestamptz_ops")),
-	index("idx_tickets_last_submitter_reply").using("btree", table.last_submitter_reply_at.asc().nullsLast().op("timestamptz_ops")),
-	index("idx_tickets_number").using("btree", table.ticket_number.asc().nullsLast().op("text_ops")),
-	index("idx_tickets_status").using("btree", table.status.asc().nullsLast().op("enum_ops")),
-	index("idx_tickets_submitter").using("btree", table.submitter_id.asc().nullsLast().op("text_ops")),
+	index("idx_tickets_assigned").using("btree", table.assigned_to.asc().nullsLast()),
+	index("idx_tickets_category").using("btree", table.category_id.asc().nullsLast()),
+	index("idx_tickets_created_at").using("btree", table.created_at.asc().nullsLast()),
+	index("idx_tickets_last_submitter_reply").using("btree", table.last_submitter_reply_at.asc().nullsLast()),
+	index("idx_tickets_number").using("btree", table.ticket_number.asc().nullsLast()),
+	index("idx_tickets_status").using("btree", table.status.asc().nullsLast()),
+	index("idx_tickets_submitter").using("btree", table.submitter_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.category_id],
 			foreignColumns: [ticket_categories.id],
@@ -795,11 +795,11 @@ export const ticket_subscriptions = pgTable("ticket_subscriptions", {
 	ticket_id: varchar({ length: 36 }).notNull(),
 	user_id: varchar({ length: 255 }).notNull(),
 	user_email: varchar({ length: 255 }).notNull(),
-	notification_types: text().array().default(["RAY['reply'::text", "'status_change'::text", "'assignment'::tex"]),
+	notification_types: text().array().default(sql`ARRAY['reply'::text, 'status_change'::text, 'assignment'::text]`),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
 }, (table) => [
-	index("idx_ticket_subscriptions_ticket").using("btree", table.ticket_id.asc().nullsLast().op("text_ops")),
-	index("idx_ticket_subscriptions_user").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_ticket_subscriptions_ticket").using("btree", table.ticket_id.asc().nullsLast()),
+	index("idx_ticket_subscriptions_user").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.ticket_id],
 			foreignColumns: [tickets.id],
@@ -850,13 +850,13 @@ export const sdk_versions = pgTable("sdk_versions", {
 	is_recommended: boolean().default(false).notNull(),
 	deprecation_reason: text(),
 }, (table) => [
-	index("idx_sdk_versions_channel").using("btree", table.channel.asc().nullsLast().op("text_ops")),
-	index("idx_sdk_versions_is_recommended").using("btree", table.is_recommended.asc().nullsLast().op("bool_ops")),
-	index("idx_sdk_versions_platform").using("btree", table.platform.asc().nullsLast().op("text_ops")),
-	index("idx_sdk_versions_platform_channel").using("btree", table.platform.asc().nullsLast().op("text_ops"), table.channel.asc().nullsLast().op("text_ops")),
-	index("idx_sdk_versions_platform_channel_recommended").using("btree", table.platform.asc().nullsLast().op("bool_ops"), table.channel.asc().nullsLast().op("text_ops"), table.is_recommended.asc().nullsLast().op("bool_ops")),
-	index("idx_sdk_versions_platform_channel_status").using("btree", table.platform.asc().nullsLast().op("text_ops"), table.channel.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
-	index("idx_sdk_versions_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
+	index("idx_sdk_versions_channel").using("btree", table.channel.asc().nullsLast()),
+	index("idx_sdk_versions_is_recommended").using("btree", table.is_recommended.asc().nullsLast()),
+	index("idx_sdk_versions_platform").using("btree", table.platform.asc().nullsLast()),
+	index("idx_sdk_versions_platform_channel").using("btree", table.platform.asc().nullsLast(), table.channel.asc().nullsLast()),
+	index("idx_sdk_versions_platform_channel_recommended").using("btree", table.platform.asc().nullsLast(), table.channel.asc().nullsLast(), table.is_recommended.asc().nullsLast()),
+	index("idx_sdk_versions_platform_channel_status").using("btree", table.platform.asc().nullsLast(), table.channel.asc().nullsLast(), table.status.asc().nullsLast()),
+	index("idx_sdk_versions_status").using("btree", table.status.asc().nullsLast()),
 	unique("unique_platform_version").on(table.platform, table.version),
 	check("valid_status", sql`(status)::text = ANY ((ARRAY['draft'::character varying, 'published'::character varying, 'deprecated'::character varying])::text[])`),
 	check("valid_platform", sql`(platform)::text = ANY ((ARRAY['javascript'::character varying, 'unity'::character varying, 'godot'::character varying, 'unreal'::character varying])::text[])`),
@@ -873,10 +873,10 @@ export const model_reroutes = pgTable("model_reroutes", {
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
 	reroute_type: varchar({ length: 50 }).default('alias').notNull(),
 }, (table) => [
-	index("idx_model_reroutes_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_model_reroutes_source").using("btree", table.source_model_name.asc().nullsLast().op("text_ops")),
-	index("idx_model_reroutes_source_active").using("btree", table.source_model_name.asc().nullsLast().op("text_ops"), table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_model_reroutes_type").using("btree", table.reroute_type.asc().nullsLast().op("text_ops"), table.is_active.asc().nullsLast().op("bool_ops")).where(sql`(is_active = true)`),
+	index("idx_model_reroutes_active").using("btree", table.is_active.asc().nullsLast()),
+	index("idx_model_reroutes_source").using("btree", table.source_model_name.asc().nullsLast()),
+	index("idx_model_reroutes_source_active").using("btree", table.source_model_name.asc().nullsLast(), table.is_active.asc().nullsLast()),
+	index("idx_model_reroutes_type").using("btree", table.reroute_type.asc().nullsLast(), table.is_active.asc().nullsLast()).where(sql`(is_active = true)`),
 	check("valid_reroute_type", sql`(reroute_type)::text = ANY ((ARRAY['alias'::character varying, 'default_models'::character varying, 'temporary'::character varying])::text[])`),
 ]);
 
@@ -894,12 +894,12 @@ export const developer_recharge_records = pgTable("developer_recharge_records", 
 	status: varchar({ length: 20 }).default('completed'),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_developer_recharge_records_account_id").using("btree", table.developer_account_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_developer_recharge_records_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_developer_recharge_records_payment_intent").using("btree", table.payment_intent.asc().nullsLast().op("text_ops")).where(sql`(payment_intent IS NOT NULL)`),
-	index("idx_developer_recharge_records_payment_method").using("btree", table.payment_method.asc().nullsLast().op("text_ops")),
-	index("idx_developer_recharge_records_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
-	index("idx_developer_recharge_records_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_developer_recharge_records_account_id").using("btree", table.developer_account_id.asc().nullsLast()),
+	index("idx_developer_recharge_records_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_developer_recharge_records_payment_intent").using("btree", table.payment_intent.asc().nullsLast()).where(sql`(payment_intent IS NOT NULL)`),
+	index("idx_developer_recharge_records_payment_method").using("btree", table.payment_method.asc().nullsLast()),
+	index("idx_developer_recharge_records_status").using("btree", table.status.asc().nullsLast()),
+	index("idx_developer_recharge_records_user_id").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.developer_account_id],
 			foreignColumns: [_deprecated_developer_accounts.id],
@@ -922,10 +922,10 @@ export const system_notifications = pgTable("system_notifications", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
 }, (table) => [
-	index("idx_notifications_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_notifications_conditions").using("gin", table.conditions.asc().nullsLast().op("jsonb_ops")),
-	index("idx_notifications_time_range").using("btree", table.start_time.asc().nullsLast().op("timestamp_ops"), table.end_time.asc().nullsLast().op("timestamp_ops")),
-	index("idx_notifications_type").using("btree", table.type.asc().nullsLast().op("text_ops")),
+	index("idx_notifications_active").using("btree", table.is_active.asc().nullsLast()),
+	index("idx_notifications_conditions").using("gin", table.conditions.asc().nullsLast()),
+	index("idx_notifications_time_range").using("btree", table.start_time.asc().nullsLast(), table.end_time.asc().nullsLast()),
+	index("idx_notifications_type").using("btree", table.type.asc().nullsLast()),
 	check("system_notifications_type_check", sql`(type)::text = ANY ((ARRAY['info'::character varying, 'warning'::character varying, 'error'::character varying])::text[])`),
 ]);
 
@@ -939,9 +939,9 @@ export const recharge_promotion_claims = pgTable("recharge_promotion_claims", {
 	final_amount: numeric({ precision: 10, scale:  2 }).notNull(),
 	claimed_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_recharge_promotion_claims_claimed_at").using("btree", table.claimed_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_recharge_promotion_claims_promotion_id").using("btree", table.promotion_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_recharge_promotion_claims_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_recharge_promotion_claims_claimed_at").using("btree", table.claimed_at.desc().nullsFirst()),
+	index("idx_recharge_promotion_claims_promotion_id").using("btree", table.promotion_id.asc().nullsLast()),
+	index("idx_recharge_promotion_claims_user_id").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.promotion_id],
 			foreignColumns: [recharge_promotions.id],
@@ -974,11 +974,11 @@ export const recharge_promotions = pgTable("recharge_promotions", {
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	target_type: varchar({ length: 20 }).default('developer'),
 }, (table) => [
-	index("idx_recharge_promotions_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_recharge_promotions_name").using("btree", table.name.asc().nullsLast().op("text_ops")),
-	index("idx_recharge_promotions_target_type").using("btree", table.target_type.asc().nullsLast().op("text_ops")),
-	index("idx_recharge_promotions_type").using("btree", table.promotion_type.asc().nullsLast().op("text_ops")),
-	index("idx_recharge_promotions_valid_period").using("btree", table.valid_from.asc().nullsLast().op("timestamptz_ops"), table.valid_until.asc().nullsLast().op("timestamptz_ops")),
+	index("idx_recharge_promotions_active").using("btree", table.is_active.asc().nullsLast()),
+	index("idx_recharge_promotions_name").using("btree", table.name.asc().nullsLast()),
+	index("idx_recharge_promotions_target_type").using("btree", table.target_type.asc().nullsLast()),
+	index("idx_recharge_promotions_type").using("btree", table.promotion_type.asc().nullsLast()),
+	index("idx_recharge_promotions_valid_period").using("btree", table.valid_from.asc().nullsLast(), table.valid_until.asc().nullsLast()),
 	unique("recharge_promotions_name_key").on(table.name),
 	check("check_discount_rate_range", sql`(discount_rate IS NULL) OR ((discount_rate > (0)::numeric) AND (discount_rate <= (1)::numeric))`),
 	check("check_discount_amount_positive", sql`(discount_amount IS NULL) OR (discount_amount > (0)::numeric)`),
@@ -1004,12 +1004,12 @@ export const player_recharge_records = pgTable("player_recharge_records", {
 	description: text(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_player_recharge_records_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_player_recharge_records_payment_method").using("btree", table.payment_method.asc().nullsLast().op("text_ops")),
-	index("idx_player_recharge_records_player_token").using("btree", table.player_token.asc().nullsLast().op("text_ops")),
-	index("idx_player_recharge_records_promotion_id").using("btree", table.promotion_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_player_recharge_records_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
-	index("idx_player_recharge_records_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_player_recharge_records_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_player_recharge_records_payment_method").using("btree", table.payment_method.asc().nullsLast()),
+	index("idx_player_recharge_records_player_token").using("btree", table.player_token.asc().nullsLast()),
+	index("idx_player_recharge_records_promotion_id").using("btree", table.promotion_id.asc().nullsLast()),
+	index("idx_player_recharge_records_status").using("btree", table.status.asc().nullsLast()),
+	index("idx_player_recharge_records_user_id").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.promotion_id],
 			foreignColumns: [recharge_promotions.id],
@@ -1036,10 +1036,10 @@ export const external_auth_authorizations = pgTable("external_auth_authorization
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	scope: text().default('player:play'),
 }, (table) => [
-	index("idx_extauth_code").using("btree", table.code.asc().nullsLast().op("text_ops")).where(sql`(used = false)`),
-	index("idx_extauth_expires").using("btree", table.expires_at.asc().nullsLast().op("timestamp_ops")).where(sql`(used = false)`),
-	index("idx_extauth_used").using("btree", table.created_at.asc().nullsLast().op("timestamp_ops")).where(sql`(used = true)`),
-	index("idx_extauth_user_game").using("btree", table.user_uuid.asc().nullsLast().op("uuid_ops"), table.game_id.asc().nullsLast().op("text_ops")),
+	index("idx_extauth_code").using("btree", table.code.asc().nullsLast()).where(sql`(used = false)`),
+	index("idx_extauth_expires").using("btree", table.expires_at.asc().nullsLast()).where(sql`(used = false)`),
+	index("idx_extauth_used").using("btree", table.created_at.asc().nullsLast()).where(sql`(used = true)`),
+	index("idx_extauth_user_game").using("btree", table.user_uuid.asc().nullsLast(), table.game_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1076,11 +1076,11 @@ export const generation_tasks = pgTable("generation_tasks", {
 	completed_at: timestamp({ withTimezone: true, mode: 'string' }),
 	expires_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`(now() + '24:00:00'::interval)`),
 }, (table) => [
-	index("idx_gt_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_gt_game_type").using("btree", table.game_id.asc().nullsLast().op("text_ops"), table.task_type.asc().nullsLast().op("text_ops")),
-	index("idx_gt_provider_task").using("btree", table.provider.asc().nullsLast().op("text_ops"), table.provider_task_id.asc().nullsLast().op("text_ops")),
-	index("idx_gt_status_expires").using("btree", table.status.asc().nullsLast().op("text_ops"), table.expires_at.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = ANY (ARRAY['queued'::text, 'running'::text]))`),
-	index("idx_gt_user_type_status").using("btree", table.user_id.asc().nullsLast().op("text_ops"), table.task_type.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
+	index("idx_gt_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_gt_game_type").using("btree", table.game_id.asc().nullsLast(), table.task_type.asc().nullsLast()),
+	index("idx_gt_provider_task").using("btree", table.provider.asc().nullsLast(), table.provider_task_id.asc().nullsLast()),
+	index("idx_gt_status_expires").using("btree", table.status.asc().nullsLast(), table.expires_at.asc().nullsLast()).where(sql`(status = ANY (ARRAY['queued'::text, 'running'::text]))`),
+	index("idx_gt_user_type_status").using("btree", table.user_id.asc().nullsLast(), table.task_type.asc().nullsLast(), table.status.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1099,10 +1099,10 @@ export const users = pgTable("users", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_users_role").using("btree", table.role.asc().nullsLast().op("text_ops")),
-	index("idx_users_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_users_preferred_engine").using("btree", table.preferred_engine.asc().nullsLast().op("text_ops")),
-	index("idx_users_source").using("btree", table.source.asc().nullsLast().op("text_ops")),
+	index("idx_users_role").using("btree", table.role.asc().nullsLast()),
+	index("idx_users_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_users_preferred_engine").using("btree", table.preferred_engine.asc().nullsLast()),
+	index("idx_users_source").using("btree", table.source.asc().nullsLast()),
 ]);
 
 export const titles = pgTable("titles", {
@@ -1123,10 +1123,10 @@ export const titles = pgTable("titles", {
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
 	deleted_at: timestamp({ withTimezone: true, mode: 'string' }),
 }, (table) => [
-	index("idx_titles_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_titles_created_by").using("btree", table.created_by.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_titles_name").using("btree", table.name.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
-	index("idx_titles_owner_id").using("btree", table.owner_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
+	index("idx_titles_created_at").using("btree", table.created_at.desc().nullsFirst()).where(sql`(deleted_at IS NULL)`),
+	index("idx_titles_created_by").using("btree", table.created_by.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	index("idx_titles_name").using("btree", table.name.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	index("idx_titles_owner_id").using("btree", table.owner_id.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
 ]);
 
 export const channel_player_wallets = pgTable("channel_player_wallets", {
@@ -1141,9 +1141,9 @@ export const channel_player_wallets = pgTable("channel_player_wallets", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_channel_wallets_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_channel_wallets_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_channel_wallets_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_channel_wallets_active").using("btree", table.is_active.asc().nullsLast()),
+	index("idx_channel_wallets_game_id").using("btree", table.game_id.asc().nullsLast()),
+	index("idx_channel_wallets_user_id").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1173,12 +1173,12 @@ export const channel_wallet_transactions = pgTable("channel_wallet_transactions"
 	metadata: jsonb(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_channel_wallet_txn_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_channel_wallet_txn_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_channel_wallet_txn_reference").using("btree", table.reference_id.asc().nullsLast().op("text_ops")),
-	index("idx_channel_wallet_txn_type").using("btree", table.transaction_type.asc().nullsLast().op("text_ops")),
-	index("idx_channel_wallet_txn_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
-	index("idx_channel_wallet_txn_wallet_id").using("btree", table.wallet_id.asc().nullsLast().op("uuid_ops")),
+	index("idx_channel_wallet_txn_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_channel_wallet_txn_game_id").using("btree", table.game_id.asc().nullsLast()),
+	index("idx_channel_wallet_txn_reference").using("btree", table.reference_id.asc().nullsLast()),
+	index("idx_channel_wallet_txn_type").using("btree", table.transaction_type.asc().nullsLast()),
+	index("idx_channel_wallet_txn_user_id").using("btree", table.user_id.asc().nullsLast()),
+	index("idx_channel_wallet_txn_wallet_id").using("btree", table.wallet_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.wallet_id],
 			foreignColumns: [channel_player_wallets.id],
@@ -1212,7 +1212,7 @@ export const game_currency_configs = pgTable("game_currency_configs", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_game_currency_configs_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
+	index("idx_game_currency_configs_game_id").using("btree", table.game_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1233,7 +1233,7 @@ export const player_game_bonuses = pgTable("player_game_bonuses", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_player_game_bonuses_user_game").using("btree", table.user_id.asc().nullsLast().op("text_ops"), table.game_id.asc().nullsLast().op("uuid_ops")),
+	index("idx_player_game_bonuses_user_game").using("btree", table.user_id.asc().nullsLast(), table.game_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1268,12 +1268,12 @@ export const steam_transactions = pgTable("steam_transactions", {
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
-	index("idx_steam_txn_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_steam_txn_finalized_at").using("btree", table.finalized_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_steam_txn_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_steam_txn_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
-	index("idx_steam_txn_steam_id").using("btree", table.steam_id.asc().nullsLast().op("text_ops")),
-	index("idx_steam_txn_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	index("idx_steam_txn_created_at").using("btree", table.created_at.desc().nullsFirst()),
+	index("idx_steam_txn_finalized_at").using("btree", table.finalized_at.desc().nullsFirst()),
+	index("idx_steam_txn_game_id").using("btree", table.game_id.asc().nullsLast()),
+	index("idx_steam_txn_status").using("btree", table.status.asc().nullsLast()),
+	index("idx_steam_txn_steam_id").using("btree", table.steam_id.asc().nullsLast()),
+	index("idx_steam_txn_user_id").using("btree", table.user_id.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1298,9 +1298,9 @@ export const iap_products = pgTable("iap_products", {
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	recharge_rate: numeric({ precision: 5, scale:  4 }).default('0.65').notNull(),
 }, (table) => [
-	index("idx_iap_products_active").using("btree", table.is_active.asc().nullsLast().op("bool_ops")),
-	index("idx_iap_products_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
-	index("idx_iap_products_sort").using("btree", table.game_id.asc().nullsLast().op("int4_ops"), table.sort_order.asc().nullsLast().op("uuid_ops")),
+	index("idx_iap_products_active").using("btree", table.is_active.asc().nullsLast()),
+	index("idx_iap_products_game_id").using("btree", table.game_id.asc().nullsLast()),
+	index("idx_iap_products_sort").using("btree", table.game_id.asc().nullsLast(), table.sort_order.asc().nullsLast()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1341,12 +1341,12 @@ export const failover_events = pgTable("failover_events", {
 	total_latency_ms: integer(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow(),
 }, (table) => [
-	index("idx_failover_events_failures").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")).where(sql`(success = false)`),
-	index("idx_failover_events_game_time").using("btree", table.game_id.asc().nullsLast().op("uuid_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_failover_events_model_time").using("btree", table.original_model.asc().nullsLast().op("text_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_failover_events_model_type").using("btree", table.model_type.asc().nullsLast().op("text_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_failover_events_success").using("btree", table.success.asc().nullsLast().op("bool_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
-	index("idx_failover_events_type_time").using("btree", table.event_type.asc().nullsLast().op("text_ops"), table.created_at.desc().nullsFirst().op("timestamptz_ops")),
+	index("idx_failover_events_failures").using("btree", table.created_at.desc().nullsFirst()).where(sql`(success = false)`),
+	index("idx_failover_events_game_time").using("btree", table.game_id.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	index("idx_failover_events_model_time").using("btree", table.original_model.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	index("idx_failover_events_model_type").using("btree", table.model_type.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	index("idx_failover_events_success").using("btree", table.success.asc().nullsLast(), table.created_at.desc().nullsFirst()),
+	index("idx_failover_events_type_time").using("btree", table.event_type.asc().nullsLast(), table.created_at.desc().nullsFirst()),
 	foreignKey({
 			columns: [table.game_id],
 			foreignColumns: [games.id],
@@ -1405,8 +1405,8 @@ export const user_model_favorites = pgTable("user_model_favorites", {
 	model_name: varchar({ length: 255 }).notNull(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
 }, (table) => [
-	uniqueIndex("uq_user_model_favorites_user_model").using("btree", table.user_id.asc().nullsLast().op("text_ops"), table.model_name.asc().nullsLast().op("text_ops")),
-	index("idx_user_model_favorites_user").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
+	uniqueIndex("uq_user_model_favorites_user_model").using("btree", table.user_id.asc().nullsLast(), table.model_name.asc().nullsLast()),
+	index("idx_user_model_favorites_user").using("btree", table.user_id.asc().nullsLast()),
 ]);
 
 // ============================================================================
@@ -1457,8 +1457,8 @@ export const game_members = pgTable("game_members", {
 		name: "game_members_game_id_fkey",
 	}).onDelete("cascade"),
 	unique("game_members_unique").on(table.game_id, table.user_id),
-	index("idx_game_members_user_id").using("btree", table.user_id.asc().nullsLast().op("text_ops")),
-	index("idx_game_members_game_id").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
+	index("idx_game_members_user_id").using("btree", table.user_id.asc().nullsLast()),
+	index("idx_game_members_game_id").using("btree", table.game_id.asc().nullsLast()),
 ]);
 
 
