@@ -27,7 +27,7 @@ export type NavItem = {
 export const CORE_NAV: NavItem[] = [
   { href: "/", title: "管理概览", icon: LayoutDashboard, description: "系统统计和概览" },
   { href: "/games", title: "游戏管理", icon: Gamepad2, description: "查看和管理所有游戏" },
-  { href: "/logs", title: "系统日志", icon: Activity, description: "查看系统日志" },
+  { href: "/logs", title: "日志与审计", icon: Activity, description: "游戏日志、操作审计与系统事件" },
   { href: "/activity", title: "活动运营", icon: Gift, description: "礼品码和活动管理" },
   { href: "/models", title: "平台模型", icon: Bot, description: "AI 模型分发管理" },
   { href: "/sdk-versions", title: "SDK 版本", icon: Package, description: "SDK 版本和发布通道管理" },

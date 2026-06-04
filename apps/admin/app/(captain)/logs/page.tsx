@@ -5,7 +5,7 @@ import type { Roles } from "@playkit/auth"
 import { listAdminActions, listSystemLogs, loadGamesList } from "./_loaders"
 import { LogsPageClient } from "./_components/logs-page-client"
 
-export const metadata: Metadata = { title: "系统日志 · Playkit 管理控制台" }
+export const metadata: Metadata = { title: "日志与审计 · Playkit 管理控制台" }
 
 type SearchParams = {
   tab?: string

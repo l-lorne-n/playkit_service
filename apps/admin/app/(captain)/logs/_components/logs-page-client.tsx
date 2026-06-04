@@ -406,10 +406,10 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Activity className="h-5 w-5" />
-                系统日志
+                日志与审计
               </CardTitle>
               <CardDescription>
-                查看系统请求日志与管理员操作审计
+                游戏请求日志、员工操作审计与系统事件
               </CardDescription>
             </div>
             <Button
@@ -433,12 +433,12 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
               {canViewSystem ? (
                 <TabsTrigger value="system">
                   <FileText className="mr-2 h-4 w-4" />
-                  系统日志
+                  游戏日志
                 </TabsTrigger>
               ) : null}
               <TabsTrigger value="admin">
                 <Activity className="mr-2 h-4 w-4" />
-                管理员操作
+                操作审计
               </TabsTrigger>
             </TabsList>
 
@@ -717,7 +717,7 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
       >
         <SheetContent className="w-full max-w-xl">
           <SheetHeader>
-            <SheetTitle>管理员操作详情</SheetTitle>
+            <SheetTitle>操作审计详情</SheetTitle>
             <SheetDescription>
               {selectedAdmin
                 ? formatDbTimestamp(selectedAdmin.createdAt, "zh-CN")
