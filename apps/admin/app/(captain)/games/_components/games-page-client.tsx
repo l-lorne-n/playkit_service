@@ -12,9 +12,6 @@ import {
   Trash2,
 } from "lucide-react"
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Badge,
   Button,
   Card,
@@ -60,6 +57,8 @@ import {
   updateDiscountAction,
 } from "../_actions"
 import { UserPicker } from "@/components/shared/user-picker"
+import { UserChip } from "@/components/shared/user-chip"
+import { OrgChip } from "@/components/shared/org-chip"
 import type { UserSearchRow } from "@/app/(captain)/users/_types"
 
 type GameStatus = "all" | "active" | "suspended" | "hosted"
@@ -153,21 +152,25 @@ export function GamesPageClient({
       key: "owner",
       header: "开发者",
       cell: (row) => (
-        <div className="flex items-center gap-2">
-          <Avatar className="h-7 w-7">
-            <AvatarImage src={row.ownerImage ?? undefined} />
-            <AvatarFallback>
-              {row.ownerDisplay.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <div className="truncate text-sm">{row.ownerDisplay}</div>
-            {row.ownerEmail ? (
-              <div className="truncate text-xs text-muted-foreground">
-                {row.ownerEmail}
-              </div>
-            ) : null}
-          </div>
+        <div className="min-w-0">
+          {row.ownerType === "org" ? (
+            <OrgChip
+              orgId={row.userId}
+              name={row.ownerDisplay}
+              imageUrl={row.ownerImage}
+            />
+          ) : (
+            <UserChip
+              userId={row.userId}
+              name={row.ownerDisplay}
+              imageUrl={row.ownerImage}
+            />
+          )}
+          {row.ownerEmail ? (
+            <div className="truncate pt-0.5 text-xs text-muted-foreground">
+              {row.ownerEmail}
+            </div>
+          ) : null}
         </div>
       ),
     },

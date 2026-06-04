@@ -15,7 +15,6 @@ import {
 } from "@playkit/ui"
 import {
   Calendar,
-  Copy,
   DollarSign,
   Edit,
   Eye,
@@ -30,7 +29,7 @@ import {
   type DataTableColumn,
   PageToolbar,
 } from "@playkit/console/components"
-import { toast } from "sonner"
+import { UserChip } from "@/components/shared/user-chip"
 import { formatDbDate, formatDbTimestamp } from "@/lib/date-utils"
 import { getLocalizedText } from "@/lib/i18n-utils"
 import { deleteDeveloperGiftTypeAction } from "../_actions"
@@ -89,33 +88,11 @@ export function DeveloperGiftsTab({ giftTypes, claims }: Props) {
     }
   }, [giftTypes, claims])
 
-  const copyUserId = (id: string) => {
-    void navigator.clipboard.writeText(id)
-    toast.success("已复制用户 ID")
-  }
-
   const claimColumns: DataTableColumn<DeveloperGiftClaimRow>[] = [
     {
       key: "userId",
       header: "用户",
-      cell: (r) => (
-        <div className="flex items-center gap-1">
-          <code className="text-xs" title={r.userId}>
-            {r.userId.slice(0, 12)}…
-          </code>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 w-6 p-0"
-            onClick={(e) => {
-              e.stopPropagation()
-              copyUserId(r.userId)
-            }}
-          >
-            <Copy className="h-3 w-3" />
-          </Button>
-        </div>
-      ),
+      cell: (r) => <UserChip userId={r.userId} />,
     },
     {
       key: "gift",
