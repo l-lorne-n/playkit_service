@@ -12,7 +12,6 @@ import { gift_codes, gift_code_redemptions } from "../schema/schema"
 import { generateGiftCode } from "./utils"
 import { GiftCode, GiftCodeRedemption } from "../types"
 import { rechargeWallet } from "./unified-wallet"
-import { createAdminAction } from "./admin"
 
 // Gift Code functions
 export async function createGiftCode(
@@ -57,13 +56,6 @@ export async function createGiftCode(
 
   const giftCode = giftCodeResult[0] as GiftCode
 
-  // Record admin action
-  await createAdminAction(createdBy, "create_gift_code", "gift_code", giftCode.id, {
-    code,
-    credits,
-    max_uses: maxUses,
-    expires_at: expiresAt,
-  })
 
   return giftCode
 }
@@ -190,6 +182,15 @@ export async function redeemGiftCode(
   }
 }
 
+export async function getGiftCodeById(giftCodeId: string): Promise<GiftCode | undefined> {
+  const rows = await db
+    .select()
+    .from(gift_codes)
+    .where(eq(gift_codes.id, giftCodeId))
+    .limit(1)
+  return rows[0] as GiftCode | undefined
+}
+
 export async function getGiftCodes(createdBy?: string): Promise<GiftCode[]> {
   if (createdBy) {
     return await db
@@ -267,10 +268,44 @@ export async function deactivateGiftCode(giftCodeId: string, adminUserId: string
 
   const giftCode = giftCodeResult[0] as GiftCode
 
-  // Record admin action
-  await createAdminAction(adminUserId, "deactivate_gift_code", "gift_code", giftCodeId, {
-    code: giftCode.code,
-  })
 
   return giftCode
+}
+
+/**
+ * 更新礼品码（积分 / 最大使用次数 / 过期时间）。
+ * 不修改 code 本身与已使用次数。
+ */
+export async function updateGiftCode(
+  giftCodeId: string,
+  updates: { credits?: number; maxUses?: number; expiresAt?: string | null },
+): Promise<GiftCode> {
+  const set: Record<string, unknown> = {
+    updated_at: drizzleSql`CURRENT_TIMESTAMP`,
+  }
+  if (updates.credits !== undefined) set.credits = updates.credits.toString()
+  if (updates.maxUses !== undefined) set.max_uses = updates.maxUses
+  if (updates.expiresAt !== undefined) set.expires_at = updates.expiresAt
+
+  const result = await db
+    .update(gift_codes)
+    .set(set)
+    .where(eq(gift_codes.id, giftCodeId))
+    .returning()
+
+  return result[0] as GiftCode
+}
+
+/** 重新启用一个已停用的礼品码。 */
+export async function reactivateGiftCode(giftCodeId: string): Promise<GiftCode> {
+  const result = await db
+    .update(gift_codes)
+    .set({
+      is_active: true,
+      updated_at: drizzleSql`CURRENT_TIMESTAMP`,
+    })
+    .where(eq(gift_codes.id, giftCodeId))
+    .returning()
+
+  return result[0] as GiftCode
 }

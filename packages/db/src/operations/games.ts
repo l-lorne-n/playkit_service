@@ -3,7 +3,6 @@ import { eq, and, or, desc, asc, sql, isNull, isNotNull, ne, ilike, count } from
 import { db } from "../drizzle"
 import { games, titles, game_transfers } from "../schema/schema"
 import { Game, GameTransfer, Title } from "../types"
-import { createAdminAction } from "./admin"
 import { sanitizeSearchInput, validatePaginationParams } from "../input-sanitizer"
 import { encryptApiKey, decryptApiKey } from "../encryption"
 import type { DistributionChannel } from "./channel-types"
@@ -49,10 +48,6 @@ export async function updateGame(gameId: string, data: { name: string; descripti
 
   // 记录管理员操作
   if (adminUserId) {
-    await createAdminAction(adminUserId, "update_game", "game", gameId, {
-      old_name: game.name,
-      new_name: data.name,
-    })
   }
 
   return game
@@ -79,11 +74,6 @@ export async function updateGameDiscountRate(gameId: string, discountRate: numbe
     throw new Error("Game not found")
   }
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "update_game_discount_rate", "game", gameId, {
-    old_discount_rate: game.discount_rate,
-    new_discount_rate: discountRate,
-  })
 
   return game
 }
@@ -141,11 +131,6 @@ export async function deleteGame(gameId: string, ownerId?: string, adminUserId?:
 
   // 记录管理员操作
   if (adminUserId && gameInfo) {
-    await createAdminAction(adminUserId, "delete_game", "game", gameId, {
-      game_name: gameInfo.name,
-      original_owner_id: gameInfo.owner_id,
-      original_user_id: gameInfo.user_id,
-    })
   }
 }
 
@@ -163,10 +148,6 @@ export async function suspendGame(gameId: string, adminUserId: string, reason: s
 
   const game = gameResult[0] as any as Game
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "suspend_game", "game", gameId, {
-    reason,
-  })
 
   return game
 }
@@ -185,8 +166,6 @@ export async function unsuspendGame(gameId: string, adminUserId: string): Promis
 
   const game = gameResult[0] as any as Game
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "unsuspend_game", "game", gameId, {})
 
   return game
 }
@@ -218,12 +197,6 @@ export async function hostGame(
     revokedTokensCount = await revokeDeveloperTokens(gameId, adminUserId)
   }
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "host_game", "game", gameId, {
-    reason,
-    revoke_tokens: revokeTokens,
-    revoked_tokens_count: revokedTokensCount,
-  })
 
   return game
 }
@@ -242,8 +215,6 @@ export async function unhostGame(gameId: string, adminUserId: string): Promise<G
 
   const game = gameResult[0] as any as Game
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "unhost_game", "game", gameId, {})
 
   return game
 }
@@ -269,8 +240,6 @@ export async function enableGameSteamAuth(
     throw new Error("Game not found")
   }
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "enable_steam_auth", "game", gameId, {})
 
   return game
 }
@@ -296,8 +265,6 @@ export async function disableGameSteamAuth(
     throw new Error("Game not found")
   }
 
-  // 记录管理员操作
-  await createAdminAction(adminUserId, "disable_steam_auth", "game", gameId, {})
 
   return game
 }
@@ -310,87 +277,58 @@ export async function getGames(userId: string): Promise<Game[]> {
     .orderBy(desc(games.created_at)) as any as Game[]
 }
 
+export type GameStatusFilter = "all" | "active" | "suspended" | "hosted"
+
 export async function getAllGames(filters: {
   page: number
   limit: number
   search: string
+  status?: GameStatusFilter
 }): Promise<{ games: Game[]; total: number }> {
   // 使用输入清理和验证函数
   const { page: validPage, limit: validLimit } = validatePaginationParams(filters.page, filters.limit)
   const cleanSearch = sanitizeSearchInput(filters.search)
   const offset = (validPage - 1) * validLimit
+  const status = filters.status ?? "all"
 
   try {
-    console.log(`[DATABASE] getAllGames called with:`, {
-      originalPage: filters.page,
-      originalLimit: filters.limit,
-      originalSearch: filters.search,
-      validPage,
-      validLimit,
-      cleanSearch,
-      offset,
-    })
-
-    let gamesResult: Game[]
-    let total: number
+    // 统一构造过滤条件：软删除 + 可选搜索 + 可选状态
+    const conditions = [isNull(games.deleted_at)]
 
     if (cleanSearch && cleanSearch.trim()) {
-      // 有搜索条件 - 使用清理后的搜索字符串
       const searchPattern = `%${cleanSearch.trim()}%`
-
-      gamesResult = await db
-        .select()
-        .from(games)
-        .where(
-          and(
-            or(
-              ilike(games.name, searchPattern),
-              ilike(games.user_id, searchPattern)
-            ),
-            isNull(games.deleted_at)
-          )
-        )
-        .orderBy(desc(games.created_at))
-        .limit(validLimit)
-        .offset(offset) as any as Game[]
-
-      const countResult = await db
-        .select({ count: count() })
-        .from(games)
-        .where(
-          and(
-            or(
-              ilike(games.name, searchPattern),
-              ilike(games.user_id, searchPattern)
-            ),
-            isNull(games.deleted_at)
-          )
-        )
-
-      total = Number(countResult[0]?.count || 0)
-    } else {
-      // 无搜索条件
-      gamesResult = await db
-        .select()
-        .from(games)
-        .where(isNull(games.deleted_at))
-        .orderBy(desc(games.created_at))
-        .limit(validLimit)
-        .offset(offset) as any as Game[]
-
-      const countResult = await db
-        .select({ count: count() })
-        .from(games)
-        .where(isNull(games.deleted_at))
-
-      total = Number(countResult[0]?.count || 0)
+      conditions.push(
+        or(
+          ilike(games.name, searchPattern),
+          ilike(games.user_id, searchPattern),
+        )!,
+      )
     }
 
-    console.log(`[DATABASE] getAllGames result:`, {
-      gamesCount: gamesResult.length,
-      total,
-      firstGame: gamesResult[0] || null,
-    })
+    if (status === "suspended") conditions.push(eq(games.is_suspended, true))
+    else if (status === "hosted") conditions.push(eq(games.is_hosted, true))
+    else if (status === "active") {
+      // “正常” = 未暂停且未托管，与列表里的状态分桶（已暂停/已托管/正常）一致
+      conditions.push(eq(games.is_suspended, false))
+      conditions.push(eq(games.is_hosted, false))
+    }
+
+    const whereClause = and(...conditions)
+
+    const gamesResult = (await db
+      .select()
+      .from(games)
+      .where(whereClause)
+      .orderBy(desc(games.created_at))
+      .limit(validLimit)
+      .offset(offset)) as any as Game[]
+
+    const countResult = await db
+      .select({ count: count() })
+      .from(games)
+      .where(whereClause)
+
+    const total = Number(countResult[0]?.count || 0)
 
     return { games: gamesResult, total }
   } catch (error) {
@@ -469,12 +407,6 @@ export async function createGameTransfer(
     })
     .where(eq(games.id, gameId))
 
-  // 记录管理员操作
-  await createAdminAction(transferredBy, "transfer_game", "game", gameId, {
-    from_user_id: fromUserId,
-    to_user_id: toUserId,
-    reason,
-  })
 
   return transfer
 }

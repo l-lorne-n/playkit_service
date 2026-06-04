@@ -42,16 +42,16 @@ export function ActivityPageClient({ bundle, tab }: Props) {
       <Tabs value={tab} onValueChange={changeTab}>
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="player-gifts">
-            <Users className="mr-2 h-4 w-4" />
-            玩家礼品
+            <Gift className="mr-2 h-4 w-4" />
+            礼品码
           </TabsTrigger>
           <TabsTrigger value="developer-gifts">
-            <Gift className="mr-2 h-4 w-4" />
-            开发者礼品
+            <Users className="mr-2 h-4 w-4" />
+            公开赠送
           </TabsTrigger>
           <TabsTrigger value="recharge-promotions">
             <Percent className="mr-2 h-4 w-4" />
-            充值活动
+            充值促销
           </TabsTrigger>
         </TabsList>
 
@@ -59,11 +59,11 @@ export function ActivityPageClient({ bundle, tab }: Props) {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-blue-600" />
-                玩家礼品管理
+                <Gift className="h-5 w-5 text-blue-600" />
+                礼品码
               </CardTitle>
               <CardDescription>
-                创建与管理玩家兑换积分的礼品码。
+                创建、编辑、停用/启用兑换积分的礼品码，并查看领取记录。
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -76,11 +76,11 @@ export function ActivityPageClient({ bundle, tab }: Props) {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Gift className="h-5 w-5 text-green-600" />
-                开发者礼品管理
+                <Users className="h-5 w-5 text-green-600" />
+                公开赠送（Giveaways）
               </CardTitle>
               <CardDescription>
-                管理开发者礼物类型，包括余额奖励、积分和功能权限。
+                面向所有玩家的公开赠送活动（统一钱包），如欢迎礼包、每日奖励等。
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -97,10 +97,10 @@ export function ActivityPageClient({ bundle, tab }: Props) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Percent className="h-5 w-5 text-orange-600" />
-                充值活动管理
+                充值促销
               </CardTitle>
               <CardDescription>
-                配置与管理开发者充值优惠活动，包括首充折扣等。
+                配置充值优惠活动，包括首充折扣、累充返赠等（统一钱包）。
               </CardDescription>
             </CardHeader>
             <CardContent>

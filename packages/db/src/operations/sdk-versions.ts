@@ -2,7 +2,6 @@
 import { db } from "../drizzle"
 import { sdk_versions } from "../schema/schema"
 import { SDKVersion, SDKPlatform, SDKChannel } from "../types"
-import { createAdminAction } from "./admin"
 import { eq, and, or, inArray, sql } from "drizzle-orm"
 import { withDbRetry } from "./utils"
 
@@ -311,14 +310,6 @@ export async function createSDKVersion(data: {
     })
     .returning()
 
-  // 记录管理员操作
-  await createAdminAction(
-    data.createdBy,
-    'create_sdk_version',
-    'sdk_version',
-    result[0].id,
-    { platform: data.platform, version: data.version, channel }
-  )
 
   return result[0] as SDKVersion
 }
@@ -363,13 +354,6 @@ export async function updateSDKVersion(
     .returning()
 
   if (result.length > 0) {
-    await createAdminAction(
-      updatedBy,
-      'update_sdk_version',
-      'sdk_version',
-      id,
-      data
-    )
   }
 
   return result.length > 0 ? result[0] as SDKVersion : null
@@ -393,13 +377,6 @@ export async function publishSDKVersion(
     .returning()
 
   if (result.length > 0) {
-    await createAdminAction(
-      publishedBy,
-      'publish_sdk_version',
-      'sdk_version',
-      id,
-      { version: result[0].version, platform: result[0].platform, channel: result[0].channel }
-    )
   }
 
   return result.length > 0 ? result[0] as SDKVersion : null
@@ -425,18 +402,6 @@ export async function deprecateSDKVersion(
     .returning()
 
   if (result.length > 0) {
-    await createAdminAction(
-      deprecatedBy,
-      'deprecate_sdk_version',
-      'sdk_version',
-      id,
-      {
-        version: result[0].version,
-        platform: result[0].platform,
-        channel: result[0].channel,
-        deprecation_reason: deprecationReason
-      }
-    )
   }
 
   return result.length > 0 ? result[0] as SDKVersion : null
@@ -472,17 +437,6 @@ export async function setRecommendedVersion(
     .returning()
 
   if (result.length > 0) {
-    await createAdminAction(
-      setBy,
-      'set_recommended_sdk_version',
-      'sdk_version',
-      id,
-      {
-        version: result[0].version,
-        platform: result[0].platform,
-        channel: result[0].channel
-      }
-    )
   }
 
   return result.length > 0 ? result[0] as SDKVersion : null
@@ -502,17 +456,6 @@ export async function unsetRecommendedVersion(
     .returning()
 
   if (result.length > 0) {
-    await createAdminAction(
-      unsetBy,
-      'unset_recommended_sdk_version',
-      'sdk_version',
-      id,
-      {
-        version: result[0].version,
-        platform: result[0].platform,
-        channel: result[0].channel
-      }
-    )
   }
 
   return result.length > 0 ? result[0] as SDKVersion : null
@@ -544,13 +487,6 @@ export async function republishSDKVersion(
     .returning()
 
   if (result.length > 0) {
-    await createAdminAction(
-      republishedBy,
-      'republish_sdk_version',
-      'sdk_version',
-      id,
-      { version: result[0].version, platform: result[0].platform, channel: result[0].channel }
-    )
   }
 
   return result.length > 0 ? result[0] as SDKVersion : null
@@ -570,13 +506,6 @@ export async function deleteSDKVersion(
     .delete(sdk_versions)
     .where(eq(sdk_versions.id, id))
 
-  await createAdminAction(
-    deletedBy,
-    'delete_sdk_version',
-    'sdk_version',
-    id,
-    { version: existing.version, platform: existing.platform, channel: existing.channel }
-  )
 
   return true
 }

@@ -29,3 +29,11 @@ export type WalletSnapshot = {
   totalConsumedUsd: number
   isActive: boolean
 } | null
+
+export type UserGameRow = {
+  id: string
+  name: string
+  isSuspended: boolean
+  isHosted: boolean
+  createdAt: string | null
+}

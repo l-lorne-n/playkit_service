@@ -13,6 +13,11 @@ import {
   CardHeader,
   CardTitle,
   cn,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@playkit/ui"
 import type { Roles } from "@playkit/auth"
 import {
@@ -36,8 +41,19 @@ type Props = {
   page: number
   pageSize: number
   search: string
+  role: string
   viewerRole: Roles
 }
+
+// 角色层级从低到高；筛选下拉只展示严格低于查看者的角色。
+const ROLE_ORDER: Roles[] = [
+  "player",
+  "developer",
+  "maintainer",
+  "administrator",
+  "super_admin",
+  "creator",
+]
 
 export function UsersPageClient({
   rows,
@@ -45,11 +61,20 @@ export function UsersPageClient({
   page,
   pageSize,
   search,
+  role,
+  viewerRole,
 }: Props) {
   const router = useRouter()
   const { update } = useTableState({ page, pageSize, search })
 
   const [searchValue, setSearchValue] = useDebouncedSearch(search, update)
+
+  const roleOptions = React.useMemo(() => {
+    const viewerRank = ROLE_ORDER.indexOf(viewerRole)
+    return ROLE_ORDER.filter(
+      (r) => viewerRank < 0 || ROLE_ORDER.indexOf(r) < viewerRank,
+    )
+  }, [viewerRole])
 
   const columns: DataTableColumn<UserListRow>[] = [
     {
@@ -143,6 +168,26 @@ export function UsersPageClient({
           search={searchValue}
           onSearchChange={setSearchValue}
           searchPlaceholder="按姓名、邮箱、ID 搜索……"
+          right={
+            <Select
+              value={role}
+              onValueChange={(v) =>
+                update({ filters: { role: v === "all" ? null : v } })
+              }
+            >
+              <SelectTrigger className="w-36">
+                <SelectValue placeholder="全部角色" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">全部角色</SelectItem>
+                {roleOptions.map((r) => (
+                  <SelectItem key={r} value={r}>
+                    {getRoleLabel(r)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
         />
         <DataTable
           columns={columns}

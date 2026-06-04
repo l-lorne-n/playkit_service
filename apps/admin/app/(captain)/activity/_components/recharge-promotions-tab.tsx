@@ -270,8 +270,31 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
     },
   ]
 
+  const stats = React.useMemo(() => {
+    const active = promotions.filter((p) => p.isActive).length
+    const totalDiscount = claims.reduce(
+      (s, c) => s + (c.discountAmount ?? 0),
+      0,
+    )
+    return {
+      total: promotions.length,
+      active,
+      claims: claims.length,
+      totalDiscount,
+    }
+  }, [promotions, claims])
+
   return (
     <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <PromotionStat label="活动总数" value={stats.total} />
+        <PromotionStat label="进行中" value={stats.active} />
+        <PromotionStat label="累计领取" value={stats.claims} />
+        <PromotionStat
+          label="累计优惠"
+          value={`$${stats.totalDiscount.toFixed(2)}`}
+        />
+      </div>
       <Card>
         <CardContent className="space-y-4 p-4">
           <PageToolbar
@@ -382,5 +405,22 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+function PromotionStat({
+  label,
+  value,
+}: {
+  label: string
+  value: React.ReactNode
+}) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className="text-xl font-bold">{value}</div>
+      </CardContent>
+    </Card>
   )
 }

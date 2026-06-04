@@ -6,15 +6,19 @@ import type { GameListResult, GameRow } from "./_types"
 const clerk = () =>
   createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY })
 
+export type GameStatusFilter = "all" | "active" | "suspended" | "hosted"
+
 export async function listGames(params: {
   page: number
   pageSize: number
   search: string
+  status: GameStatusFilter
 }): Promise<GameListResult> {
   const { games, total } = await getAllGames({
     page: params.page,
     limit: params.pageSize,
     search: params.search,
+    status: params.status,
   })
 
   const ownerIds = Array.from(new Set(games.map((g) => g.user_id)))

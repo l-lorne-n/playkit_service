@@ -6,14 +6,18 @@ import {
   suspendGame,
   unsuspendGame,
   updateGameDiscountRate,
+  hostGame,
+  unhostGame,
 } from "@playkit/db"
 import {
   DeleteGameSchema,
   SuspendGameSchema,
   UpdateDiscountSchema,
+  ToggleHostSchema,
   type DeleteGameInput,
   type SuspendGameInput,
   type UpdateDiscountInput,
+  type ToggleHostInput,
 } from "./_schemas"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
 import { requireActorPlatformRole, isActor } from "@playkit/console/server"
@@ -83,6 +87,39 @@ export async function deleteGameAction(
   } catch (err) {
     console.error("[ACTION] deleteGameAction 失败", err)
     return fail("INTERNAL", "删除失败")
+  }
+}
+
+export async function toggleHostGame(
+  input: ToggleHostInput,
+): Promise<ActionResult<{ gameId: string; hosted: boolean }>> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(ToggleHostSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    if (data.hosted) {
+      await hostGame(data.gameId, actor.userId, data.reason?.trim() || "管理员托管")
+    } else {
+      await unhostGame(data.gameId, actor.userId)
+    }
+
+    await writeAudit(actor, {
+      action: data.hosted ? "game_host" : "game_unhost",
+      targetType: "game",
+      targetId: data.gameId,
+      details: { reason: data.reason ?? null },
+    })
+
+    updateTag("games")
+    revalidatePath("/games")
+    return ok({ gameId: data.gameId, hosted: data.hosted })
+  } catch (err) {
+    console.error("[ACTION] toggleHostGame 失败", err)
+    return fail("INTERNAL", data.hosted ? "托管失败" : "取消托管失败")
   }
 }
 

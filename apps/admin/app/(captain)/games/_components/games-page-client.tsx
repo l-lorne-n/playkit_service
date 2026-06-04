@@ -6,6 +6,8 @@ import {
   PauseCircle,
   Pencil,
   PlayCircle,
+  Server,
+  ServerOff,
   Trash2,
 } from "lucide-react"
 import {
@@ -31,6 +33,11 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Textarea,
 } from "@playkit/ui"
 import type { Roles } from "@playkit/auth/types"
@@ -47,8 +54,18 @@ import type { GameRow } from "../_types"
 import {
   deleteGameAction,
   toggleSuspendGame,
+  toggleHostGame,
   updateDiscountAction,
 } from "../_actions"
+
+type GameStatus = "all" | "active" | "suspended" | "hosted"
+
+const STATUS_OPTIONS: { value: GameStatus; label: string }[] = [
+  { value: "all", label: "全部状态" },
+  { value: "active", label: "正常" },
+  { value: "suspended", label: "已暂停" },
+  { value: "hosted", label: "已托管" },
+]
 
 type Props = {
   rows: GameRow[]
@@ -56,6 +73,7 @@ type Props = {
   page: number
   pageSize: number
   search: string
+  status: GameStatus
   viewerRole: Roles
 }
 
@@ -65,6 +83,7 @@ export function GamesPageClient({
   page,
   pageSize,
   search,
+  status,
   viewerRole,
 }: Props) {
   const { update } = useTableState({ page, pageSize, search })
@@ -75,6 +94,9 @@ export function GamesPageClient({
   const [discountValue, setDiscountValue] = React.useState("")
   const [suspendReason, setSuspendReason] = React.useState("")
   const [suspendReasonTouched, setSuspendReasonTouched] = React.useState(false)
+  const [hostTarget, setHostTarget] = React.useState<GameRow | null>(null)
+  const [hostReason, setHostReason] = React.useState("")
+  const [unhostTarget, setUnhostTarget] = React.useState<GameRow | null>(null)
 
   const discountAction = useAction(updateDiscountAction, {
     successToast: "折扣率已更新",
@@ -83,6 +105,13 @@ export function GamesPageClient({
   const suspendAction = useAction(toggleSuspendGame, {
     successToast: "游戏已暂停",
     onSuccess: () => setSuspendTarget(null),
+  })
+  const hostAction = useAction(toggleHostGame, {
+    successToast: "已更新托管状态",
+    onSuccess: () => {
+      setHostTarget(null)
+      setHostReason("")
+    },
   })
 
   const canDelete = viewerRole === "administrator" || viewerRole === "creator"
@@ -251,6 +280,22 @@ export function GamesPageClient({
               <PauseCircle className="h-4 w-4 text-amber-600" />
             )}
           </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation()
+              if (row.isHosted) setUnhostTarget(row)
+              else setHostTarget(row)
+            }}
+            title={row.isHosted ? "取消托管" : "托管游戏"}
+          >
+            {row.isHosted ? (
+              <ServerOff className="h-4 w-4 text-blue-600" />
+            ) : (
+              <Server className="h-4 w-4 text-muted-foreground" />
+            )}
+          </Button>
           {canDelete ? (
             <Button
               variant="ghost"
@@ -279,6 +324,25 @@ export function GamesPageClient({
           search={searchValue}
           onSearchChange={setSearchValue}
           searchPlaceholder="按名称、开发者 ID 搜索……"
+          right={
+            <Select
+              value={status}
+              onValueChange={(v) =>
+                update({ filters: { status: v === "all" ? null : v } })
+              }
+            >
+              <SelectTrigger className="w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
         />
         <DataTable
           columns={columns}
@@ -410,6 +474,81 @@ export function GamesPageClient({
           action={() => deleteGameAction({ gameId: deleteTarget.id })}
           successToast="游戏已删除"
         />
+      ) : null}
+
+      {unhostTarget ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setUnhostTarget(null)}
+          title="取消托管"
+          description={
+            <p>
+              确定要取消托管 <strong>{unhostTarget.name}</strong> 吗？
+            </p>
+          }
+          confirmLabel="确认取消托管"
+          action={() =>
+            toggleHostGame({ gameId: unhostTarget.id, hosted: false, reason: "" })
+          }
+          successToast="已取消托管"
+        />
+      ) : null}
+
+      {hostTarget ? (
+        <Dialog
+          open
+          onOpenChange={(o) => {
+            if (!o && !hostAction.isPending) {
+              setHostTarget(null)
+              setHostReason("")
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>托管游戏</DialogTitle>
+              <DialogDescription>
+                即将由平台托管游戏 <strong>{hostTarget.name}</strong>，可填写托管原因（可选）。
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <Textarea
+                placeholder="托管原因（可选）"
+                rows={3}
+                maxLength={500}
+                value={hostReason}
+                onChange={(e) => setHostReason(e.target.value)}
+              />
+            </DialogBody>
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button
+                variant="outline"
+                disabled={hostAction.isPending}
+                onClick={() => {
+                  setHostTarget(null)
+                  setHostReason("")
+                }}
+              >
+                取消
+              </Button>
+              <Button
+                disabled={hostAction.isPending}
+                onClick={() =>
+                  hostAction.run({
+                    gameId: hostTarget.id,
+                    hosted: true,
+                    reason: hostReason.trim(),
+                  })
+                }
+              >
+                {hostAction.isPending ? (
+                  <InlineSpinner size="sm" className="mr-1" />
+                ) : null}
+                确认托管
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       ) : null}
     </Card>
   )
