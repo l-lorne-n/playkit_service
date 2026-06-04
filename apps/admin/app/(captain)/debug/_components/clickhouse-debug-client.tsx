@@ -157,6 +157,13 @@ export function ClickhouseDebugClient() {
                   : "—"}
               </Row>
               <Row label="最新写入时间">{data.table.latestTime ?? "—"}</Row>
+              <Row label="该库可见表">
+                {data.table.visibleTables == null
+                  ? "—"
+                  : data.table.visibleTables.length === 0
+                    ? "（无 / 当前用户无授权）"
+                    : data.table.visibleTables.join("、")}
+              </Row>
               {data.table.error ? (
                 <div className="pt-2 text-sm text-amber-600">
                   <div className="font-medium">提示</div>
