@@ -48,6 +48,8 @@ import { toast } from "sonner"
 import {
   setOrgMaxOverdraft,
   adjustOrgWallet,
+  getOrganizationDetailAction,
+  getOrganizationWalletAction,
 } from "@/app/(captain)/organizations/_actions"
 
 interface OrganizationMember {
@@ -140,14 +142,13 @@ export function OrganizationDetailModal({
 
     setLoading(true)
     try {
-      const response = await fetch(`/api/admin/organizations/${orgId}`)
-      if (!response.ok) {
-        throw new Error("Failed to fetch organization")
+      const result = await getOrganizationDetailAction(orgId)
+      if (!result.ok) {
+        toast.error(result.message)
+        return
       }
-
-      const data = await response.json()
-      setOrg(data)
-      setMaxOverdraft(data.wallet?.maxOverdraft?.toString() || "10")
+      setOrg(result.data)
+      setMaxOverdraft(result.data.wallet?.maxOverdraft?.toString() || "10")
     } catch (error) {
       console.error("Failed to fetch organization:", error)
       toast.error("加载组织详情失败")
@@ -161,13 +162,12 @@ export function OrganizationDetailModal({
 
     setLoadingTransactions(true)
     try {
-      const response = await fetch(`/api/admin/organizations/${orgId}/wallet?limit=50`)
-      if (!response.ok) {
-        throw new Error("Failed to fetch transactions")
+      const result = await getOrganizationWalletAction(orgId, 50)
+      if (!result.ok) {
+        toast.error(result.message)
+        return
       }
-
-      const data = await response.json()
-      setTransactions(data.transactions || [])
+      setTransactions(result.data.transactions || [])
     } catch (error) {
       console.error("Failed to fetch transactions:", error)
       toast.error("加载交易记录失败")
