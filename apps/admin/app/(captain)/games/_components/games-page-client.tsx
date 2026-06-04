@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -140,12 +141,18 @@ export function GamesPageClient({
       key: "name",
       header: "游戏",
       cell: (row) => (
-        <div className="flex flex-col">
-          <span className="font-medium">{row.name}</span>
+        <Link
+          href={`/games/${row.id}`}
+          className="flex flex-col"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="font-medium hover:text-primary hover:underline">
+            {row.name}
+          </span>
           <span className="font-mono text-xs text-muted-foreground">
             {row.id.slice(0, 8)}…
           </span>
-        </div>
+        </Link>
       ),
     },
     {

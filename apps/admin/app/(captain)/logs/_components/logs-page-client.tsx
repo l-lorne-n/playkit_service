@@ -6,6 +6,7 @@ import {
   Activity,
   ChevronLeft,
   ChevronRight,
+  Cpu,
   Eye,
   FileText,
   RefreshCw,
@@ -46,20 +47,21 @@ import { formatDbTimestamp } from "@/lib/date-utils"
 import { ADMIN_ACTION_LABELS, TARGET_TYPE_LABELS } from "@/lib/admin-action-labels"
 import { UserChip } from "@/components/shared/user-chip"
 import { OrgChip } from "@/components/shared/org-chip"
+import { GameFilter } from "@/components/shared/game-filter"
 import type {
   AdminActionRow,
   AdminActionsResult,
   LogUserInfo,
+  SystemEventsResult,
   SystemLogRow,
   SystemLogsResult,
 } from "../_types"
 import { refreshLogsAction } from "../_actions"
 
 type Props = {
-  data: SystemLogsResult | AdminActionsResult
+  data: SystemLogsResult | AdminActionsResult | SystemEventsResult
   viewerRole: Roles
   canViewSystem: boolean
-  games: Array<{ id: string; name: string }>
 }
 
 const ALL_SENTINEL = "__all__"
@@ -168,7 +170,7 @@ function JsonViewer({ value }: { value: unknown }) {
   )
 }
 
-export function LogsPageClient({ data, canViewSystem, games }: Props) {
+export function LogsPageClient({ data, canViewSystem }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -314,10 +316,10 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
     },
     {
       key: "admin",
-      header: "管理员",
+      header: "发起者",
       width: "220px",
       cell: (row) =>
-        data.tab === "admin" ? (
+        data.tab === "admin" || data.tab === "events" ? (
           <UserChip
             userId={row.adminUserId}
             name={data.users[row.adminUserId]?.displayName}
@@ -406,10 +408,10 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Activity className="h-5 w-5" />
-                系统日志
+                日志与审计
               </CardTitle>
               <CardDescription>
-                查看系统请求日志与管理员操作审计
+                游戏请求日志、员工操作审计与系统事件
               </CardDescription>
             </div>
             <Button
@@ -429,16 +431,20 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
         </CardHeader>
         <CardContent className="space-y-4">
           <Tabs value={data.tab} onValueChange={changeTab}>
-            <TabsList className={canViewSystem ? "grid w-full grid-cols-2" : undefined}>
+            <TabsList className={`grid w-full ${canViewSystem ? "grid-cols-3" : "grid-cols-2"}`}>
               {canViewSystem ? (
                 <TabsTrigger value="system">
                   <FileText className="mr-2 h-4 w-4" />
-                  系统日志
+                  游戏日志
                 </TabsTrigger>
               ) : null}
               <TabsTrigger value="admin">
                 <Activity className="mr-2 h-4 w-4" />
-                管理员操作
+                操作审计
+              </TabsTrigger>
+              <TabsTrigger value="events">
+                <Cpu className="mr-2 h-4 w-4" />
+                系统事件
               </TabsTrigger>
             </TabsList>
 
@@ -449,30 +455,18 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
                 searchPlaceholder="搜索操作名称、IP、用户 ID……"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    value={
-                      (data.tab === "system" ? data.filters.gameId : "") ||
-                      ALL_SENTINEL
+                  <GameFilter
+                    selectedId={data.tab === "system" ? data.filters.gameId : ""}
+                    selectedName={
+                      data.tab === "system" ? data.filters.gameName : null
                     }
-                    onValueChange={(v) =>
+                    onSelect={(g) =>
                       updateSearchParams(
-                        { gameId: v === ALL_SENTINEL ? null : v },
+                        { gameId: g?.id ?? null },
                         { resetPage: true },
                       )
                     }
-                  >
-                    <SelectTrigger className="h-8 w-44 text-xs">
-                      <SelectValue placeholder="按游戏过滤" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL_SENTINEL}>全部游戏</SelectItem>
-                      {games.map((g) => (
-                        <SelectItem key={g.id} value={g.id}>
-                          {g.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  />
                   <Input
                     className="h-8 w-44 text-xs"
                     placeholder="按操作类型过滤"
@@ -656,6 +650,32 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
                 </>
               ) : null}
             </TabsContent>
+
+            <TabsContent value="events" className="space-y-4 pt-4">
+              <PageToolbar
+                search={searchValue}
+                onSearchChange={setSearchValue}
+                searchPlaceholder="搜索事件类型、用户、详情……"
+              />
+              {data.tab === "events" ? (
+                <>
+                  <DataTable
+                    columns={adminColumns}
+                    rows={data.rows}
+                    rowKey={(r) => r.id}
+                    emptyTitle="暂无系统事件"
+                    emptyDescription="角色升级 / 同步等系统发起的事件会显示在这里"
+                    onRowClick={(row) => setSelectedAdmin(row)}
+                  />
+                  <Pagination
+                    page={data.page}
+                    totalPages={totalPages}
+                    label={totalLabel}
+                    onChange={changePage}
+                  />
+                </>
+              ) : null}
+            </TabsContent>
           </Tabs>
         </CardContent>
       </Card>
@@ -717,7 +737,7 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
       >
         <SheetContent className="w-full max-w-xl">
           <SheetHeader>
-            <SheetTitle>管理员操作详情</SheetTitle>
+            <SheetTitle>操作审计详情</SheetTitle>
             <SheetDescription>
               {selectedAdmin
                 ? formatDbTimestamp(selectedAdmin.createdAt, "zh-CN")

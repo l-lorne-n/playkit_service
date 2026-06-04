@@ -76,7 +76,7 @@ export function extractBilling(game: Game | null, token: Token): BillingTarget {
   return {
     billingTo,
     playerId: token.user_uuid,
-    ownerId: game?.owner_id || game?.user_id || token.user_uuid,
+    ownerId: game?.owner_id ?? token.user_uuid,
     gameId: game?.id || null,
     channelType: (game as any)?.channel_type || null,
     discountRate: Number(game?.discount_rate) || 1.0,

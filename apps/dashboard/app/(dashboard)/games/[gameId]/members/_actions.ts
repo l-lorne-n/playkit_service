@@ -68,7 +68,7 @@ async function guard(gameId: string): Promise<GuardOk | GuardFail> {
   if (!game) {
     return { ok: false, result: fail("NOT_FOUND", "Game not found") }
   }
-  const gameOwner = game.owner_id ?? game.user_id
+  const gameOwner = game.owner_id
   if (gameOwner !== ctx.ownerId) {
     return { ok: false, result: fail("FORBIDDEN", "Game is not owned by your workspace") }
   }

@@ -1,5 +1,5 @@
 // 管理员操作相关功能
-import { eq, and, desc, sql, or, lt, count, sum, inArray } from "drizzle-orm"
+import { eq, and, desc, sql, or, lt, count, sum, inArray, ne, notInArray } from "drizzle-orm"
 import { db } from "../drizzle"
 import {
   admin_actions,
@@ -10,6 +10,23 @@ import {
 } from "../schema/schema"
 import { AdminAction, AdminStats } from "../types"
 import { getLogsCount } from "./logs"
+
+/**
+ * 历史污染：P0 审计整治之前，这些「玩家事件」与「系统事件」被误写进 admin_actions。
+ * 它们不是后台员工操作，因此从员工操作审计视图中排除（连同 actor='system' 的系统写入）。
+ * 历史数据可用 sql/archive-legacy-admin-actions.sql 归档清出。
+ */
+export const LEGACY_NON_STAFF_ACTION_TYPES = [
+  // 玩家事件（钱包账本已单独记录于 unified_transactions）
+  "wallet_gift_code_redeem",
+  "wallet_developer_gift_claim",
+  "wallet_recharge_checkout",
+  // 系统/角色同步事件
+  "user_signup_with_role",
+  "user_role_updated_via_clerk",
+  "member_left_org_tokens_revoked",
+  "upgrade_role",
+] as const
 
 // Admin Actions functions
 export async function createAdminAction(
@@ -46,7 +63,11 @@ export async function getAdminActions(filters: {
 
   try {
     // Build conditions array
-    const conditions = []
+    // 默认只返回真正的后台员工操作：排除历史污染的玩家/系统事件与 system actor。
+    const conditions = [
+      notInArray(admin_actions.action_type, [...LEGACY_NON_STAFF_ACTION_TYPES]),
+      ne(admin_actions.admin_user_id, "system"),
+    ]
     if (adminUserId) conditions.push(eq(admin_actions.admin_user_id, adminUserId))
     if (actionType) conditions.push(eq(admin_actions.action_type, actionType))
     if (targetType) conditions.push(eq(admin_actions.target_type, targetType))
@@ -54,7 +75,7 @@ export async function getAdminActions(filters: {
     const result = await db
       .select()
       .from(admin_actions)
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .where(and(...conditions))
       .orderBy(desc(admin_actions.created_at))
       .limit(limit)
       .offset(offset)

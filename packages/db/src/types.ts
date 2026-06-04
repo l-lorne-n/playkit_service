@@ -41,7 +41,8 @@ export interface Game {
   id: string
   name: string
   description?: string | null
-  user_id: string  // @deprecated Use owner_id instead
+  // 创建人（最初建游戏的用户）。仅作溯源——绝不用于计费/鉴权（用 owner_id）。
+  initial_created_by: string
   created_at: string
   updated_at: string
   is_suspended: boolean
@@ -85,9 +86,9 @@ export interface Game {
   // Multi-channel distribution fields (new)
   // ============================================
 
-  // Owner: organization ID (org_xxx) or user ID (user_xxx for personal workspace)
-  // Replaces user_id for ownership/access control
-  owner_id?: string | null
+  // 权威所有者：组织 ID (org_xxx) 或个人工作区用户 ID (user_xxx)。
+  // 计费 / 鉴权一律以此为准（已 NOT NULL，回填完成）。
+  owner_id: string
 
   // Creator: the user who created this game (for audit and org member permissions)
   created_by?: string | null

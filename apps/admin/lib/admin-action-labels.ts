@@ -45,6 +45,8 @@ export const ADMIN_ACTION_LABELS: Record<string, string> = {
   recharge_promotion_update: "更新充值活动",
   recharge_promotion_delete: "删除充值活动",
   recharge_promotion_toggle: "切换充值活动",
+  recharge_promotion_activate: "启用充值活动",
+  recharge_promotion_deactivate: "停用充值活动",
   gift_type_create: "创建礼物类型",
   gift_type_update: "更新礼物类型",
   gift_type_disable: "禁用礼物类型",
@@ -102,13 +104,17 @@ export const ADMIN_ACTION_LABELS: Record<string, string> = {
   deprecate_sdk_version: "弃用 SDK 版本",
   set_recommended_sdk_version: "设为推荐版本",
   unset_recommended_sdk_version: "取消推荐版本",
+  // 系统事件（system_events，在「系统事件」tab 展示）
+  user_signup_with_role: "注册即带角色",
+  user_role_updated_via_clerk: "Clerk 角色更新",
+  member_left_org_tokens_revoked: "离组吊销令牌",
+  upgrade_role: "升级角色",
+  developer_self_upgrade: "自助升级开发者",
+  edu_upgrade: "教育邮箱升级",
+  // 历史玩家财务事件（账本 unified_transactions 已有权威记录；仅归档显示用）
   wallet_gift_code_redeem: "（历史·玩家）兑换礼品码",
   wallet_developer_gift_claim: "（历史·玩家）领取赠送",
   wallet_recharge_checkout: "（历史·玩家）发起充值",
-  user_signup_with_role: "（历史·系统）注册即带角色",
-  user_role_updated_via_clerk: "（历史·系统）Clerk 角色更新",
-  member_left_org_tokens_revoked: "（历史·系统）成员离组吊销令牌",
-  upgrade_role: "（历史·系统）升级角色",
 }
 
 export const TARGET_TYPE_LABELS: Record<string, string> = {

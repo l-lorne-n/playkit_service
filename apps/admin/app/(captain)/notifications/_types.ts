@@ -31,5 +31,4 @@ export type NotificationListResult = {
   total: number
 }
 
-export type GameOption = { id: string; name: string }
 export type ModelOption = { name: string; type: string }

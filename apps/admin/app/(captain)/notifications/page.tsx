@@ -17,7 +17,7 @@ export default async function NotificationsPage({
   const page = Math.max(1, Number(params.page) || 1)
   const pageSize = Math.min(100, Math.max(5, Number(params.pageSize) || 20))
 
-  const [{ rows, total }, { games, models }] = await Promise.all([
+  const [{ rows, total }, { models }] = await Promise.all([
     listNotifications({ page, pageSize }),
     loadNotificationDropdowns(),
   ])
@@ -28,7 +28,6 @@ export default async function NotificationsPage({
       total={total}
       page={page}
       pageSize={pageSize}
-      games={games}
       models={models}
     />
   )

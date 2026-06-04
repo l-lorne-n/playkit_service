@@ -23,7 +23,7 @@ export async function listGames(params: {
 
   // owner_id 是多租户模型的权威所有者（games.user_id 已废弃）。
   // 所有者可能是个人开发者(user_…) 或组织(org_…)，按 Clerk id 前缀分别解析。
-  const ownerIds = Array.from(new Set(games.map((g) => g.owner_id ?? g.user_id)))
+  const ownerIds = Array.from(new Set(games.map((g) => g.owner_id)))
   const userIds = ownerIds.filter((id) => id.startsWith("user_"))
   const orgIds = ownerIds.filter((id) => id.startsWith("org_"))
 
@@ -71,7 +71,7 @@ export async function listGames(params: {
   }
 
   const rows: GameRow[] = games.map((g) => {
-    const ownerId = g.owner_id ?? g.user_id
+    const ownerId = g.owner_id
     const owner = ownerMap.get(ownerId)
     return {
       id: g.id,

@@ -49,7 +49,7 @@ export async function validateWallet(
   // For developer billing, use game owner's wallet (or token owner for Direct API)
   // For player billing, use the token owner's wallet
   const walletUserId = effectiveBillingTo === "developer"
-    ? (game?.owner_id || game?.user_id || token.user_uuid)
+    ? (game?.owner_id ?? token.user_uuid)
     : token.user_uuid
 
   const isDeveloperContext = token.token_type === 'developer' || effectiveBillingTo === 'developer'
@@ -80,6 +80,6 @@ export function getWalletOwnerId(game: Game | null, token: Token): string {
     ? (game.billing_to || "player") as "player" | "developer"
     : "developer" as const
   return billingTo === "developer"
-    ? (game?.owner_id || game?.user_id || token.user_uuid)
+    ? (game?.owner_id ?? token.user_uuid)
     : token.user_uuid
 }

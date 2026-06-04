@@ -15,7 +15,9 @@ export async function createGame(name: string, userId: string, description?: str
     .insert(games)
     .values({
       name,
-      user_id: userId,
+      // 个人游戏：创建者即所有者。owner_id 为权威（计费/鉴权），initial_created_by 仅溯源。
+      initial_created_by: userId,
+      owner_id: userId,
       description: description || null,
     })
     .returning()
@@ -273,7 +275,7 @@ export async function getGames(userId: string): Promise<Game[]> {
   return await db
     .select()
     .from(games)
-    .where(and(eq(games.user_id, userId), isNull(games.deleted_at)))
+    .where(and(eq(games.owner_id, userId), isNull(games.deleted_at)))
     .orderBy(desc(games.created_at)) as any as Game[]
 }
 
@@ -300,7 +302,7 @@ export async function getAllGames(filters: {
       conditions.push(
         or(
           ilike(games.name, searchPattern),
-          ilike(games.user_id, searchPattern),
+          ilike(games.owner_id, searchPattern),
         )!,
       )
     }
@@ -374,41 +376,8 @@ export async function getGameById(gameId: string, ownerId?: string): Promise<Gam
 // New function to check if a user is the developer of a specific game
 export async function isGameDeveloper(userId: string, gameId: string): Promise<boolean> {
   const game = await getGameById(gameId)
-  return game?.user_id === userId
-}
-
-// Game transfer functions
-export async function createGameTransfer(
-  gameId: string,
-  fromUserId: string,
-  toUserId: string,
-  transferredBy: string,
-  reason?: string,
-): Promise<GameTransfer> {
-  const transferResult = await db
-    .insert(game_transfers)
-    .values({
-      game_id: gameId,
-      from_user_id: fromUserId,
-      to_user_id: toUserId,
-      transferred_by: transferredBy,
-      transfer_reason: reason || null,
-    })
-    .returning()
-
-  const transfer = transferResult[0] as any as GameTransfer
-
-  // 更新游戏所有者
-  await db
-    .update(games)
-    .set({
-      user_id: toUserId,
-      updated_at: sql`CURRENT_TIMESTAMP`,
-    })
-    .where(eq(games.id, gameId))
-
-
-  return transfer
+  // 鉴权以所有者为准（个人游戏 owner=本人；组织游戏 owner=org，个人不是直接所有者）
+  return game?.owner_id === userId
 }
 
 /**
@@ -716,7 +685,7 @@ export async function getGamesByOwner(ownerId: string): Promise<Game[]> {
       id: games.id,
       name: games.name,
       description: games.description,
-      user_id: games.user_id,
+      initial_created_by: games.initial_created_by,
       created_at: games.created_at,
       updated_at: games.updated_at,
       is_suspended: games.is_suspended,
@@ -783,7 +752,7 @@ export async function createGameWithTitle(
     .insert(games)
     .values({
       name,
-      user_id: createdBy,
+      initial_created_by: createdBy,
       owner_id: ownerId,
       description: description || null,
       title_id: title.id,
@@ -869,7 +838,7 @@ export async function createChannelVersion(
     .insert(games)
     .values({
       name: title.name,
-      user_id: createdBy,
+      initial_created_by: createdBy,
       owner_id: ownerId,
       description: title.description || null,
       title_id: titleId,
@@ -988,7 +957,7 @@ export async function getGameWithTitle(gameId: string): Promise<Game | null> {
       id: games.id,
       name: games.name,
       description: games.description,
-      user_id: games.user_id,
+      initial_created_by: games.initial_created_by,
       created_at: games.created_at,
       updated_at: games.updated_at,
       is_suspended: games.is_suspended,

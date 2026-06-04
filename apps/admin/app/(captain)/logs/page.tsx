@@ -2,10 +2,14 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { requirePlatformRole } from "@playkit/auth/server"
 import type { Roles } from "@playkit/auth"
-import { listAdminActions, listSystemLogs, loadGamesList } from "./_loaders"
+import {
+  listAdminActions,
+  listSystemEvents,
+  listSystemLogs,
+} from "./_loaders"
 import { LogsPageClient } from "./_components/logs-page-client"
 
-export const metadata: Metadata = { title: "系统日志 · Playkit 管理控制台" }
+export const metadata: Metadata = { title: "日志与审计 · Playkit 管理控制台" }
 
 type SearchParams = {
   tab?: string
@@ -48,15 +52,25 @@ export default async function LogsPage({
     notFound()
   }
 
-  // 默认 tab：有系统日志权限的角色落在 system，否则 admin
-  const requestedTab: "system" | "admin" = params.tab === "admin" ? "admin" : params.tab === "system" ? "system" : canViewSystem ? "system" : "admin"
-  const effectiveTab: "system" | "admin" = requestedTab === "system" && !canViewSystem ? "admin" : requestedTab
+  // 默认 tab：有游戏日志权限的角色落在 system，否则 admin
+  const requestedTab: "system" | "admin" | "events" =
+    params.tab === "admin"
+      ? "admin"
+      : params.tab === "events"
+        ? "events"
+        : params.tab === "system"
+          ? "system"
+          : canViewSystem
+            ? "system"
+            : "admin"
+  const effectiveTab: "system" | "admin" | "events" =
+    requestedTab === "system" && !canViewSystem ? "admin" : requestedTab
 
   const page = Math.max(1, Number(params.page) || 1)
   const pageSize = Math.min(200, Math.max(10, Number(params.pageSize) || 50))
   const search = params.q ?? ""
 
-  const [data, games] = await Promise.all([
+  const data = await (
     effectiveTab === "system"
       ? listSystemLogs({
           page,
@@ -66,6 +80,14 @@ export default async function LogsPage({
           action: params.action ?? "",
           search,
         })
+      : effectiveTab === "events"
+      ? listSystemEvents({
+          page,
+          pageSize,
+          eventType: params.actionType ?? "",
+          subjectUserId: params.userId ?? "",
+          search,
+        })
       : listAdminActions({
           page,
           pageSize,
@@ -73,16 +95,13 @@ export default async function LogsPage({
           actionType: params.actionType ?? "",
           targetType: params.targetType ?? "",
           search,
-        }),
-    loadGamesList(),
-  ])
+        }))
 
   return (
     <LogsPageClient
       data={data}
       viewerRole={userRole}
       canViewSystem={canViewSystem}
-      games={games}
     />
   )
 }

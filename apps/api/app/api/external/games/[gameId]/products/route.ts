@@ -81,7 +81,7 @@ export async function GET(
 
     // 对于 developer token，验证开发者是否拥有该游戏
     if (token.token_type === 'developer') {
-      if (game.owner_id !== token.owner_id && game.user_id !== token.user_uuid) {
+      if (game.owner_id !== token.owner_id && game.owner_id !== token.user_uuid) {
         return NextResponse.json(
           {
             success: false,

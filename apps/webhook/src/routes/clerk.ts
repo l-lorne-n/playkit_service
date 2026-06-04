@@ -1,7 +1,7 @@
 import type { Context } from "hono"
 import { Webhook } from "svix"
 import { createClerkClient } from "@clerk/backend"
-import { syncUserRole, createDeveloperAccount, getDeveloperAccount, revokeTokensByCreator, revokeRefreshTokensByCreator } from "@playkit/db"
+import { syncUserRole, createDeveloperAccount, getDeveloperAccount, revokeTokensByCreator, revokeRefreshTokensByCreator, recordSystemEvent } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry-node"
 
@@ -127,18 +127,25 @@ export async function clerkWebhook(c: Context) {
         }
       }
 
-      // 📝 记录用户事件（创建或角色更新）
+      // 📝 记录系统事件（角色随注册/Clerk 同步变更）——非员工操作，写入 system_events
       if (userRole !== "player") {
-        try {
-          const actionType = event.type === "user.created" ? "user_signup_with_role" : "user_role_updated_via_clerk"
-          const source = isEduEmailUpgrade
-            ? "educational_email"
-            : (event.type === "user.created" ? "invitation" : "clerk_update")
-
-          console.log(`[WEBHOOK] Recorded admin action for user ${event.type} with role: ${userRole}${isEduEmailUpgrade ? " (educational email upgrade)" : ""}`)
-        } catch (actionError) {
-          console.error(`[WEBHOOK] Failed to record admin action:`, actionError)
-        }
+        const eventType =
+          event.type === "user.created"
+            ? "user_signup_with_role"
+            : "user_role_updated_via_clerk"
+        const source = isEduEmailUpgrade
+          ? "educational_email"
+          : event.type === "user.created"
+            ? "invitation"
+            : "clerk_update"
+        await recordSystemEvent({
+          eventType,
+          subjectUserId: userId,
+          targetType: "user",
+          targetId: userId,
+          details: { role: userRole, source },
+        })
+        console.log(`[WEBHOOK] Recorded system event ${eventType} for user ${userId} (role: ${userRole}, source: ${source})`)
       }
 
       return c.json({

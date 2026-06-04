@@ -317,7 +317,7 @@ export async function getOrganizationDetailAction(
       description: g.description ?? null,
       icon: g.icon ?? null,
       createdAt: g.created_at,
-      createdBy: g.created_by || g.user_id,
+      createdBy: g.created_by || g.initial_created_by,
     }))
 
     return ok({

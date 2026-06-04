@@ -38,7 +38,7 @@ export default async function GameSettingsPage({
   // Destinations: every workspace this user can land in — their personal
   // workspace plus every Clerk organization they're a member of — minus the
   // current owner (can't transfer to yourself).
-  const fromOwnerId = game.owner_id ?? game.user_id
+  const fromOwnerId = game.owner_id
   let destinations: Array<{ id: string; name: string; kind: "personal" | "org" }> =
     []
   if (canTransfer) {

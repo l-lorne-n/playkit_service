@@ -106,7 +106,6 @@ export {
   getGame,
   getGameById,
   isGameDeveloper,
-  createGameTransfer,
   transferGameOwner,
   getGameTransfers,
   getSystemConfig,
@@ -203,12 +202,12 @@ export {
   getLogsByBilledTo,
 } from "./operations/logs"
 
-// ClickHouse 连接自检（admin 调试页用）
+// 系统事件（非员工平台事件）
 export {
-  runClickhouseDiagnostics,
-  isClickhouseConfigured,
-  type ClickhouseDiagnostics,
-} from "./clickhouse"
+  recordSystemEvent,
+  getSystemEvents,
+  type SystemEvent,
+} from "./operations/system-events"
 
 // Export role management functions
 export {
