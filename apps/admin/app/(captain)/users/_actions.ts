@@ -37,6 +37,31 @@ const MANAGERS: Roles[] = [
 ]
 
 /**
+ * 解析单个用户的简要信息（头像 / 显示名），供 UserChip 内联部件按需懒加载，
+ * 这样任何只持有 userId 的地方都不必展示 raw id。
+ */
+export async function getUserBriefAction(
+  userId: string,
+): Promise<ActionResult<{ id: string; name: string; imageUrl: string | null }>> {
+  const actor = await requireActorPlatformRole(MANAGERS)
+  if (!isActor(actor)) return actor
+  if (!userId) return fail("VALIDATION", "缺少用户 ID")
+  try {
+    const u = await clerk().users.getUser(userId)
+    return ok({
+      id: u.id,
+      name:
+        `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() ||
+        u.emailAddresses?.[0]?.emailAddress ||
+        u.id,
+      imageUrl: u.imageUrl ?? null,
+    })
+  } catch {
+    return fail("NOT_FOUND", "用户不存在")
+  }
+}
+
+/**
  * 搜索用户（替代已删除的 /api/admin/users/search GET 路由）。
  * 供选择用户的场景复用，如转移游戏的「选择新主人」。
  */

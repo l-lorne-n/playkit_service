@@ -23,6 +23,8 @@ export const ADMIN_ACTION_LABELS: Record<string, string> = {
   user_wallet_status: "用户钱包启停",
   org_wallet_adjust: "调整组织余额",
   org_overdraft_update: "更新透支额度",
+  org_update: "更新组织信息",
+  org_member_remove: "移除组织成员",
   registered_client_create: "创建注册客户端",
   registered_client_update: "更新注册客户端",
   registered_client_delete: "删除注册客户端",

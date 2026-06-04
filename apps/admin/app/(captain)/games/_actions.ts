@@ -9,7 +9,7 @@ import {
   hostGame,
   unhostGame,
   getGameById,
-  createGameTransfer,
+  transferGameOwner,
 } from "@playkit/db"
 import {
   DeleteGameSchema,
@@ -140,24 +140,38 @@ export async function transferGameAction(
   try {
     const game = await getGameById(data.gameId)
     if (!game) return fail("NOT_FOUND", "游戏不存在")
-    if (game.user_id === data.toUserId)
+
+    // 多租户模型以 owner_id 为权威所有者（user_id 已废弃）。
+    const fromOwnerId = game.owner_id ?? game.user_id
+    if (fromOwnerId === data.toUserId)
       return fail("VALIDATION", "不能转移给当前所有者")
 
-    await createGameTransfer(
-      data.gameId,
-      game.user_id,
-      data.toUserId,
-      actor.userId,
-      data.reason?.trim() || undefined,
-    )
+    try {
+      await transferGameOwner(
+        data.gameId,
+        fromOwnerId,
+        data.toUserId,
+        actor.userId,
+        data.reason?.trim() || undefined,
+      )
+    } catch (e) {
+      const m = e instanceof Error ? e.message : ""
+      if (m.includes("hosted"))
+        return fail("VALIDATION", "游戏正由平台托管，无法转移")
+      if (m.includes("suspended"))
+        return fail("VALIDATION", "已暂停的游戏无法转移")
+      if (m.includes("not owned") || m.includes("not owned by"))
+        return fail("VALIDATION", "源所有者与当前所有者不一致，请刷新后重试")
+      throw e
+    }
 
     await writeAudit(actor, {
       action: "game_transfer",
       targetType: "game",
       targetId: data.gameId,
       details: {
-        fromUserId: game.user_id,
-        toUserId: data.toUserId,
+        fromOwnerId,
+        toOwnerId: data.toUserId,
         reason: data.reason ?? null,
       },
     })
