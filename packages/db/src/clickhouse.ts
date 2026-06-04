@@ -8,8 +8,8 @@ const CLICKHOUSE_PASSWORD = process.env.CLICKHOUSE_PASSWORD
 const CLICKHOUSE_DATABASE = process.env.CLICKHOUSE_DATABASE
 const CLICKHOUSE_LOGS_TABLE = process.env.CLICKHOUSE_LOGS_TABLE || "game_logs"
 // 实例处于 Cloudflare Access 之后，需在每个请求附带 service-token 头。
-const CF_ACCESS_CLIENT_ID = process.env.CLICKHOUSE_CF_ACCESS_CLIENT_ID
-const CF_ACCESS_CLIENT_SECRET = process.env.CLICKHOUSE_CF_ACCESS_CLIENT_SECRET
+const CF_ACCESS_CLIENT_ID = process.env.CF_ACCESS_CLIENT_ID
+const CF_ACCESS_CLIENT_SECRET = process.env.CF_ACCESS_CLIENT_SECRET
 
 let _client: ClickHouseClient | null = null
 

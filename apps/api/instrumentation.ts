@@ -15,8 +15,8 @@ export async function register() {
 
     // Langfuse 实例若位于 Cloudflare Access 之后，导出 trace 的请求需带 service-token 头。
     // 复用与 ClickHouse 相同的做法；env 值 trim 以免粘贴空白导致 403。
-    const cfAccessId = process.env.LANGFUSE_CF_ACCESS_CLIENT_ID?.trim()
-    const cfAccessSecret = process.env.LANGFUSE_CF_ACCESS_CLIENT_SECRET?.trim()
+    const cfAccessId = process.env.CF_ACCESS_CLIENT_ID?.trim()
+    const cfAccessSecret = process.env.CF_ACCESS_CLIENT_SECRET?.trim()
     const langfuseAdditionalHeaders =
       cfAccessId && cfAccessSecret
         ? {

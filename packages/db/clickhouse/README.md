@@ -11,22 +11,22 @@ PlayKit 的请求/游戏日志由自有 ClickHouse 实例承载（替代 Axiom�
 ```bash
 # 1) 建专用库（仅一次）
 curl -sS "$CLICKHOUSE_URL/" \
-  -H "CF-Access-Client-Id: $CLICKHOUSE_CF_ACCESS_CLIENT_ID" \
-  -H "CF-Access-Client-Secret: $CLICKHOUSE_CF_ACCESS_CLIENT_SECRET" \
+  -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
   --user "$CLICKHOUSE_USER:$CLICKHOUSE_PASSWORD" \
   --data-binary "CREATE DATABASE IF NOT EXISTS playkit_logs"
 
 # 2) 在该库建表
 curl -sS "$CLICKHOUSE_URL/?database=playkit_logs" \
-  -H "CF-Access-Client-Id: $CLICKHOUSE_CF_ACCESS_CLIENT_ID" \
-  -H "CF-Access-Client-Secret: $CLICKHOUSE_CF_ACCESS_CLIENT_SECRET" \
+  -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
   --user "$CLICKHOUSE_USER:$CLICKHOUSE_PASSWORD" \
   --data-binary @game_logs.sql
 
 # 3) 验证
 curl -sS "$CLICKHOUSE_URL/?database=playkit_logs" \
-  -H "CF-Access-Client-Id: $CLICKHOUSE_CF_ACCESS_CLIENT_ID" \
-  -H "CF-Access-Client-Secret: $CLICKHOUSE_CF_ACCESS_CLIENT_SECRET" \
+  -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
   --user "$CLICKHOUSE_USER:$CLICKHOUSE_PASSWORD" \
   --data-binary "SHOW TABLES FROM playkit_logs"   # 期望输出: game_logs
 ```
@@ -48,23 +48,23 @@ curl -sS "$CLICKHOUSE_URL/?database=playkit_logs" \
 | `CLICKHOUSE_USER` | 否 | 默认 `default` |
 | `CLICKHOUSE_PASSWORD` | 否 | 无认证可留空 |
 | `CLICKHOUSE_LOGS_TABLE` | 否 | 默认 `game_logs` |
-| `CLICKHOUSE_CF_ACCESS_CLIENT_ID` | 条件 | Cloudflare Access service token，形如 `xxx.access` |
-| `CLICKHOUSE_CF_ACCESS_CLIENT_SECRET` | 条件 | 对应的 service token secret |
+| `CF_ACCESS_CLIENT_ID` | 条件 | Cloudflare Access service token，形如 `xxx.access` |
+| `CF_ACCESS_CLIENT_SECRET` | 条件 | 对应的 service token secret |
 
 > 前提：自有 ClickHouse 需能被 Vercel serverless 经公网 HTTPS 访问到（私有 VPC
 > 需公网端点或代理）。
 
 ### Cloudflare Access
 
-实例位于 Cloudflare Access 之后。配置 `CLICKHOUSE_CF_ACCESS_CLIENT_ID` +
-`CLICKHOUSE_CF_ACCESS_CLIENT_SECRET` 后，客户端会给每个请求自动附带
+实例位于 Cloudflare Access 之后。配置 `CF_ACCESS_CLIENT_ID` +
+`CF_ACCESS_CLIENT_SECRET` 后，客户端会给每个请求自动附带
 `CF-Access-Client-Id` / `CF-Access-Client-Secret` 头（service token，非交互式）。
 两者需同时设置才生效。一次性建表的 `curl` 也要带上同样两个头：
 
 ```bash
 curl -sS "$CLICKHOUSE_URL/?database=$CLICKHOUSE_DATABASE" \
-  -H "CF-Access-Client-Id: $CLICKHOUSE_CF_ACCESS_CLIENT_ID" \
-  -H "CF-Access-Client-Secret: $CLICKHOUSE_CF_ACCESS_CLIENT_SECRET" \
+  -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
   --user "$CLICKHOUSE_USER:$CLICKHOUSE_PASSWORD" \
   --data-binary @game_logs.sql
 ```
