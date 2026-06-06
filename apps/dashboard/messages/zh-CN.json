@@ -1458,18 +1458,32 @@
                 "runtime": "运行时"
               },
               "item": {
-                "game.read": "查看游戏设置",
-                "game.edit": "编辑游戏设置",
-                "game.delete": "删除游戏",
-                "members.read": "查看协作者",
-                "members.manage": "邀请、改角色、移除",
-                "token.read": "列出 Token",
-                "token.create": "创建新 Token",
-                "token.revoke": "撤销任意 Token",
-                "logs.read": "读取审计日志",
-                "spend.read": "读取消费报表",
-                "activity.read": "读取活动图表",
-                "ai.call": "调用 AI 接口（SDK）"
+                "game": {
+                  "read": "查看游戏设置",
+                  "edit": "编辑游戏设置",
+                  "delete": "删除游戏"
+                },
+                "members": {
+                  "read": "查看协作者",
+                  "manage": "邀请、改角色、移除"
+                },
+                "token": {
+                  "read": "列出 Token",
+                  "create": "创建新 Token",
+                  "revoke": "撤销任意 Token"
+                },
+                "logs": {
+                  "read": "读取审计日志"
+                },
+                "spend": {
+                  "read": "读取消费报表"
+                },
+                "activity": {
+                  "read": "读取活动图表"
+                },
+                "ai": {
+                  "call": "调用 AI 接口（SDK）"
+                }
               }
             }
           },

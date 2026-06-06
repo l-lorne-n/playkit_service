@@ -1554,18 +1554,32 @@
                 "runtime": "執行時"
               },
               "item": {
-                "game.read": "檢視遊戲設定",
-                "game.edit": "編輯遊戲設定",
-                "game.delete": "刪除遊戲",
-                "members.read": "檢視協作者",
-                "members.manage": "邀請、改角色、移除",
-                "token.read": "列出 Token",
-                "token.create": "建立新 Token",
-                "token.revoke": "撤銷任意 Token",
-                "logs.read": "讀取稽核日誌",
-                "spend.read": "讀取支出報表",
-                "activity.read": "讀取活動圖表",
-                "ai.call": "呼叫 AI 端點（SDK）"
+                "game": {
+                  "read": "檢視遊戲設定",
+                  "edit": "編輯遊戲設定",
+                  "delete": "刪除遊戲"
+                },
+                "members": {
+                  "read": "檢視協作者",
+                  "manage": "邀請、改角色、移除"
+                },
+                "token": {
+                  "read": "列出 Token",
+                  "create": "建立新 Token",
+                  "revoke": "撤銷任意 Token"
+                },
+                "logs": {
+                  "read": "讀取稽核日誌"
+                },
+                "spend": {
+                  "read": "讀取支出報表"
+                },
+                "activity": {
+                  "read": "讀取活動圖表"
+                },
+                "ai": {
+                  "call": "呼叫 AI 端點（SDK）"
+                }
               }
             }
           },
