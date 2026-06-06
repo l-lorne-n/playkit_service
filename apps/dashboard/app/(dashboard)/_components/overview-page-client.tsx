@@ -57,27 +57,28 @@ export function OverviewPageClient({ bundle }: Props) {
       {/* Channel info card (Portal-style prominent header) */}
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <CardTitle className="text-lg font-semibold">
+          <div className="space-y-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+              <CardTitle className="min-w-0 max-w-full break-words text-lg font-semibold">
                 {bundle.channelName}
               </CardTitle>
-              <CardDescription className="text-xs">
-                {t("createdAt")} · {formatDate(bundle.createdAt)}
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {bundle.billingTo === "player"
-                  ? t("playerPays")
-                  : t("developerPays")}
-              </Badge>
-              {bundle.channelType ? (
-                <Badge variant="secondary" className="text-xs">
-                  {bundle.channelType}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline" className="text-xs">
+                  {bundle.billingTo === "player"
+                    ? t("playerPays")
+                    : t("developerPays")}
                 </Badge>
-              ) : null}
+                {bundle.channelType ? (
+                  <Badge variant="secondary" className="text-xs">
+                    {bundle.channelType}
+                  </Badge>
+                ) : null}
+              </div>
             </div>
+            <CardDescription className="text-xs">
+              {t("createdAt")} · {formatDate(bundle.createdAt)}
+            </CardDescription>
           </div>
         </CardHeader>
         <CardContent className="pt-0">
