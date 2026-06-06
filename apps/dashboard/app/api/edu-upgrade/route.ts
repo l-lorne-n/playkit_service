@@ -1,6 +1,6 @@
 import { auth, clerkClient } from "@clerk/nextjs/server"
 import { NextResponse } from "next/server"
-import { createDeveloperAccount, getDeveloperAccount, createAdminAction } from "@playkit/db"
+import { createDeveloperAccount, getDeveloperAccount, recordSystemEvent } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 // Educational email pattern detection
@@ -78,28 +78,14 @@ export async function POST(request: Request) {
       await createDeveloperAccount(userId)
     }
 
-    // Log the action
-    const userName = user.firstName && user.lastName
-      ? `${user.firstName} ${user.lastName}`
-      : user.username || user.id
-
-    await createAdminAction(
-      "system",
-      "upgrade_role",
-      "user",
-      userId,
-      {
-        user: {
-          id: userId,
-          email: user.emailAddresses.find(e => e.id === user.primaryEmailAddressId)?.emailAddress || "",
-          name: userName,
-        },
-        from: currentRole || "player",
-        to: "developer",
-        source: "educational_email_manual",
-        school_name: schoolName.trim(),
-      }
-    )
+    // 记录系统事件：教育邮箱自动升级为 developer（非员工操作）
+    await recordSystemEvent({
+      eventType: "edu_upgrade",
+      subjectUserId: userId,
+      targetType: "user",
+      targetId: userId,
+      details: { role: "developer", source: "educational_email", schoolName: schoolName.trim() },
+    })
 
     return NextResponse.json({
       success: true,

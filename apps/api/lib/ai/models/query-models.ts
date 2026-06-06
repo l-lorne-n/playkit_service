@@ -237,24 +237,3 @@ export async function queryAvailableModels(
 
   return realModels
 }
-
-// ============================================================
-// OpenAI Format
-// ============================================================
-
-/**
- * Format ModelInfo[] as OpenAI GET /v1/models response.
- */
-export function formatModelsAsOpenAI(models: ModelInfo[]): object {
-  const now = Math.floor(Date.now() / 1000)
-
-  return {
-    object: "list",
-    data: models.map((m) => ({
-      id: m.id,
-      object: "model",
-      created: now,
-      owned_by: "playkit",
-    })),
-  }
-}

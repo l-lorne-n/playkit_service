@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Ban,
   DollarSign,
+  Gamepad2,
   History,
   Pencil,
   Power,
@@ -33,7 +34,7 @@ import {
   getRoleLabel,
 } from "@/utils/role-helpers"
 import { formatDbTimestamp } from "@/lib/date-utils"
-import type { UserDetail, WalletSnapshot } from "../_types"
+import type { UserDetail, UserGameRow, WalletSnapshot } from "../_types"
 import { UserRoleDialog } from "./user-role-dialog"
 import { UserBanButton } from "./user-ban-button"
 import { WalletAdjustDialog } from "./wallet-adjust-dialog"
@@ -42,10 +43,11 @@ import { WalletStatusButton } from "./wallet-status-button"
 type Props = {
   user: UserDetail
   wallet: WalletSnapshot
+  games: UserGameRow[]
   viewerRole: Roles
 }
 
-export function UserDetailClient({ user, wallet }: Props) {
+export function UserDetailClient({ user, wallet, games }: Props) {
   const router = useRouter()
   const [roleOpen, setRoleOpen] = React.useState(false)
   const [adjustOpen, setAdjustOpen] = React.useState(false)
@@ -197,6 +199,50 @@ export function UserDetailClient({ user, wallet }: Props) {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="flex items-center gap-2">
+            <Gamepad2 className="h-4 w-4" />
+            游戏（{games.length}）
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {games.length === 0 ? (
+            <div className="py-6 text-center text-sm text-muted-foreground">
+              该用户名下暂无游戏
+            </div>
+          ) : (
+            <ul className="divide-y">
+              {games.map((g) => (
+                <li
+                  key={g.id}
+                  className="flex items-center justify-between py-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium">{g.name}</div>
+                    <div className="font-mono text-xs text-muted-foreground">
+                      {g.id.slice(0, 8)}…
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {g.isSuspended ? (
+                      <Badge variant="destructive">已暂停</Badge>
+                    ) : g.isHosted ? (
+                      <Badge variant="secondary">已托管</Badge>
+                    ) : (
+                      <Badge variant="outline">正常</Badge>
+                    )}
+                    <span className="text-xs text-muted-foreground">
+                      {g.createdAt ? formatDbTimestamp(g.createdAt) : "—"}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       <UserRoleDialog
         open={roleOpen}

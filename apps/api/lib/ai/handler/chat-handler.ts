@@ -119,13 +119,25 @@ export function buildStructuredOutputParams(options: {
  */
 export function buildThinkingProviderOptions(
   thinking: ThinkingConfig | undefined,
-  template: { provider: string; corresponding_model_name: string },
+  template: {
+    provider: string
+    corresponding_model_name: string
+    sdk_type?: string | null
+  },
 ): any {
   if (thinking?.enabled === false) return undefined
   const effort = resolveEffort(thinking)
   if (!effort) return undefined
 
-  const sdkType = getProviderById(template.provider)?.sdkType ?? template.provider
+  // Mirror providers.ts:getSdkType — prefer the BINDING-level sdkType override
+  // (multi-protocol aggregators like jiekou/302ai serve a Claude/Gemini model
+  // under sdkType "anthropic"/"google" while their provider default is
+  // "openai-compatible"). Using the provider default here would mis-dispatch and
+  // silently drop thinking on those (primary) routes.
+  const sdkType =
+    template.sdk_type ??
+    getProviderById(template.provider)?.sdkType ??
+    template.provider
   const modelId = template.corresponding_model_name
 
   // OpenAI natively supports `xhigh`; everyone else caps at `high`.

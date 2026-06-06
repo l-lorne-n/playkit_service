@@ -2,15 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { claimGiftForUser, redeemGiftCode } from "@playkit/db"
-import {
-  fail,
-  isActor,
-  ok,
-  requireActorPlatformRole,
-  validate,
-  writeAudit,
-  type ActionResult,
-} from "@playkit/console/server"
+import { fail, isActor, ok, requireActorPlatformRole, validate, type ActionResult } from "@playkit/console/server"
 import {
   GiftCodeSchema,
   RedeemGiftSchema,
@@ -47,12 +39,6 @@ export async function redeemDeveloperGiftAction(
     if (!result.success) {
       return fail("INTERNAL", result.message ?? "领取失败")
     }
-    await writeAudit(actor, {
-      action: "wallet_developer_gift_claim",
-      targetType: "developer_gift",
-      targetId: data.giftName,
-      details: { amountUsd: result.amount ?? 0 },
-    })
     revalidate()
     return ok({
       amountUsd: result.amount ?? 0,
@@ -81,12 +67,6 @@ export async function redeemGiftCodeAction(
     if (!result.success) {
       return fail("INTERNAL", result.message ?? "兑换失败")
     }
-    await writeAudit(actor, {
-      action: "wallet_gift_code_redeem",
-      targetType: "gift_code",
-      targetId: code,
-      details: { amountUsd: result.amountUsd ?? 0 },
-    })
     revalidate()
     return ok({ amountUsd: result.amountUsd ?? 0 })
   } catch (err) {
@@ -129,12 +109,6 @@ export async function createStripeCheckoutAction(
     const payload = (await res.json().catch(() => ({}))) as { url?: string }
     if (!payload.url) return fail("INTERNAL", "未获取 Stripe 跳转 URL")
 
-    await writeAudit(actor, {
-      action: "wallet_recharge_checkout",
-      targetType: "wallet",
-      targetId: actor.userId,
-      details: { amountUsd: data.amountUsd },
-    })
     return ok({ url: payload.url })
   } catch (err) {
     console.error("[ACTION] createStripeCheckoutAction failed", err)

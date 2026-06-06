@@ -18,17 +18,19 @@ import {
 } from "@playkit/ui"
 import { Bot, Calendar, Gamepad2, Plus, Users, X } from "lucide-react"
 import { formatDbTimestamp } from "@/lib/date-utils"
-import type { NotificationConditionsDTO, GameOption, ModelOption } from "../_types"
+import { GameFilter } from "@/components/shared/game-filter"
+import type { NotificationConditionsDTO, ModelOption } from "../_types"
 
 type Props = {
   value: NotificationConditionsDTO
   onChange: (conditions: NotificationConditionsDTO) => void
-  games: GameOption[]
   models: ModelOption[]
 }
 
-export function NotificationConditionsEditor({ value, onChange, games, models }: Props) {
+export function NotificationConditionsEditor({ value, onChange, models }: Props) {
   const [developerInput, setDeveloperInput] = React.useState("")
+  // 选过的游戏名（id→name），用于徽标回显；按需搜索，不再全量加载。
+  const [gameNames, setGameNames] = React.useState<Record<string, string>>({})
 
   const addTo = (
     key: "model_names" | "game_ids" | "developer_ids",
@@ -152,34 +154,24 @@ export function NotificationConditionsEditor({ value, onChange, games, models }:
           <TabsContent value="games" className="space-y-4">
             <div className="space-y-2">
               <Label>游戏</Label>
-              <Select
-                value=""
-                onValueChange={(v) => {
-                  if (v) addTo("game_ids", v, () => {})
+              <GameFilter
+                mode="add"
+                placeholder="搜索并添加游戏…"
+                selectedId=""
+                onSelect={(g) => {
+                  if (!g) return
+                  setGameNames((m) => ({ ...m, [g.id]: g.name }))
+                  addTo("game_ids", g.id, () => {})
                 }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="选择游戏" />
-                </SelectTrigger>
-                <SelectContent>
-                  {games
-                    .filter((g) => !(value.game_ids ?? []).includes(g.id))
-                    .map((g) => (
-                      <SelectItem key={g.id} value={g.id}>
-                        {g.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
             {value.game_ids && value.game_ids.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {value.game_ids.map((id) => {
-                  const game = games.find((g) => g.id === id)
                   return (
                     <Badge key={id} variant="secondary" className="gap-1">
                       <Gamepad2 className="w-3 h-3" />
-                      {game?.name ?? id.slice(0, 8) + "…"}
+                      {gameNames[id] ?? id.slice(0, 8) + "…"}
                       <button
                         type="button"
                         onClick={() => removeFrom("game_ids", id)}

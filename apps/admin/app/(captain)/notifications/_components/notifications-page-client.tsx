@@ -35,7 +35,7 @@ import {
 import { useTableState } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import { getLocalizedText } from "@/lib/i18n-utils"
-import type { GameOption, ModelOption, NotificationRow, NotificationType } from "../_types"
+import type { ModelOption, NotificationRow, NotificationType } from "../_types"
 import {
   deleteNotificationAction,
   toggleNotificationAction,
@@ -48,7 +48,6 @@ type Props = {
   total: number
   page: number
   pageSize: number
-  games: GameOption[]
   models: ModelOption[]
 }
 
@@ -69,7 +68,6 @@ export function NotificationsPageClient({
   total,
   page,
   pageSize,
-  games,
   models,
 }: Props) {
   const { update } = useTableState({ page, pageSize })
@@ -283,7 +281,6 @@ export function NotificationsPageClient({
             if (!o) setEditing(null)
           }}
           editing={editing}
-          games={games}
           models={models}
         />
       ) : null}

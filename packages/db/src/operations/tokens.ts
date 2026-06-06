@@ -4,7 +4,6 @@ import { db } from "../drizzle"
 import { tokens, games } from "../schema/schema"
 import { Token } from "../types"
 import { getGameById } from "./games"
-import { createAdminAction } from "./admin"
 import { TOKEN_CONFIG } from "./token-config"
 import { SCOPES } from "../auth/scope"
 import { toNumericString, NUMERIC_PRECISION } from "../schema/custom-types"
@@ -613,10 +612,6 @@ export async function revokeDeveloperTokens(gameId: string, adminUserId: string)
   const revokedCount = result.length
 
   // Record admin action for token revocation
-  await createAdminAction(adminUserId, "revoke_developer_tokens", "game", gameId, {
-    revoked_tokens_count: revokedCount,
-    revoked_token_ids: result.map((token) => token.id),
-  })
 
   console.log(`[DATABASE] Revoked ${revokedCount} developer tokens for game: ${gameId}`)
   return revokedCount

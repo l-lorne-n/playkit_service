@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
     let token
 
     if (tokenType === 'developer') {
-      if (game.user_id !== userId) {
+      if (game.owner_id !== userId) {
         return NextResponse.json(
           { error: 'access_denied', error_description: 'Only game owner can get developer scope' },
           { status: 403 }

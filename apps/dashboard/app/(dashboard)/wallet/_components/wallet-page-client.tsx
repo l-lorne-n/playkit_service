@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   CreditCard,
   Gift,
+  Layers,
   PlusCircle,
   Ticket,
   TrendingDown,
@@ -54,6 +55,7 @@ import type {
   ConsumptionRow,
   RechargeRow,
   WalletBundle,
+  WalletSpendByModel,
 } from "../_types"
 import { redeemDeveloperGiftAction, redeemGiftCodeAction } from "../_actions"
 
@@ -104,6 +106,13 @@ export function WalletPageClient({ bundle }: Props) {
     })
     return [
       mk("balance", "Balance", ["balance", "wallet", "余额", "钱包"]),
+      mk("spend-overview", "Spend overview", [
+        "spend",
+        "model",
+        "breakdown",
+        "消费",
+        "明细",
+      ]),
       mk("gift-code", "Redeem a code", [
         "gift code",
         "redeem",
@@ -130,6 +139,7 @@ export function WalletPageClient({ bundle }: Props) {
   return (
     <div className="space-y-4">
       <BalanceCard bundle={bundle} t={t} />
+      <SpendOverviewCard bundle={bundle} t={t} />
       <GiftCodeCard t={t} />
       <GiftsCard gifts={bundle.availableGifts} t={t} />
       <HistoryTabs
@@ -207,6 +217,24 @@ function BalanceCard({
             </div>
           </div>
         </div>
+        <div className="flex flex-wrap gap-x-8 gap-y-2 border-t pt-3 text-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              {t("balance.totalRecharged")}
+            </span>
+            <span className="font-medium tabular-nums text-green-600">
+              {formatUsdAmount(summary.totalRechargedUsd)}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              {t("balance.totalConsumed")}
+            </span>
+            <span className="font-medium tabular-nums text-red-500">
+              {formatUsdAmount(summary.totalConsumedUsd)}
+            </span>
+          </div>
+        </div>
         <Button onClick={() => setRechargeOpen(true)}>
           <CreditCard className="mr-1 h-4 w-4" />
           {t("balance.rechargeCta")}
@@ -217,6 +245,75 @@ function BalanceCard({
         onOpenChange={setRechargeOpen}
         defaultAmount={20}
       />
+    </Card>
+  )
+}
+
+function SpendOverviewCard({
+  bundle,
+  t,
+}: {
+  bundle: WalletBundle
+  t: ReturnType<typeof useTranslations>
+}) {
+  const { spendByModel, spend30dUsd } = bundle
+  const spendColumns: DataTableColumn<WalletSpendByModel>[] = [
+    {
+      key: "model",
+      header: t("spendOverview.col.model"),
+      cell: (row: WalletSpendByModel) => (
+        <span className="font-medium">{row.modelName}</span>
+      ),
+    },
+    {
+      key: "requests",
+      header: t("spendOverview.col.requests"),
+      align: "right",
+      width: "100px",
+      cell: (row: WalletSpendByModel) => row.requests.toLocaleString(),
+    },
+    {
+      key: "cost",
+      header: t("spendOverview.col.cost"),
+      align: "right",
+      width: "120px",
+      cell: (row: WalletSpendByModel) => (
+        <span className="font-mono text-red-500">
+          {formatUsdAmount(row.costUsd)}
+        </span>
+      ),
+    },
+  ]
+
+  return (
+    <Card id="spend-overview">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Layers className="h-4 w-4" />
+              {t("spendOverview.title")}
+            </CardTitle>
+            <CardDescription>{t("spendOverview.desc")}</CardDescription>
+          </div>
+          <div className="text-right">
+            <div className="text-xs text-muted-foreground">
+              {t("spendOverview.total30d")}
+            </div>
+            <div className="text-lg font-semibold tabular-nums text-red-500">
+              {formatUsdAmount(spend30dUsd)}
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <DataTable
+          columns={spendColumns}
+          rows={spendByModel}
+          rowKey={(r: WalletSpendByModel) => r.modelName}
+          emptyTitle={t("spendOverview.empty")}
+        />
+      </CardContent>
     </Card>
   )
 }

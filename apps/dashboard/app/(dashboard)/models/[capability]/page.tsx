@@ -100,6 +100,7 @@ export default async function ModelCapabilityPage({
 
   const bootstrap = await loadStudioBootstrap({
     userId,
+    ownerId,
     role: userRole,
     currentChannelId: channelId ?? "",
     searchModel: search.model ?? null,

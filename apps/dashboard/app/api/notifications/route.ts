@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
 
     const notifications = await getActiveNotificationsForGame(
       gameId,
-      game.user_id,
+      game.owner_id,
       gameModelNames
     )
 

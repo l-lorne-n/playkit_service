@@ -32,7 +32,6 @@ export async function loadLogs(params: {
   search: string
 }): Promise<LogsResult> {
   const {
-    userId,
     ownerId,
     requestedChannelId,
     userIdFilter,
@@ -45,7 +44,10 @@ export async function loadLogs(params: {
     Math.max(10, params.pageSize || DEFAULT_PAGE_SIZE),
   )
 
-  const ownedGames = await getGamesByOwner(userId).catch(() => [])
+  // Channel picker must be scoped to the OWNER (org id in org context), to match
+  // the owner-scoped `getLogsByBilledTo(channelId, ownerId)` below — otherwise an
+  // org user sees only personal channels and queries org logs with a personal id.
+  const ownedGames = await getGamesByOwner(ownerId).catch(() => [])
   const channels: ChannelChoice[] = ownedGames.map((g) => ({
     id: g.id,
     name: g.name ?? g.id,

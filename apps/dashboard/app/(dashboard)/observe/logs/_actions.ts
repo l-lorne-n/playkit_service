@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { getGamesByOwner } from "@playkit/db"
+import { getOwnerContext } from "@/utils/owner"
 import {
   fail,
   isActor,
@@ -42,7 +43,10 @@ export async function exportLogsCsvAction(
   const data = parsed.data
 
   try {
-    const owned = await getGamesByOwner(actor.userId)
+    // Owner-scoped (org id in org context), not the personal user id — else org
+    // channels are wrongly rejected for export.
+    const { ownerId } = await getOwnerContext()
+    const owned = await getGamesByOwner(ownerId)
     if (!owned.some((g) => g.id === data.channelId)) {
       return fail("FORBIDDEN", "没有该 Channel 的访问权限")
     }

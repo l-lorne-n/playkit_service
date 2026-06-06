@@ -9,6 +9,7 @@ type SearchParams = {
   q?: string
   page?: string
   pageSize?: string
+  role?: string
 }
 
 export default async function UsersPage({
@@ -25,11 +26,13 @@ export default async function UsersPage({
   const page = Math.max(1, Number(params.page) || 1)
   const pageSize = Math.min(100, Math.max(5, Number(params.pageSize) || 20))
   const search = params.q ?? ""
+  const role = params.role ?? "all"
 
   const { rows, total } = await listUsers(userRole, {
     page,
     pageSize,
     search,
+    role,
   })
 
   return (
@@ -39,6 +42,7 @@ export default async function UsersPage({
       page={page}
       pageSize={pageSize}
       search={search}
+      role={role}
       viewerRole={userRole}
     />
   )

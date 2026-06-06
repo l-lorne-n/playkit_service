@@ -2,6 +2,7 @@ import "server-only"
 
 import { auth } from "@clerk/nextjs/server"
 import {
+  db,
   ensureWallet,
   getAvailableGiftsForUser,
   getWallet,
@@ -9,12 +10,14 @@ import {
   getConsumptionRecords,
   type UnifiedTransaction,
 } from "@playkit/db"
+import { sql } from "@playkit/db/orm"
 import type {
   AvailableGift,
   ConsumptionRow,
   RechargeRow,
   WalletBundle,
   WalletSummary,
+  WalletSpendByModel,
 } from "./_types"
 
 /**
@@ -83,12 +86,43 @@ export async function loadWalletBundle(): Promise<WalletBundle | null> {
   const role = String(sessionClaims?.metadata?.role ?? "developer")
 
   await ensureWallet(userId)
-  const [wallet, giftsRaw, recharges, consumptions] = await Promise.all([
-    getWallet(userId),
-    getAvailableGiftsForUser(userId, role).catch(() => []),
-    getRechargeRecords(userId, 50, 0).catch(() => []),
-    getConsumptionRecords(userId, undefined, 50, 0).catch(() => []),
-  ])
+
+  type SpendModelRow = {
+    model_name: string
+    requests: string | number
+    cost_usd: string | number
+  }
+
+  const [wallet, giftsRaw, recharges, consumptions, spendByModelRes] =
+    await Promise.all([
+      getWallet(userId),
+      getAvailableGiftsForUser(userId, role).catch(() => []),
+      getRechargeRecords(userId, 50, 0).catch(() => []),
+      getConsumptionRecords(userId, undefined, 50, 0).catch(() => []),
+      db
+        .execute<SpendModelRow>(sql`
+          SELECT
+            model_name,
+            COUNT(*)::bigint AS requests,
+            COALESCE(SUM(ABS(amount_usd::numeric)), 0)::float AS cost_usd
+          FROM unified_transactions
+          WHERE owner_id = ${userId}
+            AND transaction_type = 'consumption'
+            AND model_name IS NOT NULL
+            AND created_at >= NOW() - INTERVAL '30 days'
+          GROUP BY model_name
+          ORDER BY cost_usd DESC
+          LIMIT 20
+        `)
+        .catch(() => ({ rows: [] as SpendModelRow[] })),
+    ])
+
+  const spendByModel: WalletSpendByModel[] = spendByModelRes.rows.map((r) => ({
+    modelName: r.model_name,
+    requests: Number(r.requests ?? 0),
+    costUsd: Number(r.cost_usd ?? 0),
+  }))
+  const spend30dUsd = spendByModel.reduce((s, r) => s + r.costUsd, 0)
 
   const summary: WalletSummary = {
     balanceUsd: Number(wallet?.balance_usd ?? 0),
@@ -124,5 +158,7 @@ export async function loadWalletBundle(): Promise<WalletBundle | null> {
     consumptions: consumptions.map(toConsumptionRow),
     dailyAvgUsd,
     estimatedDaysLeft,
+    spend30dUsd,
+    spendByModel,
   }
 }

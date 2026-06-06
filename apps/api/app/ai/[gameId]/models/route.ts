@@ -31,9 +31,7 @@ export async function GET(
     }
 
     // Query and return models (PlayKit format)
-    return await handleModelsRequest(request, {
-      defaultRaw: false,
-    })
+    return await handleModelsRequest(request)
   } catch (error) {
     console.error("[Models] Error fetching models:", error)
     await captureApiError(error, "/ai/models", "GET", { gameId }, getSDKInfo(request))

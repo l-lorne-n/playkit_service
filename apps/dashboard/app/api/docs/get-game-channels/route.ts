@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
       !g.is_suspended &&
       !g.is_hosted &&
       !g.deleted_at &&
-      g.user_id === user.id
+      g.owner_id === user.id
     )
 
     // Map to channel format
