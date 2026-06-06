@@ -14,7 +14,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { handleCorsOptions } from "@/lib/cors"
-import { authenticateRequest, authenticateWithoutGame, type AuthSuccessResult } from "@/lib/ai/middleware/authenticate"
+import { authenticateRequest, type AuthSuccessResult } from "@/lib/ai/middleware/authenticate"
 import { validateWallet, type WalletValidationSuccess } from "@/lib/ai/middleware/validate-wallet"
 import { resolveModel, type ModelResolutionSuccess, type ModelType } from "@/lib/ai/middleware/resolve-model"
 import { AIErrors, classifyError } from "@/lib/ai/response/error-response"
@@ -228,90 +228,7 @@ export function createAIHandler(
       }
     }
   } else {
-    // Direct API handler: no gameId in route
-    return async (
-      request: NextRequest
-    ): Promise<NextResponse | Response> => {
-      const startTime = Date.now()
-      const gameId = "direct-api"
-
-      const ctx: Partial<AIHandlerContext> = {
-        gameId,
-        startTime,
-      }
-
-      try {
-        // 1. Authenticate (token-only, no game)
-        const authResult = await authenticateWithoutGame(request)
-        if (!authResult.success) {
-          return authResult.response
-        }
-
-        ctx.token = authResult.token
-        ctx.game = null
-        ctx.billingInfo = authResult.billingInfo
-        ctx.requestBody = null
-
-        // 2. Parse request body
-        try {
-          ctx.requestBody = await request.json()
-        } catch (error) {
-          if (error instanceof SyntaxError) {
-            return AIErrors.invalidRequestBody(error.message)
-          }
-          throw error
-        }
-
-        // 3 & 4. Validate wallet and resolve model in parallel — game=null for Direct API
-        const shouldValidateWallet = config.requireWallet !== false
-        const shouldResolveModel = !config.skipModelResolution && ctx.requestBody?.model
-
-        if (shouldValidateWallet || shouldResolveModel) {
-          const [walletResult, modelResult] = await Promise.all([
-            shouldValidateWallet
-              ? validateWallet(null, authResult.token)
-              : null,
-            shouldResolveModel
-              ? resolveModel(
-                  ctx.requestBody.model,
-                  null,
-                  authResult.token.user_uuid,
-                  config.modelType,
-                  [],
-                  // Forward-compat: clients MAY include a `variant` field; no-op today.
-                  typeof ctx.requestBody?.variant === "string"
-                    ? ctx.requestBody.variant
-                    : undefined,
-                )
-              : null,
-          ])
-
-          if (walletResult && !walletResult.success) {
-            return walletResult.response
-          }
-          if (modelResult && !modelResult.success) {
-            return modelResult.response
-          }
-
-          if (walletResult?.success) {
-            ctx.walletUserId = walletResult.walletUserId
-            ctx.effectiveBillingTo = walletResult.effectiveBillingTo
-            ctx.isDeveloperContext = walletResult.isDeveloperContext
-          }
-          if (modelResult?.success) {
-            ctx.template = modelResult.template
-            ctx.alternatives = modelResult.alternatives
-            ctx.selectionReason = modelResult.selectionReason
-            ctx.originalModel = modelResult.originalModel
-          }
-        }
-
-        // 5. Call the handler
-        return await handler(ctx as AIHandlerContext, request)
-      } catch (error) {
-        return handleError(error, config, ctx, startTime, gameId, request)
-      }
-    }
+    throw new Error("createAIHandler: requireGameId:false is no longer supported (OpenAI-compatible direct API removed)")
   }
 }
 

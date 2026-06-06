@@ -80,6 +80,7 @@ function normalizeCapability(raw: string | null | undefined): ModelCapability {
 
 export async function loadStudioBootstrap(params: {
   userId: string
+  ownerId: string
   role: Roles
   currentChannelId: string
   searchModel: string | null
@@ -88,7 +89,8 @@ export async function loadStudioBootstrap(params: {
   const [activeTemplates, defaultMappings, channels, favorites] = await Promise.all([
     getActiveTemplates(),
     getDefaultModelMappings(),
-    getGamesByOwner(params.userId).catch(() => []),
+    // Channels are owner-scoped (org id in org context); favorites are per-user.
+    getGamesByOwner(params.ownerId).catch(() => []),
     listFavorites(params.userId).catch(() => []),
   ])
 

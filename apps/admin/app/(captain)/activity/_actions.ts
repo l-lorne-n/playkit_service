@@ -5,6 +5,10 @@ import {
   createGiftCode,
   db,
   deactivateGiftCode,
+  reactivateGiftCode,
+  updateGiftCode,
+  getGiftCodeById,
+  getGiftCodeRedemptions,
   developer_gift_claims,
   developer_gift_types,
   recharge_promotions,
@@ -15,6 +19,9 @@ import {
   CreateGiftCodeSchema,
   CreateRechargePromotionSchema,
   DeactivateGiftCodeSchema,
+  ReactivateGiftCodeSchema,
+  UpdateGiftCodeSchema,
+  ListGiftCodeRedemptionsSchema,
   DeleteDeveloperGiftTypeSchema,
   DeletePromotionSchema,
   TogglePromotionSchema,
@@ -24,12 +31,16 @@ import {
   type CreateGiftCodeInput,
   type CreateRechargePromotionInput,
   type DeactivateGiftCodeInput,
+  type ReactivateGiftCodeInput,
+  type UpdateGiftCodeInput,
+  type ListGiftCodeRedemptionsInput,
   type DeleteDeveloperGiftTypeInput,
   type DeletePromotionInput,
   type TogglePromotionInput,
   type UpdateDeveloperGiftTypeInput,
   type UpdateRechargePromotionInput,
 } from "./_schemas"
+import type { GiftCodeRedemptionRow } from "./_types"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
 import { requireActorPlatformRole, isActor } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
@@ -128,6 +139,110 @@ export async function deactivateGiftCodeAction(
   } catch (err) {
     console.error("[ACTION] deactivateGiftCodeAction 失败", err)
     return fail("INTERNAL", "停用礼品码失败")
+  }
+}
+
+export async function updateGiftCodeAction(
+  input: UpdateGiftCodeInput,
+): Promise<ActionResult<{ id: string }>> {
+  const actor = await requireActorPlatformRole([...GIFT_CODE_ROLES])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(UpdateGiftCodeSchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  try {
+    // 不允许把最大使用次数改到低于已使用次数，否则破坏容量不变量（如 10/1）。
+    const existing = await getGiftCodeById(data.id)
+    if (!existing) return fail("NOT_FOUND", "礼品码不存在")
+    const currentUses = Number(existing.current_uses ?? 0)
+    if (data.maxUses < currentUses) {
+      return fail(
+        "VALIDATION",
+        `最大使用次数不能小于已使用次数（${currentUses}）`,
+      )
+    }
+
+    // undefined = 保持不变；null = 永不过期；string = 新的过期时间
+    let expiresAt: string | null | undefined = undefined
+    if (data.expiresInDays === 0) {
+      expiresAt = null
+    } else if (data.expiresInDays > 0) {
+      const d = new Date()
+      d.setDate(d.getDate() + data.expiresInDays)
+      expiresAt = d.toISOString()
+    }
+
+    await updateGiftCode(data.id, {
+      credits: data.credits,
+      maxUses: data.maxUses,
+      expiresAt,
+    })
+
+    await writeAudit(actor, {
+      action: "gift_code_update",
+      targetType: "gift_code",
+      targetId: data.id,
+      details: { credits: data.credits, maxUses: data.maxUses, expiresAt },
+    })
+
+    revalidatePath("/activity")
+    return ok({ id: data.id })
+  } catch (err) {
+    console.error("[ACTION] updateGiftCodeAction 失败", err)
+    return fail("INTERNAL", "更新礼品码失败")
+  }
+}
+
+export async function reactivateGiftCodeAction(
+  input: ReactivateGiftCodeInput,
+): Promise<ActionResult<{ id: string }>> {
+  const actor = await requireActorPlatformRole([...GIFT_CODE_ROLES])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(ReactivateGiftCodeSchema, input)
+  if (!parsed.ok) return parsed
+  const { id } = parsed.data
+
+  try {
+    const updated = await reactivateGiftCode(id)
+    await writeAudit(actor, {
+      action: "gift_code_reactivate",
+      targetType: "gift_code",
+      targetId: id,
+      details: { code: updated.code },
+    })
+    revalidatePath("/activity")
+    return ok({ id })
+  } catch (err) {
+    console.error("[ACTION] reactivateGiftCodeAction 失败", err)
+    return fail("INTERNAL", "重新启用礼品码失败")
+  }
+}
+
+export async function listGiftCodeRedemptionsAction(
+  input: ListGiftCodeRedemptionsInput,
+): Promise<ActionResult<GiftCodeRedemptionRow[]>> {
+  const actor = await requireActorPlatformRole([...GIFT_CODE_ROLES])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(ListGiftCodeRedemptionsSchema, input)
+  if (!parsed.ok) return parsed
+
+  try {
+    const rows = await getGiftCodeRedemptions(parsed.data.giftCodeId)
+    return ok(
+      rows.map((r) => ({
+        id: r.id,
+        userId: r.user_id,
+        creditsReceived: Number(r.credits_received ?? 0),
+        redeemedAt: r.redeemed_at ?? null,
+      })),
+    )
+  } catch (err) {
+    console.error("[ACTION] listGiftCodeRedemptionsAction 失败", err)
+    return fail("INTERNAL", "加载领取记录失败")
   }
 }
 

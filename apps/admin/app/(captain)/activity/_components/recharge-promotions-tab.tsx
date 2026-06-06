@@ -13,14 +13,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@playkit/ui"
-import { Copy, Edit, Eye, Plus, Power, Trash2 } from "lucide-react"
+import { Edit, Eye, Plus, Power, Trash2 } from "lucide-react"
 import {
   ConfirmDialog,
   DataTable,
   type DataTableColumn,
   PageToolbar,
 } from "@playkit/console/components"
-import { toast } from "sonner"
+import { UserChip } from "@/components/shared/user-chip"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import { getLocalizedText } from "@/lib/i18n-utils"
 import { useAction } from "@playkit/console/hooks"
@@ -74,33 +74,11 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
     )
   }, [promotions, search])
 
-  const copyUserId = (id: string) => {
-    void navigator.clipboard.writeText(id)
-    toast.success("已复制用户 ID")
-  }
-
   const claimColumns: DataTableColumn<PromotionClaimRow>[] = [
     {
       key: "userId",
       header: "用户",
-      cell: (r) => (
-        <div className="flex items-center gap-1">
-          <code className="text-xs" title={r.userId}>
-            {r.userId.slice(0, 12)}…
-          </code>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 w-6 p-0"
-            onClick={(e) => {
-              e.stopPropagation()
-              copyUserId(r.userId)
-            }}
-          >
-            <Copy className="h-3 w-3" />
-          </Button>
-        </div>
-      ),
+      cell: (r) => <UserChip userId={r.userId} />,
     },
     {
       key: "promotion",
@@ -270,8 +248,31 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
     },
   ]
 
+  const stats = React.useMemo(() => {
+    const active = promotions.filter((p) => p.isActive).length
+    const totalDiscount = claims.reduce(
+      (s, c) => s + (c.discountAmount ?? 0),
+      0,
+    )
+    return {
+      total: promotions.length,
+      active,
+      claims: claims.length,
+      totalDiscount,
+    }
+  }, [promotions, claims])
+
   return (
     <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <PromotionStat label="活动总数" value={stats.total} />
+        <PromotionStat label="进行中" value={stats.active} />
+        <PromotionStat label="累计领取" value={stats.claims} />
+        <PromotionStat
+          label="累计优惠"
+          value={`$${stats.totalDiscount.toFixed(2)}`}
+        />
+      </div>
       <Card>
         <CardContent className="space-y-4 p-4">
           <PageToolbar
@@ -382,5 +383,22 @@ export function RechargePromotionsTab({ promotions, claims }: Props) {
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+function PromotionStat({
+  label,
+  value,
+}: {
+  label: string
+  value: React.ReactNode
+}) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className="text-xl font-bold">{value}</div>
+      </CardContent>
+    </Card>
   )
 }

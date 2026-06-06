@@ -63,7 +63,7 @@ export async function loadMembersBootstrap(params: {
   if (!game) return null
 
   // Hard owner-scope check — never expose a foreign-owned game.
-  const gameOwner = game.owner_id ?? game.user_id
+  const gameOwner = game.owner_id
   if (gameOwner !== ownerId) return null
 
   const [memberships, myRole] = await Promise.all([

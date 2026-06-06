@@ -8,15 +8,8 @@ export type SpendRange = "24h" | "7d" | "30d" | "90d"
 
 export type SpendByModelRow = {
   modelName: string
-  provider: string
   requests: number
   tokens: number
-  costUsd: number
-}
-
-export type SpendByProviderRow = {
-  provider: string
-  requests: number
   costUsd: number
 }
 
@@ -40,7 +33,6 @@ export type SpendBundle = {
   range: SpendRange
   totals: SpendTotals
   byModel: SpendByModelRow[]
-  byProvider: SpendByProviderRow[]
   daily: SpendDailyPoint[]
 }
 

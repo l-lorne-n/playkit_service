@@ -2,14 +2,12 @@ import "server-only"
 import { and, count, eq } from "@playkit/db/orm"
 import {
   db,
-  getAllGames,
   getNotifications,
   system_notifications,
   type SystemNotification,
 } from "@playkit/db"
 import { ALL_MODELS } from "@playkit/db/model-catalog"
 import type {
-  GameOption,
   ModelOption,
   NotificationConditionsDTO,
   NotificationListResult,
@@ -75,21 +73,13 @@ export async function listNotifications(params: {
 }
 
 export async function loadNotificationDropdowns(): Promise<{
-  games: GameOption[]
   models: ModelOption[]
 }> {
-  // Stage 5: notification model targets come from the in-process catalog.
-  const gamesResult = await getAllGames({ page: 1, limit: 500, search: "" })
-
-  const games: GameOption[] = gamesResult.games.map((g) => ({
-    id: g.id,
-    name: g.name,
-  }))
-
+  // 游戏目标改为按需搜索（GameFilter），不再全量加载。模型目标来自进程内目录。
   const models: ModelOption[] = ALL_MODELS.map((m) => ({
     name: m.modelName,
     type: m.modelType,
   }))
 
-  return { games, models }
+  return { models }
 }

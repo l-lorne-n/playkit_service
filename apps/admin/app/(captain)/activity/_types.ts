@@ -10,6 +10,13 @@ export type GiftCodeRow = {
   createdBy: string
 }
 
+export type GiftCodeRedemptionRow = {
+  id: string
+  userId: string
+  creditsReceived: number
+  redeemedAt: string | null
+}
+
 export type GiftType = "balance" | "credits" | "features"
 
 export type GiftClaimCondition = {

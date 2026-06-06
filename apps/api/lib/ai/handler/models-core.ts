@@ -3,21 +3,11 @@
  *
  * Shared implementation for models listing endpoints:
  * - /ai/[gameId]/models (game-scoped, PlayKit format)
- * - /ai/v2/models (direct API, OpenAI format)
  */
 
 import { type NextRequest } from "next/server"
 import { createCorsResponse } from "@/lib/cors"
-import { queryAvailableModels, formatModelsAsOpenAI } from "@/lib/ai/models/query-models"
-
-// ============================================================
-// Configuration
-// ============================================================
-
-export interface ModelsCoreConfig {
-  /** Whether to return OpenAI format (true) or PlayKit format with grouping (false) */
-  defaultRaw: boolean
-}
+import { queryAvailableModels } from "@/lib/ai/models/query-models"
 
 // ============================================================
 // Main handler
@@ -25,7 +15,6 @@ export interface ModelsCoreConfig {
 
 export async function handleModelsRequest(
   request: NextRequest,
-  config: ModelsCoreConfig,
 ): Promise<Response> {
   // Parse optional model_type filter
   const url = new URL(request.url)
@@ -36,16 +25,6 @@ export async function handleModelsRequest(
     modelType,
     includeDefaultMappings: true,
   })
-
-  if (config.defaultRaw) {
-    // OpenAI-compatible format
-    return createCorsResponse(
-      formatModelsAsOpenAI(models),
-      { status: 200 },
-      undefined,
-      true,
-    )
-  }
 
   // PlayKit format: grouped by type
   const groupedModels: Record<string, any[]> = {}

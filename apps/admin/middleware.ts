@@ -1,9 +1,9 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server"
 
-// All routes in admin require authentication
+// All routes in admin require authentication. (The /api/admin route layer was
+// retired in favour of server actions; the captain pages under "/" cover auth.)
 const isProtectedRoute = createRouteMatcher([
   "/",
-  "/api/admin(.*)"
 ])
 
 export default clerkMiddleware(async (auth, req) => {

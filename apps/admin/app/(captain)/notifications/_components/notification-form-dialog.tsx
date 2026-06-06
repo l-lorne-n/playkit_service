@@ -45,7 +45,7 @@ import {
   createNotificationAction,
   updateNotificationAction,
 } from "../_actions"
-import type { NotificationRow, NotificationConditionsDTO, GameOption, ModelOption } from "../_types"
+import type { NotificationRow, NotificationConditionsDTO, ModelOption } from "../_types"
 import { NotificationConditionsEditor } from "./notification-conditions-editor"
 
 type FormValues = {
@@ -62,13 +62,12 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   editing: NotificationRow | null
-  games: GameOption[]
   models: ModelOption[]
 }
 
 const INTERNAL_SCHEMA = CreateNotificationSchema
 
-export function NotificationFormDialog({ open, onOpenChange, editing, games, models }: Props) {
+export function NotificationFormDialog({ open, onOpenChange, editing, models }: Props) {
   const initialValues: FormValues = React.useMemo(() => {
     if (editing) {
       return {
@@ -333,7 +332,6 @@ export function NotificationFormDialog({ open, onOpenChange, editing, games, mod
                             (field.value as NotificationConditionsDTO) ?? {}
                           }
                           onChange={field.onChange}
-                          games={games}
                           models={models}
                         />
                       </FormControl>

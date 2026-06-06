@@ -13,6 +13,18 @@ export async function register() {
     const { LangfuseSpanProcessor } = await import("@langfuse/otel")
     const { PlayKitSpanProcessor } = await import("@playkit/observe")
 
+    // Langfuse 实例若位于 Cloudflare Access 之后，导出 trace 的请求需带 service-token 头。
+    // 复用与 ClickHouse 相同的做法；env 值 trim 以免粘贴空白导致 403。
+    const cfAccessId = process.env.CF_ACCESS_CLIENT_ID?.trim()
+    const cfAccessSecret = process.env.CF_ACCESS_CLIENT_SECRET?.trim()
+    const langfuseAdditionalHeaders =
+      cfAccessId && cfAccessSecret
+        ? {
+            "CF-Access-Client-Id": cfAccessId,
+            "CF-Access-Client-Secret": cfAccessSecret,
+          }
+        : undefined
+
     const provider = new NodeTracerProvider({
       sampler: sentryClient ? new SentrySampler(sentryClient) : undefined,
       spanProcessors: [
@@ -27,6 +39,10 @@ export async function register() {
           // VERCEL_GIT_COMMIT_SHA is the current deploy's commit SHA.
           environment: process.env.LANGFUSE_TRACING_ENVIRONMENT || process.env.VERCEL_ENV,
           release: process.env.LANGFUSE_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA,
+          // Cloudflare Access service-token 头（仅在配置了凭据时附加）。
+          ...(langfuseAdditionalHeaders
+            ? { additionalHeaders: langfuseAdditionalHeaders }
+            : {}),
         }),
         new PlayKitSpanProcessor(),     // → PlayStatus (health metrics)
       ],

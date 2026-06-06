@@ -106,7 +106,7 @@ async function recordUsageAndCharge(
       const chargeResult = await chargeByBillingMode(
         billingMode,
         token.user_uuid,     // 玩家 ID
-        game.owner_id || game.user_id, // 游戏所有者 (组织或个人开发者，兼容旧数据)
+        game.owner_id, // 游戏所有者 (组织或个人开发者，兼容旧数据)
         totalCostUsd,
         {
           gameId: game.id,
@@ -512,7 +512,7 @@ if (game.is_suspended) {
     // player 模式: 检查玩家钱包
     // developer 模式: 检查开发者钱包
     const effectiveBillingMode = (game.billing_mode || 'player') as 'player' | 'developer'
-    const walletUserId = effectiveBillingMode === 'developer' ? game.user_id : tokenResult.user_uuid
+    const walletUserId = effectiveBillingMode === 'developer' ? game.owner_id : tokenResult.user_uuid
 
     console.log(`[AI] Checking wallet balance for billing_mode=${effectiveBillingMode}, userId=${walletUserId}`)
 

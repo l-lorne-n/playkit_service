@@ -33,7 +33,7 @@ export async function GET(
     if (!game) {
       return NextResponse.json({ error: "Game not found" }, { status: 404 })
     }
-    const gameOwner = game.owner_id ?? game.user_id
+    const gameOwner = game.owner_id
     if (gameOwner !== ctx.ownerId) {
       // Treat foreign-owned games as 404; do not leak existence.
       return NextResponse.json({ error: "Game not found" }, { status: 404 })

@@ -43,7 +43,7 @@ export async function POST(
 
     // First verify the user owns the game
     const game = await getGameById(gameId)
-    if (!game || game.user_id !== userId) {
+    if (!game || game.owner_id !== userId) {
       return NextResponse.json(
         { error: getErrorMessage(ERROR_CODES.GAME_NOT_FOUND), code: ERROR_CODES.GAME_NOT_FOUND },
         { status: 404 }

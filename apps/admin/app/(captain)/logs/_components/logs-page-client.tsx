@@ -6,14 +6,12 @@ import {
   Activity,
   ChevronLeft,
   ChevronRight,
+  Cpu,
   Eye,
   FileText,
   RefreshCw,
 } from "lucide-react"
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Badge,
   Button,
   Card,
@@ -46,76 +44,42 @@ import {
 } from "@playkit/console/components"
 import { useAction } from "@playkit/console/hooks"
 import { formatDbTimestamp } from "@/lib/date-utils"
+import { ADMIN_ACTION_LABELS, TARGET_TYPE_LABELS } from "@/lib/admin-action-labels"
+import { UserChip } from "@/components/shared/user-chip"
+import { OrgChip } from "@/components/shared/org-chip"
+import { GameFilter } from "@/components/shared/game-filter"
 import type {
   AdminActionRow,
   AdminActionsResult,
   LogUserInfo,
+  SystemEventsResult,
   SystemLogRow,
   SystemLogsResult,
 } from "../_types"
 import { refreshLogsAction } from "../_actions"
 
 type Props = {
-  data: SystemLogsResult | AdminActionsResult
+  data: SystemLogsResult | AdminActionsResult | SystemEventsResult
   viewerRole: Roles
   canViewSystem: boolean
-  games: Array<{ id: string; name: string }>
 }
 
 const ALL_SENTINEL = "__all__"
 
-const ADMIN_ACTION_LABELS: Record<string, string> = {
-  user_role_update: "修改用户角色",
-  user_ban: "封禁用户",
-  user_unban: "解封用户",
-  wallet_adjust: "调整钱包",
-  wallet_activate: "激活钱包",
-  wallet_suspend: "停用钱包",
-  game_suspend: "暂停游戏",
-  game_unsuspend: "恢复游戏",
-  game_delete: "删除游戏",
-  game_discount_update: "更新折扣",
-  model_reroute_create: "创建重路由",
-  model_reroute_update: "更新重路由",
-  model_reroute_delete: "删除重路由",
-  model_reroute_activate: "启用重路由",
-  model_reroute_deactivate: "停用重路由",
-  failover_circuit_breaker_update: "更新熔断配置",
-  failover_circuit_reset: "重置单个熔断",
-  failover_circuit_reset_all: "重置全部熔断",
-  failover_global_last_resort_toggle: "切换全局兜底",
-  failover_global_last_resort_set: "设置兜底模型",
-  logs_view: "查看日志",
-}
-
-const TARGET_TYPE_LABELS: Record<string, string> = {
-  user: "用户",
-  game: "游戏",
-  wallet: "钱包",
-  model_reroute: "重路由",
-  failover_config: "熔断配置",
-  failover_circuit: "熔断状态",
-  logs: "日志",
-}
-
 function renderUser(userId: string, users: Record<string, LogUserInfo>) {
   const info = users[userId]
-  const display = info?.displayName ?? userId.slice(0, 12)
-  const fallback = display.charAt(0).toUpperCase() || "?"
   return (
-    <div className="flex items-center gap-2">
-      <Avatar className="h-6 w-6">
-        <AvatarImage src={info?.imageUrl ?? undefined} />
-        <AvatarFallback className="text-xs">{fallback}</AvatarFallback>
-      </Avatar>
-      <div className="min-w-0">
-        <div className="truncate text-xs font-medium">{display}</div>
-        {info?.email ? (
-          <div className="truncate text-[10px] text-muted-foreground">
-            {info.email}
-          </div>
-        ) : null}
-      </div>
+    <div className="min-w-0">
+      <UserChip
+        userId={userId}
+        name={info?.displayName}
+        imageUrl={info?.imageUrl}
+      />
+      {info?.email ? (
+        <div className="truncate pt-0.5 text-[10px] text-muted-foreground">
+          {info.email}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -206,7 +170,7 @@ function JsonViewer({ value }: { value: unknown }) {
   )
 }
 
-export function LogsPageClient({ data, canViewSystem, games }: Props) {
+export function LogsPageClient({ data, canViewSystem }: Props) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -352,10 +316,16 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
     },
     {
       key: "admin",
-      header: "管理员",
+      header: "发起者",
       width: "220px",
       cell: (row) =>
-        data.tab === "admin" ? renderUser(row.adminUserId, data.users) : null,
+        data.tab === "admin" || data.tab === "events" ? (
+          <UserChip
+            userId={row.adminUserId}
+            name={data.users[row.adminUserId]?.displayName}
+            imageUrl={data.users[row.adminUserId]?.imageUrl}
+          />
+        ) : null,
     },
     {
       key: "action",
@@ -381,13 +351,19 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
       key: "target",
       header: "目标",
       cell: (row) => (
-        <div className="flex flex-col">
+        <div className="flex flex-col items-start gap-0.5">
           <Badge variant="outline" className="w-fit text-xs">
             {TARGET_TYPE_LABELS[row.targetType] ?? row.targetType}
           </Badge>
-          <span className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
-            {row.targetId}
-          </span>
+          {row.targetType === "user" ? (
+            <UserChip userId={row.targetId} />
+          ) : row.targetType === "organization" ? (
+            <OrgChip orgId={row.targetId} />
+          ) : (
+            <span className="truncate font-mono text-[10px] text-muted-foreground">
+              {row.targetId}
+            </span>
+          )}
         </div>
       ),
     },
@@ -432,10 +408,10 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Activity className="h-5 w-5" />
-                系统日志
+                日志与审计
               </CardTitle>
               <CardDescription>
-                查看系统请求日志与管理员操作审计
+                游戏请求日志、员工操作审计与系统事件
               </CardDescription>
             </div>
             <Button
@@ -455,16 +431,20 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
         </CardHeader>
         <CardContent className="space-y-4">
           <Tabs value={data.tab} onValueChange={changeTab}>
-            <TabsList className={canViewSystem ? "grid w-full grid-cols-2" : undefined}>
+            <TabsList className={`grid w-full ${canViewSystem ? "grid-cols-3" : "grid-cols-2"}`}>
               {canViewSystem ? (
                 <TabsTrigger value="system">
                   <FileText className="mr-2 h-4 w-4" />
-                  系统日志
+                  游戏日志
                 </TabsTrigger>
               ) : null}
               <TabsTrigger value="admin">
                 <Activity className="mr-2 h-4 w-4" />
-                管理员操作
+                操作审计
+              </TabsTrigger>
+              <TabsTrigger value="events">
+                <Cpu className="mr-2 h-4 w-4" />
+                系统事件
               </TabsTrigger>
             </TabsList>
 
@@ -475,30 +455,18 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
                 searchPlaceholder="搜索操作名称、IP、用户 ID……"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    value={
-                      (data.tab === "system" ? data.filters.gameId : "") ||
-                      ALL_SENTINEL
+                  <GameFilter
+                    selectedId={data.tab === "system" ? data.filters.gameId : ""}
+                    selectedName={
+                      data.tab === "system" ? data.filters.gameName : null
                     }
-                    onValueChange={(v) =>
+                    onSelect={(g) =>
                       updateSearchParams(
-                        { gameId: v === ALL_SENTINEL ? null : v },
+                        { gameId: g?.id ?? null },
                         { resetPage: true },
                       )
                     }
-                  >
-                    <SelectTrigger className="h-8 w-44 text-xs">
-                      <SelectValue placeholder="按游戏过滤" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL_SENTINEL}>全部游戏</SelectItem>
-                      {games.map((g) => (
-                        <SelectItem key={g.id} value={g.id}>
-                          {g.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  />
                   <Input
                     className="h-8 w-44 text-xs"
                     placeholder="按操作类型过滤"
@@ -682,6 +650,32 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
                 </>
               ) : null}
             </TabsContent>
+
+            <TabsContent value="events" className="space-y-4 pt-4">
+              <PageToolbar
+                search={searchValue}
+                onSearchChange={setSearchValue}
+                searchPlaceholder="搜索事件类型、用户、详情……"
+              />
+              {data.tab === "events" ? (
+                <>
+                  <DataTable
+                    columns={adminColumns}
+                    rows={data.rows}
+                    rowKey={(r) => r.id}
+                    emptyTitle="暂无系统事件"
+                    emptyDescription="角色升级 / 同步等系统发起的事件会显示在这里"
+                    onRowClick={(row) => setSelectedAdmin(row)}
+                  />
+                  <Pagination
+                    page={data.page}
+                    totalPages={totalPages}
+                    label={totalLabel}
+                    onChange={changePage}
+                  />
+                </>
+              ) : null}
+            </TabsContent>
           </Tabs>
         </CardContent>
       </Card>
@@ -743,7 +737,7 @@ export function LogsPageClient({ data, canViewSystem, games }: Props) {
       >
         <SheetContent className="w-full max-w-xl">
           <SheetHeader>
-            <SheetTitle>管理员操作详情</SheetTitle>
+            <SheetTitle>操作审计详情</SheetTitle>
             <SheetDescription>
               {selectedAdmin
                 ? formatDbTimestamp(selectedAdmin.createdAt, "zh-CN")

@@ -57,7 +57,7 @@ async function guard(gameId: string): Promise<GuardOk | GuardFail> {
   if (!game) {
     return { ok: false, result: fail("NOT_FOUND", "Game not found") }
   }
-  const gameOwner = game.owner_id ?? game.user_id
+  const gameOwner = game.owner_id
   if (gameOwner !== ctx.ownerId) {
     return {
       ok: false,
@@ -126,7 +126,7 @@ export async function transferGameAction(
   if (parsed.data.confirmName.trim() !== g.game.name) {
     return fail("VALIDATION", "Confirmation text does not match game name")
   }
-  const fromOwnerId = g.game.owner_id ?? g.game.user_id
+  const fromOwnerId = g.game.owner_id
   if (fromOwnerId === parsed.data.toOwnerId) {
     return fail("VALIDATION", "Source and destination workspace are the same")
   }

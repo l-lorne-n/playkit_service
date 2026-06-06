@@ -38,8 +38,11 @@ export {
   createGiftCode,
   redeemGiftCode,
   getGiftCodes,
+  getGiftCodeById,
   getGiftCodeRedemptions,
   deactivateGiftCode,
+  updateGiftCode,
+  reactivateGiftCode,
 } from "./operations/gift-codes"
 
 // Export admin functions
@@ -103,7 +106,6 @@ export {
   getGame,
   getGameById,
   isGameDeveloper,
-  createGameTransfer,
   transferGameOwner,
   getGameTransfers,
   getSystemConfig,
@@ -199,6 +201,13 @@ export {
   getLogsCount,
   getLogsByBilledTo,
 } from "./operations/logs"
+
+// 系统事件（非员工平台事件）
+export {
+  recordSystemEvent,
+  getSystemEvents,
+  type SystemEvent,
+} from "./operations/system-events"
 
 // Export role management functions
 export {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { requirePlatformRole } from "@playkit/auth/server"
-import { AdminStatsOverview } from "@/components/admin-stats-overview"
+import { loadAdminOverview } from "./_loaders"
+import { OverviewClient } from "./_components/overview-client"
 
 export const metadata: Metadata = {
   title: "管理概览 · Playkit 管理控制台",
@@ -13,5 +14,6 @@ export default async function OverviewPage() {
     "super_admin",
     "creator",
   ])
-  return <AdminStatsOverview userRole={userRole} />
+  const overview = await loadAdminOverview(userRole)
+  return <OverviewClient overview={overview} />
 }

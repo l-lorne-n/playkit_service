@@ -32,6 +32,12 @@ export type ConsumptionRow = {
   createdAt: string
 }
 
+export type WalletSpendByModel = {
+  modelName: string
+  requests: number
+  costUsd: number
+}
+
 export type WalletBundle = {
   userId: string
   summary: WalletSummary
@@ -42,4 +48,8 @@ export type WalletBundle = {
   dailyAvgUsd: number
   /** 基于余额和 dailyAvg 估的剩余天数；<=0 或无消费时为 null。 */
   estimatedDaysLeft: number | null
+  /** 近 30 天总消费（USD）。 */
+  spend30dUsd: number
+  /** 近 30 天按模型聚合的消费明细。 */
+  spendByModel: WalletSpendByModel[]
 }

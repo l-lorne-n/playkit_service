@@ -127,7 +127,9 @@
         "days": "days",
         "rechargeAmount": "Top-up",
         "rechargeCta": "Top up",
-        "redirecting": "Redirecting…"
+        "redirecting": "Redirecting…",
+        "totalRecharged": "Total recharged",
+        "totalConsumed": "Total consumed"
       },
       "gifts": {
         "title": "Available Gifts",
@@ -180,6 +182,17 @@
           "desc": "Redeem code {code}? The balance will be added to your wallet."
         },
         "done": "Done"
+      },
+      "spendOverview": {
+        "title": "30-Day Spend",
+        "desc": "Usage by model in the past 30 days.",
+        "total30d": "Last 30 d",
+        "empty": "No spend recorded in the last 30 days.",
+        "col": {
+          "model": "Model",
+          "requests": "Requests",
+          "cost": "Cost"
+        }
       }
     },
     "sdk": {
@@ -1677,8 +1690,7 @@
           "cost": "Total Cost",
           "requests": "Total Requests",
           "tokens": "Tokens",
-          "models": "Models",
-          "providers": "Providers"
+          "models": "Models"
         },
         "charts": {
           "dailyTitle": "Daily Cost",
@@ -1691,10 +1703,6 @@
           "title": "By Model",
           "description": "Breakdown of cost by model",
           "empty": "No model data"
-        },
-        "byProvider": {
-          "title": "By Provider",
-          "description": "Breakdown of cost by provider"
         },
         "table": {
           "model": "Model",

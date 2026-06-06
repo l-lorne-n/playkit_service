@@ -6,7 +6,6 @@ import { resolveChannelScope } from "../../monetize/_lib/resolve-channel"
 import type {
   SpendBundle,
   SpendByModelRow,
-  SpendByProviderRow,
   SpendDailyPoint,
   SpendRange,
   SpendView,
@@ -67,7 +66,6 @@ async function aggregate(channelId: string, range: SpendRange): Promise<SpendBun
   // By model
   type ModelRow = {
     model_name: string
-    provider: string
     requests: string | number
     tokens: string | number
     cost_usd: string | number
@@ -75,44 +73,19 @@ async function aggregate(channelId: string, range: SpendRange): Promise<SpendBun
   const byModelRes = await db.execute<ModelRow>(sql`
     SELECT
       model_name,
-      provider,
       COUNT(*)::bigint AS requests,
       COALESCE(SUM(total_tokens), 0)::bigint AS tokens,
       COALESCE(SUM(total_cost_usd::numeric), 0)::float AS cost_usd
     FROM model_usage
     WHERE game_id = ${channelId}
       AND created_at >= NOW() - (${intervalDays} * INTERVAL '1 day')
-    GROUP BY model_name, provider
+    GROUP BY model_name
     ORDER BY cost_usd DESC
   `)
   const byModel: SpendByModelRow[] = byModelRes.rows.map((r) => ({
     modelName: r.model_name,
-    provider: r.provider,
     requests: Number(r.requests ?? 0),
     tokens: Number(r.tokens ?? 0),
-    costUsd: Number(r.cost_usd ?? 0),
-  }))
-
-  // By provider (for pie chart)
-  type ProviderRow = {
-    provider: string
-    requests: string | number
-    cost_usd: string | number
-  }
-  const byProviderRes = await db.execute<ProviderRow>(sql`
-    SELECT
-      provider,
-      COUNT(*)::bigint AS requests,
-      COALESCE(SUM(total_cost_usd::numeric), 0)::float AS cost_usd
-    FROM model_usage
-    WHERE game_id = ${channelId}
-      AND created_at >= NOW() - (${intervalDays} * INTERVAL '1 day')
-    GROUP BY provider
-    ORDER BY cost_usd DESC
-  `)
-  const byProvider: SpendByProviderRow[] = byProviderRes.rows.map((r) => ({
-    provider: r.provider,
-    requests: Number(r.requests ?? 0),
     costUsd: Number(r.cost_usd ?? 0),
   }))
 
@@ -162,7 +135,6 @@ async function aggregate(channelId: string, range: SpendRange): Promise<SpendBun
       totalTokens: Number(t.tokens ?? 0),
     },
     byModel,
-    byProvider,
     daily,
   }
 }
@@ -190,13 +162,12 @@ export async function loadSpendView(
 
 /** CSV serialiser for `byModel` aggregated rows. */
 export function spendByModelToCsv(rows: SpendByModelRow[]): string {
-  const header = ["model_name", "provider", "requests", "tokens", "cost_usd"]
+  const header = ["model_name", "requests", "tokens", "cost_usd"]
   const lines = [header.join(",")]
   for (const r of rows) {
     lines.push(
       [
         csvField(r.modelName),
-        csvField(r.provider),
         String(r.requests),
         String(r.tokens),
         r.costUsd.toFixed(6),
