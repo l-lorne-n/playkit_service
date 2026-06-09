@@ -88,6 +88,28 @@ export {
   type TitleWithGames,
 } from "./operations/titles"
 
+// Export TTS custom voice functions
+export {
+  DEFAULT_TTS_VOICE_BASE_MODEL,
+  createTtsVoiceLink,
+  createTtsVoice,
+  getTtsVoiceById,
+  getTtsVoiceLinkById,
+  getTtsVoiceByVoiceId,
+  listActiveTtsVoiceIdsByOwner,
+  listTtsVoicesByTitle,
+  setTtsVoiceStatus,
+  softDeleteTtsVoiceLink,
+  softDeleteTtsVoice,
+  ttsVoiceLinkExists,
+  ttsVoiceNameExists,
+  updateTtsVoice,
+  type CreateTtsVoiceLinkInput,
+  type CreateTtsVoiceInput,
+  type TtsVoiceDefaultSettings,
+  type UpdateTtsVoiceInput,
+} from "./operations/tts-voices"
+
 // Export game management functions
 export {
   createGame,

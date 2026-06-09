@@ -98,6 +98,7 @@ coverage
 dist
 temp
 tmp
+history/
 
 # Output files
 typecheck-output.txt

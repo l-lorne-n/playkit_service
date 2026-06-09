@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Loader2, Volume2, Download, Captions } from "lucide-react"
-import { Button, Label, Textarea } from "@playkit/ui"
+import { Button, Input, Label, Textarea } from "@playkit/ui"
 import { MINIMAX_VOICE_GROUPS } from "@playkit/common/minimax-voices"
 import type { TTSResult, Alignment } from "playkit-sdk"
 import { useTTSClient } from "./sdk-provider"
@@ -10,10 +10,33 @@ import type { ModelRow } from "../_types"
 
 interface Props {
   model: ModelRow | null
+  titleId?: string | null
+}
+
+type CustomVoiceOption = {
+  id: string
+  voice_id: string
+  name: string
+  is_linked?: boolean
+  default_settings?: {
+    speed?: number
+    volume?: number
+    pitch?: number
+    emotion?: string
+  } | null
 }
 
 /** Hard cap enforced by the synthesis endpoint. */
 const MAX_CHARS = 10000
+
+function shortVoiceId(voiceId: string) {
+  return voiceId.length > 10 ? voiceId.slice(-10) : voiceId
+}
+
+function customVoiceLabel(item: CustomVoiceOption) {
+  if (!item.is_linked) return item.name
+  return `${item.name}（已添加 · ${shortVoiceId(item.voice_id)}）`
+}
 
 /**
  * Speech (text → audio) panel.
@@ -24,11 +47,16 @@ const MAX_CHARS = 10000
  * returns the audio plus word-level `alignment` — rendered as a karaoke-style
  * highlight synced to playback.
  */
-export function SpeechPanel({ model }: Props) {
+export function SpeechPanel({ model, titleId }: Props) {
   const client = useTTSClient(model?.modelName ?? null)
+  const [customVoices, setCustomVoices] = React.useState<CustomVoiceOption[]>([])
   const [text, setText] = React.useState<string>("")
   const [voice, setVoice] = React.useState<string>("")
+  const [manualVoiceId, setManualVoiceId] = React.useState<string>("")
   const [speed, setSpeed] = React.useState<string>("")
+  const [volume, setVolume] = React.useState<string>("")
+  const [pitch, setPitch] = React.useState<string>("")
+  const [emotion, setEmotion] = React.useState<string>("")
   const [withTimestamps, setWithTimestamps] = React.useState(false)
   const [result, setResult] = React.useState<TTSResult | null>(null)
   const [alignment, setAlignment] = React.useState<Alignment | null>(null)
@@ -39,6 +67,66 @@ export function SpeechPanel({ model }: Props) {
   const audioRef = React.useRef<HTMLAudioElement>(null)
 
   const supportsSubtitle = model?.supportsSubtitle === true
+
+  React.useEffect(() => {
+    if (!titleId) {
+      setCustomVoices([])
+      return
+    }
+    let cancelled = false
+    fetch(`/api/tts/voices?titleId=${encodeURIComponent(titleId)}`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(res)))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.voices)) {
+          setCustomVoices(
+            data.voices.map((item: CustomVoiceOption) => ({
+              id: item.id,
+              voice_id: item.voice_id,
+              name: item.name,
+              is_linked: item.is_linked === true,
+              default_settings: item.default_settings ?? null,
+            })),
+          )
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCustomVoices([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [titleId])
+
+  React.useEffect(() => {
+    if (manualVoiceId.trim()) return
+    const selected = voice
+      ? customVoices.find((item) => item.voice_id === voice)
+      : null
+    if (!selected) {
+      setSpeed("")
+      setVolume("")
+      setPitch("")
+      setEmotion("")
+      return
+    }
+    const defaults = selected.default_settings ?? {}
+    setSpeed(
+      typeof defaults.speed === "number" && Number.isFinite(defaults.speed)
+        ? String(defaults.speed)
+        : "",
+    )
+    setVolume(
+      typeof defaults.volume === "number" && Number.isFinite(defaults.volume)
+        ? String(defaults.volume)
+        : "",
+    )
+    setPitch(
+      typeof defaults.pitch === "number" && Number.isFinite(defaults.pitch)
+        ? String(defaults.pitch)
+        : "",
+    )
+    setEmotion(typeof defaults.emotion === "string" ? defaults.emotion : "")
+  }, [voice, manualVoiceId, customVoices])
 
   // Release the previous object URL whenever it is replaced or the panel unmounts.
   React.useEffect(() => {
@@ -55,13 +143,26 @@ export function SpeechPanel({ model }: Props) {
     setCurrentMs(0)
     try {
       const speedNum = speed.trim() ? Number(speed) : undefined
+      const volumeNum = volume.trim() ? Number(volume) : undefined
+      const pitchNum = pitch.trim() ? Number(pitch) : undefined
+      const selectedVoice = manualVoiceId.trim() || voice.trim()
+      const voiceSettings = {
+        ...(speedNum !== undefined && Number.isFinite(speedNum)
+          ? { speed: speedNum }
+          : {}),
+        ...(volumeNum !== undefined && Number.isFinite(volumeNum)
+          ? { volume: volumeNum }
+          : {}),
+        ...(pitchNum !== undefined && Number.isFinite(pitchNum)
+          ? { pitch: pitchNum }
+          : {}),
+        ...(emotion.trim() ? { emotion: emotion.trim() } : {}),
+      }
       const config = {
         text: text.trim(),
-        voice: voice.trim() || undefined,
+        voice: selectedVoice || undefined,
         voiceSettings:
-          speedNum !== undefined && Number.isFinite(speedNum)
-            ? { speed: speedNum }
-            : undefined,
+          Object.keys(voiceSettings).length > 0 ? voiceSettings : undefined,
       }
 
       let res: TTSResult
@@ -92,7 +193,19 @@ export function SpeechPanel({ model }: Props) {
     } finally {
       setIsLoading(false)
     }
-  }, [client, text, voice, speed, withTimestamps, supportsSubtitle, isLoading])
+  }, [
+    client,
+    text,
+    voice,
+    manualVoiceId,
+    speed,
+    volume,
+    pitch,
+    emotion,
+    withTimestamps,
+    supportsSubtitle,
+    isLoading,
+  ])
 
   // Active word index from the audio clock (karaoke highlight).
   const activeIndex = React.useMemo(() => {
@@ -111,6 +224,7 @@ export function SpeechPanel({ model }: Props) {
   }
 
   const overLimit = text.length > MAX_CHARS
+  const hasManualVoiceId = manualVoiceId.trim().length > 0
 
   return (
     <div className="flex h-full flex-col">
@@ -156,9 +270,21 @@ export function SpeechPanel({ model }: Props) {
             <select
               value={voice}
               onChange={(e) => setVoice(e.target.value)}
-              className="h-8 w-full rounded-md border bg-background px-2 text-[12px]"
+              disabled={hasManualVoiceId}
+              className={`h-8 w-full rounded-md border bg-background px-2 text-[12px] ${
+                hasManualVoiceId ? "cursor-not-allowed opacity-60" : ""
+              }`}
             >
               <option value="">默认音色</option>
+              {customVoices.length > 0 && (
+                <optgroup label="自定义音色">
+                  {customVoices.map((item) => (
+                    <option key={item.id} value={item.voice_id}>
+                      {customVoiceLabel(item)}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
               {MINIMAX_VOICE_GROUPS.map((group) => (
                 <optgroup key={group.language} label={group.language}>
                   {group.voiceIds.map((id) => (
@@ -169,6 +295,24 @@ export function SpeechPanel({ model }: Props) {
                 </optgroup>
               ))}
             </select>
+            {hasManualVoiceId && (
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                已使用手动 voice_id，上方音色选择暂不生效。
+              </p>
+            )}
+          </div>
+
+          <div>
+            <Label className="mb-1 block text-[12px]">手动 voice_id</Label>
+            <Input
+              value={manualVoiceId}
+              onChange={(e) => setManualVoiceId(e.target.value)}
+              placeholder="粘贴同一工作区下的 voice_id"
+              className="h-8 text-[12px]"
+            />
+            <p className="mt-1 text-[10px] text-muted-foreground">
+              填写后会优先使用这个 voice_id；留空则使用上方选择的音色。
+            </p>
           </div>
 
           <div>
@@ -184,6 +328,45 @@ export function SpeechPanel({ model }: Props) {
               onChange={(e) => setSpeed(e.target.value)}
               placeholder="1.0"
               className="h-8 w-full rounded-md border bg-background px-2 text-[12px]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label className="mb-1 block text-[12px]">音量</Label>
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                max="10"
+                value={volume}
+                onChange={(e) => setVolume(e.target.value)}
+                placeholder="1.0"
+                className="h-8 w-full rounded-md border bg-background px-2 text-[12px]"
+              />
+            </div>
+            <div>
+              <Label className="mb-1 block text-[12px]">语调</Label>
+              <input
+                type="number"
+                step="1"
+                min="-12"
+                max="12"
+                value={pitch}
+                onChange={(e) => setPitch(e.target.value)}
+                placeholder="0"
+                className="h-8 w-full rounded-md border bg-background px-2 text-[12px]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label className="mb-1 block text-[12px]">情绪</Label>
+            <Input
+              value={emotion}
+              onChange={(e) => setEmotion(e.target.value)}
+              placeholder="可选，如 happy / sad / calm"
+              className="h-8 text-[12px]"
             />
           </div>
 

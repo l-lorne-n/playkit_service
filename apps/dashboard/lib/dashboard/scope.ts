@@ -111,7 +111,8 @@ export function buildScopeUrl(
   scope: Partial<DashboardScope>,
   extra?: Record<string, string | null | undefined>,
 ): string {
-  const params = new URLSearchParams()
+  const [path, existingQuery = ""] = pathname.split("?")
+  const params = new URLSearchParams(existingQuery)
   if (scope.titleId) params.set(SCOPE_PROJECT_KEY, scope.titleId)
   if (scope.channelId) params.set(SCOPE_BUILD_KEY, scope.channelId)
   if (extra) {
@@ -124,7 +125,7 @@ export function buildScopeUrl(
     }
   }
   const qs = params.toString()
-  return qs ? `${pathname}?${qs}` : pathname
+  return qs ? `${path}?${qs}` : path
 }
 
 /**
