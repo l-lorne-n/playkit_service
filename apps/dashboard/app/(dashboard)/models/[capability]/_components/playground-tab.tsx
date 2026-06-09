@@ -19,6 +19,7 @@ interface Props {
   capability: ModelCapability
   model: ModelRow | null
   hasChannel: boolean
+  titleId: string | null
   gameId: string | null
 }
 
@@ -29,7 +30,13 @@ interface Props {
  * SDKProvider, so calling useSDK from within a panel would throw. We render
  * an explicit empty state instead.
  */
-export function PlaygroundTab({ capability, model, hasChannel, gameId }: Props) {
+export function PlaygroundTab({
+  capability,
+  model,
+  hasChannel,
+  titleId,
+  gameId,
+}: Props) {
   const t = useTranslations("dashboard.shell")
   const tShell = useTranslations("dashboard.shell.sidebar")
   const router = useRouter()
@@ -116,7 +123,7 @@ export function PlaygroundTab({ capability, model, hasChannel, gameId }: Props) 
     case "tts":
       return (
         <div className="h-full min-h-0">
-          <SpeechPanel model={model} />
+          <SpeechPanel model={model} titleId={titleId} />
         </div>
       )
     case "3d":

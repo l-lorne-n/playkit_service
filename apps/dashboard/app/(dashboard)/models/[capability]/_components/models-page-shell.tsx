@@ -9,6 +9,7 @@ import { ModelDetailPanel } from "./model-detail-panel"
 import { PlaygroundTab } from "./playground-tab"
 import { SDKProvider } from "./sdk-provider"
 import { ComingSoonSection, type ComingSoonVariant } from "./coming-soon-section"
+import { TtsVoicesTab } from "./tts-voices-tab"
 import {
   type ModelCapability,
   type ModelRow,
@@ -131,6 +132,10 @@ export function ModelsPageShell({
   }, [visibleModels, selectedModel])
 
   // ── Coming Soon tabs (disabled in nav; only reachable via hand-typed URL) ──
+  if (tab === "voices" && capability === "tts") {
+    return <TtsVoicesTab titleId={bootstrap.currentTitleId || null} />
+  }
+
   if (tab === "presets" || tab === "voices") {
     return (
       <ComingSoonSection
@@ -147,6 +152,7 @@ export function ModelsPageShell({
       capability={capability}
       model={selectedRow}
       hasChannel={hasChannel}
+      titleId={bootstrap.currentTitleId || null}
       gameId={bootstrap.currentChannelId || null}
     />
   )

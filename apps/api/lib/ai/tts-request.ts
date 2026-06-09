@@ -19,6 +19,7 @@
 
 import { type NextRequest, type NextResponse } from "next/server"
 import { ERROR_CODES } from "@playkit/common/errors"
+import { listActiveTtsVoiceIdsByOwner } from "@playkit/db"
 import { logImmediately } from "@/lib/log-utils"
 import { AIErrors } from "@/lib/ai/response/error-response"
 import type { AIHandlerContext } from "@/lib/ai/handler/ai-handler"
@@ -104,6 +105,11 @@ export async function prepareTtsRequest(
 
   let timbreWeights: MiniMaxTtsParams["timbreWeights"]
   let voiceId: string | undefined
+  const ownerId = ctx.game?.owner_id
+  const customVoiceIds =
+    (explicitVoice || voiceMixRaw) && ownerId
+      ? await listActiveTtsVoiceIdsByOwner(ownerId)
+      : []
 
   if (voiceMixRaw) {
     if (explicitVoice) {
@@ -113,7 +119,7 @@ export async function prepareTtsRequest(
         (t) => AIErrors.ttsBadRequest(ERROR_CODES.VOICE_MIX_CONFLICT, undefined, t),
       )
     }
-    const mixCheck = validateVoiceMix(ctx.template, voiceMixRaw)
+    const mixCheck = validateVoiceMix(ctx.template, voiceMixRaw, customVoiceIds)
     if (!mixCheck.valid) {
       return fail(ERROR_CODES.INVALID_VOICE_MIX, mixCheck.reason ?? "invalid voice_mix", (t) =>
         AIErrors.ttsBadRequest(
@@ -129,11 +135,11 @@ export async function prepareTtsRequest(
     }))
   } else {
     voiceId = explicitVoice
-    const voiceCheck = validateTtsVoice(ctx.template, voiceId)
+    const voiceCheck = validateTtsVoice(ctx.template, voiceId, customVoiceIds)
     if (!voiceCheck.valid) {
       return fail(
         ERROR_CODES.INVALID_VOICE_ID,
-        `Voice '${voiceCheck.voiceId}' is not a supported system voice`,
+        `Voice '${voiceCheck.voiceId}' is not a supported system or custom voice`,
         (t) => AIErrors.invalidVoiceId(voiceCheck.voiceId ?? "", t),
       )
     }

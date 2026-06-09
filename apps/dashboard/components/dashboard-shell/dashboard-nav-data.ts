@@ -103,7 +103,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     icon: Volume2,
     items: [
       { href: "/models/tts?tab=models", titleKey: "models.tab.models", icon: Boxes },
-      { href: "/models/tts?tab=voices", titleKey: "models.tab.voices", icon: AudioWaveform, disabled: true },
+      { href: "/models/tts?tab=voices", titleKey: "models.tab.voices", icon: AudioWaveform },
     ],
   },
   {

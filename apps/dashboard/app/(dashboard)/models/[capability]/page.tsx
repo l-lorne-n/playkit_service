@@ -93,6 +93,7 @@ export default async function ModelCapabilityPage({
   // We still render the page in "Models tab" mode so users can browse the
   // catalog; Playground tab handles the missing-game case on its own.
   const channelId = resolved?.channelId ?? null
+  const initialTab = resolveInitialTab(capability, search.tab)
 
   // Token + SDK provider only mount when we have a game to scope to.
   const token = channelId ? await mintPlaygroundToken(channelId, userId) : null
@@ -102,6 +103,7 @@ export default async function ModelCapabilityPage({
     userId,
     ownerId,
     role: userRole,
+    currentTitleId: resolved?.titleId ?? "",
     currentChannelId: channelId ?? "",
     searchModel: search.model ?? null,
     // capability comes from the URL segment, not a query param
@@ -111,8 +113,6 @@ export default async function ModelCapabilityPage({
   // Parse `?tab=`. Each capability allows a different set of tabs — sidebar
   // drill leaves are the canonical source of truth (see dashboard-nav-data.ts).
   // Unknown / disallowed values fall back to "models" (the catalog).
-  const initialTab = resolveInitialTab(capability, search.tab)
-
   // SDKProvider used to wrap the whole shell here, which forced the Models
   // catalog tab to wait on `sdk.initialize()` even though it never touches
   // the SDK. ModelsPageShell now lazy-mounts SDKProvider only inside the

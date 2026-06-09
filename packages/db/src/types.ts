@@ -148,6 +148,52 @@ export interface Title {
   channel_count?: number
 }
 
+// ============================================
+// TTS Custom Voices
+// ============================================
+
+export type TtsVoiceSource = 'design' | 'clone'
+export type TtsVoiceStatus = 'active' | 'deleted' | 'pending_activation'
+
+export interface TtsVoice {
+  id: string
+  voice_id: string
+  name: string
+  description: string | null
+  source: TtsVoiceSource
+  design_prompt: string | null
+  base_model: string
+  default_settings: Record<string, unknown> | null
+  preview_text: string | null
+  preview_audio_hex: string | null
+  preview_audio_format: string | null
+  owner_title_id: string
+  owner_id: string
+  created_by: string
+  status: TtsVoiceStatus
+  activated_at: string | null
+  activation_error: string | null
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+
+export interface TtsVoiceLink {
+  id: string
+  tts_voice_id: string
+  owner_title_id: string
+  owner_id: string
+  created_by: string
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface TtsVoiceListItem extends TtsVoice {
+  link_id: string | null
+  is_linked: boolean
+  linked_at: string | null
+}
+
 export interface ModelEndpoint {
   id: string
   game_id: string
