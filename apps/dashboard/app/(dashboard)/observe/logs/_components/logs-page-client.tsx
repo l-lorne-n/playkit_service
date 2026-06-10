@@ -396,11 +396,14 @@ export function LogsPageClient({ result }: Props) {
               {/* Pagination */}
               <div className="mt-4 flex items-center justify-between">
                 <p className="text-xs text-muted-foreground">
-                  {t("pagination.showing", {
-                    from,
-                    to,
-                    total: result.total,
-                  })}
+                  {result.filters.search
+                    ? // 搜索是在当前页内过滤的，from–to/total 会与实际显示行数不符
+                      t("pagination.matchesOnPage", { count: result.rows.length })
+                    : t("pagination.showing", {
+                        from,
+                        to,
+                        total: result.total,
+                      })}
                 </p>
                 <div className="flex items-center gap-2">
                   <Button

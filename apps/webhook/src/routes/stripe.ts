@@ -110,15 +110,28 @@ async function processPayment(
     }
   }
 
-  await db
+  console.log(`✅ Payment processed: ${sessionOrPaymentId}`)
+}
+
+/**
+ * 原子认领一条待处理支付：仅当 status='pending' 时把它置为 completed 并返回该行。
+ *
+ * Stripe 对同一笔支付可能同时投递 checkout.session.completed 与
+ * payment_intent.succeeded（且都会重试）。先 SELECT 再处理的写法会让两个并发
+ * 请求都看到 pending 而双重入账；这里用条件 UPDATE ... RETURNING 保证只有
+ * 一个请求能认领成功，其余直接 ACK。
+ */
+async function claimPendingPayment(matchCondition: any) {
+  const claimed = await db
     .update(pending_payments)
     .set({
       status: 'completed',
       completed_at: new Date().toISOString()
     })
-    .where(eq(pending_payments.id, payment.id))
+    .where(and(matchCondition, eq(pending_payments.status, 'pending')))
+    .returning()
 
-  console.log(`✅ Payment marked as completed: ${sessionOrPaymentId}`)
+  return claimed.length > 0 ? claimed[0] : null
 }
 
 export async function stripeWebhook(c: Context) {
@@ -179,22 +192,13 @@ export async function stripeWebhook(c: Context) {
 
       // Regular payment processing
       try {
-        const payments = await db
-          .select()
-          .from(pending_payments)
-          .where(
-            and(
-              eq(pending_payments.session_id, sessionId),
-              eq(pending_payments.status, 'pending')
-            )
-          )
+        const payment = await claimPendingPayment(eq(pending_payments.session_id, sessionId))
 
-        if (payments.length === 0) {
+        if (!payment) {
           console.warn(`Payment not found or already processed: ${sessionId}`)
           return c.json({ received: true })
         }
 
-        const payment = payments[0]
         await processPayment(payment, sessionId, session.payment_intent, paymentMethod)
       } catch (dbError) {
         console.error("❌ Database error processing payment:", dbError)
@@ -222,22 +226,15 @@ export async function stripeWebhook(c: Context) {
       console.log(`Processing webhook for payment intent: ${paymentIntentId}, payment method: ${paymentMethodType}`)
 
       try {
-        const payments = await db
-          .select()
-          .from(pending_payments)
-          .where(
-            and(
-              sql`(${pending_payments.session_id} = ${paymentIntentId} OR ${pending_payments.payment_intent} = ${paymentIntentId})`,
-              eq(pending_payments.status, 'pending')
-            )
-          )
+        const payment = await claimPendingPayment(
+          sql`(${pending_payments.session_id} = ${paymentIntentId} OR ${pending_payments.payment_intent} = ${paymentIntentId})`
+        )
 
-        if (payments.length === 0) {
+        if (!payment) {
           console.warn(`Payment not found or already processed: ${paymentIntentId}`)
           return c.json({ received: true })
         }
 
-        const payment = payments[0]
         await processPayment(payment, paymentIntentId, paymentIntentId, paymentMethodType)
       } catch (dbError) {
         console.error("❌ Database error processing payment intent:", dbError)

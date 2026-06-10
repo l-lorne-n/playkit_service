@@ -567,7 +567,8 @@
         "previous": "上一頁",
         "next": "下一頁",
         "page": "第 {page} 頁，共 {total} 頁",
-        "showing": "顯示第 {from}–{to} 筆，共 {total} 筆"
+        "showing": "顯示第 {from}–{to} 筆，共 {total} 筆",
+        "matchesOnPage": "本頁符合 {count} 筆"
       },
       "export": {
         "csv": "匯出 CSV",
@@ -1138,7 +1139,6 @@
         "title": "計費模式",
         "description": "決定此渠道的 AI 使用由誰買單，以及內購策略。",
         "readOnlyNotice": "此渠道為唯讀狀態（已停用或託管）。",
-        "lockedStandalone": "Standalone 渠道強制開發者付費。",
         "save": "儲存變更",
         "saveSuccess": "計費模式已更新。",
         "payer": {

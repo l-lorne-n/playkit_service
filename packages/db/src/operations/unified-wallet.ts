@@ -277,23 +277,29 @@ export async function rechargeWallet(
     metadata
   } = options
 
+  // 金额必须是有限正数：NaN/Infinity 会把余额写成非法值，负数会变成扣款
+  if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+    throw new Error(`Invalid recharge amount: ${amountUsd}`)
+  }
+
   try {
     const wallet = await ensureWallet(ownerId)
-    const balanceBefore = wallet.balance_usd
-    const balanceAfter = balanceBefore + amountUsd
 
     // 开始事务
     const result = await db.transaction(async (tx) => {
-      // 更新钱包余额
+      // 相对增量更新：并发充值/扣费时不会基于过期余额互相覆盖
       const [updated] = await tx
         .update(unified_wallet)
         .set({
-          balance_usd: balanceAfter.toString(),
+          balance_usd: drizzleSql`${unified_wallet.balance_usd} + ${amountUsd.toString()}`,
           total_recharged_usd: drizzleSql`${unified_wallet.total_recharged_usd} + ${amountUsd.toString()}`,
           updated_at: drizzleSql`CURRENT_TIMESTAMP`
         })
         .where(eq(unified_wallet.owner_id, ownerId))
         .returning()
+
+      const balanceAfter = parseFloat(updated.balance_usd)
+      const balanceBefore = balanceAfter - amountUsd
 
       // 记录交易
       const transactionId = crypto.randomUUID()
@@ -320,7 +326,7 @@ export async function rechargeWallet(
       return updated
     })
 
-    console.log(`[WALLET] Recharged $${amountUsd.toFixed(8)} for owner ${ownerId}. New balance: $${balanceAfter.toFixed(8)}`)
+    console.log(`[WALLET] Recharged $${amountUsd.toFixed(8)} for owner ${ownerId}. New balance: $${parseFloat(result.balance_usd).toFixed(8)}`)
     return parseWallet(result)
   } catch (error) {
     Sentry.captureException(error, {
@@ -415,6 +421,11 @@ export async function chargeWallet(
     isDeveloperContext = false
   } = options
 
+  // 金额必须是有限正数：NaN/Infinity 会损坏余额，负数会变成凭空充值
+  if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+    return { success: false, newBalance: 0, error: `Invalid charge amount: ${amountUsd}` }
+  }
+
   try {
     const wallet = await getWallet(ownerId)
     if (!wallet) {
@@ -468,18 +479,30 @@ export async function chargeWallet(
         }
       }
 
-      const balanceAfter = balanceBefore - amountUsd
-
-      // 更新钱包余额
+      // 相对增量 + 条件更新：余额检查与扣款在同一条语句内原子完成，
+      // 并发请求不会基于过期余额互相覆盖，也无法绕过超支额度
       const [updated] = await tx
         .update(unified_wallet)
         .set({
-          balance_usd: balanceAfter.toString(),
+          balance_usd: drizzleSql`${unified_wallet.balance_usd} - ${amountUsd.toString()}`,
           total_consumed_usd: drizzleSql`${unified_wallet.total_consumed_usd} + ${amountUsd.toString()}`,
           updated_at: drizzleSql`CURRENT_TIMESTAMP`
         })
-        .where(eq(unified_wallet.owner_id, ownerId))
+        .where(and(
+          eq(unified_wallet.owner_id, ownerId),
+          drizzleSql`${unified_wallet.balance_usd} - ${amountUsd.toString()} >= ${(-allowedOverdraft).toString()}`
+        ))
         .returning()
+
+      if (!updated) {
+        throw new InsufficientBalanceError(
+          `Insufficient balance. Required: $${amountUsd.toFixed(6)}, Available: $${balanceBefore.toFixed(6)}, Overdraft limit: $${allowedOverdraft.toFixed(2)}`,
+          balanceBefore
+        )
+      }
+
+      const balanceAfter = parseFloat(updated.balance_usd)
+      const txBalanceBefore = balanceAfter + amountUsd
 
       // 记录交易
       const transactionId = crypto.randomUUID()
@@ -498,7 +521,7 @@ export async function chargeWallet(
           owner_id: ownerId,
           transaction_type: 'consumption',
           amount_usd: (-amountUsd).toString(),
-          balance_before_usd: balanceBefore.toString(),
+          balance_before_usd: txBalanceBefore.toString(),
           balance_after_usd: balanceAfter.toString(),
           game_id: gameId || null,
           model_usage_id: modelUsageId || null,
