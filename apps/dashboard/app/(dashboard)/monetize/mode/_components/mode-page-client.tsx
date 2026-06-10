@@ -157,7 +157,6 @@ export function ModePageClient({ bundle, channels }: Props) {
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                {bundle.isStandalone ? t("lockedStandalone") : null}
                 {t("readOnlyNotice")}
               </AlertDescription>
             </Alert>

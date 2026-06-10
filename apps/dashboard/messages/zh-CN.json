@@ -471,7 +471,8 @@
         "previous": "上一页",
         "next": "下一页",
         "page": "第 {page} 页，共 {total} 页",
-        "showing": "显示第 {from}–{to} 条，共 {total} 条"
+        "showing": "显示第 {from}–{to} 条，共 {total} 条",
+        "matchesOnPage": "本页匹配 {count} 条"
       },
       "export": {
         "csv": "导出 CSV",
@@ -1094,7 +1095,6 @@
         "title": "计费模式",
         "description": "决定当前渠道的 AI 使用由谁买单，以及内购策略。",
         "readOnlyNotice": "当前渠道处于只读状态（已暂停或托管）。",
-        "lockedStandalone": "Standalone 渠道强制使用开发者付费。",
         "save": "保存更改",
         "saveSuccess": "计费模式已更新。",
         "payer": {

@@ -16,10 +16,12 @@ PlayKit 是面向游戏开发者的 **AI 基础设施平台**。核心主张：
 
 ### 商业模式
 仅两种计费模式：
-1. **Player-Pays（玩家付费，默认）**：玩家通过 PlayKit 内置钱包充值，AI 调用从玩家钱包扣费。开发者零成本。**仅在 Standalone（独立分发）渠道可用。**
-2. **Developer-Pays（开发者付费）**：开发者从自己钱包支付所有 AI 费用，玩家免费使用。**所有渠道可用。在 Steam / iOS / Android 等 IAP 渠道下，这是唯一可选模式**（因为这些平台不支持 PlayKit 内置钱包）。
+1. **Player-Pays（玩家付费，默认）**：AI 调用从玩家钱包扣费，开发者零成本。钱包形态随渠道不同：
+   - **Standalone 渠道**：玩家通过 PlayKit 内置统一钱包（unified wallet）直接充值（Stripe），可跨游戏使用。
+   - **Steam / iOS / Android 等 IAP 渠道**：玩家通过平台内购购买充值商品，入账到该渠道独立的渠道钱包（channel wallet），按商品配置的入账倍率（recharge_rate）折算。
+2. **Developer-Pays（开发者付费）**：开发者从自己钱包支付所有 AI 费用，玩家免费使用。**所有渠道可用，且仅支持按量计费（on_demand）。**
 
-补充：在 Standalone 渠道的 Developer-Pays 模式下，开发者也可以通过 Microbackend 的 Billing 节点自行实现从玩家钱包扣费的逻辑。
+补充：在 Developer-Pays 模式下，开发者也可以通过 Microbackend 的 Billing 节点自行实现从玩家钱包扣费的逻辑（玩家扣费要求调用方已认证，public 工作流不可用）。
 
 ### 产品层级结构
 ```
