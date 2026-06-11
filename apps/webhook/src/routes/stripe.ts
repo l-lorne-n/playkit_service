@@ -110,6 +110,10 @@ async function processPayment(
     }
   }
 
+  console.log(`✅ Payment processed: ${sessionOrPaymentId}`)
+
+  // 入账成功后才标记完成；若进程在入账前崩溃，行仍是 pending，
+  // 租约过期后 Stripe 的重试可以重新认领补账
   await db
     .update(pending_payments)
     .set({
@@ -119,6 +123,36 @@ async function processPayment(
     .where(eq(pending_payments.id, payment.id))
 
   console.log(`✅ Payment marked as completed: ${sessionOrPaymentId}`)
+}
+
+/**
+ * 原子认领一条待处理支付（租约模式）。
+ *
+ * Stripe 对同一笔支付可能同时投递 checkout.session.completed 与
+ * payment_intent.succeeded（且都会重试）。先 SELECT 再处理的写法会让两个并发
+ * 请求都看到 pending 而双重入账；这里用条件 UPDATE ... RETURNING 保证同一
+ * 时刻只有一个请求能认领成功，其余直接 ACK。
+ *
+ * 认领只在 metadata 上打 claimed_at 时间戳、行保持 pending（status CHECK 约束
+ * 没有 processing 状态），直到 processPayment 入账成功后才置 completed：
+ * - 崩溃在入账前 → 行仍 pending，租约过期后重试可重新认领，不会丢钱
+ * - 并发/重复投递 → 租约内的认领条件不满足，直接 ACK，不会双重入账
+ */
+async function claimPendingPayment(matchCondition: any) {
+  const claimed = await db
+    .update(pending_payments)
+    .set({
+      metadata: sql`jsonb_set(coalesce(${pending_payments.metadata}, '{}'::jsonb), '{claimed_at}', to_jsonb(now()))`
+    })
+    .where(and(
+      matchCondition,
+      eq(pending_payments.status, 'pending'),
+      // 租约 5 分钟：足够单次入账完成，又短于 Stripe 的重试间隔
+      sql`((${pending_payments.metadata}->>'claimed_at') IS NULL OR (${pending_payments.metadata}->>'claimed_at')::timestamptz < now() - interval '5 minutes')`
+    ))
+    .returning()
+
+  return claimed.length > 0 ? claimed[0] : null
 }
 
 export async function stripeWebhook(c: Context) {
@@ -179,22 +213,13 @@ export async function stripeWebhook(c: Context) {
 
       // Regular payment processing
       try {
-        const payments = await db
-          .select()
-          .from(pending_payments)
-          .where(
-            and(
-              eq(pending_payments.session_id, sessionId),
-              eq(pending_payments.status, 'pending')
-            )
-          )
+        const payment = await claimPendingPayment(eq(pending_payments.session_id, sessionId))
 
-        if (payments.length === 0) {
+        if (!payment) {
           console.warn(`Payment not found or already processed: ${sessionId}`)
           return c.json({ received: true })
         }
 
-        const payment = payments[0]
         await processPayment(payment, sessionId, session.payment_intent, paymentMethod)
       } catch (dbError) {
         console.error("❌ Database error processing payment:", dbError)
@@ -222,22 +247,15 @@ export async function stripeWebhook(c: Context) {
       console.log(`Processing webhook for payment intent: ${paymentIntentId}, payment method: ${paymentMethodType}`)
 
       try {
-        const payments = await db
-          .select()
-          .from(pending_payments)
-          .where(
-            and(
-              sql`(${pending_payments.session_id} = ${paymentIntentId} OR ${pending_payments.payment_intent} = ${paymentIntentId})`,
-              eq(pending_payments.status, 'pending')
-            )
-          )
+        const payment = await claimPendingPayment(
+          sql`(${pending_payments.session_id} = ${paymentIntentId} OR ${pending_payments.payment_intent} = ${paymentIntentId})`
+        )
 
-        if (payments.length === 0) {
+        if (!payment) {
           console.warn(`Payment not found or already processed: ${paymentIntentId}`)
           return c.json({ received: true })
         }
 
-        const payment = payments[0]
         await processPayment(payment, paymentIntentId, paymentIntentId, paymentMethodType)
       } catch (dbError) {
         console.error("❌ Database error processing payment intent:", dbError)

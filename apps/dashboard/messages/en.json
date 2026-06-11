@@ -471,7 +471,8 @@
         "previous": "Previous",
         "next": "Next",
         "page": "Page {page} of {total}",
-        "showing": "Showing {from}–{to} of {total}"
+        "showing": "Showing {from}–{to} of {total}",
+        "matchesOnPage": "{count} matches on this page"
       },
       "export": {
         "csv": "Export CSV",
@@ -1094,7 +1095,6 @@
         "title": "Billing Mode",
         "description": "Pick who pays for AI usage in this Channel and the strategy for in-game purchases.",
         "readOnlyNotice": "This Channel is currently read-only (suspended or hosted).",
-        "lockedStandalone": "Standalone channels always use developer-paid billing.",
         "save": "Save changes",
         "saveSuccess": "Billing mode updated.",
         "payer": {

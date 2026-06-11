@@ -73,13 +73,17 @@ export function extractBilling(game: Game | null, token: Token): BillingTarget {
   const billingTo = (game?.billing_to || "developer") as "player" | "developer"
   const isDeveloperToken = token.token_type === "developer"
 
+  // 折扣率必须是有限正数：负值或 NaN 会让成本变成负数（变相充值）
+  const rawDiscount = Number(game?.discount_rate)
+  const discountRate = Number.isFinite(rawDiscount) && rawDiscount > 0 ? rawDiscount : 1.0
+
   return {
     billingTo,
     playerId: token.user_uuid,
     ownerId: game?.owner_id ?? token.user_uuid,
     gameId: game?.id || null,
     channelType: (game as any)?.channel_type || null,
-    discountRate: Number(game?.discount_rate) || 1.0,
+    discountRate,
     isDeveloperContext: isDeveloperToken || billingTo === "developer",
   }
 }

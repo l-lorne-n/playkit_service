@@ -188,17 +188,20 @@ export async function rechargeChannelWallet(
 ): Promise<ChannelWallet> {
   const { steamTransactionId, referenceId, description, metadata } = options
 
+  // 金额必须是有限正数：NaN/Infinity 会把余额写成非法值，负数会变成扣款
+  if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+    throw new Error(`Invalid recharge amount: ${amountUsd}`)
+  }
+
   try {
     const wallet = await ensureChannelWallet(gameId, userId)
-    const balanceBefore = wallet.balance_usd
-    const balanceAfter = balanceBefore + amountUsd
 
     const result = await db.transaction(async (tx) => {
-      // 更新钱包余额
+      // 相对增量更新：并发充值/扣费时不会基于过期余额互相覆盖
       const updatedWallet = await tx
         .update(channel_player_wallets)
         .set({
-          balance_usd: balanceAfter.toString(),
+          balance_usd: drizzleSql`${channel_player_wallets.balance_usd} + ${amountUsd}`,
           total_recharged_usd: drizzleSql`${channel_player_wallets.total_recharged_usd} + ${amountUsd}`,
           updated_at: drizzleSql`CURRENT_TIMESTAMP`,
         })
@@ -209,6 +212,9 @@ export async function rechargeChannelWallet(
           )
         )
         .returning()
+
+      const balanceAfter = Number(updatedWallet[0].balance_usd)
+      const balanceBefore = balanceAfter - amountUsd
 
       // 记录交易
       const transactionId = crypto.randomUUID()
@@ -232,7 +238,7 @@ export async function rechargeChannelWallet(
       return updatedWallet[0]
     })
 
-    console.log(`[CHANNEL-WALLET] Recharged $${amountUsd.toFixed(8)} for game ${gameId}, user ${userId}. New balance: $${balanceAfter.toFixed(8)}`)
+    console.log(`[CHANNEL-WALLET] Recharged $${amountUsd.toFixed(8)} for game ${gameId}, user ${userId}. New balance: $${Number(result.balance_usd).toFixed(8)}`)
     return parseChannelWallet(result)
   } catch (error) {
     Sentry.captureException(error, {
@@ -262,6 +268,11 @@ export async function chargeChannelWallet(
     description
   } = options
 
+  // 金额必须是有限正数：NaN/Infinity 会损坏余额，负数会变成凭空充值
+  if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+    return { success: false, newBalance: 0, error: `Invalid charge amount: ${amountUsd}` }
+  }
+
   try {
     const wallet = await getChannelWallet(gameId, userId)
     if (!wallet) {
@@ -288,42 +299,32 @@ export async function chargeChannelWallet(
     const transactionId = crypto.randomUUID()
 
     const result = await db.transaction(async (tx) => {
-      // 在事务内重新读取并验证余额，防止并发扣费后余额不足
-      const [freshWallet] = await tx
-        .select({ balance_usd: channel_player_wallets.balance_usd })
-        .from(channel_player_wallets)
-        .where(
-          and(
-            eq(channel_player_wallets.game_id, gameId),
-            eq(channel_player_wallets.user_id, userId)
-          )
-        )
-        .limit(1)
-
-      const freshBalance = Number(freshWallet.balance_usd)
-      const freshBalanceAfter = freshBalance - amountUsd
-
-      if (freshBalanceAfter < -maxOverdraft) {
-        throw new Error(
-          `Insufficient channel balance. Required: $${amountUsd.toFixed(6)}, Available: $${freshBalance.toFixed(6)}, Overdraft limit: $${maxOverdraft.toFixed(2)}`
-        )
-      }
-
-      // 更新钱包余额
+      // 相对增量 + 条件更新：余额检查与扣款在同一条语句内原子完成，
+      // 并发扣费不会基于过期余额互相覆盖，也无法绕过透支额度
       const updatedWallet = await tx
         .update(channel_player_wallets)
         .set({
-          balance_usd: freshBalanceAfter.toString(),
+          balance_usd: drizzleSql`${channel_player_wallets.balance_usd} - ${amountUsd}`,
           total_consumed_usd: drizzleSql`${channel_player_wallets.total_consumed_usd} + ${amountUsd}`,
           updated_at: drizzleSql`CURRENT_TIMESTAMP`,
         })
         .where(
           and(
             eq(channel_player_wallets.game_id, gameId),
-            eq(channel_player_wallets.user_id, userId)
+            eq(channel_player_wallets.user_id, userId),
+            drizzleSql`${channel_player_wallets.balance_usd} - ${amountUsd} >= ${-maxOverdraft}`
           )
         )
         .returning()
+
+      if (updatedWallet.length === 0) {
+        throw new Error(
+          `Insufficient channel balance. Required: $${amountUsd.toFixed(6)}, Available: $${balanceBefore.toFixed(6)}, Overdraft limit: $${maxOverdraft.toFixed(2)}`
+        )
+      }
+
+      const freshBalanceAfter = Number(updatedWallet[0].balance_usd)
+      const freshBalance = freshBalanceAfter + amountUsd
 
       // 记录交易
       await tx

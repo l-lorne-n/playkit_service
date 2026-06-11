@@ -165,7 +165,13 @@ export async function POST(
       if (firstItem.sku) {
         const product = await getIapProductBySku(gameId, firstItem.sku)
         if (product) {
-          rechargeRate = product.recharge_rate
+          // 入账倍率必须是有限正数：0/负数/NaN 会让玩家付款后入账为零或负数
+          const rate = Number(product.recharge_rate)
+          if (Number.isFinite(rate) && rate > 0) {
+            rechargeRate = rate
+          } else {
+            console.error(`[STEAM-TXN] Invalid recharge_rate ${product.recharge_rate} on product ${firstItem.sku}, falling back to 1.0`)
+          }
         }
       }
     }
