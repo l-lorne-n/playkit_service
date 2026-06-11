@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getTokenById } from "@playkit/db/operations/tokens"
 import { getGameById } from "@playkit/db/operations/games"
+import { canRequestDeveloperToken } from "@playkit/db/operations/game-members"
 import { captureApiError } from "@playkit/common/sentry"
 
 /**
@@ -179,13 +180,18 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // 检查 token 的用户是否是游戏所有者
-    if (token.user_uuid !== game.owner_id) {
+    // 游戏绑定密钥（game_id 已匹配）在授权阶段就完成了归属校验，直接放行。
+    // 旧全局密钥需要确认用户对该游戏有开发权限：个人拥有，或 game_members
+    // 协作关系（覆盖组织名下游戏——owner_id 是 org_xxx，不能拿 user_uuid 直比）。
+    const hasDevAccess = token.game_id !== null
+      || token.user_uuid === game.owner_id
+      || await canRequestDeveloperToken(token.user_uuid, gameId)
+    if (!hasDevAccess) {
       return NextResponse.json(
         {
           success: true,
           tokenValid: false,
-          tokenError: "Token owner does not match game owner",
+          tokenError: "Token does not have developer access to this game",
           game: baseGameInfo
         },
         {

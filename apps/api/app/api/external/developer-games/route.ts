@@ -1,16 +1,21 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getTokenById } from "@playkit/db/operations/tokens"
-import { getGames } from "@playkit/db/operations/games"
+import { getGameById } from "@playkit/db/operations/games"
+import { getDeveloperAccessibleGames } from "@playkit/db/operations/game-members"
 import { captureApiError } from "@playkit/common/sentry"
 
 /**
  * GET /api/external/developer-games
- * 获取开发者拥有的所有游戏列表
+ * 获取该开发者密钥可访问的游戏列表
  *
  * Headers:
  *   - Authorization: Bearer {developerToken} (必需)
  *
- * 用途: Unity/Unreal 编辑器获取开发者的游戏列表用于下拉选择
+ * 用途: Unity/Unreal 编辑器获取游戏列表用于下拉选择
+ *
+ * - 游戏绑定密钥（token.game_id 非空，OAuth 授权时选定）→ 只返回该游戏。
+ * - 旧的全局密钥（game_id 为空）→ 返回用户拥有或协作的全部游戏
+ *   （含组织名下的游戏，按 game_members 协作关系）。
  */
 export async function GET(request: NextRequest) {
   const corsHeaders = {
@@ -57,8 +62,16 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // 获取该开发者拥有的所有游戏
-    const games = await getGames(token.user_uuid)
+    let games
+    if (token.game_id) {
+      // 游戏绑定密钥：列表即它绑定的那一个游戏（org 游戏同样适用——
+      // 按 id 直查，不依赖 owner 是否为本人）。
+      const game = await getGameById(token.game_id)
+      games = game ? [game] : []
+    } else {
+      // 旧全局密钥：个人拥有 + 协作（含组织）游戏。
+      games = await getDeveloperAccessibleGames(token.user_uuid)
+    }
 
     // 返回游戏列表 (map channel_type to channel for SDK compatibility)
     const gamesList = games.map(game => ({
