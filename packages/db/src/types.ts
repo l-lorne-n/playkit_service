@@ -72,9 +72,10 @@ export interface Game {
   block_player_ai_access?: boolean
   // 通知与告警偏好（Studio `/configure/notifications` 写入，JSONB 自由扩展）
   notification_settings?: Record<string, unknown> | null
-  // 图标相关
+  // 品牌素材：icon_url=方形 Logo，promo_image_url=宣传图（登录页 hero 大图）
   icon?: string | null
   icon_url?: string | null
+  promo_image_url?: string | null
   // 用户信息字段（从JOIN查询获取）
   user_first_name?: string | null
   user_last_name?: string | null

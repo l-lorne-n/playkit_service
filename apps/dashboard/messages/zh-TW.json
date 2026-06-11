@@ -914,6 +914,21 @@
         "cancel": "取消",
         "toastSaved": "已儲存"
       },
+      "branding": {
+        "title": "品牌素材",
+        "description": "在登入與授權頁面向玩家展示的 Logo 與宣傳圖。",
+        "logo": "Logo",
+        "logoHint": "方形圖片，支援 PNG / JPEG / WebP，最大 2MB。",
+        "promo": "宣傳圖",
+        "promoHint": "橫版圖片，顯示在登入表單旁，最大 8MB。",
+        "upload": "上傳",
+        "replace": "更換",
+        "remove": "移除",
+        "uploading": "上傳中…",
+        "saved": "品牌素材已更新",
+        "invalidType": "圖片僅支援 PNG / JPEG / WebP",
+        "tooLarge": "圖片過大（最大 {max}MB）"
+      },
       "danger": {
         "title": "危險操作",
         "description": "這些操作會影響計費、權杖與團隊存取權。請仔細閱讀說明。"

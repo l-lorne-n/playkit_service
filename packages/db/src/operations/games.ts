@@ -55,6 +55,33 @@ export async function updateGame(gameId: string, data: { name: string; descripti
   return game
 }
 
+/**
+ * Update branding assets (logo / promo key art). `undefined` keeps the current
+ * value; `null` clears it. Same hosted-game guard as updateGame.
+ */
+export async function updateGameBranding(
+  gameId: string,
+  data: { icon_url?: string | null; promo_image_url?: string | null },
+): Promise<Game> {
+  const existing = await getGameById(gameId)
+  if (!existing) throw new Error("Game not found")
+  if (existing.is_hosted) {
+    throw new Error("Game is currently hosted by the platform. Cannot update game.")
+  }
+
+  const set: Record<string, unknown> = { updated_at: sql`CURRENT_TIMESTAMP` }
+  if (data.icon_url !== undefined) set.icon_url = data.icon_url
+  if (data.promo_image_url !== undefined) set.promo_image_url = data.promo_image_url
+
+  const gameResult = await db
+    .update(games)
+    .set(set)
+    .where(eq(games.id, gameId))
+    .returning()
+
+  return gameResult[0] as any as Game
+}
+
 export async function updateGameDiscountRate(gameId: string, discountRate: number, adminUserId: string): Promise<Game> {
   // Validate discount rate
   if (discountRate < 0.01 || discountRate > 10.0) {

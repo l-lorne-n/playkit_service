@@ -814,6 +814,21 @@
         "cancel": "Cancel",
         "toastSaved": "Saved"
       },
+      "branding": {
+        "title": "Branding",
+        "description": "Logo and key art shown to players on the sign-in and authorization pages.",
+        "logo": "Logo",
+        "logoHint": "Square image, PNG / JPEG / WebP, up to 2MB.",
+        "promo": "Key art",
+        "promoHint": "Landscape image shown beside the sign-in form, up to 8MB.",
+        "upload": "Upload",
+        "replace": "Replace",
+        "remove": "Remove",
+        "uploading": "Uploading…",
+        "saved": "Branding updated",
+        "invalidType": "Images must be PNG, JPEG, or WebP",
+        "tooLarge": "Image too large (max {max}MB)"
+      },
       "danger": {
         "title": "Danger Zone",
         "description": "These actions affect billing, tokens, and team access. Read the small print."

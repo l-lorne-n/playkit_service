@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { OAuthConsentForm } from "@/components/oauth/oauth-consent-form"
-import { OAuthLoginForm } from "@/components/oauth/oauth-login-form"
 import { DeviceAuthConsentForm } from "@/components/oauth/device-auth-consent-form"
 import { AuthScreen, AuthCard } from "@/components/auth/auth-card"
 import { Loader2 } from "lucide-react"
@@ -50,6 +49,16 @@ export default function OAuthAuthorizePage() {
             return
           }
           if (!response.ok) throw new Error(data.error_description || 'Session not found')
+          if (data.requires_login) {
+            // Centralized login: hand off to the authenticator sign-in page with
+            // the game branding context, then come back here for consent.
+            const params = new URLSearchParams({
+              redirect_url: window.location.pathname + window.location.search,
+            })
+            if (data.game?.id && data.game.id !== 'global') params.set('game_id', data.game.id)
+            window.location.replace(`/sign-in?${params.toString()}`)
+            return // keep the loading spinner while navigating
+          }
           setPageData(data)
           return
         }
@@ -108,13 +117,12 @@ export default function OAuthAuthorizePage() {
     )
   }
 
-  if (!pageData) return null
-
-  if (pageData.requires_login) {
+  // No data and no error: we are navigating to /sign-in — keep the spinner up.
+  if (!pageData) {
     return (
-      <AuthScreen>
-        <OAuthLoginForm game={pageData.game} searchParams={searchParams} />
-      </AuthScreen>
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-muted/40 to-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
     )
   }
 

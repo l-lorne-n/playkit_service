@@ -114,6 +114,7 @@ export {
 export {
   createGame,
   updateGame,
+  updateGameBranding,
   updateGameDiscountRate,
   updateGameSteamConfig,
   deleteGame,

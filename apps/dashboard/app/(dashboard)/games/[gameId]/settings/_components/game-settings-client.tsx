@@ -37,14 +37,18 @@ import {
   Building2,
   Check,
   Copy,
+  Image as ImageIcon,
   Pencil,
   Trash2,
+  Upload,
   User,
 } from "lucide-react"
+import { toast } from "sonner"
 import { formatDbTimestamp } from "@/lib/date-utils"
 import {
   deleteGameAction,
   transferGameAction,
+  updateGameBrandingAction,
   updateGameSettingsAction,
 } from "../_actions"
 
@@ -60,6 +64,8 @@ interface GameSettingsClientProps {
     name: string
     description: string | null
     createdAt: string
+    iconUrl: string | null
+    promoImageUrl: string | null
   }
   capabilities: {
     canEdit: boolean
@@ -171,6 +177,8 @@ export function GameSettingsClient({
           )}
         </CardContent>
       </Card>
+
+      <BrandingCard game={game} canEdit={capabilities.canEdit} onSaved={() => router.refresh()} />
 
       {(capabilities.canTransfer || capabilities.canDelete) && (
         <Card className="border-destructive/50">
@@ -295,6 +303,174 @@ function DangerRow({
       >
         {buttonLabel}
       </Button>
+    </div>
+  )
+}
+
+const BRANDING_TYPES = ["image/png", "image/jpeg", "image/webp"]
+const BRANDING_MAX_MB = { icon: 2, promo: 8 } as const
+
+function BrandingCard({
+  game,
+  canEdit,
+  onSaved,
+}: {
+  game: { id: string; iconUrl: string | null; promoImageUrl: string | null }
+  canEdit: boolean
+  onSaved: () => void
+}) {
+  const t = useTranslations("dashboard.gameSettings.branding")
+  const save = useAction(updateGameBrandingAction, {
+    successToast: t("saved"),
+    errorToast: true,
+  })
+  const [pendingKind, setPendingKind] = React.useState<"icon" | "promo" | null>(null)
+
+  const submit = async (form: FormData, kind: "icon" | "promo") => {
+    form.set("gameId", game.id)
+    setPendingKind(kind)
+    const r = await save.run(form)
+    setPendingKind(null)
+    if (r?.ok) onSaved()
+  }
+
+  const onPick = (kind: "icon" | "promo") => (file: File) => {
+    if (!BRANDING_TYPES.includes(file.type)) {
+      toast.error(t("invalidType"))
+      return
+    }
+    if (file.size > BRANDING_MAX_MB[kind] * 1024 * 1024) {
+      toast.error(t("tooLarge", { max: BRANDING_MAX_MB[kind] }))
+      return
+    }
+    const form = new FormData()
+    form.set(kind, file)
+    void submit(form, kind)
+  }
+
+  const onRemove = (kind: "icon" | "promo") => () => {
+    const form = new FormData()
+    form.set(kind === "icon" ? "removeIcon" : "removePromo", "1")
+    void submit(form, kind)
+  }
+
+  return (
+    <Card>
+      <CardHeader className="pb-3 lg:pb-4">
+        <CardTitle className="text-base lg:text-lg">{t("title")}</CardTitle>
+        <CardDescription className="text-sm">{t("description")}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <BrandingRow
+          label={t("logo")}
+          hint={t("logoHint")}
+          url={game.iconUrl}
+          shape="square"
+          canEdit={canEdit}
+          busy={pendingKind === "icon" && save.isPending}
+          busyLabel={t("uploading")}
+          uploadLabel={game.iconUrl ? t("replace") : t("upload")}
+          removeLabel={t("remove")}
+          onPick={onPick("icon")}
+          onRemove={onRemove("icon")}
+        />
+        <BrandingRow
+          label={t("promo")}
+          hint={t("promoHint")}
+          url={game.promoImageUrl}
+          shape="wide"
+          canEdit={canEdit}
+          busy={pendingKind === "promo" && save.isPending}
+          busyLabel={t("uploading")}
+          uploadLabel={game.promoImageUrl ? t("replace") : t("upload")}
+          removeLabel={t("remove")}
+          onPick={onPick("promo")}
+          onRemove={onRemove("promo")}
+        />
+      </CardContent>
+    </Card>
+  )
+}
+
+function BrandingRow({
+  label,
+  hint,
+  url,
+  shape,
+  canEdit,
+  busy,
+  busyLabel,
+  uploadLabel,
+  removeLabel,
+  onPick,
+  onRemove,
+}: {
+  label: string
+  hint: string
+  url: string | null
+  shape: "square" | "wide"
+  canEdit: boolean
+  busy: boolean
+  busyLabel: string
+  uploadLabel: string
+  removeLabel: string
+  onPick: (file: File) => void
+  onRemove: () => void
+}) {
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  const preview =
+    shape === "square" ? "h-16 w-16" : "h-16 w-28"
+
+  return (
+    <div className="flex items-start justify-between gap-3 rounded-lg border p-3">
+      <div className="flex min-w-0 items-start gap-3">
+        <div
+          className={`${preview} shrink-0 overflow-hidden rounded-md border bg-muted`}
+        >
+          {url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={url} alt={label} className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+              <ImageIcon className="h-5 w-5" />
+            </div>
+          )}
+        </div>
+        <div className="min-w-0">
+          <div className="text-sm font-medium">{label}</div>
+          <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>
+        </div>
+      </div>
+      {canEdit && (
+        <div className="flex shrink-0 items-center gap-2">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ""
+              if (file) onPick(file)
+            }}
+          />
+          {url && (
+            <Button size="sm" variant="ghost" onClick={onRemove} disabled={busy}>
+              {removeLabel}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => inputRef.current?.click()}
+            disabled={busy}
+            className="gap-1.5"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            {busy ? busyLabel : uploadLabel}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

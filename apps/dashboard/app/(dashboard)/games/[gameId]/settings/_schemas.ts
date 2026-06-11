@@ -13,6 +13,10 @@ export const UpdateGameSettingsSchema = z.object({
     .transform((v) => (v && v.trim().length > 0 ? v.trim() : null)),
 })
 
+export const GameIdOnlySchema = z.object({
+  gameId: GameIdSchema,
+})
+
 export const TransferGameSchema = z.object({
   gameId: GameIdSchema,
   // The destination workspace identifier. Either an org_xxx (organization

@@ -68,6 +68,8 @@ export default async function GameSettingsPage({
         name: game.name,
         description: game.description ?? null,
         createdAt: game.created_at,
+        iconUrl: game.icon_url ?? null,
+        promoImageUrl: game.promo_image_url ?? null,
       }}
       capabilities={{ canEdit, canDelete, canTransfer }}
       transferDestinations={destinations}

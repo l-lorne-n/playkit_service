@@ -814,6 +814,21 @@
         "cancel": "取消",
         "toastSaved": "已保存"
       },
+      "branding": {
+        "title": "品牌素材",
+        "description": "在登录与授权页面向玩家展示的 Logo 与宣传图。",
+        "logo": "Logo",
+        "logoHint": "方形图片，支持 PNG / JPEG / WebP，最大 2MB。",
+        "promo": "宣传图",
+        "promoHint": "横版图片，展示在登录表单旁，最大 8MB。",
+        "upload": "上传",
+        "replace": "更换",
+        "remove": "移除",
+        "uploading": "上传中…",
+        "saved": "品牌素材已更新",
+        "invalidType": "图片仅支持 PNG / JPEG / WebP",
+        "tooLarge": "图片过大（最大 {max}MB）"
+      },
       "danger": {
         "title": "危险操作",
         "description": "这里的操作会影响计费、令牌和团队访问权。请仔细阅读说明。"

@@ -64,6 +64,9 @@ export const games = pgTable("games", {
 	parent_channel: text(),
 	block_player_ai_access: boolean().default(false),
 	notification_settings: jsonb().notNull().default({}),
+	// 品牌素材：登录/授权页展示。icon_url=方形 Logo，promo_image_url=宣传图（登录页左侧大图）
+	icon_url: text(),
+	promo_image_url: text(),
 }, (table) => [
 	index("idx_games_channel_type").using("btree", table.channel_type.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
 	index("idx_games_config_sync_source").using("btree", table.config_sync_source_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),

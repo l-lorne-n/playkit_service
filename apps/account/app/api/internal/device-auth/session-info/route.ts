@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
       }
       return NextResponse.json({
         requires_login: true,
-        game: { id: game.id, name: game.name, icon: null, description: game.description },
+        game: { id: game.id, name: game.name, icon: game.icon_url ?? null, description: game.description },
         scope: session.scope,
       })
     }
@@ -91,7 +91,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       requires_consent: true,
       user: { id: userId },
-      game: { id: game.id, name: game.name, icon: null, description: game.description },
+      game: { id: game.id, name: game.name, icon: game.icon_url ?? null, description: game.description },
       scope: session.scope,
     })
   } catch (error) {

@@ -1,0 +1,2 @@
+ALTER TABLE games DROP COLUMN IF EXISTS icon_url;
+ALTER TABLE games DROP COLUMN IF EXISTS promo_image_url;
