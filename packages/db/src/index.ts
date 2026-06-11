@@ -155,6 +155,9 @@ export {
   countGameMembersByRole,
   getGamesByMember,
   getTitlesWithAccessibleGames,
+  getDeveloperAccessibleGames,
+  canRequestDeveloperToken,
+  DEVELOPER_TOKEN_ELIGIBLE_ROLES,
 } from "./operations/game-members"
 
 // Export platform model functions

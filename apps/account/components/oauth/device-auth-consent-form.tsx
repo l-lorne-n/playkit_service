@@ -1,17 +1,32 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useMemo } from "react"
 import { useClerk, useUser } from "@clerk/nextjs"
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@playkit/ui"
-import { Loader2, Shield, CheckCircle2, Code2, Gamepad2, AlertTriangle, LogOut } from "lucide-react"
-import Image from "next/image"
+import { Button, Input, Label } from "@playkit/ui"
+import { Loader2, Shield, CheckCircle2, Code2, Gamepad2, LogOut, User } from "lucide-react"
 import { useTranslations } from "./i18n"
+import { AuthShell } from "@/components/auth/auth-shell"
+import { randomHeroArt } from "@/components/auth/hero-art"
 
 interface GameInfo {
   id: string
   name: string
   icon: string | null
   description: string | null
+  promo_image_url?: string | null
+}
+
+export interface ConsentWorkspace {
+  id: string
+  kind: 'personal' | 'org' | 'shared'
+  name: string | null
+  games: Array<{ id: string; name: string; icon: string | null; role: string }>
+}
+
+export interface SpendPolicy {
+  default_usd: number
+  min_usd: number
+  max_usd: number
 }
 
 interface DeviceAuthConsentFormProps {
@@ -19,7 +34,8 @@ interface DeviceAuthConsentFormProps {
   sessionId: string
   scope?: string
   isGlobalScope?: boolean
-  gamesCount?: number
+  workspaces?: ConsentWorkspace[]
+  spend?: SpendPolicy
 }
 
 const SCOPE_ICONS: Record<string, typeof Gamepad2> = {
@@ -27,7 +43,12 @@ const SCOPE_ICONS: Record<string, typeof Gamepad2> = {
   'developer:full': Code2,
 }
 
-export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', isGlobalScope = false, gamesCount }: DeviceAuthConsentFormProps) {
+/**
+ * Device-auth consent in the same split layout as sign-in: the game's key art
+ * (uploaded promo image, else a sample cover) with the game name on the left,
+ * the consent flow in the form column on the right.
+ */
+export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', isGlobalScope = false, workspaces = [], spend }: DeviceAuthConsentFormProps) {
   const { signOut } = useClerk()
   const { user } = useUser()
   const [loading, setLoading] = useState(false)
@@ -35,12 +56,45 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
   const { t } = useTranslations()
+  // Stable for the life of this view; the uploaded promo art wins.
+  const [fallbackArt] = useState(randomHeroArt)
+  const artSrc = game.promo_image_url || fallbackArt
+
+  // Game picker (global developer scope): the token binds to exactly one game.
+  const [workspaceId, setWorkspaceId] = useState<string>(workspaces[0]?.id ?? "")
+  const activeWorkspace = useMemo(
+    () => workspaces.find((w) => w.id === workspaceId) ?? workspaces[0],
+    [workspaces, workspaceId],
+  )
+  const [selectedGameId, setSelectedGameId] = useState<string>(
+    () => (workspaces.length === 1 && workspaces[0].games.length === 1 ? workspaces[0].games[0].id : ""),
+  )
+
+  // Required max-spend amount; prefilled with the per-token-type default.
+  const [spendValue, setSpendValue] = useState<string>(spend ? String(spend.default_usd) : "")
+  const spendNumber = Number(spendValue)
+  const spendValid = !spend || (
+    spendValue.trim() !== "" && Number.isFinite(spendNumber)
+    && spendNumber >= spend.min_usd && spendNumber <= spend.max_usd
+  )
+
+  const switchWorkspace = (id: string) => {
+    setWorkspaceId(id)
+    const ws = workspaces.find((w) => w.id === id)
+    setSelectedGameId(ws && ws.games.length === 1 ? ws.games[0].id : "")
+  }
+
+  const workspaceLabel = (ws: ConsentWorkspace) =>
+    ws.kind === 'personal' ? t('consent_workspace_personal')
+    : ws.kind === 'shared' ? t('consent_workspace_shared')
+    : ws.name || ws.id
 
   const userDisplayName = user?.primaryEmailAddress?.emailAddress
     || user?.primaryPhoneNumber?.phoneNumber
     || user?.firstName
     || user?.username
     || ''
+  const initial = (userDisplayName.trim()[0] || 'U').toUpperCase()
 
   const handleSwitchAccount = async () => {
     setSwitchingAccount(true)
@@ -53,8 +107,9 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
   }
 
   const ScopeIcon = SCOPE_ICONS[scope] || SCOPE_ICONS['player:play']
-  const scopeTitle = scope === 'developer:full' ? t('scope_developer_full_title') : t('scope_player_play_title')
-  const scopeDescription = scope === 'developer:full' ? t('scope_developer_full_desc') : t('scope_player_play_desc')
+  const scopeInfo = scope === 'developer:full'
+    ? { title: t('scope_developer_full_title'), description: t('scope_developer_full_desc') }
+    : { title: t('scope_player_play_title'), description: t('scope_player_play_desc') }
 
   const sendCancelRequest = useCallback(() => {
     const data = JSON.stringify({
@@ -82,7 +137,12 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
       const response = await fetch("/api/internal/device-auth/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: sessionId, approved: true }),
+        body: JSON.stringify({
+          session_id: sessionId,
+          approved: true,
+          ...(spend ? { initial_balance_usd: spendNumber } : {}),
+          ...(isGlobalScope && selectedGameId ? { game_id: selectedGameId } : {}),
+        }),
       })
       if (!response.ok) {
         const errorData = await response.json()
@@ -115,98 +175,171 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
     }
   }
 
+  const heroTitle = game.name
+  const heroDesc = game.description || t('login_uses_playkit')
+
   if (success) {
     return (
-      <Card className="w-full rounded-2xl border-border/60 shadow-sm">
-        <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8 text-green-600" />
-            </div>
+      <AuthShell
+        artSrc={artSrc}
+        heroTitle={heroTitle}
+        heroDesc={heroDesc}
+        title={t('consent_approved_title')}
+        subtitle={t('consent_approved_desc')}
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 border border-border/60 bg-muted/40 p-3.5">
+            <CheckCircle2 className="h-5 w-5 flex-none text-emerald-500" />
+            <p className="text-sm text-foreground">{t('consent_approved_done')}</p>
           </div>
-          <CardTitle className="text-2xl font-bold text-green-600">{t('consent_approved_title')}</CardTitle>
-          <CardDescription>{t('consent_approved_desc')}</CardDescription>
-        </CardHeader>
-        <CardContent className="text-center">
-          <p className="text-sm text-muted-foreground">{t('consent_approved_done')}</p>
-        </CardContent>
-      </Card>
+        </div>
+      </AuthShell>
     )
   }
 
   return (
-    <Card className="w-full rounded-2xl border-border/60 shadow-sm">
-      <CardHeader className="space-y-1 text-center">
-        <div className="flex justify-center mb-4">
-          {game.icon ? (
-            <Image src={game.icon} alt={game.name} width={64} height={64} className="rounded-lg" />
-          ) : (
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center text-white text-2xl font-bold">
-              {game.name.charAt(0)}
-            </div>
-          )}
-        </div>
-        <CardTitle className="text-2xl font-bold">{t('consent_title')}</CardTitle>
-        <CardDescription>
-          <span className="font-semibold text-foreground">{game.name}</span>
-          {' '}{t('consent_request_access')}
-        </CardDescription>
+    <AuthShell
+      artSrc={artSrc}
+      heroTitle={heroTitle}
+      heroDesc={heroDesc}
+      title={t('consent_title')}
+      subtitle={<><span className="font-semibold text-foreground">{game.name}</span> {t('consent_request_access')}</>}
+    >
+      <div className="space-y-5">
+        {/* Account identity */}
         {userDisplayName && (
-          <div className="flex items-center justify-center gap-2 pt-2 text-sm text-muted-foreground">
-            <span className="truncate max-w-[200px]">{userDisplayName}</span>
-            <span className="text-muted-foreground/50">&middot;</span>
-            <Button variant="link" size="sm" onClick={handleSwitchAccount} disabled={switchingAccount || loading} className="p-0 h-auto text-sm text-primary hover:text-primary/80">
-              {switchingAccount ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <LogOut className="h-3 w-3 mr-1" />}
+          <div className="flex items-center gap-2.5 border border-border/60 bg-muted/40 px-3 py-2">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-[11px] font-semibold text-white">{initial}</span>
+            <span className="min-w-0 flex-1 truncate text-sm text-foreground">{userDisplayName}</span>
+            <button type="button" onClick={handleSwitchAccount} disabled={switchingAccount || loading} className="flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary/80 disabled:opacity-50">
+              {switchingAccount ? <Loader2 className="h-3 w-3 animate-spin" /> : <LogOut className="h-3 w-3" />}
               {t('consent_switch_account')}
-            </Button>
+            </button>
           </div>
         )}
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {game.description && (
-          <div className="text-sm text-muted-foreground bg-muted p-3 rounded-md">{game.description}</div>
-        )}
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <Shield className="h-4 w-4 text-primary" />
-            <span>{scopeTitle}</span>
-          </div>
-          <div className="text-sm bg-muted/50 p-4 rounded-md space-y-2">
-            <div className="flex items-start gap-2">
-              <ScopeIcon className="h-4 w-4 mt-0.5 text-muted-foreground" />
-              <p className="text-foreground">{scopeDescription}</p>
+
+        {/* Scopes */}
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <Shield className="h-3.5 w-3.5 text-primary" />{t('consent_scopes_label')}
+          </p>
+          <div className="border border-border/60">
+            <div className="flex gap-3 p-3.5">
+              <span className="flex h-8 w-8 flex-none items-center justify-center bg-primary/10 text-primary"><ScopeIcon className="h-4 w-4" /></span>
+              <div><p className="text-sm font-medium text-foreground">{scopeInfo.title}</p><p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{scopeInfo.description}</p></div>
+            </div>
+            <div className="flex gap-3 border-t border-border/60 p-3.5">
+              <span className="flex h-8 w-8 flex-none items-center justify-center bg-primary/10 text-primary"><User className="h-4 w-4" /></span>
+              <div><p className="text-sm font-medium text-foreground">{t('scope_basic_title')}</p><p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{t('scope_basic_desc')}</p></div>
             </div>
           </div>
         </div>
-        {isGlobalScope && scope === 'developer:full' && (
-          <div className="text-sm text-red-700 bg-red-50 p-4 rounded-md border-2 border-red-300 space-y-2">
-            <div className="flex items-center gap-2 font-bold">
-              <AlertTriangle className="h-5 w-5" />
-              <span>{t('global_dev_warning_title')}</span>
+
+        {/* Game picker — the issued token binds to exactly one selected game. */}
+        {isGlobalScope && (
+          <div className="space-y-3">
+            {workspaces.length > 1 && (
+              <div>
+                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('consent_select_workspace')}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {workspaces.map((ws) => (
+                    <button
+                      key={ws.id}
+                      type="button"
+                      onClick={() => switchWorkspace(ws.id)}
+                      className={`border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        activeWorkspace?.id === ws.id
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border/60 text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {workspaceLabel(ws)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('consent_select_game_label')}</p>
+              <div className="max-h-56 overflow-y-auto border border-border/60">
+                {(activeWorkspace?.games ?? []).map((g, i) => (
+                  <label
+                    key={g.id}
+                    className={`flex cursor-pointer items-center gap-3 p-3 transition-colors ${i > 0 ? 'border-t border-border/60' : ''} ${
+                      selectedGameId === g.id ? 'bg-primary/5' : 'hover:bg-muted/40'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="consent-game"
+                      value={g.id}
+                      checked={selectedGameId === g.id}
+                      onChange={() => setSelectedGameId(g.id)}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    {g.icon ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={g.icon} alt="" className="h-8 w-8 rounded object-cover" />
+                    ) : (
+                      <span className="flex h-8 w-8 items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600 text-sm font-bold text-white">{g.name.charAt(0)}</span>
+                    )}
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{g.name}</span>
+                    {g.role === 'editor' && (
+                      <span className="border border-border/60 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">{t('consent_game_role_editor')}</span>
+                    )}
+                  </label>
+                ))}
+              </div>
             </div>
-            <p><strong>{t('global_dev_warning_line1')}{gamesCount ? ` (${gamesCount})` : ''}.</strong></p>
-            <p>{t('global_dev_warning_line2')}</p>
-            <p className="text-red-800 font-medium">{t('global_dev_warning_line3')}</p>
+            <div className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+              <span className="font-medium">{t('dev_pick_warning_title')}</span> — {t('dev_pick_warning_body')}
+            </div>
           </div>
         )}
         {!isGlobalScope && scope === 'developer:full' && (
-          <div className="text-sm text-amber-600 bg-amber-50 p-3 rounded-md border border-amber-200">
-            {t('game_dev_warning')}
+          <div className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">{t('game_dev_warning')}</div>
+        )}
+
+        {/* Max-spend cap (required) */}
+        {spend && (
+          <div className="space-y-1.5">
+            <Label htmlFor="spend-limit" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('spend_limit_label')}</Label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+              <Input
+                id="spend-limit"
+                type="number"
+                inputMode="decimal"
+                min={spend.min_usd}
+                max={spend.max_usd}
+                step={0.01}
+                value={spendValue}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSpendValue(e.target.value)}
+                disabled={loading || switchingAccount}
+                className="h-11 pl-7"
+              />
+            </div>
+            <p className={`text-xs ${spendValid ? 'text-muted-foreground' : 'text-destructive'}`}>
+              {spendValid ? t('spend_limit_help') : t('spend_limit_invalid')}
+            </p>
           </div>
         )}
+
         {error && (
-          <div className="text-sm text-red-600 bg-red-50 p-3 rounded-md border border-red-200">{error}</div>
+          <div className="border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/40">{error}</div>
         )}
-        <div className="space-y-2">
-          <Button onClick={handleApprove} className="w-full" size="lg" disabled={loading || switchingAccount}>
-            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {t('consent_allow')}
-          </Button>
-          <Button onClick={handleDeny} variant="outline" className="w-full" size="lg" disabled={loading || switchingAccount}>
-            {t('consent_deny')}
+
+        <div className="flex gap-2.5">
+          <Button variant="outline" onClick={handleDeny} disabled={loading || switchingAccount} className="h-11 flex-1">{t('consent_deny')}</Button>
+          <Button
+            onClick={handleApprove}
+            disabled={loading || switchingAccount || !spendValid || (isGlobalScope && !selectedGameId)}
+            className="h-11 flex-[1.6]"
+          >
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t('consent_allow')}
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </AuthShell>
   )
 }

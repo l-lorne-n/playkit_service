@@ -6,11 +6,66 @@
  */
 
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
+import { auth, clerkClient } from "@clerk/nextjs/server"
 import { getPendingSession } from "@/lib/device-auth/session"
-import { getGameById, getGames } from "@playkit/db/operations/games"
+import { getGameById } from "@playkit/db/operations/games"
+import { getDeveloperAccessibleGames } from "@playkit/db/operations/game-members"
 import { captureAuthError } from "@playkit/common/sentry"
 import { SCOPES } from "@/lib/auth/scope"
+import { spendPolicyFor } from "@/lib/device-auth/spend-limits"
+
+interface WorkspaceGames {
+  id: string
+  kind: 'personal' | 'org' | 'shared'
+  name: string | null
+  games: Array<{ id: string; name: string; icon: string | null; role: string }>
+}
+
+/**
+ * Group the user's developer-token-eligible games by owner workspace:
+ * personal first, then each Clerk org (named), then collaborations on other
+ * users' personal games ("shared with me").
+ */
+async function buildWorkspaces(userId: string): Promise<WorkspaceGames[]> {
+  const accessible = await getDeveloperAccessibleGames(userId)
+  if (accessible.length === 0) return []
+
+  let orgNames = new Map<string, string>()
+  try {
+    const clerk = await clerkClient()
+    const memberships = await clerk.users.getOrganizationMembershipList({ userId, limit: 200 })
+    orgNames = new Map(memberships.data.map((m) => [m.organization.id, m.organization.name]))
+  } catch {
+    // Org names are cosmetic — fall back to grouping without them.
+  }
+
+  const personal: WorkspaceGames = { id: userId, kind: 'personal', name: null, games: [] }
+  const shared: WorkspaceGames = { id: 'shared', kind: 'shared', name: null, games: [] }
+  const orgs = new Map<string, WorkspaceGames>()
+
+  for (const game of accessible) {
+    const entry = { id: game.id, name: game.name, icon: game.icon_url ?? null, role: game.game_role }
+    const owner = game.owner_id ?? ''
+    if (owner === userId) {
+      personal.games.push(entry)
+    } else if (owner.startsWith('org_')) {
+      let ws = orgs.get(owner)
+      if (!ws) {
+        ws = { id: owner, kind: 'org', name: orgNames.get(owner) ?? null, games: [] }
+        orgs.set(owner, ws)
+      }
+      ws.games.push(entry)
+    } else {
+      shared.games.push(entry)
+    }
+  }
+
+  const out: WorkspaceGames[] = []
+  if (personal.games.length > 0) out.push(personal)
+  out.push(...orgs.values())
+  if (shared.games.length > 0) out.push(shared)
+  return out
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -59,17 +114,17 @@ export async function GET(request: NextRequest) {
       }
       return NextResponse.json({
         requires_login: true,
-        game: { id: game.id, name: game.name, icon: game.icon_url ?? null, description: game.description },
+        game: { id: game.id, name: game.name, icon: game.icon_url ?? null, description: game.description, promo_image_url: game.promo_image_url ?? null },
         scope: session.scope,
       })
     }
 
     if (isGlobalDeveloperScope) {
-      const userGames = await getGames(userId)
-      if (!userGames || userGames.length === 0) {
+      const workspaces = await buildWorkspaces(userId)
+      if (workspaces.length === 0) {
         return NextResponse.json({
           error: 'not_a_developer',
-          error_description: 'You are not a developer. Only developers who own games can authorize global developer access.',
+          error_description: 'You are not a developer. Only developers who own or collaborate on games can authorize developer access.',
           requires_developer: true,
         }, { status: 403 })
       }
@@ -79,7 +134,8 @@ export async function GET(request: NextRequest) {
         game: { id: 'global', name: 'PlayKit SDK', icon: null, description: null },
         scope: session.scope,
         is_global_scope: true,
-        games_count: userGames.length,
+        workspaces,
+        spend: spendPolicyFor('developer'),
       })
     }
 
@@ -91,8 +147,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       requires_consent: true,
       user: { id: userId },
-      game: { id: game.id, name: game.name, icon: game.icon_url ?? null, description: game.description },
+      game: { id: game.id, name: game.name, icon: game.icon_url ?? null, description: game.description, promo_image_url: game.promo_image_url ?? null },
       scope: session.scope,
+      spend: spendPolicyFor(session.scope === SCOPES.DEVELOPER_FULL ? 'developer' : 'player'),
     })
   } catch (error) {
     console.error('[device-auth/session-info] Error:', error)

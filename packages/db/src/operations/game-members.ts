@@ -258,3 +258,85 @@ export async function getTitlesWithAccessibleGames(
     // In 'my' mode, drop titles where the user has no accessible games.
     .filter((t) => viewMode === "all" || t.games.length > 0)
 }
+
+// ---------------------------------------------------------------------------
+// Developer-token eligibility (OAuth/device-auth consent)
+// ---------------------------------------------------------------------------
+
+/**
+ * Roles that may request a developer token for a game at OAuth consent.
+ * `viewer` is read-only — issuing it a developer:full token would be a
+ * privilege escalation, so it is deliberately excluded.
+ */
+export const DEVELOPER_TOKEN_ELIGIBLE_ROLES = ["owner", "editor"] as const
+
+const tokenEligibleGameFilter = and(
+  isNull(games.deleted_at),
+  eq(games.is_suspended, false),
+  // createDeveloperTokenWithExpiry throws for hosted games — filter up front.
+  eq(games.is_hosted, false),
+)
+
+/**
+ * Every game the user may request a developer token for, across all owner
+ * workspaces: explicit game_members rows (owner/editor) plus games owned by
+ * the user's personal workspace. Deduped by game id; suspended / deleted /
+ * platform-hosted games are excluded.
+ */
+export async function getDeveloperAccessibleGames(
+  userId: string,
+): Promise<Array<Game & { game_role: GameRole }>> {
+  const memberRows = await db
+    .select({ games, game_role: game_members.game_role })
+    .from(game_members)
+    .innerJoin(games, eq(games.id, game_members.game_id))
+    .where(
+      and(
+        eq(game_members.user_id, userId),
+        inArray(game_members.game_role, [...DEVELOPER_TOKEN_ELIGIBLE_ROLES]),
+        tokenEligibleGameFilter,
+      ),
+    )
+    .orderBy(desc(games.created_at))
+
+  const ownedRows = await db
+    .select()
+    .from(games)
+    .where(and(eq(games.owner_id, userId), tokenEligibleGameFilter))
+    .orderBy(desc(games.created_at))
+
+  const out = new Map<string, Game & { game_role: GameRole }>()
+  for (const row of ownedRows) {
+    const game = row as unknown as Game
+    out.set(game.id, { ...game, game_role: "owner" })
+  }
+  for (const row of memberRows) {
+    const game = row.games as unknown as Game
+    if (!out.has(game.id)) {
+      out.set(game.id, { ...game, game_role: row.game_role as GameRole })
+    }
+  }
+  return [...out.values()]
+}
+
+/**
+ * Whether the user may request a developer token for this game right now:
+ * owns it personally, or holds an eligible game_members role — and the game
+ * is not deleted / suspended / platform-hosted. Shares its rule with
+ * getDeveloperAccessibleGames so listing and consent validation agree.
+ */
+export async function canRequestDeveloperToken(
+  userId: string,
+  gameId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ owner_id: games.owner_id })
+    .from(games)
+    .where(and(eq(games.id, gameId), tokenEligibleGameFilter))
+    .limit(1)
+  if (rows.length === 0) return false
+  if (rows[0].owner_id === userId) return true
+
+  const role = await getGameMembership(gameId, userId)
+  return role !== null && (DEVELOPER_TOKEN_ELIGIBLE_ROLES as readonly string[]).includes(role)
+}

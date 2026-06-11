@@ -14,6 +14,7 @@ interface GameInfo {
   name: string
   icon: string | null
   description: string | null
+  promo_image_url?: string | null
 }
 
 interface OAuthConsentFormProps {
@@ -34,8 +35,10 @@ export function OAuthConsentForm({ game, searchParams, scope = 'player:play' }: 
   const [loading, setLoading] = useState(false)
   const [switchingAccount, setSwitchingAccount] = useState(false)
   const [error, setError] = useState("")
-  // Random key-art for the left panel (stable for the life of this view).
-  const [artSrc] = useState(randomHeroArt)
+  // Key art for the left panel: the game's uploaded promo image, else a random
+  // sample cover (stable for the life of this view).
+  const [fallbackArt] = useState(randomHeroArt)
+  const artSrc = game.promo_image_url || fallbackArt
 
   const ScopeIcon = SCOPE_ICONS[scope] || SCOPE_ICONS['player:play']
   const scopeInfo = scope === 'developer:full'

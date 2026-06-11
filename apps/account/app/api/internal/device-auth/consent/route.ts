@@ -12,13 +12,13 @@ import {
   authorizeSession,
   denySession,
 } from "@/lib/device-auth/session"
-import { getGameById, getGames } from "@playkit/db"
+import { getGameById, canRequestDeveloperToken } from "@playkit/db"
 import {
   createPlayerToken,
   createDeveloperTokenWithExpiry,
-  createGlobalDeveloperToken,
 } from "@playkit/db"
 import { SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
+import { parseSpendLimit, SPEND_MIN_USD, SPEND_MAX_USD } from "@/lib/device-auth/spend-limits"
 import { captureAuthError } from "@playkit/common/sentry"
 
 export async function POST(request: NextRequest) {
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { session_id, approved, initial_balance_usd } = body
+    const { session_id, approved, initial_balance_usd, game_id } = body
 
     if (!session_id) {
       return NextResponse.json(
@@ -61,19 +61,45 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, message: 'Authorization denied' })
     }
 
+    // Every token issued through consent carries an explicit spend cap.
+    const spendLimit = parseSpendLimit(initial_balance_usd)
+    if (spendLimit === null) {
+      return NextResponse.json(
+        { error: 'invalid_request', error_description: `initial_balance_usd is required and must be between ${SPEND_MIN_USD} and ${SPEND_MAX_USD}` },
+        { status: 400 }
+      )
+    }
+
     const isGlobalDeveloperScope = session.scope === SCOPES.DEVELOPER_FULL && !session.game_id
     let token
 
     if (isGlobalDeveloperScope) {
-      const userGames = await getGames(userId)
-      if (!userGames || userGames.length === 0) {
+      // Sessions without a game no longer mint account-level (game_id=NULL)
+      // tokens: the user picks exactly one game at consent and the token is
+      // bound to it.
+      if (typeof game_id !== 'string' || !game_id) {
         return NextResponse.json(
-          { error: 'access_denied', error_description: 'Only developers who own games can authorize global developer access' },
+          { error: 'invalid_request', error_description: 'game_id is required: select the game to authorize' },
+          { status: 400 }
+        )
+      }
+      const allowed = await canRequestDeveloperToken(userId, game_id)
+      if (!allowed) {
+        return NextResponse.json(
+          { error: 'access_denied', error_description: 'You do not have developer access to this game' },
           { status: 403 }
         )
       }
-      token = await createGlobalDeveloperToken(userId, 'device_auth', [session.scope], undefined, initial_balance_usd)
+      token = await createDeveloperTokenWithExpiry(game_id, userId, 'device_auth', [session.scope], undefined, spendLimit)
     } else {
+      // The session is already bound to a game — the consent step must not
+      // rebind it.
+      if (typeof game_id === 'string' && game_id && game_id !== session.game_id) {
+        return NextResponse.json(
+          { error: 'invalid_request', error_description: 'game_id does not match this authorization request' },
+          { status: 400 }
+        )
+      }
       const game = await getGameById(session.game_id!)
       if (!game) {
         return NextResponse.json({ error: 'invalid_request', error_description: 'Game not found' }, { status: 404 })
@@ -81,18 +107,21 @@ export async function POST(request: NextRequest) {
       if (game.is_suspended) {
         return NextResponse.json({ error: 'access_denied', error_description: 'Game is suspended' }, { status: 403 })
       }
-      if (session.scope === SCOPES.DEVELOPER_FULL && game.owner_id !== userId) {
-        return NextResponse.json(
-          { error: 'access_denied', error_description: 'Only game owner can get developer:full scope' },
-          { status: 403 }
-        )
+      if (session.scope === SCOPES.DEVELOPER_FULL) {
+        const allowed = await canRequestDeveloperToken(userId, game.id)
+        if (!allowed) {
+          return NextResponse.json(
+            { error: 'access_denied', error_description: 'You do not have developer access to this game' },
+            { status: 403 }
+          )
+        }
       }
 
       const tokenType = getTokenTypeForScope(session.scope)
       if (tokenType === 'developer') {
-        token = await createDeveloperTokenWithExpiry(session.game_id!, userId, 'device_auth', [session.scope], undefined, initial_balance_usd)
+        token = await createDeveloperTokenWithExpiry(session.game_id!, userId, 'device_auth', [session.scope], undefined, spendLimit)
       } else {
-        token = await createPlayerToken(session.game_id!, userId, 'device_auth', [session.scope])
+        token = await createPlayerToken(session.game_id!, userId, 'device_auth', [session.scope], undefined, spendLimit)
       }
     }
 

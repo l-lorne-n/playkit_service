@@ -8,7 +8,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { getPendingSession } from "@/lib/device-auth/session"
-import { getGameById, getGames } from "@playkit/db/operations/games"
+import { getGameById } from "@playkit/db/operations/games"
+import { getDeveloperAccessibleGames } from "@playkit/db/operations/game-members"
 import { captureAuthError } from "@playkit/common/sentry"
 import { SCOPES } from "@/lib/auth/scope"
 
@@ -87,8 +88,9 @@ export async function GET(request: NextRequest) {
 
     // User is logged in
     if (isGlobalDeveloperScope) {
-      // For global developer scope, check if user is a developer (owns any games)
-      const userGames = await getGames(userId)
+      // Eligibility matches the account-app consent flow: games the user owns
+      // personally or collaborates on (game_members owner/editor).
+      const userGames = await getDeveloperAccessibleGames(userId)
 
       if (!userGames || userGames.length === 0) {
         // User is not a developer - return 403 error
