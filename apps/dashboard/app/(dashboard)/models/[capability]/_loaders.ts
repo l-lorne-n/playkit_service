@@ -82,6 +82,7 @@ export async function loadStudioBootstrap(params: {
   userId: string
   ownerId: string
   role: Roles
+  currentTitleId: string
   currentChannelId: string
   searchModel: string | null
   searchCapability: string | null
@@ -157,6 +158,7 @@ export async function loadStudioBootstrap(params: {
     viewerUserId: params.userId,
     viewerRole: params.role,
     channels: channelSummaries,
+    currentTitleId: params.currentTitleId,
     currentChannelId: params.currentChannelId,
     models,
     platformDefaults,

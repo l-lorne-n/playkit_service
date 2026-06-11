@@ -58,6 +58,8 @@ export type StudioBootstrap = {
   viewerUserId: string
   viewerRole: string
   channels: ChannelSummary[]
+  /** Current Title scope resolved from query param. */
+  currentTitleId: string
   /** Current Channel scope resolved from query param. */
   currentChannelId: string
   models: ModelRow[]

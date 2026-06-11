@@ -1148,6 +1148,65 @@ export const titles = pgTable("titles", {
 	index("idx_titles_owner_id").using("btree", table.owner_id.asc().nullsLast().op("text_ops")).where(sql`(deleted_at IS NULL)`),
 ]);
 
+export const tts_voices = pgTable("tts_voices", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	voice_id: text().notNull(),
+	name: varchar({ length: 120 }).notNull(),
+	description: text(),
+	source: varchar({ length: 20 }).default('design').notNull(),
+	design_prompt: text(),
+	base_model: text().default('minimax-speech-2.8-turbo').notNull(),
+	default_settings: jsonb(),
+	preview_text: text(),
+	preview_audio_hex: text(),
+	preview_audio_format: varchar({ length: 20 }).default('mp3'),
+	owner_title_id: text().notNull(),
+	owner_id: text().notNull(),
+	created_by: text().notNull(),
+	status: varchar({ length: 20 }).default('active').notNull(),
+	activated_at: timestamp({ withTimezone: true, mode: 'string' }),
+	activation_error: text(),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	deleted_at: timestamp({ withTimezone: true, mode: 'string' }),
+}, (table) => [
+	uniqueIndex("idx_tts_voices_voice_id").using("btree", table.voice_id.asc().nullsLast()),
+	uniqueIndex("idx_tts_voices_title_name_active").using("btree", table.owner_title_id.asc().nullsLast(), table.name.asc().nullsLast()).where(sql`(status = 'active')`),
+	index("idx_tts_voices_owner_status").using("btree", table.owner_id.asc().nullsLast(), table.status.asc().nullsLast()),
+	index("idx_tts_voices_title_status").using("btree", table.owner_title_id.asc().nullsLast(), table.status.asc().nullsLast()),
+	foreignKey({
+		columns: [table.owner_title_id],
+		foreignColumns: [titles.id],
+		name: "tts_voices_owner_title_id_fkey",
+	}).onDelete("cascade"),
+	check("tts_voices_source_check", sql`source IN ('design', 'clone')`),
+	check("tts_voices_status_check", sql`status IN ('active', 'deleted', 'pending_activation')`),
+]);
+
+export const tts_voice_links = pgTable("tts_voice_links", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	tts_voice_id: uuid().notNull(),
+	owner_title_id: text().notNull(),
+	owner_id: text().notNull(),
+	created_by: text().notNull(),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	deleted_at: timestamp({ withTimezone: true, mode: 'string' }),
+}, (table) => [
+	uniqueIndex("idx_tts_voice_links_title_voice_active").using("btree", table.owner_title_id.asc().nullsLast(), table.tts_voice_id.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	index("idx_tts_voice_links_owner_title").using("btree", table.owner_id.asc().nullsLast(), table.owner_title_id.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	index("idx_tts_voice_links_voice").using("btree", table.tts_voice_id.asc().nullsLast()).where(sql`(deleted_at IS NULL)`),
+	foreignKey({
+		columns: [table.tts_voice_id],
+		foreignColumns: [tts_voices.id],
+		name: "tts_voice_links_tts_voice_id_fkey",
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.owner_title_id],
+		foreignColumns: [titles.id],
+		name: "tts_voice_links_owner_title_id_fkey",
+	}).onDelete("cascade"),
+]);
+
 export const channel_player_wallets = pgTable("channel_player_wallets", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	game_id: uuid().notNull(),
