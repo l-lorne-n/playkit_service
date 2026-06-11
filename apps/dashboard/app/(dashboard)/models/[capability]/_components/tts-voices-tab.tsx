@@ -30,7 +30,7 @@ type VoiceRecord = {
   base_model: string
   default_settings: VoiceDefaultSettings | null
   preview_text: string | null
-  preview_audio_base64: string | null
+  has_preview_audio: boolean
   preview_audio_format: string | null
   created_at: string
   link_id?: string | null
@@ -435,10 +435,9 @@ export function TtsVoicesTab({ titleId }: Props) {
             ) : (
               <div className="grid gap-3">
                 {voices.map((voice) => {
-                  const src = audioSrc(
-                    voice.preview_audio_base64,
-                    voice.preview_audio_format,
-                  )
+                  const src = voice.has_preview_audio
+                    ? `/api/tts/voices/${encodeURIComponent(voice.id)}/audio?titleId=${encodeURIComponent(titleId)}`
+                    : null
                   const isEditing = editingId === voice.id
                   const isLinked = Boolean(voice.is_linked)
                   return (
@@ -551,7 +550,12 @@ export function TtsVoicesTab({ titleId }: Props) {
                               </Button>
                             )}
                             {src && (
-                              <audio src={src} controls className="h-8 max-w-full" />
+                              <audio
+                                src={src}
+                                controls
+                                preload="none"
+                                className="h-8 max-w-full"
+                              />
                             )}
                           </div>
                         </>

@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql, type SQL } from "drizzle-orm"
+import { and, desc, eq, getTableColumns, isNull, sql, type SQL } from "drizzle-orm"
 import { db } from "../drizzle"
 import { tts_voice_links, tts_voices } from "../schema/schema"
 import type {
@@ -58,12 +58,21 @@ function sortVoiceList(items: TtsVoiceListItem[]): TtsVoiceListItem[] {
   })
 }
 
+// Preview clips run to hundreds of KB each; the list endpoint must never
+// inline them. Audio is served per voice on demand.
+const { preview_audio_hex: _previewAudioHex, ...ttsVoiceListColumns } =
+  getTableColumns(tts_voices)
+const ttsVoiceListSelection = {
+  ...ttsVoiceListColumns,
+  has_preview_audio: sql<boolean>`(${tts_voices.preview_audio_hex} IS NOT NULL)`,
+}
+
 export async function listTtsVoicesByTitle(
   ownerTitleId: string,
   ownerId: string,
 ): Promise<TtsVoiceListItem[]> {
   const ownRows = await db
-    .select()
+    .select(ttsVoiceListSelection)
     .from(tts_voices)
     .where(
       and(
@@ -76,7 +85,11 @@ export async function listTtsVoicesByTitle(
     .orderBy(desc(tts_voices.created_at))
 
   const linkedRows = await db
-    .select()
+    .select({
+      ...ttsVoiceListSelection,
+      link_id: tts_voice_links.id,
+      linked_at: tts_voice_links.created_at,
+    })
     .from(tts_voice_links)
     .innerJoin(tts_voices, eq(tts_voice_links.tts_voice_id, tts_voices.id))
     .where(
@@ -92,18 +105,16 @@ export async function listTtsVoicesByTitle(
     .orderBy(desc(tts_voice_links.created_at))
 
   const ownItems = ownRows.map((row) => ({
-    ...asTtsVoice(row),
+    ...row,
     link_id: null,
     is_linked: false,
     linked_at: null,
-  }))
+  })) as unknown as TtsVoiceListItem[]
 
   const linkedItems = linkedRows.map((row) => ({
-    ...asTtsVoice(row.tts_voices),
-    link_id: row.tts_voice_links.id,
+    ...row,
     is_linked: true,
-    linked_at: row.tts_voice_links.created_at,
-  }))
+  })) as unknown as TtsVoiceListItem[]
 
   return sortVoiceList([...ownItems, ...linkedItems])
 }

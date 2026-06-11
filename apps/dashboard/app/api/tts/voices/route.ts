@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
     if (!gate.ok) return gate.response
 
     const voices = await listTtsVoicesByTitle(titleId, gate.title.owner_id)
-    return NextResponse.json({ voices: voices.map(serializeTtsVoice) })
+    return NextResponse.json({ voices })
   } catch (error) {
     const authError = authErrorResponse(error)
     if (authError) return authError

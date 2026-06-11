@@ -17,9 +17,10 @@ export function hexToBase64(hex: string | null | undefined): string | null {
 }
 
 export function serializeTtsVoice<T extends TtsVoice>(voice: T) {
+  const { preview_audio_hex, ...rest } = voice
   return {
-    ...voice,
-    preview_audio_base64: hexToBase64(voice.preview_audio_hex),
+    ...rest,
+    has_preview_audio: Boolean(preview_audio_hex),
   }
 }
 

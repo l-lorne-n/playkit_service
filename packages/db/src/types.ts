@@ -188,7 +188,8 @@ export interface TtsVoiceLink {
   deleted_at: string | null
 }
 
-export interface TtsVoiceListItem extends TtsVoice {
+export interface TtsVoiceListItem extends Omit<TtsVoice, 'preview_audio_hex'> {
+  has_preview_audio: boolean
   link_id: string | null
   is_linked: boolean
   linked_at: string | null
