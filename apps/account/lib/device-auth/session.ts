@@ -42,6 +42,7 @@ export async function createDeviceAuthSession(params: {
   clientIp?: string
   clientUserAgent?: string
   clientId?: string
+  sdkType?: string   // 发起方 SDK（X-SDK-Type 头）
   userCode?: string
 }): Promise<DeviceAuthSession> {
   const {
@@ -52,6 +53,7 @@ export async function createDeviceAuthSession(params: {
     clientIp,
     clientUserAgent,
     clientId,
+    sdkType,
     userCode,
   } = params
 
@@ -76,6 +78,7 @@ export async function createDeviceAuthSession(params: {
         client_ip: clientIp || null,
         client_user_agent: clientUserAgent || null,
         client_id: clientId || null,
+        sdk_type: sdkType ? sdkType.slice(0, 32) : null,
       })
       .returning()
   )

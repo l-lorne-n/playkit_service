@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { currentUser } from "@clerk/nextjs/server"
-import { getGames } from "@playkit/db"
+import { getDeveloperAccessibleGames } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 const ALLOWED_ORIGINS = [
@@ -58,8 +58,10 @@ export async function GET(request: NextRequest) {
 
     console.log('[get-my-games] Fetching games for user:', user.id)
 
-    // Get all games for the user
-    const games = await getGames(user.id)
+    // Games the user can develop on across all workspaces — personal-owned
+    // plus org / collaboration games (game_members owner/editor). Excludes
+    // suspended/hosted/deleted, which can't take a developer key anyway.
+    const games = await getDeveloperAccessibleGames(user.id)
 
     // Return minimal game information
     const gamesList = games.map(game => ({

@@ -84,6 +84,7 @@ export async function POST(request: NextRequest) {
       clientIp: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
         request.headers.get('x-real-ip') || undefined,
       clientUserAgent: request.headers.get('user-agent') || undefined,
+      sdkType: request.headers.get('x-sdk-type') || undefined,
     })
 
     // Build verification URI (points to account app)

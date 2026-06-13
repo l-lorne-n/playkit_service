@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { currentUser } from "@clerk/nextjs/server"
 import { getGameById } from "@playkit/db"
 import { getGamesByTitle } from "@playkit/db"
+import { canRequestDeveloperToken } from "@playkit/db"
 import { CHANNEL_INFO, type DistributionChannel } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -86,9 +87,10 @@ export async function POST(request: NextRequest) {
 
     console.log('[get-game-channels] Getting channels for game:', gameId, 'user:', user.id)
 
-    // Get the game to find its title_id
-    const game = await getGameById(gameId, user.id)
-    if (!game) {
+    // Resolve without owner filtering, authorize via the shared developer-access
+    // rule so org/collaboration games work (not just personal ones).
+    const game = await getGameById(gameId)
+    if (!game || !(await canRequestDeveloperToken(user.id, gameId))) {
       console.error('[get-game-channels] Game not found or access denied')
       return NextResponse.json(
         { error: "Game not found or access denied" },
@@ -118,12 +120,14 @@ export async function POST(request: NextRequest) {
     // Get all games (channels) under this title
     const titleGames = await getGamesByTitle(game.title_id)
 
-    // Filter out suspended and hosted games, and ensure user has access
+    // Channels under a title all share the title's owner workspace; the user is
+    // already authorized for this title (via the parent game above), so list its
+    // usable channels regardless of whether the owner is the user or an org.
     const accessibleChannels = titleGames.filter(g =>
       !g.is_suspended &&
       !g.is_hosted &&
       !g.deleted_at &&
-      g.owner_id === user.id
+      g.owner_id === game.owner_id
     )
 
     // Map to channel format

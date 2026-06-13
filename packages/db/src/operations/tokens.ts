@@ -1,5 +1,5 @@
 // Token管理相关功能
-import { eq, and, or, desc, sql as drizzleSql, isNull, isNotNull } from "drizzle-orm"
+import { eq, and, or, asc, desc, sql as drizzleSql, isNull, isNotNull } from "drizzle-orm"
 import { db } from "../drizzle"
 import { tokens, games } from "../schema/schema"
 import { Token } from "../types"
@@ -458,6 +458,44 @@ export async function getGameTokens(gameId: string): Promise<Token[]> {
     .from(tokens)
     .where(eq(tokens.game_id, gameId))
     .orderBy(desc(tokens.created_at)) as Token[]
+}
+
+/** Name of the auto-provisioned developer token every game gets. */
+export const DEFAULT_DEV_KEY_NAME = "Default Dev Key"
+
+/**
+ * Return the game's developer key, minting one named "Default Dev Key" if the
+ * game has none. Used at game creation (every new game ships with a usable key)
+ * and as a backfill for games created before auto-provisioning existed (e.g.
+ * the docs vibe-coding flow): an existing active developer token is reused, so
+ * the key stays stable and shared across the game's collaborators rather than
+ * multiplying per visitor.
+ *
+ * `ownerId` (the game's authoritative owner — org_xxx or user_xxx) is used as
+ * the token owner so billing lands on the right workspace; falls back to the
+ * game's own owner_id when omitted.
+ */
+export async function ensureDefaultDeveloperToken(
+  gameId: string,
+  userId: string,
+  ownerId?: string,
+): Promise<Token> {
+  const existing = await db
+    .select()
+    .from(tokens)
+    .where(
+      and(
+        eq(tokens.game_id, gameId),
+        eq(tokens.token_type, 'developer'),
+        eq(tokens.is_active, true),
+      ),
+    )
+    .orderBy(asc(tokens.created_at))
+    .limit(1) as Token[]
+
+  if (existing.length > 0) return existing[0]
+
+  return createDeveloperToken(gameId, userId, DEFAULT_DEV_KEY_NAME, undefined, ownerId)
 }
 
 export async function updateTokenName(tokenId: string, newName: string, userId: string): Promise<Token> {

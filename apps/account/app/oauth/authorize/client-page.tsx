@@ -27,6 +27,7 @@ interface PageData {
   is_global_scope?: boolean
   workspaces?: ConsentWorkspace[]
   spend?: SpendPolicy
+  sdk_type?: string | null
   error?: string
   error_description?: string
 }
@@ -138,7 +139,7 @@ export default function OAuthAuthorizePage() {
   if (pageData.requires_consent) {
     if (isDeviceFlow && sessionId) {
       // DeviceAuthConsentForm renders its own full-screen split layout.
-      return <DeviceAuthConsentForm game={pageData.game} sessionId={sessionId} scope={pageData.scope} isGlobalScope={pageData.is_global_scope} workspaces={pageData.workspaces} spend={pageData.spend} />
+      return <DeviceAuthConsentForm game={pageData.game} sessionId={sessionId} scope={pageData.scope} isGlobalScope={pageData.is_global_scope} workspaces={pageData.workspaces} spend={pageData.spend} sdkType={pageData.sdk_type} />
     }
     // OAuthConsentForm renders its own full-screen split layout.
     return <OAuthConsentForm game={pageData.game} searchParams={searchParams} scope={pageData.scope} />

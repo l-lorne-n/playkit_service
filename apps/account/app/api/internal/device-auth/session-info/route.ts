@@ -150,6 +150,8 @@ export async function GET(request: NextRequest) {
       game: { id: game.id, name: game.name, icon: game.icon_url ?? null, description: game.description, promo_image_url: game.promo_image_url ?? null },
       scope: session.scope,
       spend: spendPolicyFor(session.scope === SCOPES.DEVELOPER_FULL ? 'developer' : 'player'),
+      // 发起方 SDK（initiate 时落库，不可由前端伪造）——consent 页据此给"如何切换游戏"的针对性指引
+      sdk_type: session.sdk_type ?? null,
     })
   } catch (error) {
     console.error('[device-auth/session-info] Error:', error)

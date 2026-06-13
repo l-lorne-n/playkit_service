@@ -136,6 +136,25 @@ export async function listActiveTtsVoiceIdsByOwner(
   return rows.map((r) => r.voiceId)
 }
 
+export async function listActiveTtsVoicesByOwner(
+  ownerId: string,
+): Promise<Array<{ voice_id: string; name: string; description: string | null }>> {
+  return db
+    .select({
+      voice_id: tts_voices.voice_id,
+      name: tts_voices.name,
+      description: tts_voices.description,
+    })
+    .from(tts_voices)
+    .where(
+      and(
+        eq(tts_voices.owner_id, ownerId),
+        eq(tts_voices.status, "active"),
+        isNull(tts_voices.deleted_at),
+      ),
+    )
+}
+
 export async function getTtsVoiceById(
   id: string,
   ownerId?: string,

@@ -664,6 +664,8 @@ export interface DeviceAuthSession {
   authorized_at: string | null
   client_ip: string | null
   client_user_agent: string | null
+  // 发起方 SDK（X-SDK-Type 头，initiate 时落库）
+  sdk_type: string | null
 }
 
 // SDK版本管理相关类型

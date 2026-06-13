@@ -173,6 +173,7 @@ export async function POST(request: NextRequest) {
       clientIp: getClientIp(request),
       clientUserAgent: request.headers.get('user-agent') || undefined,
       clientId: client_id,
+      sdkType: request.headers.get('x-sdk-type') || undefined,
       userCode,
     })
 

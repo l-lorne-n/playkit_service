@@ -203,6 +203,7 @@ export async function POST(request: NextRequest) {
       clientIp: getClientIp(request),
       clientUserAgent: request.headers.get('user-agent') || undefined,
       clientId: client_id,  // 记录来源客户端
+      sdkType: request.headers.get('x-sdk-type') || undefined,
     })
 
     // 构建授权 URL（指向 account app）

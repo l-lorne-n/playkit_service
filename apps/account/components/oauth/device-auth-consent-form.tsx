@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react"
 import { useClerk, useUser } from "@clerk/nextjs"
-import { Button, Input, Label } from "@playkit/ui"
+import { Button, Input, Label, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@playkit/ui"
 import { Loader2, Shield, CheckCircle2, Code2, Gamepad2, LogOut, User } from "lucide-react"
 import { useTranslations } from "./i18n"
 import { AuthShell } from "@/components/auth/auth-shell"
@@ -36,6 +36,8 @@ interface DeviceAuthConsentFormProps {
   isGlobalScope?: boolean
   workspaces?: ConsentWorkspace[]
   spend?: SpendPolicy
+  /** SDK that initiated the session (recorded server-side at initiate). */
+  sdkType?: string | null
 }
 
 const SCOPE_ICONS: Record<string, typeof Gamepad2> = {
@@ -48,14 +50,22 @@ const SCOPE_ICONS: Record<string, typeof Gamepad2> = {
  * (uploaded promo image, else a sample cover) with the game name on the left,
  * the consent flow in the form column on the right.
  */
-export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', isGlobalScope = false, workspaces = [], spend }: DeviceAuthConsentFormProps) {
+export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', isGlobalScope = false, workspaces = [], spend, sdkType }: DeviceAuthConsentFormProps) {
   const { signOut } = useClerk()
   const { user } = useUser()
   const [loading, setLoading] = useState(false)
   const [switchingAccount, setSwitchingAccount] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  const [switchHelpOpen, setSwitchHelpOpen] = useState(false)
   const { t } = useTranslations()
+  // SDK-specific guidance for "I need a different game" — keyed off the
+  // sdk_type the server recorded at initiate time (not client-supplied).
+  const sdkKey = (sdkType || '').toLowerCase()
+  const switchHelpBody = sdkKey === 'unity' ? t('switch_game_unity')
+    : sdkKey === 'godot' ? t('switch_game_godot')
+    : sdkKey === 'javascript' ? t('switch_game_js')
+    : t('switch_game_generic')
   // Stable for the life of this view; the uploaded promo art wins.
   const [fallbackArt] = useState(randomHeroArt)
   const artSrc = game.promo_image_url || fallbackArt
@@ -148,8 +158,9 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
         const errorData = await response.json()
         throw new Error(errorData.error_description || "Authorization failed")
       }
+      // Stay on the success screen — the polling client picks the token up on
+      // its own, and auto-closing surprises users (some browsers block it too).
       setSuccess(true)
-      window.close()
     } catch (err: any) {
       console.error("[DeviceAuth Consent] Error:", err)
       setError(err.message || "Failed to authorize")
@@ -192,6 +203,9 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
             <CheckCircle2 className="h-5 w-5 flex-none text-emerald-500" />
             <p className="text-sm text-foreground">{t('consent_approved_done')}</p>
           </div>
+          <Button variant="outline" onClick={() => window.close()} className="h-11 w-full">
+            {t('close_window')}
+          </Button>
         </div>
       </AuthShell>
     )
@@ -298,6 +312,26 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
         )}
         {!isGlobalScope && scope === 'developer:full' && (
           <div className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">{t('game_dev_warning')}</div>
+        )}
+        {!isGlobalScope && (
+          <>
+            <div className="text-center">
+              <button type="button" onClick={() => setSwitchHelpOpen(true)} className="text-xs text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline">
+                {t('switch_game_q')}
+              </button>
+            </div>
+            <Dialog open={switchHelpOpen} onOpenChange={setSwitchHelpOpen}>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>{t('switch_game_title')}</DialogTitle>
+                  <DialogDescription className="space-y-3 pt-2 text-left">
+                    <span className="block">{t('switch_game_intro').replace('{game}', game.name)}</span>
+                    <span className="block border border-border/60 bg-muted/40 p-3 text-foreground">{switchHelpBody}</span>
+                  </DialogDescription>
+                </DialogHeader>
+              </DialogContent>
+            </Dialog>
+          </>
         )}
 
         {/* Max-spend cap (required) */}

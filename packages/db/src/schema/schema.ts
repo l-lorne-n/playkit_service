@@ -320,6 +320,8 @@ export const device_auth_sessions = pgTable("device_auth_sessions", {
 	client_ip: text(),
 	client_user_agent: text(),
 	client_id: varchar({ length: 255 }),  // 来源客户端标识
+	// 发起方 SDK（initiate 时取 X-SDK-Type 头落库，consent 页据此给针对性提示）
+	sdk_type: varchar({ length: 32 }),
 }, (table) => [
 	index("idx_das_game").using("btree", table.game_id.asc().nullsLast().op("uuid_ops")),
 	index("idx_das_status_expires").using("btree", table.status.asc().nullsLast().op("text_ops"), table.expires_at.asc().nullsLast().op("timestamptz_ops")).where(sql`((status)::text = 'pending'::text)`),

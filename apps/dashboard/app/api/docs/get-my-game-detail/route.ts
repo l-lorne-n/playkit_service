@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { currentUser } from "@clerk/nextjs/server"
 import { getGameById } from "@playkit/db"
-import { getUserDeveloperTokens } from "@playkit/db"
+import { ensureDefaultDeveloperToken } from "@playkit/db"
+import { canRequestDeveloperToken } from "@playkit/db"
 import { getActiveTemplates } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -80,9 +81,11 @@ export async function POST(request: NextRequest) {
 
     console.log('[get-my-game-detail] Getting details for game:', gameId, 'user:', user.id)
 
-    // Verify user owns the game
-    const game = await getGameById(gameId, user.id)
-    if (!game) {
+    // Resolve the game without owner filtering, then authorize via the shared
+    // developer-access rule (personal owner OR game_members owner/editor) so
+    // org-owned and collaboration games work, not just personal ones.
+    const game = await getGameById(gameId)
+    if (!game || !(await canRequestDeveloperToken(user.id, gameId))) {
       console.error('[get-my-game-detail] Game not found or access denied')
       return NextResponse.json(
         { error: "Game not found or access denied" },
@@ -105,19 +108,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Get developer tokens for this game
-    const tokens = await getUserDeveloperTokens(gameId, user.id)
-
-    if (tokens.length === 0) {
-      return NextResponse.json(
-        { error: "No developer tokens found for this game" },
-        { status: 404, headers: corsHeaders }
-      )
-    }
-
-    // Return the first active token (or all tokens if you prefer)
-    // For security, we return the full token ID since it's needed for API calls
-    const primaryToken = tokens[0]
+    // Get the game's Default Dev Key, minting one on demand for games created
+    // before auto-provisioning (token owner = the game's workspace).
+    const primaryToken = await ensureDefaultDeveloperToken(gameId, user.id, game.owner_id)
 
     // Get all active platform model templates (new architecture: shared across all games)
     const templates = await getActiveTemplates()

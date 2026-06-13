@@ -796,6 +796,16 @@ export async function createGameWithTitle(
   const { addGameMember } = await import("./game-members")
   await addGameMember(game.id, createdBy, "owner", createdBy)
 
+  // Every game ships with a ready-to-use developer key ("Default Dev Key") so
+  // the SDK/docs/editor have a token immediately. Best-effort: never fail game
+  // creation over it — the docs flow get-or-creates as a backstop.
+  try {
+    const { ensureDefaultDeveloperToken } = await import("./tokens")
+    await ensureDefaultDeveloperToken(game.id, createdBy, ownerId)
+  } catch (err) {
+    console.error("[createGameWithTitle] Failed to mint Default Dev Key:", err)
+  }
+
   return { title, game }
 }
 
@@ -887,6 +897,15 @@ export async function createChannelVersion(
   // default 'my' view mode (see createGameWithTitle for the rationale).
   const { addGameMember } = await import("./game-members")
   await addGameMember(game.id, createdBy, "owner", createdBy)
+
+  // Each channel version is a distinct game record, so it gets its own
+  // Default Dev Key (best-effort; docs get-or-creates as a backstop).
+  try {
+    const { ensureDefaultDeveloperToken } = await import("./tokens")
+    await ensureDefaultDeveloperToken(game.id, createdBy, ownerId)
+  } catch (err) {
+    console.error("[createChannelVersion] Failed to mint Default Dev Key:", err)
+  }
 
   return game
 }

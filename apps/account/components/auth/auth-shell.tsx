@@ -23,8 +23,10 @@ interface AuthShellProps {
  */
 export function AuthShell({ artSrc, heroTitle, heroDesc, title, subtitle, children, footer }: AuthShellProps) {
   return (
-    <div className="flex min-h-screen bg-background">
-      {/* Key art — desktop only */}
+    // The shell is pinned to the viewport: the key-art panel never scrolls;
+    // only the form column scrolls when its content exceeds the viewport.
+    <div className="flex h-svh overflow-hidden bg-background">
+      {/* Key art — desktop only, fixed to viewport height */}
       <div className="relative hidden w-[44%] max-w-[600px] shrink-0 overflow-hidden lg:block">
         <Image src={artSrc} alt="" fill priority sizes="44vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/25" />
@@ -34,9 +36,10 @@ export function AuthShell({ artSrc, heroTitle, heroDesc, title, subtitle, childr
         </div>
       </div>
 
-      {/* Form column */}
-      <div className="flex flex-1 items-center justify-center px-5 py-12">
-        <div className="w-full max-w-[340px]">
+      {/* Form column — the only scroll container */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="flex min-h-full items-center justify-center px-5 py-12">
+          <div className="w-full max-w-[340px]">
           <div className="mb-9 flex justify-center lg:justify-start">
             <Image src="/logo-full-dark.png" alt="PlayKit" width={200} height={23} priority className="h-6 w-auto" />
           </div>
@@ -48,6 +51,7 @@ export function AuthShell({ artSrc, heroTitle, heroDesc, title, subtitle, childr
           {footer ? (
             <div className="mt-7 text-center text-sm text-muted-foreground lg:text-left">{footer}</div>
           ) : null}
+          </div>
         </div>
       </div>
     </div>
