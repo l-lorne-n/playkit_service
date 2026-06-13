@@ -13,7 +13,7 @@ import { streamText, generateText, NoObjectGeneratedError, createUIMessageStream
 import { createChatModel, isErrorResponse } from "@/lib/ai"
 import { createCorsResponse } from "@/lib/cors"
 import { logImmediately } from "@/lib/log-utils"
-import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
+import { ERROR_CODES, getErrorMessage, type ErrorCode } from "@playkit/common/errors"
 import { classifyAIError } from "@/lib/ai/error-classifier"
 import { moderateText } from "@/lib/moderation"
 import { generateUUID } from "@playkit/db"
@@ -637,7 +637,9 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
       // message: never leak provider or billing internals to the game client.
       const maskError = (error: unknown): string => {
         const e = error instanceof Error ? error : new Error(String(error))
-        return getErrorMessage(classifyAIError(e).code) || "The model request failed. Please try again."
+        // classifyAIError().code is a broad string; getErrorMessage falls back
+        // gracefully for any code not in the map (we then use the generic message).
+        return getErrorMessage(classifyAIError(e).code as ErrorCode) || "The model request failed. Please try again."
       }
 
       // Buffer-probe before committing the HTTP response. streamText is LAZY: the
