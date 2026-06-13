@@ -34,11 +34,15 @@ export default defineModel({
   },
   variantSupport: { kinds: [] as const },
   providers: [
+    // EXPERIMENT (streaming smoothness test): gateway-first. Vercel AI Gateway
+    // (native Google) is the sole primary tier; jiekou/Highway + 302.ai are
+    // demoted to the priority-2 failover tier (50/50). Revert by restoring
+    // gateway→priority 2 and dropping the priority fields on jiekou/302.
     {
       provider: "gateway",
       correspondingModelName: "google/gemini-2.5-pro",
       weight: 100,
-      priority: 2,
+      priority: 1,
       enabled: true,
     },
     {
@@ -47,6 +51,7 @@ export default defineModel({
       baseUrl: "https://api.highwayapi.ai/gemini/v1",
       correspondingModelName: "gemini-2.5-pro",
       weight: 100,
+      priority: 2,
       enabled: true,
     },
     {
@@ -57,6 +62,7 @@ export default defineModel({
       baseUrl: "https://api.302.ai/v1beta",
       correspondingModelName: "gemini-2.5-pro",
       weight: 100,
+      priority: 2,
       enabled: true,
     },
   ],
