@@ -9,7 +9,7 @@
  */
 
 import { type NextRequest } from "next/server"
-import { streamText, generateText, NoObjectGeneratedError } from "ai"
+import { streamText, generateText, NoObjectGeneratedError, createUIMessageStreamResponse, type UIMessageChunk } from "ai"
 import { createChatModel, isErrorResponse } from "@/lib/ai"
 import { createCorsResponse } from "@/lib/cors"
 import { logImmediately } from "@/lib/log-utils"
@@ -435,6 +435,9 @@ export async function handleChatRequest(
       })
     }
   } catch (error) {
+    // Failed after the balance gate but before billing reconciled (a thrown
+    // generation/tool error) — refund the reserved pre-deduct.
+    await refundPreDeduct(ctx)
     // ========== Chat-specific error handling ==========
     if (NoObjectGeneratedError.isInstance(error)) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -475,6 +478,26 @@ export async function handleChatRequest(
 }
 
 // ========== Internal helpers ==========
+
+/**
+ * Refund the balance-gate pre-deduct when a request fails AFTER the gate reserved
+ * the estimated cost but BEFORE onFinish reconciled it (all providers failed, or a
+ * thrown generation/tool error). Without this the user is charged the estimate for
+ * a request that produced nothing. No-op if nothing was reserved / already refunded.
+ */
+async function refundPreDeduct(ctx: AIHandlerContext): Promise<void> {
+  const preDeducted = (ctx as any)._preDeductedAmount as number | undefined
+  const walletUserId = (ctx as any)._walletUserId as string | undefined
+  if (!walletUserId || !preDeducted || preDeducted <= 0) return
+  ;(ctx as any)._preDeductedAmount = 0 // guard against a double refund
+  try {
+    const { postAdjustBalance } = await import("@playkit/db/balance-gate")
+    await postAdjustBalance(walletUserId, preDeducted, 0) // actual cost 0 => full refund
+    console.log(`[CHAT-CORE] Refunded pre-deduct $${preDeducted.toFixed(6)} (request failed before billing)`)
+  } catch (err) {
+    console.error("[CHAT-CORE] refundPreDeduct failed:", err)
+  }
+}
 
 interface StreamingChatParams {
   ctx: AIHandlerContext
@@ -609,22 +632,75 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
 
       const streamResult = streamText(streamParams)
 
-      if (attemptIndex > 0) {
-        console.log(`[AI-STREAM] Failover success: using ${template.provider} (attempt ${attemptIndex + 1})`)
+      // Mask raw provider errors that surface mid-stream (e.g. a supplier's
+      // "Insufficient Balance" / auth / 5xx) behind a classified, user-safe
+      // message: never leak provider or billing internals to the game client.
+      const maskError = (error: unknown): string => {
+        const e = error instanceof Error ? error : new Error(String(error))
+        return getErrorMessage(classifyAIError(e).code) || "The model request failed. Please try again."
       }
 
-      // `sendReasoning: true` forwards the model's reasoning parts to the client
-      // (default is already true in AI SDK v6, but make it explicit).
-      const response = streamResult.toUIMessageStreamResponse({
-        sendReasoning: true,
-        // Mask raw provider errors that surface mid-stream (e.g. a supplier's
-        // "Insufficient Balance" / auth / 5xx) behind a classified, user-safe
-        // message — never leak provider or billing internals to the game client.
-        onError: (error) => {
-          const e = error instanceof Error ? error : new Error(String(error))
-          return getErrorMessage(classifyAIError(e).code) || "The model request failed. Please try again."
+      // Buffer-probe before committing the HTTP response. streamText is LAZY: the
+      // upstream request fires when this stream is first consumed. We pull UI parts
+      // until either the first CONTENT/PROGRESS part (the provider started
+      // responding) or a terminal ERROR before any content (the provider failed
+      // immediately). Probing here lets us FAIL OVER to the next provider before
+      // any bytes reach the client. A streamed Response cannot be retried once
+      // returned, which is why the previous code could never fail over a stream.
+      const uiStream = streamResult.toUIMessageStream({ sendReasoning: true, onError: maskError })
+      const reader = uiStream.getReader()
+      const buffered: UIMessageChunk[] = []
+      let sawContent = false
+      let sawError = false
+      try {
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done || value === undefined) break
+          buffered.push(value)
+          const partType = (value as { type?: string }).type
+          if (partType === "error") { sawError = true; break }
+          // Anything past the universal openers means the provider is producing.
+          if (partType !== "start" && partType !== "start-step") { sawContent = true; break }
+        }
+      } catch (probeErr) {
+        sawError = true
+        lastError = probeErr instanceof Error ? probeErr : new Error(String(probeErr))
+      }
+
+      if (sawError && !sawContent) {
+        // Real failure before the first token. streamText's onError
+        // (createErrorHandler) already recorded the provider failure; retire this
+        // stream and try the next provider.
+        try { await reader.cancel() } catch { /* already closed */ }
+        console.warn(`[AI-STREAM] ${template.provider} failed before first token — failing over`, {
+          templateId: template.id, attempt: attemptIndex + 1, requestId,
+        })
+        if (attemptIndex < allTemplates.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 500))
+        }
+        continue
+      }
+
+      if (attemptIndex > 0) {
+        console.log(`[AI-STREAM] Failover success: streaming from ${template.provider} (attempt ${attemptIndex + 1})`)
+      }
+
+      // Re-emit the buffered parts, then stream the remainder from the same reader.
+      const reconstructed = new ReadableStream<UIMessageChunk>({
+        start(controller) {
+          for (const chunk of buffered) controller.enqueue(chunk)
+        },
+        async pull(controller) {
+          const { done, value } = await reader.read()
+          if (done || value === undefined) controller.close()
+          else controller.enqueue(value)
+        },
+        async cancel(reason) {
+          try { await reader.cancel(reason) } catch { /* already closed */ }
         },
       })
+
+      const response = createUIMessageStreamResponse({ stream: reconstructed })
       addStreamCorsHeaders(response)
       return response
 
@@ -645,6 +721,9 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
     }
   }
 
+  // Every provider failed before producing a token — refund the reserved
+  // pre-deduct (onFinish never fired) so the user isn't charged for nothing.
+  await refundPreDeduct(ctx)
   return AIErrors.allProvidersFailed(requestId)
 }
 
@@ -723,6 +802,7 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
   )
 
   if (!failoverResult.success) {
+    await refundPreDeduct(ctx)
     return failoverResult.response
   }
 
