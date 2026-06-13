@@ -21,8 +21,12 @@ import gemini_2_5_flash from "./gemini-2.5-flash"
 import gemini_2_5_pro from "./gemini-2.5-pro"
 import gemini_3_flash_preview from "./gemini-3-flash-preview"
 import gemini_3_pro_preview from "./gemini-3-pro-preview"
+import gemini_3_5_flash from "./gemini-3.5-flash"
 import gpt_4_1_mini from "./gpt-4.1-mini"
 import gpt_5 from "./gpt-5"
+import gpt_5_4_mini from "./gpt-5.4-mini"
+import gpt_5_4_nano from "./gpt-5.4-nano"
+import gpt_5_5 from "./gpt-5.5"
 import Kolors from "./Kolors"
 import minimax_speech_2_8_turbo from "./minimax-speech-2.8-turbo"
 import nano_banana from "./nano-banana"
@@ -43,8 +47,12 @@ export const ALL_MODELS: readonly CatalogModel[] = [
   gemini_2_5_pro,
   gemini_3_flash_preview,
   gemini_3_pro_preview,
+  gemini_3_5_flash,
   gpt_4_1_mini,
   gpt_5,
+  gpt_5_4_mini,
+  gpt_5_4_nano,
+  gpt_5_5,
   Kolors,
   minimax_speech_2_8_turbo,
   nano_banana,
