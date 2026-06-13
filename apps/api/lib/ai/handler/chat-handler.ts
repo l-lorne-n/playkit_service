@@ -161,8 +161,11 @@ export function buildThinkingProviderOptions(
   // already fast (~1.1s vs ~26s at its silent default). "max" caps to the top.
   const openaiReasoningEffort = (e: Effort) =>
     e === "off" ? "minimal" : e === "max" ? "xhigh" : e
-  // Gemini 3 thinkingLevel only accepts "low" | "high".
-  const geminiLevel = (e: Effort) => (e === "medium" || e === "high" || e === "max" ? "high" : "low")
+  // Gemini 3 thinkingLevel: minimal | low | medium | high (it has no "off" —
+  // thinking can't be fully disabled; "minimal" is the closest). "max" caps to
+  // "high". Per ai.google.dev/gemini-api/docs/gemini-3.
+  const geminiLevel = (e: Effort): string =>
+    e === "off" ? "minimal" : e === "max" ? "high" : e
 
   // Always emit an EXPLICIT instruction per provider (never omit) so a
   // reason-by-default model can't silently run its heavy default. When ON, also
@@ -186,13 +189,28 @@ export function buildThinkingProviderOptions(
   // Gemini ALWAYS gets an explicit thinkingConfig — never omit (omission = heavy
   // default). OFF → thinkingBudget 0 (2.5) / lowest thinkingLevel "low" (Gemini 3
   // cannot fully disable thinking).
-  const google = () => ({
-    google: {
-      thinkingConfig: isGemini3
-        ? { thinkingLevel: geminiLevel(effort), includeThoughts: on }
-        : { thinkingBudget: on ? effortToBudgetTokens(effort) : 0, includeThoughts: on },
-    },
-  })
+  const google = () => {
+    // Gemini 3 (all) and Gemini 2.5 Pro REQUIRE thinking: sending thinkingBudget:0
+    // errors with "Budget 0 is invalid. This model only works in thinking mode."
+    // Floor their "off" to a minimal budget (and surface the short reasoning so
+    // it is not dead air). Gemini 2.5 Flash / Flash-Lite CAN disable (budget 0).
+    const cannotDisable = isGemini3 || /gemini-[\d.]+-pro/i.test(modelId)
+    const surface = on || cannotDisable
+    return {
+      google: {
+        thinkingConfig: isGemini3
+          ? { thinkingLevel: geminiLevel(effort), includeThoughts: surface }
+          : {
+              thinkingBudget: on
+                ? effortToBudgetTokens(effort)
+                : cannotDisable
+                  ? effortToBudgetTokens("minimal")
+                  : 0,
+              includeThoughts: surface,
+            },
+      },
+    }
+  }
 
   switch (sdkType) {
     case "anthropic":
