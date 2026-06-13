@@ -14,6 +14,7 @@ import { createChatModel, isErrorResponse } from "@/lib/ai"
 import { createCorsResponse } from "@/lib/cors"
 import { logImmediately } from "@/lib/log-utils"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
+import { classifyAIError } from "@/lib/ai/error-classifier"
 import { moderateText } from "@/lib/moderation"
 import { generateUUID } from "@playkit/db"
 
@@ -616,6 +617,13 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
       // (default is already true in AI SDK v6, but make it explicit).
       const response = streamResult.toUIMessageStreamResponse({
         sendReasoning: true,
+        // Mask raw provider errors that surface mid-stream (e.g. a supplier's
+        // "Insufficient Balance" / auth / 5xx) behind a classified, user-safe
+        // message — never leak provider or billing internals to the game client.
+        onError: (error) => {
+          const e = error instanceof Error ? error : new Error(String(error))
+          return getErrorMessage(classifyAIError(e).code) || "The model request failed. Please try again."
+        },
       })
       addStreamCorsHeaders(response)
       return response

@@ -12,9 +12,9 @@
  *   - `ModelProviderGroup.id          === modelNameToUuid(modelName)`
  *
  * Field fill rules:
- *   - `is_active`: always `true` here. Runtime disable is applied by the
- *     overrides layer (Redis), not by projection. This keeps the projection
- *     pure and idempotent.
+ *   - `is_active`: from the binding's `enabled` flag (default true) — a binding
+ *     can be turned off in code; the overrides layer (Redis) can still flip it
+ *     either way at runtime.
  *   - `api_key`: always `null`. Plaintext keys never leave the DB.
  *   - `api_key_id`: always `null`. Routing-table fills it from the decrypted
  *     pool at request time.
@@ -234,8 +234,10 @@ export function projectBinding(
     input_cost_usd_per_mtok: model.pricing.inputUsdPerMtok,
     output_cost_usd_per_mtok: model.pricing.outputUsdPerMtok,
 
-    // Activation: projection always emits true. Overrides layer flips this.
-    is_active: true,
+    // Activation: honor the catalog binding's `enabled` flag (default true) so a
+    // binding can be turned OFF in code (e.g. a supplier account out of balance)
+    // without deleting it; the runtime overrides layer can still flip this either way.
+    is_active: binding.enabled !== false,
     // Display knobs default to safe values; display.ts overlay supplies real values.
     is_recommended: model.display.isRecommended ?? false,
     billing_enabled: model.pricing.billingEnabled,
