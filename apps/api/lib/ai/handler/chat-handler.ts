@@ -125,10 +125,6 @@ export function buildThinkingProviderOptions(
     sdk_type?: string | null
   },
 ): any {
-  if (thinking?.enabled === false) return undefined
-  const effort = resolveEffort(thinking)
-  if (!effort) return undefined
-
   // Mirror providers.ts:getSdkType — prefer the BINDING-level sdkType override
   // (multi-protocol aggregators like jiekou/302ai serve a Claude/Gemini model
   // under sdkType "anthropic"/"google" while their provider default is
@@ -139,34 +135,64 @@ export function buildThinkingProviderOptions(
     getProviderById(template.provider)?.sdkType ??
     template.provider
   const modelId = template.corresponding_model_name
+  const isGemini3 = /(^|\/)gemini-3/i.test(modelId)
 
-  // OpenAI natively supports `xhigh`; everyone else caps at `high`.
-  const openaiEffort = (e: Effort) => (e === "max" ? "xhigh" : e)
-  const cappedEffort = (e: Effort) => (e === "max" ? "high" : e)
+  // Resolve the effort to apply:
+  //   - explicit `effort`              → use it
+  //   - `enabled:true` without a level → weakest non-zero effort (`minimal`)
+  //   - UNSPECIFIED or `enabled:false` → OFF
+  //
+  // Why default OFF rather than `minimal`: this is load-bearing for Gemini 2.5/3.
+  // Omitting thinkingConfig does NOT mean "no thinking" — the model falls back to
+  // its HEAVY default dynamic budget (measured 5–30s of silent thinking before the
+  // first token = the "fake streaming" burst). And measurements show ANY non-zero
+  // budget — even `minimal` (1024) — still costs ~6–8s TTFT; only an explicit
+  // budget 0 streams immediately. So we always pin an explicit config, defaulting
+  // to 0 (off) unless the client opts into a thinking level.
+  const effort: Effort =
+    thinking?.enabled === false
+      ? "off"
+      : (resolveEffort(thinking) ?? (thinking?.enabled === true ? "minimal" : "off"))
+  const on = effort !== "off"
 
-  const anthropic = () => ({
-    anthropic: {
-      thinking: { type: "enabled", budgetTokens: effortToBudgetTokens(effort) },
-    },
-  })
+  // Map the `off|minimal..max` enum onto each provider's native scale. OpenAI and
+  // Gemini 3 cannot fully disable reasoning, so "off" floors to their lowest
+  // ("minimal" / "low") — gpt-5 rejects reasoningEffort:"none", and "minimal" is
+  // already fast (~1.1s vs ~26s at its silent default). "max" caps to the top.
+  const openaiReasoningEffort = (e: Effort) =>
+    e === "off" ? "minimal" : e === "max" ? "xhigh" : e
+  // Gemini 3 thinkingLevel only accepts "low" | "high".
+  const geminiLevel = (e: Effort) => (e === "medium" || e === "high" || e === "max" ? "high" : "low")
+
+  // Always emit an EXPLICIT instruction per provider (never omit) so a
+  // reason-by-default model can't silently run its heavy default. When ON, also
+  // surface reasoning so the think phase is visible content, not dead air.
+  // Anthropic: explicit { type: "disabled" } for OFF (don't trust omit).
+  const anthropic = () =>
+    on
+      ? { anthropic: { thinking: { type: "enabled", budgetTokens: effortToBudgetTokens(effort) } } }
+      : { anthropic: { thinking: { type: "disabled" } } }
   // `reasoningSummary` makes the model emit visible reasoning text. Only safe on
   // first-party / gateway OpenAI; third-party openai-compatible shims may reject it.
-  const openai = (includeSummary: boolean) => ({
-    openai: {
-      reasoningEffort: openaiEffort(effort),
-      ...(includeSummary ? { reasoningSummary: "auto" } : {}),
-    },
-  })
-  const google = () => {
-    const isGemini3 = /(^|\/)gemini-3/i.test(modelId)
+  const openai = (opts: { summary: boolean; pinOff: boolean }) => {
+    if (!on && !opts.pinOff) return undefined
     return {
-      google: {
-        thinkingConfig: isGemini3
-          ? { thinkingLevel: cappedEffort(effort), includeThoughts: true }
-          : { thinkingBudget: effortToBudgetTokens(effort), includeThoughts: true },
+      openai: {
+        reasoningEffort: openaiReasoningEffort(effort),
+        ...(on && opts.summary ? { reasoningSummary: "auto" } : {}),
       },
     }
   }
+  // Gemini ALWAYS gets an explicit thinkingConfig — never omit (omission = heavy
+  // default). OFF → thinkingBudget 0 (2.5) / lowest thinkingLevel "low" (Gemini 3
+  // cannot fully disable thinking).
+  const google = () => ({
+    google: {
+      thinkingConfig: isGemini3
+        ? { thinkingLevel: geminiLevel(effort), includeThoughts: on }
+        : { thinkingBudget: on ? effortToBudgetTokens(effort) : 0, includeThoughts: on },
+    },
+  })
 
   switch (sdkType) {
     case "anthropic":
@@ -174,18 +200,18 @@ export function buildThinkingProviderOptions(
     case "google":
       return google()
     case "openai":
-      return openai(true)
+      return openai({ summary: true, pinOff: true })
     case "openai-compatible":
-      return openai(false)
+      return openai({ summary: false, pinOff: false })
     case "gateway": {
       const creator = modelId.split("/")[0]?.toLowerCase()
       if (creator === "anthropic") return anthropic()
       if (creator === "google") return google()
-      if (creator === "openai") return openai(true)
+      if (creator === "openai") return openai({ summary: true, pinOff: true })
       return undefined
     }
     // deepseek-reasoner reasons natively and emits reasoning by default — no
-    // provider option needed.
+    // provider option needed (and it exposes no budget knob to pin).
     default:
       return undefined
   }

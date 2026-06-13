@@ -69,7 +69,11 @@ export type TranscriptionModelResult =
  * Anthropic `effort`, Gemini 3 `thinking_level`). Mapped to each provider's
  * native knob in `buildThinkingProviderOptions`.
  */
-export type Effort = "minimal" | "low" | "medium" | "high" | "max"
+// Canonical single-knob contract. "off" explicitly disables reasoning (never
+// rely on omission — Gemini AND OpenAI reason by default and would otherwise
+// dead-air for 5–30s = the "fake streaming" burst). minimal..max are increasing
+// depth.
+export type Effort = "off" | "minimal" | "low" | "medium" | "high" | "max"
 
 /**
  * Thinking/Reasoning configuration for AI models. Public contract is `effort`;
@@ -98,6 +102,8 @@ export interface ThinkingConfig {
  */
 export function effortToBudgetTokens(effort: Effort): number {
   switch (effort) {
+    case "off":
+      return 0
     case "minimal":
       return 1024
     case "low":
@@ -113,6 +119,7 @@ export function effortToBudgetTokens(effort: Effort): number {
 
 /** Deprecated-alias normalizer: bucket a legacy `budgetTokens` into an effort. */
 export function budgetTokensToEffort(budgetTokens: number): Effort {
+  if (budgetTokens <= 0) return "off"
   if (budgetTokens < 2000) return "minimal"
   if (budgetTokens < 5000) return "low"
   if (budgetTokens < 10000) return "medium"

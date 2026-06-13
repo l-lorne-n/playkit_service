@@ -22,8 +22,11 @@ export interface UseChatOptions {
   systemPrompt?: string
   temperature?: number
   maxTokens?: number
-  /** When set, requests thinking at this effort and captures the reasoning. */
-  effort?: Effort
+  /**
+   * "off" force-disables thinking; an Effort requests that level; omitting it
+   * lets the API apply its default (weakest) effort.
+   */
+  effort?: Effort | "off"
 }
 
 export interface UseChatResult {
@@ -82,9 +85,11 @@ export function useChat(
           messages: messagesForApi,
           temperature: opts.temperature,
           maxTokens: opts.maxTokens,
-          ...(opts.effort
-            ? { thinking: { enabled: true, effort: opts.effort } }
-            : {}),
+          ...(opts.effort === "off"
+            ? { thinking: { enabled: false } }
+            : opts.effort
+              ? { thinking: { enabled: true, effort: opts.effort } }
+              : {}),
           onChunk: (chunk: string) => {
             acc += chunk
             setMessages((prev) => {

@@ -51,7 +51,9 @@ export function TextPanel({ model }: Props) {
     systemPrompt: systemPrompt.trim() || undefined,
     temperature,
     maxTokens,
-    effort: supportsReasoning && effort !== "off" ? effort : undefined,
+    // Pass "off" through so the API force-disables thinking (thinkingBudget 0);
+    // omitting it would let the API apply its default (weakest) effort instead.
+    effort: supportsReasoning ? effort : undefined,
   })
 
   // Auto-scroll to bottom when new content streams in.
