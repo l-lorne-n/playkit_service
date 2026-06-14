@@ -33,16 +33,18 @@ export default defineModel({
   },
   variantSupport: { kinds: [] as const },
   providers: [
-    // Direct DeepSeek account is out of balance — route only through the Vercel
-    // AI Gateway for now. To restore the direct route: re-add a
-    //   { provider: "deepseek", correspondingModelName: "deepseek-chat",
-    //     weight: 100, priority: 1, enabled: true }
-    // binding above and bump this gateway entry back to priority: 2.
+    {
+      provider: "deepseek",
+      correspondingModelName: "deepseek-chat",
+      weight: 100,
+      priority: 1,
+      enabled: true,
+    },
     {
       provider: "gateway",
       correspondingModelName: "deepseek/deepseek-v4-flash",
       weight: 100,
-      priority: 1,
+      priority: 2,
       enabled: true,
     },
   ],

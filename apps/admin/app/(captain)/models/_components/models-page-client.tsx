@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import type { Roles } from "@playkit/auth"
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -14,10 +15,12 @@ import {
   TabsList,
   TabsTrigger,
 } from "@playkit/ui"
+import { toast } from "sonner"
 import type { ModelRowVM, ProviderRefVM } from "../_types"
 import { CatalogReadonlySection } from "./catalog-readonly-section"
 import { RuntimeKnobsSection } from "./runtime-knobs-section"
 import { DisplayKnobsSection } from "./display-knobs-section"
+import { flushRoutingCacheAction } from "../_actions"
 
 type Props = {
   models: ModelRowVM[]
@@ -54,6 +57,21 @@ export function ModelsPageClient({ models, providers, tab, viewerRole }: Props) 
   // re-checks the role server-side. Reserved for future per-section gating.
   void viewerRole
 
+  const [flushing, startFlush] = React.useTransition()
+  const onFlush = React.useCallback(() => {
+    startFlush(async () => {
+      const r = await flushRoutingCacheAction()
+      if (r.ok) {
+        toast.success("路由缓存已刷新", {
+          description: "运行实例将在下次请求时重新加载最新目录（其它实例最多 60s 内跟上）。",
+        })
+        router.refresh()
+      } else {
+        toast.error(r.message || "刷新路由缓存失败")
+      }
+    })
+  }, [router])
+
   return (
     <Card>
       <CardHeader>
@@ -67,9 +85,21 @@ export function ModelsPageClient({ models, providers, tab, viewerRole }: Props) 
               </code>
             </p>
           </div>
-          <Badge variant="outline" className="shrink-0">
-            {models.length} 模型 · {providers.length} provider
-          </Badge>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onFlush}
+              disabled={flushing}
+              title="删除共享的 L2 Redis 路由缓存，让运行实例重新从代码目录加载路由。代码改了 model/provider/binding 并部署后点这里立即生效。"
+            >
+              {flushing ? "刷新中…" : "刷新路由缓存"}
+            </Button>
+            <Badge variant="outline">
+              {models.length} 模型 · {providers.length} provider
+            </Badge>
+          </div>
         </div>
       </CardHeader>
       <CardContent>

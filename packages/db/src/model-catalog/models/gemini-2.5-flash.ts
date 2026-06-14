@@ -35,24 +35,14 @@ export default defineModel({
   },
   variantSupport: { kinds: [] as const },
   providers: [
-    // EXPERIMENT (streaming smoothness test): gateway-first. Vercel AI Gateway
-    // (native Google) is the sole primary tier; jiekou/Highway + 302.ai are
-    // demoted to the priority-2 failover tier (50/50). Revert by restoring
-    // gateway→priority 2 and dropping the priority fields on jiekou/302.
-    {
-      provider: "gateway",
-      correspondingModelName: "google/gemini-2.5-flash",
-      weight: 100,
-      priority: 1,
-      enabled: true,
-    },
+    // Standard LLM topology: jiekou + 302.ai load-balance the primary tier
+    // (priority 1, 50/50), Vercel AI Gateway is the priority-2 failover backstop.
     {
       provider: "jiekou",
       sdkType: "google" as const,
       baseUrl: "https://api.highwayapi.ai/gemini/v1",
       correspondingModelName: "gemini-2.5-flash",
       weight: 100,
-      priority: 2,
       enabled: true,
     },
     {
@@ -62,6 +52,12 @@ export default defineModel({
       sdkType: "google" as const,
       baseUrl: "https://api.302.ai/v1beta",
       correspondingModelName: "gemini-2.5-flash",
+      weight: 100,
+      enabled: true,
+    },
+    {
+      provider: "gateway",
+      correspondingModelName: "google/gemini-2.5-flash",
       weight: 100,
       priority: 2,
       enabled: true,

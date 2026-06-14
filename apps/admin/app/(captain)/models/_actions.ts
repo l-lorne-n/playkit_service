@@ -365,3 +365,37 @@ export async function refreshModelsDevSnapshotAction(): Promise<
     "已停用：catalog 时代的等价操作是修改 packages/db/src/model-catalog 并发起 PR",
   )
 }
+
+// ---------------------------------------------------------------------------
+// Manual routing-cache flush.
+//
+// The routing table is cached in two layers: L2 Redis (shared, 30-min TTL) and
+// a per-instance L1 memory cache (60-s TTL). `invalidateRoutingTable()` deletes
+// the shared L2 key and zeroes L1 on THIS instance. Other warm instances keep
+// their L1 for up to its TTL, then reload from the now-empty L2 → fresh catalog.
+//
+// Use this after a code-catalog deploy (model/provider/binding changes) so the
+// running fleet picks up the new routing immediately instead of waiting out the
+// L2 TTL. Override writes already flush automatically; this is the manual lever
+// for code-side changes that don't go through an override write.
+// ---------------------------------------------------------------------------
+export async function flushRoutingCacheAction(): Promise<
+  ActionResult<{ flushedAt: number }>
+> {
+  const actor = await requireActorPlatformRole([...MAINTAINERS])
+  if (!isActor(actor)) return actor
+
+  try {
+    await invalidateRoutingTable()
+    await writeAudit(actor, {
+      action: "routing_cache_flush",
+      targetType: "routing_table",
+      targetId: "global",
+      details: {},
+    })
+    return ok({ flushedAt: Date.now() })
+  } catch (err) {
+    console.error("[ACTION] flushRoutingCacheAction 失败", err)
+    return fail("INTERNAL", "刷新路由缓存失败")
+  }
+}
