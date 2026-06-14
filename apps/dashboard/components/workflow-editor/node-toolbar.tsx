@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { NODE_CATEGORIES, NODE_DEFINITIONS } from "@/lib/microbackend/plugins/registry"
 import type { NodeType } from "@/lib/microbackend/types"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -10,10 +11,11 @@ interface NodeToolbarProps {
 }
 
 export function NodeToolbar({ onAddNode }: NodeToolbarProps) {
+  const t = useTranslations("dashboard.workflow.toolbar")
   return (
     <div className="w-48 border-r bg-card">
       <div className="p-3 border-b">
-        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Nodes</span>
+        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t("nodes")}</span>
       </div>
       <ScrollArea className="h-[calc(100%-40px)]">
         <div className="p-2 space-y-4">

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { Loader2, Volume2, Download, Captions } from "lucide-react"
 import { Button, Input, Label, Textarea } from "@playkit/ui"
 import { MINIMAX_VOICE_GROUPS } from "@playkit/common/minimax-voices"
@@ -33,9 +34,15 @@ function shortVoiceId(voiceId: string) {
   return voiceId.length > 10 ? voiceId.slice(-10) : voiceId
 }
 
-function customVoiceLabel(item: CustomVoiceOption) {
+function customVoiceLabel(
+  item: CustomVoiceOption,
+  t: ReturnType<typeof useTranslations>,
+) {
   if (!item.is_linked) return item.name
-  return `${item.name}（已添加 · ${shortVoiceId(item.voice_id)}）`
+  return t("customVoiceLinkedLabel", {
+    name: item.name,
+    voiceId: shortVoiceId(item.voice_id),
+  })
 }
 
 /**
@@ -48,6 +55,7 @@ function customVoiceLabel(item: CustomVoiceOption) {
  * highlight synced to playback.
  */
 export function SpeechPanel({ model, titleId }: Props) {
+  const t = useTranslations("dashboard.models.speechPanel")
   const client = useTTSClient(model?.modelName ?? null)
   const [customVoices, setCustomVoices] = React.useState<CustomVoiceOption[]>([])
   const [text, setText] = React.useState<string>("")
@@ -218,7 +226,7 @@ export function SpeechPanel({ model, titleId }: Props) {
   if (!model) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
-        从左侧选择一个语音模型开始
+        {t("emptyModel")}
       </div>
     )
   }
@@ -247,11 +255,11 @@ export function SpeechPanel({ model, titleId }: Props) {
             this panel in overflow-hidden). */}
         <div className="flex w-full max-h-[60%] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto border-t p-3 md:max-h-none md:w-72 md:border-r md:border-t-0">
           <div className="flex flex-1 flex-col">
-            <Label className="mb-1 block text-[12px]">文本</Label>
+            <Label className="mb-1 block text-[12px]">{t("textLabel")}</Label>
             <Textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="输入要合成语音的文本…可用 [pause 1s] 停顿、[laughs] 语气词"
+              placeholder={t("textPlaceholder")}
               className="min-h-[120px] flex-1 resize-none text-[12px]"
             />
             <div
@@ -265,7 +273,8 @@ export function SpeechPanel({ model, titleId }: Props) {
 
           <div>
             <Label className="mb-1 block text-[12px]">
-              音色 <span className="text-muted-foreground">(留空用默认)</span>
+              {t("voiceLabel")}{" "}
+              <span className="text-muted-foreground">{t("voiceHint")}</span>
             </Label>
             <select
               value={voice}
@@ -275,12 +284,12 @@ export function SpeechPanel({ model, titleId }: Props) {
                 hasManualVoiceId ? "cursor-not-allowed opacity-60" : ""
               }`}
             >
-              <option value="">默认音色</option>
+              <option value="">{t("defaultVoiceOption")}</option>
               {customVoices.length > 0 && (
-                <optgroup label="自定义音色">
+                <optgroup label={t("customVoiceGroup")}>
                   {customVoices.map((item) => (
                     <option key={item.id} value={item.voice_id}>
-                      {customVoiceLabel(item)}
+                      {customVoiceLabel(item, t)}
                     </option>
                   ))}
                 </optgroup>
@@ -297,27 +306,30 @@ export function SpeechPanel({ model, titleId }: Props) {
             </select>
             {hasManualVoiceId && (
               <p className="mt-1 text-[10px] text-muted-foreground">
-                已使用手动 voice_id，上方音色选择暂不生效。
+                {t("manualVoiceActiveNote")}
               </p>
             )}
           </div>
 
           <div>
-            <Label className="mb-1 block text-[12px]">手动 voice_id</Label>
+            <Label className="mb-1 block text-[12px]">
+              {t("manualVoiceLabel")}
+            </Label>
             <Input
               value={manualVoiceId}
               onChange={(e) => setManualVoiceId(e.target.value)}
-              placeholder="粘贴同一工作区下的 voice_id"
+              placeholder={t("manualVoicePlaceholder")}
               className="h-8 text-[12px]"
             />
             <p className="mt-1 text-[10px] text-muted-foreground">
-              填写后会优先使用这个 voice_id；留空则使用上方选择的音色。
+              {t("manualVoiceHelp")}
             </p>
           </div>
 
           <div>
             <Label className="mb-1 block text-[12px]">
-              语速 <span className="text-muted-foreground">(0.5–2，留空为 1)</span>
+              {t("speedLabel")}{" "}
+              <span className="text-muted-foreground">{t("speedHint")}</span>
             </Label>
             <input
               type="number"
@@ -333,7 +345,7 @@ export function SpeechPanel({ model, titleId }: Props) {
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label className="mb-1 block text-[12px]">音量</Label>
+              <Label className="mb-1 block text-[12px]">{t("volumeLabel")}</Label>
               <input
                 type="number"
                 step="0.1"
@@ -346,7 +358,7 @@ export function SpeechPanel({ model, titleId }: Props) {
               />
             </div>
             <div>
-              <Label className="mb-1 block text-[12px]">语调</Label>
+              <Label className="mb-1 block text-[12px]">{t("pitchLabel")}</Label>
               <input
                 type="number"
                 step="1"
@@ -361,11 +373,11 @@ export function SpeechPanel({ model, titleId }: Props) {
           </div>
 
           <div>
-            <Label className="mb-1 block text-[12px]">情绪</Label>
+            <Label className="mb-1 block text-[12px]">{t("emotionLabel")}</Label>
             <Input
               value={emotion}
               onChange={(e) => setEmotion(e.target.value)}
-              placeholder="可选，如 happy / sad / calm"
+              placeholder={t("emotionPlaceholder")}
               className="h-8 text-[12px]"
             />
           </div>
@@ -379,7 +391,7 @@ export function SpeechPanel({ model, titleId }: Props) {
                 className="h-3.5 w-3.5"
               />
               <Captions className="h-3.5 w-3.5 text-muted-foreground" />
-              返回字幕时间戳
+              {t("returnSubtitleTimestamps")}
             </label>
           )}
 
@@ -393,7 +405,7 @@ export function SpeechPanel({ model, titleId }: Props) {
             ) : (
               <Volume2 className="h-3.5 w-3.5" />
             )}
-            合成
+            {t("synthesize")}
           </Button>
 
           {error && (
@@ -409,9 +421,15 @@ export function SpeechPanel({ model, titleId }: Props) {
             <>
               <div className="mb-3 flex items-center justify-between">
                 <div className="text-[11px] text-muted-foreground">
-                  <span className="mr-3">计费字符：{result.usageCharacters}</span>
+                  <span className="mr-3">
+                    {t("billedCharacters", { count: result.usageCharacters })}
+                  </span>
                   {result.audioLengthMs !== undefined && (
-                    <span>时长：{(result.audioLengthMs / 1000).toFixed(1)}s</span>
+                    <span>
+                      {t("duration", {
+                        seconds: (result.audioLengthMs / 1000).toFixed(1),
+                      })}
+                    </span>
                   )}
                 </div>
                 <a
@@ -426,7 +444,7 @@ export function SpeechPanel({ model, titleId }: Props) {
                   className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <Download className="h-3 w-3" />
-                  下载
+                  {t("download")}
                 </a>
               </div>
 
@@ -466,7 +484,7 @@ export function SpeechPanel({ model, titleId }: Props) {
             </>
           ) : (
             <div className="flex h-full items-center justify-center text-center text-[12px] text-muted-foreground">
-              {isLoading ? "合成中…" : "输入文本后点击「合成」"}
+              {isLoading ? t("synthesizing") : t("resultPlaceholder")}
             </div>
           )}
         </div>

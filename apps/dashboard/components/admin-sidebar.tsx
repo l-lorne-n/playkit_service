@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import Image from "next/image"
+import { useTranslations } from "next-intl"
 import { useUser, useClerk } from "@clerk/nextjs"
 import {
   Sidebar,
@@ -61,6 +62,7 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }: AdminSidebarProps) {
+  const t = useTranslations("dashboard.shell.adminSidebar")
   const { user } = useUser()
   const { signOut } = useClerk()
   const { state, isMobile } = useSidebar()
@@ -71,45 +73,45 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
   const adminNavigation = [
     {
       id: "overview",
-      title: "管理概览",
+      title: t("navOverviewTitle"),
       icon: LayoutDashboard,
-      description: "系统统计和概览",
+      description: t("navOverviewDescription"),
     },
     {
       id: "games",
-      title: "游戏管理",
+      title: t("navGamesTitle"),
       icon: Gamepad2,
-      description: "查看和管理所有游戏",
+      description: t("navGamesDescription"),
     },
     {
       id: "logs",
-      title: "系统日志",
+      title: t("navLogsTitle"),
       icon: Activity,
-      description: "查看系统日志",
+      description: t("navLogsDescription"),
     },
     {
       id: "activity",
-      title: "活动运营",
+      title: t("navActivityTitle"),
       icon: Gift,
-      description: "Gift Code 和活动管理",
+      description: t("navActivityDescription"),
     },
     {
       id: "models",
-      title: "平台模型",
+      title: t("navModelsTitle"),
       icon: Bot,
-      description: "AI 模型分发管理",
+      description: t("navModelsDescription"),
     },
     {
       id: "default-models",
-      title: "默认模型",
+      title: t("navDefaultModelsTitle"),
       icon: Sparkles,
-      description: "管理SDK虚拟模型名称映射",
+      description: t("navDefaultModelsDescription"),
     },
     {
       id: "sdk-versions",
-      title: "SDK 版本",
+      title: t("navSdkVersionsTitle"),
       icon: Package,
-      description: "SDK 版本和发布通道管理",
+      description: t("navSdkVersionsDescription"),
     },
   ]
 
@@ -117,59 +119,59 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
   const advancedNavigation = ['administrator', 'super_admin', 'creator'].includes(userRole) ? [
     {
       id: "keys",
-      title: "密钥库",
+      title: t("navKeysTitle"),
       icon: Key,
-      description: "API 密钥管理",
+      description: t("navKeysDescription"),
     },
     {
       id: "users",
-      title: "用户管理",
+      title: t("navUsersTitle"),
       icon: Users,
-      description: "用户和权限管理",
+      description: t("navUsersDescription"),
     },
     {
       id: "invitations",
-      title: "邀请管理",
+      title: t("navInvitationsTitle"),
       icon: UserPlus,
-      description: "邀请码系统",
+      description: t("navInvitationsDescription"),
     },
     {
       id: "tickets",
-      title: "工单管理",
+      title: t("navTicketsTitle"),
       icon: MessageSquare,
-      description: "支持工单系统",
+      description: t("navTicketsDescription"),
     },
     {
       id: "reroutes",
-      title: "模型重路由",
+      title: t("navReroutesTitle"),
       icon: ArrowRightLeft,
-      description: "模型 fallback 配置",
+      description: t("navReroutesDescription"),
     },
     {
       id: "failover",
-      title: "熔断与降级",
+      title: t("navFailoverTitle"),
       icon: Zap,
-      description: "Circuit Breaker 和 Global Last Resort",
+      description: t("navFailoverDescription"),
     },
     {
       id: "notifications",
-      title: "系统通知",
+      title: t("navNotificationsTitle"),
       icon: Bell,
-      description: "全局通知管理",
+      description: t("navNotificationsDescription"),
     },
     // 仅 super_admin 和 creator 可见
     ...(['super_admin', 'creator'].includes(userRole) ? [
       {
         id: "wallet-migration",
-        title: "钱包迁移",
+        title: t("navWalletMigrationTitle"),
         icon: Wallet,
-        description: "统一钱包迁移工具",
+        description: t("navWalletMigrationDescription"),
       },
       {
         id: "price-migration",
-        title: "价格迁移",
+        title: t("navPriceMigrationTitle"),
         icon: DollarSign,
-        description: "CNY to USD 价格迁移",
+        description: t("navPriceMigrationDescription"),
       }
     ] : []),
   ] : []
@@ -187,7 +189,7 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
                   </div>
                   {!isCollapsed && (
                     <div className="flex flex-1 flex-col gap-0.5 leading-none text-left">
-                      <span className="font-semibold">管理控制台</span>
+                      <span className="font-semibold">{t("brandTitle")}</span>
                       <span className="text-xs text-muted-foreground">
                         Playkit
                       </span>
@@ -202,7 +204,7 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
         <SidebarContent>
           {/* 基础管理功能 */}
           <SidebarGroup>
-            <SidebarGroupLabel>核心功能</SidebarGroupLabel>
+            <SidebarGroupLabel>{t("groupCore")}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {adminNavigation.map((item) => (
@@ -224,7 +226,7 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
           {/* 高级管理功能 */}
           {advancedNavigation.length > 0 && (
             <SidebarGroup>
-              <SidebarGroupLabel>高级管理</SidebarGroupLabel>
+              <SidebarGroupLabel>{t("groupAdvanced")}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {advancedNavigation.map((item) => (
@@ -246,14 +248,14 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
 
           {/* 快速链接 */}
           <SidebarGroup>
-            <SidebarGroupLabel>快速链接</SidebarGroupLabel>
+            <SidebarGroupLabel>{t("groupQuickLinks")}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="返回开发者控制台">
+                  <SidebarMenuButton asChild tooltip={t("backToDeveloperConsole")}>
                     <Link href="/">
                       <LayoutDashboard className="size-4" />
-                      {!isCollapsed && <span>开发者控制台</span>}
+                      {!isCollapsed && <span>{t("developerConsole")}</span>}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -271,12 +273,12 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
                   <Shield className="size-4 text-red-600 dark:text-red-400" />
                   <div className="flex-1">
                     <p className="text-xs font-medium text-red-900 dark:text-red-100">
-                      你的权限
+                      {t("yourRole")}
                     </p>
                     <p className="text-xs text-red-700 dark:text-red-300">
-                      {userRole === 'super_admin' ? '超级管理员' :
-                       userRole === 'administrator' ? '管理员' :
-                       userRole === 'creator' ? '创建者' : '维护者'}
+                      {userRole === 'super_admin' ? t("roleSuperAdmin") :
+                       userRole === 'administrator' ? t("roleAdministrator") :
+                       userRole === 'creator' ? t("roleCreator") : t("roleMaintainer")}
                     </p>
                   </div>
                 </div>
@@ -353,7 +355,7 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => setShowUserProfile(true)}>
                     <UserCircle className="size-4 mr-2" />
-                    账户
+                    {t("account")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -366,7 +368,7 @@ export function AdminSidebar({ activeView = 'overview', onViewChange, userRole }
                     }
                   >
                     <LogOut className="size-4 mr-2" />
-                    退出登录
+                    {t("signOut")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

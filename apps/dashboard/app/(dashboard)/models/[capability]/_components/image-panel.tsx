@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { Loader2, Wand2, Upload, X, Download } from "lucide-react"
 import {
   Button,
@@ -41,6 +42,7 @@ type Result = {
  * /ai/{gameId}/v2/image endpoint a real developer would.
  */
 export function ImagePanel({ model }: Props) {
+  const t = useTranslations("dashboard.models.imagePanel")
   const client = useImageClient(model?.modelName ?? null)
   const [prompt, setPrompt] = React.useState("")
   const [size, setSize] = React.useState<ImageSize>("1024x1024")
@@ -104,7 +106,7 @@ export function ImagePanel({ model }: Props) {
   if (!model) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
-        从左侧选择一个图像模型开始
+        {t("emptyModelHint")}
       </div>
     )
   }
@@ -130,7 +132,7 @@ export function ImagePanel({ model }: Props) {
             this panel in overflow-hidden). */}
         <div className="flex w-full max-h-[60%] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto border-t p-3 md:max-h-none md:w-72 md:border-r md:border-t-0">
           <div>
-            <Label className="mb-1 block text-[12px]">尺寸</Label>
+            <Label className="mb-1 block text-[12px]">{t("size")}</Label>
             <select
               value={size}
               onChange={(e) => setSize(e.target.value as ImageSize)}
@@ -145,7 +147,7 @@ export function ImagePanel({ model }: Props) {
           </div>
 
           <label className="flex items-center justify-between text-[12px]">
-            <span>透明背景</span>
+            <span>{t("transparentBackground")}</span>
             <input
               type="checkbox"
               checked={transparent}
@@ -155,7 +157,7 @@ export function ImagePanel({ model }: Props) {
           </label>
 
           <div>
-            <Label className="mb-1 block text-[12px]">输入图（img2img）</Label>
+            <Label className="mb-1 block text-[12px]">{t("inputImage")}</Label>
             <input
               ref={fileInputRef}
               type="file"
@@ -170,7 +172,7 @@ export function ImagePanel({ model }: Props) {
               <div className="relative">
                 <img
                   src={`data:${inputImage.mediaType};base64,${inputImage.data}`}
-                  alt="Input"
+                  alt={t("inputImageAlt")}
                   className="h-32 w-full rounded-md border object-contain"
                 />
                 <Button
@@ -190,17 +192,17 @@ export function ImagePanel({ model }: Props) {
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload className="h-3 w-3" />
-                上传图片
+                {t("uploadImage")}
               </Button>
             )}
           </div>
 
           <div className="flex flex-1 flex-col">
-            <Label className="mb-1 block text-[12px]">Prompt</Label>
+            <Label className="mb-1 block text-[12px]">{t("prompt")}</Label>
             <Textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="A serene mountain landscape at sunrise…"
+              placeholder={t("promptPlaceholder")}
               className="min-h-[120px] flex-1 resize-none text-[12px]"
             />
           </div>
@@ -215,7 +217,7 @@ export function ImagePanel({ model }: Props) {
             ) : (
               <Wand2 className="h-3.5 w-3.5" />
             )}
-            生成
+            {t("generate")}
           </Button>
 
           {error && (
@@ -250,13 +252,13 @@ export function ImagePanel({ model }: Props) {
                   onClick={onDownload}
                 >
                   <Download className="h-3 w-3" />
-                  下载
+                  {t("download")}
                 </Button>
               </div>
             </div>
           ) : (
             <div className="text-center text-[12px] text-muted-foreground">
-              {isGenerating ? "生成中…" : "在左侧填入 Prompt 并点击「生成」"}
+              {isGenerating ? t("generating") : t("emptyResultHint")}
             </div>
           )}
         </div>

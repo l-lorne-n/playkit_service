@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Canvas } from "@react-three/fiber"
 import { OrbitControls, Stage, useGLTF } from "@react-three/drei"
+import { useTranslations } from "next-intl"
 
 /**
  * Minimal glTF/GLB viewer for the 3D playground result. Uses the
@@ -38,15 +39,16 @@ export default function ModelViewer3D({
   url: string
   poster?: string
 }) {
+  const t = useTranslations("dashboard.models.modelViewer3d")
   const fallback = poster ? (
     <img
       src={poster}
-      alt="3D 预览"
+      alt={t("posterAlt")}
       className="h-full w-full rounded-md border object-contain"
     />
   ) : (
     <div className="flex h-full w-full items-center justify-center rounded-md border text-[12px] text-muted-foreground">
-      3D 预览加载失败
+      {t("loadFailed")}
     </div>
   )
 

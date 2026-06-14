@@ -19,6 +19,8 @@
 
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { useRegion } from "@/hooks/use-region"
 import { cn } from "@/lib/utils"
 
@@ -62,6 +64,7 @@ export function PriceDisplay({
   inline = true,
 }: PriceDisplayProps) {
   const { showCnyEstimate, exchangeRate } = useRegion()
+  const t = useTranslations("dashboard.common.priceEstimate")
 
   // 如果输入是 CNY，转换为 USD
   const usdAmount = currency === 'CNY' ? amount * CNY_TO_USD_RATE : amount
@@ -79,7 +82,7 @@ export function PriceDisplay({
 
   // 计算CNY估值（基于 USD 金额）
   const cnyAmount = usdAmount * exchangeRate
-  const cnyStr = `约¥${cnyAmount.toFixed(decimals)}`
+  const cnyStr = t("approxCny", { amount: cnyAmount.toFixed(decimals) })
   const fullCnyStr = suffix ? `${cnyStr}${suffix}` : cnyStr
 
   // 根据 inline 属性决定布局
@@ -119,6 +122,7 @@ export function PriceDisplay({
  */
 export function usePriceFormatter() {
   const { showCnyEstimate, exchangeRate } = useRegion()
+  const t = useTranslations("dashboard.common.priceEstimate")
 
   return (amount: number, decimals: number = 4, currency: 'USD' | 'CNY' = 'USD'): string => {
     // 如果输入是 CNY，转换为 USD
@@ -127,7 +131,7 @@ export function usePriceFormatter() {
     const usdStr = `$${usdAmount.toFixed(decimals)}`
     if (showCnyEstimate && exchangeRate) {
       const cnyAmount = usdAmount * exchangeRate
-      return `${usdStr} (约¥${cnyAmount.toFixed(decimals)})`
+      return `${usdStr} (${t("approxCny", { amount: cnyAmount.toFixed(decimals) })})`
     }
     return usdStr
   }

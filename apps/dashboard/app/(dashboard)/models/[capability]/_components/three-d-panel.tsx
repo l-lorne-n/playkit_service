@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import dynamic from "next/dynamic"
+import { useTranslations } from "next-intl"
 import { Loader2, Box, Download } from "lucide-react"
 import { Button, Label, Textarea } from "@playkit/ui"
 import { use3DGeneration, type Task3DState } from "../_lib/use-3d-generation"
@@ -34,6 +35,7 @@ interface Props {
  * to change — the rest of this file stays the same.
  */
 export function ThreeDPanel({ model, gameId }: Props) {
+  const t = useTranslations("dashboard.models.threeDPanel")
   const [prompt, setPrompt] = React.useState("")
   const [negativePrompt, setNegativePrompt] = React.useState("")
   const { start, state, reset } = use3DGeneration({
@@ -49,7 +51,7 @@ export function ThreeDPanel({ model, gameId }: Props) {
   if (!model) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
-        从左侧选择一个 3D 模型开始
+        {t("emptySelectModel")}
       </div>
     )
   }
@@ -75,23 +77,24 @@ export function ThreeDPanel({ model, gameId }: Props) {
             this panel in overflow-hidden). */}
         <div className="flex w-full max-h-[60%] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto border-t p-3 md:max-h-none md:w-72 md:border-r md:border-t-0">
           <div className="flex flex-col">
-            <Label className="mb-1 block text-[12px]">Prompt</Label>
+            <Label className="mb-1 block text-[12px]">{t("promptLabel")}</Label>
             <Textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="A futuristic robot wielding a glowing sword…"
+              placeholder={t("promptPlaceholder")}
               className="min-h-[100px] resize-none text-[12px]"
             />
           </div>
 
           <div className="flex flex-col">
             <Label className="mb-1 block text-[12px]">
-              负向提示 <span className="text-muted-foreground">(可选)</span>
+              {t("negativePromptLabel")}{" "}
+              <span className="text-muted-foreground">{t("optional")}</span>
             </Label>
             <Textarea
               value={negativePrompt}
               onChange={(e) => setNegativePrompt(e.target.value)}
-              placeholder="low quality, blurry…"
+              placeholder={t("negativePromptPlaceholder")}
               className="min-h-[60px] resize-none text-[12px]"
             />
           </div>
@@ -106,7 +109,7 @@ export function ThreeDPanel({ model, gameId }: Props) {
             ) : (
               <Box className="h-3.5 w-3.5" />
             )}
-            生成
+            {t("generate")}
           </Button>
 
           {state.kind === "error" && (
@@ -122,7 +125,7 @@ export function ThreeDPanel({ model, gameId }: Props) {
               className="h-8 text-[12px]"
               onClick={reset}
             >
-              新一轮
+              {t("newRound")}
             </Button>
           )}
         </div>
@@ -137,10 +140,11 @@ export function ThreeDPanel({ model, gameId }: Props) {
 }
 
 function Result3D({ state }: { state: Task3DState }) {
+  const t = useTranslations("dashboard.models.threeDPanel")
   if (state.kind === "idle") {
     return (
       <div className="text-center text-[12px] text-muted-foreground">
-        填入 Prompt 并点击「生成」
+        {t("idleHint")}
       </div>
     )
   }
@@ -150,10 +154,12 @@ function Result3D({ state }: { state: Task3DState }) {
         <Loader2 className="h-6 w-6 animate-spin text-primary" />
         <div className="text-[12px]">
           <div className="font-medium">
-            {state.status === "queued" ? "排队中" : "生成中"}
+            {state.status === "queued" ? t("queued") : t("generating")}
           </div>
           <div className="text-muted-foreground">
-            {state.progress !== undefined ? `${state.progress}%` : "请稍候…"}
+            {state.progress !== undefined
+              ? t("progressPercent", { n: state.progress })
+              : t("pleaseWait")}
           </div>
         </div>
       </div>
@@ -171,7 +177,7 @@ function Result3D({ state }: { state: Task3DState }) {
   if (!output) {
     return (
       <div className="text-center text-[12px] text-muted-foreground">
-        任务完成，但没有返回输出
+        {t("noOutput")}
       </div>
     )
   }
@@ -200,12 +206,12 @@ function Result3D({ state }: { state: Task3DState }) {
       ) : previewUrl ? (
         <img
           src={previewUrl}
-          alt="3D preview"
+          alt={t("previewAlt")}
           className="max-h-[calc(100dvh-15rem)] max-w-full rounded-md object-contain"
         />
       ) : (
         <div className="rounded-md border p-6 text-center text-[12px] text-muted-foreground">
-          (无预览图)
+          {t("noPreview")}
         </div>
       )}
       {modelUrl && (
@@ -217,12 +223,12 @@ function Result3D({ state }: { state: Task3DState }) {
         >
           <a href={modelUrl} download target="_blank" rel="noopener noreferrer">
             <Download className="h-3 w-3" />
-            下载模型
+            {t("downloadModel")}
           </a>
         </Button>
       )}
       <details className="w-full max-w-md text-[11px]">
-        <summary className="cursor-pointer text-muted-foreground">原始 output</summary>
+        <summary className="cursor-pointer text-muted-foreground">{t("rawOutput")}</summary>
         <pre className="mt-1 max-h-40 overflow-auto rounded-md border bg-muted/50 p-2 text-[10px]">
           {JSON.stringify(output, null, 2)}
         </pre>

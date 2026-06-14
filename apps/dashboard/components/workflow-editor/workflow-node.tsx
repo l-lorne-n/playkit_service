@@ -2,6 +2,7 @@
 
 import { memo } from "react"
 import { Handle, Position, type NodeProps } from "@xyflow/react"
+import { useTranslations } from "next-intl"
 import { NODE_DEFINITIONS } from "@/lib/microbackend/plugins/registry"
 import type { NodeType } from "@/lib/microbackend/types"
 import { cn } from "@/lib/utils"
@@ -13,6 +14,7 @@ interface WorkflowNodeData {
 }
 
 function WorkflowNodeComponent({ data, type, selected }: NodeProps & { type: string }) {
+  const t = useTranslations("dashboard.workflow.node")
   const nodeType = type as NodeType
   const def = NODE_DEFINITIONS[nodeType]
   if (!def) return null
@@ -68,8 +70,8 @@ function WorkflowNodeComponent({ data, type, selected }: NodeProps & { type: str
             style={{ top: '70%' }}
           />
           {/* Labels beside handles */}
-          <div className="absolute right-[-30px] top-[30%] -translate-y-1/2 text-[9px] text-green-500 font-medium">T</div>
-          <div className="absolute right-[-30px] top-[70%] -translate-y-1/2 text-[9px] text-red-500 font-medium">F</div>
+          <div className="absolute right-[-30px] top-[30%] -translate-y-1/2 text-[9px] text-green-500 font-medium">{t("conditionTrueLabel")}</div>
+          <div className="absolute right-[-30px] top-[70%] -translate-y-1/2 text-[9px] text-red-500 font-medium">{t("conditionFalseLabel")}</div>
         </>
       )}
     </div>

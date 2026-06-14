@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Loader2, Upload, FileAudio, Copy } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { Button, Label, Textarea } from "@playkit/ui"
 import type { TranscriptionResult } from "playkit-sdk"
@@ -20,6 +21,7 @@ interface Props {
  * `client.transcribeBlob(file)` hits /ai/{gameId}/v2/audio/transcriptions.
  */
 export function VoicePanel({ model }: Props) {
+  const t = useTranslations("dashboard.models.voicePanel")
   const client = useTranscriptionClient(model?.modelName ?? null)
   const [file, setFile] = React.useState<File | null>(null)
   const [language, setLanguage] = React.useState<string>("")
@@ -49,13 +51,13 @@ export function VoicePanel({ model }: Props) {
   const onCopy = React.useCallback(() => {
     if (!result) return
     void navigator.clipboard.writeText(result.text)
-    toast.success("已复制")
-  }, [result])
+    toast.success(t("copied"))
+  }, [result, t])
 
   if (!model) {
     return (
       <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
-        从左侧选择一个语音模型开始
+        {t("selectModel")}
       </div>
     )
   }
@@ -81,7 +83,7 @@ export function VoicePanel({ model }: Props) {
             this panel in overflow-hidden). */}
         <div className="flex w-full max-h-[60%] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto border-t p-3 md:max-h-none md:w-72 md:border-r md:border-t-0">
           <div>
-            <Label className="mb-1 block text-[12px]">音频文件</Label>
+            <Label className="mb-1 block text-[12px]">{t("audioFile")}</Label>
             <input
               ref={fileInputRef}
               type="file"
@@ -104,7 +106,7 @@ export function VoicePanel({ model }: Props) {
                   className="h-6 px-2 text-[11px]"
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  换
+                  {t("change")}
                 </Button>
               </div>
             ) : (
@@ -115,32 +117,34 @@ export function VoicePanel({ model }: Props) {
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload className="h-3 w-3" />
-                选择音频
+                {t("selectAudio")}
               </Button>
             )}
           </div>
 
           <div>
             <Label className="mb-1 block text-[12px]">
-              语言 <span className="text-muted-foreground">(留空自动检测)</span>
+              {t("language")}{" "}
+              <span className="text-muted-foreground">{t("languageHint")}</span>
             </Label>
             <input
               type="text"
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              placeholder="en / zh / ja / ko / es / fr…"
+              placeholder={t("languagePlaceholder")}
               className="h-8 w-full rounded-md border bg-background px-2 text-[12px]"
             />
           </div>
 
           <div className="flex flex-1 flex-col">
             <Label className="mb-1 block text-[12px]">
-              提示词 <span className="text-muted-foreground">(可选)</span>
+              {t("prompt")}{" "}
+              <span className="text-muted-foreground">{t("promptHint")}</span>
             </Label>
             <Textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="例如人名、专有名词等"
+              placeholder={t("promptPlaceholder")}
               className="min-h-[60px] flex-1 resize-none text-[12px]"
             />
           </div>
@@ -155,7 +159,7 @@ export function VoicePanel({ model }: Props) {
             ) : (
               <FileAudio className="h-3.5 w-3.5" />
             )}
-            转写
+            {t("transcribe")}
           </Button>
 
           {error && (
@@ -172,10 +176,16 @@ export function VoicePanel({ model }: Props) {
               <div className="mb-3 flex items-center justify-between">
                 <div className="text-[11px] text-muted-foreground">
                   {result.language && (
-                    <span className="mr-3">语言：{result.language}</span>
+                    <span className="mr-3">
+                      {t("resultLanguage", { language: result.language })}
+                    </span>
                   )}
                   {result.durationInSeconds !== undefined && (
-                    <span>时长：{result.durationInSeconds.toFixed(1)}s</span>
+                    <span>
+                      {t("resultDuration", {
+                        duration: result.durationInSeconds.toFixed(1),
+                      })}
+                    </span>
                   )}
                 </div>
                 <Button
@@ -185,7 +195,7 @@ export function VoicePanel({ model }: Props) {
                   onClick={onCopy}
                 >
                   <Copy className="h-3 w-3" />
-                  复制
+                  {t("copy")}
                 </Button>
               </div>
 
@@ -196,7 +206,7 @@ export function VoicePanel({ model }: Props) {
               {result.segments && result.segments.length > 0 && (
                 <div className="flex-1 overflow-y-auto">
                   <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    分段（{result.segments.length}）
+                    {t("segments", { count: result.segments.length })}
                   </div>
                   <div className="flex flex-col gap-1">
                     {result.segments.map((seg, idx) => (
@@ -216,7 +226,7 @@ export function VoicePanel({ model }: Props) {
             </>
           ) : (
             <div className="flex h-full items-center justify-center text-center text-[12px] text-muted-foreground">
-              {isLoading ? "转写中…" : "上传一段音频后点击「转写」"}
+              {isLoading ? t("transcribing") : t("emptyState")}
             </div>
           )}
         </div>
