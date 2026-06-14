@@ -14,31 +14,56 @@ import { type NextRequest, NextResponse } from "next/server"
 import {
   getDeveloperTokensByOwner,
   createDeveloperToken,
-  regenerateToken,
-  updateTokenName,
-  deleteToken,
+  regenerateTokenByOwner,
+  updateTokenNameByOwner,
+  deleteTokenByOwner,
+  getTokenById,
 } from "@playkit/db"
 import { setTokenBalance } from "@playkit/db"
 import { requirePlatformRole } from "@playkit/auth/server"
+import { requireScope, type Scope } from "@playkit/auth/scopes"
 import { getOwnerContext } from "@/utils/owner"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
+import { authErrorResponse } from "@/utils/access"
+
+function scopeDeniedResponse(message: string) {
+  return NextResponse.json({ error: message, code: "FORBIDDEN" }, { status: 403 })
+}
+
+async function requireOwnerScope(userId: string, scope: Scope) {
+  const { ownerId, orgRole } = await getOwnerContext()
+  const denial = requireScope({ userId, orgRole }, scope)
+  if (denial) return { ok: false as const, response: scopeDeniedResponse(denial.message) }
+  return { ok: true as const, ownerId, orgRole }
+}
+
+async function assertOwnerToken(tokenId: string, ownerId: string) {
+  const token = await getTokenById(tokenId)
+  if (
+    !token ||
+    token.game_id !== null ||
+    token.token_type !== "developer" ||
+    (token.owner_id ?? token.user_uuid) !== ownerId
+  ) {
+    return null
+  }
+  return token
+}
 
 export async function GET(request: NextRequest) {
   try {
-    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
-    const { ownerId } = await getOwnerContext()
+    const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const ownerScope = await requireOwnerScope(userId, "token:read")
+    if (!ownerScope.ok) return ownerScope.response
+    const { ownerId } = ownerScope
 
     const tokens = await getDeveloperTokensByOwner(ownerId)
     return NextResponse.json(tokens)
   } catch (error) {
     console.error("[SERVER] Failed to fetch account tokens:", error)
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-        { status: 403 },
-      )
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/tokens", "GET")
     return NextResponse.json({ error: getErrorMessage(ERROR_CODES.INTERNAL_ERROR), code: ERROR_CODES.INTERNAL_ERROR }, { status: 500 })
   }
@@ -47,7 +72,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
-    const { ownerId } = await getOwnerContext()
+    const ownerScope = await requireOwnerScope(userId, "token:create")
+    if (!ownerScope.ok) return ownerScope.response
+    const { ownerId } = ownerScope
     const { name, maxBudget } = await request.json()
 
     if (!name || typeof name !== "string" || name.trim().length === 0) {
@@ -85,12 +112,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(token, { status: 201 })
   } catch (error) {
     console.error("[SERVER] Failed to create account token:", error)
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-        { status: 403 },
-      )
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/tokens", "POST")
     return NextResponse.json({ error: getErrorMessage(ERROR_CODES.INTERNAL_ERROR), code: ERROR_CODES.INTERNAL_ERROR }, { status: 500 })
   }
@@ -99,12 +122,23 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const ownerScope = await requireOwnerScope(userId, "token:revoke")
+    if (!ownerScope.ok) return ownerScope.response
+    const { ownerId } = ownerScope
     const { tokenId, action, name, balance } = await request.json()
 
     if (!tokenId || !action) {
       return NextResponse.json(
         { error: "Token ID and action are required", code: ERROR_CODES.MISSING_PARAMS },
         { status: 400 },
+      )
+    }
+
+    const existingToken = await assertOwnerToken(tokenId, ownerId)
+    if (!existingToken) {
+      return NextResponse.json(
+        { error: getErrorMessage(ERROR_CODES.AUTH_INVALID_TOKEN), code: ERROR_CODES.AUTH_INVALID_TOKEN },
+        { status: 404 },
       )
     }
 
@@ -115,10 +149,10 @@ export async function PUT(request: NextRequest) {
           { status: 400 },
         )
       }
-      const token = await updateTokenName(tokenId, name.trim(), userId)
+      const token = await updateTokenNameByOwner(tokenId, name.trim(), ownerId)
       return NextResponse.json(token)
     } else if (action === "regenerate") {
-      const token = await regenerateToken(tokenId, userId)
+      const token = await regenerateTokenByOwner(tokenId, ownerId)
       return NextResponse.json(token)
     } else if (action === "setBalance") {
       const balanceValue = parseFloat(balance)
@@ -141,12 +175,8 @@ export async function PUT(request: NextRequest) {
     }
   } catch (error) {
     console.error("[SERVER] Failed to update account token:", error)
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-        { status: 403 },
-      )
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/tokens", "PUT")
     return NextResponse.json({ error: getErrorMessage(ERROR_CODES.INTERNAL_ERROR), code: ERROR_CODES.INTERNAL_ERROR }, { status: 500 })
   }
@@ -155,6 +185,9 @@ export async function PUT(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const ownerScope = await requireOwnerScope(userId, "token:revoke")
+    if (!ownerScope.ok) return ownerScope.response
+    const { ownerId } = ownerScope
     const { tokenId } = await request.json()
 
     if (!tokenId) {
@@ -164,16 +197,20 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    await deleteToken(tokenId, userId)
+    const existingToken = await assertOwnerToken(tokenId, ownerId)
+    if (!existingToken) {
+      return NextResponse.json(
+        { error: getErrorMessage(ERROR_CODES.AUTH_INVALID_TOKEN), code: ERROR_CODES.AUTH_INVALID_TOKEN },
+        { status: 404 },
+      )
+    }
+
+    await deleteTokenByOwner(tokenId, ownerId)
     return new NextResponse(null, { status: 204 })
   } catch (error) {
     console.error("[SERVER] Failed to delete account token:", error)
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-        { status: 403 },
-      )
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/tokens", "DELETE")
     return NextResponse.json({ error: getErrorMessage(ERROR_CODES.INTERNAL_ERROR), code: ERROR_CODES.INTERNAL_ERROR }, { status: 500 })
   }

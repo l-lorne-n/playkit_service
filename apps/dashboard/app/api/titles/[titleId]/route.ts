@@ -1,10 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { getTitleWithGames, updateTitle, deleteTitle, isTitleOwner } from "@playkit/db"
+import { deleteTitle, getGameMembership, getTitleWithGames, updateTitle } from "@playkit/db"
+import { hasScope } from "@playkit/auth/scopes"
 import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { moderateText } from "@/lib/moderation"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
+import { gateTitleAccess } from "@/app/api/_lib/title-gate"
+import { authErrorResponse } from "@/utils/access"
 
 /**
  * GET /api/titles/[titleId]
@@ -15,36 +18,46 @@ export async function GET(
   { params }: { params: Promise<{ titleId: string }> }
 ) {
   try {
-    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
-    const { ownerId } = await getOwnerContext()
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { titleId } = await params
 
-    // Verify ownership
-    const isOwner = await isTitleOwner(titleId, ownerId)
-    if (!isOwner) {
-      return NextResponse.json({ error: "Title not found" }, { status: 404 })
-    }
+    const gate = await gateTitleAccess({
+      titleId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "game:read",
+    })
+    if (!gate.ok) return gate.response
 
     // Get title with games
     const title = await getTitleWithGames(titleId)
     if (!title) {
       return NextResponse.json({ error: "Title not found" }, { status: 404 })
     }
+    const titleWithGames = title as unknown as {
+      games?: Array<{ id: string } & Record<string, unknown>>
+    }
+    const canReadAll = gate.platformAdmin || hasScope({ userId, orgRole }, "game:read")
+    if (!canReadAll && Array.isArray(titleWithGames.games)) {
+      const visibleGames = await Promise.all(
+        titleWithGames.games.map(async (game) => {
+          const gameRole = await getGameMembership(game.id, userId)
+          return hasScope({ userId, orgRole, gameRole }, "game:read", { gameId: game.id })
+            ? game
+            : null
+        }),
+      )
+      titleWithGames.games = visibleGames.filter((game) => game !== null)
+    }
 
     return NextResponse.json(title)
   } catch (error) {
     console.error("[SERVER] Failed to fetch title:", error)
-    if (error instanceof Error) {
-      if (error.message === "Unauthorized") {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      }
-      if (error.message === "Insufficient permissions") {
-        return NextResponse.json(
-          { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-          { status: 403 }
-        )
-      }
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/titles/[titleId]", "GET")
     return NextResponse.json(
       { error: "Failed to fetch title", code: "FAILED_TO_FETCH_TITLE" },
@@ -62,15 +75,19 @@ export async function PATCH(
   { params }: { params: Promise<{ titleId: string }> }
 ) {
   try {
-    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
-    const { ownerId } = await getOwnerContext()
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { titleId } = await params
 
-    // Verify ownership
-    const isOwner = await isTitleOwner(titleId, ownerId)
-    if (!isOwner) {
-      return NextResponse.json({ error: "Title not found" }, { status: 404 })
-    }
+    const gate = await gateTitleAccess({
+      titleId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "org:manage",
+    })
+    if (!gate.ok) return gate.response
 
     const body = await request.json()
     const {
@@ -114,16 +131,9 @@ export async function PATCH(
     return NextResponse.json(updatedTitle)
   } catch (error) {
     console.error("[SERVER] Failed to update title:", error)
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     if (error instanceof Error) {
-      if (error.message === "Unauthorized") {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      }
-      if (error.message === "Insufficient permissions") {
-        return NextResponse.json(
-          { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-          { status: 403 }
-        )
-      }
       if (error.message === "Title not found") {
         return NextResponse.json({ error: "Title not found" }, { status: 404 })
       }
@@ -145,15 +155,19 @@ export async function DELETE(
   { params }: { params: Promise<{ titleId: string }> }
 ) {
   try {
-    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
-    const { ownerId } = await getOwnerContext()
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { titleId } = await params
 
-    // Verify ownership
-    const isOwner = await isTitleOwner(titleId, ownerId)
-    if (!isOwner) {
-      return NextResponse.json({ error: "Title not found" }, { status: 404 })
-    }
+    const gate = await gateTitleAccess({
+      titleId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "org:manage",
+    })
+    if (!gate.ok) return gate.response
 
     // Check if title has games - prevent deletion if it does
     const title = await getTitleWithGames(titleId)
@@ -170,17 +184,8 @@ export async function DELETE(
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("[SERVER] Failed to delete title:", error)
-    if (error instanceof Error) {
-      if (error.message === "Unauthorized") {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      }
-      if (error.message === "Insufficient permissions") {
-        return NextResponse.json(
-          { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-          { status: 403 }
-        )
-      }
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/titles/[titleId]", "DELETE")
     return NextResponse.json(
       { error: "Failed to delete title", code: "FAILED_TO_DELETE_TITLE" },

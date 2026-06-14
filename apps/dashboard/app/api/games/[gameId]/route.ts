@@ -12,6 +12,7 @@ import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { moderateText } from "@/lib/moderation"
 import { captureApiError } from "@playkit/common/sentry"
 import { getOwnerContext } from "@/utils/owner"
+import { authErrorResponse } from "@/utils/access"
 
 interface RouteParams {
   params: Promise<{ gameId: string }>
@@ -108,13 +109,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json(updatedGame)
   } catch (error) {
     console.error("[SERVER] Failed to update game:", error)
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/games/[gameId]", "PUT")
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-        { status: 403 },
-      )
-    }
     return NextResponse.json(
       { error: getErrorMessage(ERROR_CODES.FAILED_TO_UPDATE_GAME), code: ERROR_CODES.FAILED_TO_UPDATE_GAME },
       { status: 500 },
@@ -175,14 +172,10 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("[SERVER] Failed to delete game:", error)
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/games/[gameId]", "DELETE")
 
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-        { status: 403 },
-      )
-    }
     if (error instanceof Error && error.message.includes("Cannot delete suspended game")) {
       return NextResponse.json(
         { error: getErrorMessage(ERROR_CODES.GAME_SUSPENDED), code: ERROR_CODES.GAME_SUSPENDED },

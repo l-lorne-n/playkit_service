@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { requirePlatformRole } from "@/utils/roles"
-import { getOwnerContext } from "@/utils/owner"
-import { gateGameAccess } from "@/app/api/_lib/game-gate"
+import { requireGameAccess, toAccessResponse } from "@/utils/access"
 import {
   ensureGameCurrencyConfig,
   updateGameCurrencyConfig,
@@ -19,25 +17,10 @@ export async function GET(
   context: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    const { userId, userRole } = await requirePlatformRole([
-      "developer",
-      "maintainer",
-      "administrator",
-      "super_admin",
-      "creator",
-    ])
-    const { ownerId, orgRole } = await getOwnerContext()
     const { gameId } = await context.params
 
-    const g = await gateGameAccess({
-      gameId,
-      userId,
-      userRole,
-      ownerId,
-      orgRole,
-      scope: "game:read",
-    })
-    if (!g.ok) return g.response
+    const g = await requireGameAccess(gameId, "game:read")
+    if (!g.ok) return toAccessResponse(g)
 
     const config = await ensureGameCurrencyConfig(gameId)
 
@@ -67,27 +50,13 @@ export async function PATCH(
   context: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    const { userId, userRole } = await requirePlatformRole([
-      "developer",
-      "maintainer",
-      "administrator",
-      "super_admin",
-      "creator",
-    ])
-    const { ownerId, orgRole } = await getOwnerContext()
     const { gameId } = await context.params
     const body = await request.json()
 
-    const g = await gateGameAccess({
-      gameId,
-      userId,
-      userRole,
-      ownerId,
-      orgRole,
-      scope: "game:edit",
+    const g = await requireGameAccess(gameId, "game:edit", {
       requireModifiable: true,
     })
-    if (!g.ok) return g.response
+    if (!g.ok) return toAccessResponse(g)
 
     // For standalone games, ignore usd_to_display_rate modifications
     const isStandalone = !g.game.channel_type || g.game.channel_type === "standalone"

@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server"
-import {
-  getGameMembership,
-  getGamesByTitle,
-  getTitleById,
-  type Title,
-} from "@playkit/db"
-import { hasScope, type Scope } from "@playkit/auth/scopes"
-import { isPlatformAdmin } from "./game-gate"
+import { type Title } from "@playkit/db"
+import { type Scope } from "@playkit/auth/scopes"
+import { requireTitleAccess, toAccessResponse } from "@/utils/access"
 
-function titleNotFoundResponse() {
-  return NextResponse.json({ error: "Title not found" }, { status: 404 })
-}
+/**
+ * Thin wrapper over the central confirmer in `@/utils/access`.
+ *
+ * Delegates to {@link requireTitleAccess} so per-title gating runs through one
+ * engine, while keeping the original `{ ok, title, platformAdmin } | { ok,
+ * response }` shape so existing callers stay unchanged. `platformRoles: null`
+ * keeps the platform-role floor the caller's responsibility (preserving the
+ * original behaviour).
+ *
+ * New code should prefer calling {@link requireTitleAccess} directly.
+ */
 
 export type TitleGateOk = {
   ok: true
@@ -28,40 +31,9 @@ export async function gateTitleAccess(args: {
   orgRole: string | null
   scope: Scope
 }): Promise<TitleGateOk | TitleGateFail> {
-  const platformAdmin = isPlatformAdmin(args.userRole)
-  const title = await getTitleById(args.titleId)
-
-  if (!title) return { ok: false, response: titleNotFoundResponse() }
-  if (!platformAdmin && title.owner_id !== args.ownerId) {
-    return { ok: false, response: titleNotFoundResponse() }
-  }
-
-  if (platformAdmin) {
-    return { ok: true, title, platformAdmin }
-  }
-
-  if (
-    hasScope(
-      { userId: args.userId, orgRole: args.orgRole, gameRole: null },
-      args.scope,
-    )
-  ) {
-    return { ok: true, title, platformAdmin }
-  }
-
-  const games = await getGamesByTitle(args.titleId)
-  for (const game of games) {
-    const gameRole = await getGameMembership(game.id, args.userId)
-    if (
-      hasScope(
-        { userId: args.userId, orgRole: args.orgRole, gameRole },
-        args.scope,
-        { gameId: game.id },
-      )
-    ) {
-      return { ok: true, title, platformAdmin }
-    }
-  }
-
-  return { ok: false, response: titleNotFoundResponse() }
+  const result = await requireTitleAccess(args.titleId, args.scope, {
+    platformRoles: null,
+  })
+  if (!result.ok) return { ok: false, response: toAccessResponse(result) }
+  return { ok: true, title: result.title, platformAdmin: result.platformAdmin }
 }
