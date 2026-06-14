@@ -39,7 +39,9 @@ export type WalletSpendByModel = {
 }
 
 export type WalletBundle = {
+  ownerId: string
   userId: string
+  isOrganization: boolean
   summary: WalletSummary
   availableGifts: AvailableGift[]
   recharges: RechargeRow[]

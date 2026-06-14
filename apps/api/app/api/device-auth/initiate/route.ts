@@ -146,7 +146,7 @@ export async function POST(request: NextRequest) {
             'auto_consent',  // 特殊标记，表示非用户创建
             'auto_consent',
             requestedScopes,
-            undefined,
+            game?.owner_id,
             undefined,
             client_id
           )

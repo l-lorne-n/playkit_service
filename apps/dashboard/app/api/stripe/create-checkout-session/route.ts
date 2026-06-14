@@ -1,19 +1,19 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
 import { getStripeInstance, CREDIT_PACKAGES } from "@/lib/stripe"
 import { getAvailablePromotionsForUser, calculatePromotionDiscount } from "@playkit/db/operations/developer-billing"
 import { db } from "@playkit/db"
 import { pending_payments } from "@playkit/db/schema"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { capturePaymentError } from "@playkit/common/sentry"
+import { requireWalletScope } from "@/utils/wallet-scope"
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
-
-    if (!userId) {
-      return NextResponse.json({ error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED }, { status: 401 })
+    const scope = await requireWalletScope("wallet:manage")
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.message, code: scope.code }, { status: scope.status })
     }
+    const { ownerId, userId } = scope.ctx
 
     const { packageId, customAmount, promotionId } = await request.json()
 
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     if (promotionId) {
       // 获取用户可用的充值活动
-      const availablePromotions = await getAvailablePromotionsForUser(userId, selectedPackage.credits)
+      const availablePromotions = await getAvailablePromotionsForUser(ownerId, selectedPackage.credits)
       promotion = availablePromotions.find(p => p.id === promotionId)
 
       if (promotion) {
@@ -83,45 +83,46 @@ export async function POST(request: NextRequest) {
 
     console.log("Creating checkout session with URLs:", { successUrl, cancelUrl })
 
-// 统一以 USD 收款；支付方式由 Stripe 动态支付方式（Dashboard 配置）按客户呈现。
-const session = await stripe.checkout.sessions.create({
-  line_items: [
-    {
-      price_data: {
-        currency: "usd",
-        product_data: {
-          name: promotion
-            ? `${selectedPackage.name} (${promotion.display_name})`
-            : selectedPackage.name,
-          description: promotion
-            ? `${selectedPackage.description || `开发者账户充值 ${selectedPackage.name}`} - 优惠$${discountAmount.toFixed(2)}`
-            : selectedPackage.description || `开发者账户充值 ${selectedPackage.name}`,
+    // 统一以 USD 收款；支付方式由 Stripe 动态支付方式（Dashboard 配置）按客户呈现。
+    const session = await stripe.checkout.sessions.create({
+      line_items: [
+        {
+          price_data: {
+            currency: "usd",
+            product_data: {
+              name: promotion
+                ? `${selectedPackage.name} (${promotion.display_name})`
+                : selectedPackage.name,
+              description: promotion
+                ? `${selectedPackage.description || `开发者账户充值 ${selectedPackage.name}`} - 优惠$${discountAmount.toFixed(2)}`
+                : selectedPackage.description || `开发者账户充值 ${selectedPackage.name}`,
+            },
+            unit_amount: finalPrice,
+          },
+          quantity: 1,
         },
-        unit_amount: finalPrice,
+      ],
+      mode: "payment",
+      success_url: successUrl,
+      cancel_url: cancelUrl,
+      metadata: {
+        ownerId,
+        actorUserId: userId,
+        packageId,
+        credits: finalCredits.toString(),
+        promotionId: promotion?.id || '',
+        originalAmount: selectedPackage.credits.toString(),
+        discountAmount: discountAmount.toString(),
+        finalAmount: (selectedPackage.credits - discountAmount).toString(),
       },
-      quantity: 1,
-    },
-  ],
-  mode: "payment",
-  success_url: successUrl,
-  cancel_url: cancelUrl,
-  metadata: {
-    userId,
-    packageId,
-    credits: finalCredits.toString(),
-    promotionId: promotion?.id || '',
-    originalAmount: selectedPackage.credits.toString(),
-    discountAmount: discountAmount.toString(),
-    finalAmount: (selectedPackage.credits - discountAmount).toString(),
-  },
-});
+    });
 
     // 💾 保存支付会话到数据库（防止webhook中metadata被篡改）
     const finalAmount = selectedPackage.credits - discountAmount
     try {
       await db.insert(pending_payments).values({
         session_id: session.id,
-        user_id: userId,
+        user_id: ownerId,
         account_type: 'developer',
         currency: 'usd',
         amount: finalAmount.toString(),
@@ -129,12 +130,17 @@ const session = await stripe.checkout.sessions.create({
         promotion_id: promotion?.id || null,
         original_amount: selectedPackage.credits.toString(),
         discount_amount: discountAmount.toString(),
+        metadata: {
+          owner_id: ownerId,
+          actor_user_id: userId,
+        },
       })
       console.log('Payment session saved to database:', session.id)
     } catch (dbError) {
       console.error('Failed to save payment session to database:', dbError)
       await capturePaymentError(dbError, "save_checkout_session", {
         userId,
+        ownerId,
         amount: finalAmount,
       })
       // 注意：即使数据库保存失败，仍然返回session（用户可以支付，但webhook会失败）

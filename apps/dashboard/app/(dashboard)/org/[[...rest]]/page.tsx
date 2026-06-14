@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import { requireDashboardAccess } from "@/utils/require-dashboard-access"
 import { clerkClient, currentUser } from "@clerk/nextjs/server"
 import { getOwnerContext } from "@/utils/owner"
-import { getGamesByOwner, getWallet } from "@playkit/db"
+import { getGamesByMember, getGamesByOwner, getWallet } from "@playkit/db"
+import { hasScope } from "@playkit/auth/scopes"
 import { OrgPageClient } from "../_components/org-page-client"
 
 export const metadata: Metadata = {
@@ -15,11 +16,19 @@ export default async function OrgPage() {
 
   const ctx = await getOwnerContext()
   const user = await currentUser()
+  const canListAllGames = !ctx.isOrganization || ctx.orgRole === "org:admin"
+  const canReadWallet = hasScope(
+    { userId: ctx.userId, orgRole: ctx.orgRole },
+    "wallet:read",
+  )
 
   // Fetch games count and wallet balance in parallel
   const [games, wallet] = await Promise.all([
-    getGamesByOwner(ctx.ownerId).catch(() => []),
-    getWallet(ctx.ownerId).catch(() => null),
+    (canListAllGames
+      ? getGamesByOwner(ctx.ownerId)
+      : getGamesByMember(ctx.userId, ctx.ownerId)
+    ).catch(() => []),
+    canReadWallet ? getWallet(ctx.ownerId).catch(() => null) : null,
   ])
 
   if (ctx.isOrganization && ctx.orgId) {

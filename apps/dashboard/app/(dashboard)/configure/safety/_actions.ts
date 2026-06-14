@@ -48,7 +48,7 @@ export async function updateInputModerationAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
   if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
@@ -88,7 +88,7 @@ export async function updateOutputModerationAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
   if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
@@ -132,7 +132,7 @@ export async function setBlockPlayerAccessAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
   if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")

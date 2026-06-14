@@ -23,7 +23,7 @@ import { captureAuthError } from "@playkit/common/sentry"
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    const { userId, orgId, orgRole } = await auth()
     if (!userId) {
       return NextResponse.json(
         { error: 'unauthorized', error_description: 'User not authenticated' },
@@ -83,14 +83,21 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         )
       }
-      const allowed = await canRequestDeveloperToken(userId, game_id)
+      const allowed = await canRequestDeveloperToken(userId, game_id, { ownerId: orgId || userId, orgRole })
       if (!allowed) {
         return NextResponse.json(
           { error: 'access_denied', error_description: 'You do not have developer access to this game' },
           { status: 403 }
         )
       }
-      token = await createDeveloperTokenWithExpiry(game_id, userId, 'device_auth', [session.scope], undefined, spendLimit)
+      const game = await getGameById(game_id)
+      if (!game) {
+        return NextResponse.json({ error: 'invalid_request', error_description: 'Game not found' }, { status: 404 })
+      }
+      if (game.is_suspended) {
+        return NextResponse.json({ error: 'access_denied', error_description: 'Game is suspended' }, { status: 403 })
+      }
+      token = await createDeveloperTokenWithExpiry(game_id, userId, 'device_auth', [session.scope], game.owner_id, spendLimit)
     } else {
       // The session is already bound to a game — the consent step must not
       // rebind it.
@@ -108,7 +115,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'access_denied', error_description: 'Game is suspended' }, { status: 403 })
       }
       if (session.scope === SCOPES.DEVELOPER_FULL) {
-        const allowed = await canRequestDeveloperToken(userId, game.id)
+        const allowed = await canRequestDeveloperToken(userId, game.id, { ownerId: orgId || userId, orgRole })
         if (!allowed) {
           return NextResponse.json(
             { error: 'access_denied', error_description: 'You do not have developer access to this game' },
@@ -119,7 +126,7 @@ export async function POST(request: NextRequest) {
 
       const tokenType = getTokenTypeForScope(session.scope)
       if (tokenType === 'developer') {
-        token = await createDeveloperTokenWithExpiry(session.game_id!, userId, 'device_auth', [session.scope], undefined, spendLimit)
+        token = await createDeveloperTokenWithExpiry(session.game_id!, userId, 'device_auth', [session.scope], game.owner_id, spendLimit)
       } else {
         token = await createPlayerToken(session.game_id!, userId, 'device_auth', [session.scope], undefined, spendLimit)
       }

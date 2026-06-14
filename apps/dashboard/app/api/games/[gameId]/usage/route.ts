@@ -1,40 +1,34 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
-import { db, games, model_usage } from "@playkit/db"
+import { db, model_usage } from "@playkit/db"
 import { sql, eq, and, desc, like, notLike } from "@playkit/db/orm"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 import { getOwnerContext } from "@/utils/owner"
+import { requirePlatformRole } from "@/utils/roles"
+import { gateGameAccess } from "@/app/api/_lib/game-gate"
 
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    const { userId } = await auth()
-    if (!userId) {
-      return NextResponse.json({ error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED }, { status: 401 })
-    }
-
-    // Get owner context (organization or personal workspace)
-    const { ownerId } = await getOwnerContext()
-
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { gameId } = await context.params
+    const gate = await gateGameAccess({
+      gameId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "spend:read",
+    })
+    if (!gate.ok) return gate.response
+
     const searchParams = request.nextUrl.searchParams
     const limit = parseInt(searchParams.get("limit") || "10")
     const offset = parseInt(searchParams.get("offset") || "0")
     const userType = searchParams.get("userType") as "developer" | "player" | null
-
-    // Verify the owner has access to the game
-    const game = await db
-      .select({ id: games.id })
-      .from(games)
-      .where(sql`${games.id} = ${gameId} AND ${games.owner_id} = ${ownerId}`)
-      .limit(1)
-
-    if (game.length === 0) {
-      return NextResponse.json({ error: getErrorMessage(ERROR_CODES.GAME_NOT_FOUND), code: ERROR_CODES.GAME_NOT_FOUND }, { status: 404 })
-    }
 
     // Build where conditions based on userType filter
     // billed_to starting with "user_" indicates player usage

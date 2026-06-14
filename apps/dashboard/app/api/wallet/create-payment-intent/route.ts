@@ -10,7 +10,6 @@
  */
 
 import { type NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
 import { getStripeInstance } from "@/lib/stripe"
 import {
   validateRechargeAmount,
@@ -20,17 +19,18 @@ import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { capturePaymentError } from "@playkit/common/sentry"
 import { db } from "@playkit/db"
 import { pending_payments } from "@playkit/db/schema"
+import { requireWalletScope } from "@/utils/wallet-scope"
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
-
-    if (!userId) {
+    const scope = await requireWalletScope("wallet:manage")
+    if (!scope.ok) {
       return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED },
-        { status: 401 },
+        { error: scope.message, code: scope.code },
+        { status: scope.status },
       )
     }
+    const { ownerId, userId } = scope.ctx
 
     const { packageId, customAmount } = await request.json()
 
@@ -80,7 +80,8 @@ export async function POST(request: NextRequest) {
       currency: paymentCurrency,
       automatic_payment_methods: { enabled: true },
       metadata: {
-        user_id: userId,
+        owner_id: ownerId,
+        actor_user_id: userId,
         amount_usd: amountUsd.toString(),
         account_type: "unified",
         package_id: packageId,
@@ -96,18 +97,23 @@ export async function POST(request: NextRequest) {
     try {
       await db.insert(pending_payments).values({
         session_id: paymentIntent.id,
-        user_id: userId,
+        user_id: ownerId,
         account_type: "unified",
         currency: paymentCurrency,
         amount: paymentAmountDisplay.toString(),
         amount_usd: amountUsd.toString(),
         payment_intent: paymentIntent.id,
+        metadata: {
+          owner_id: ownerId,
+          actor_user_id: userId,
+        },
         status: "pending",
       })
     } catch (dbError) {
       console.error("[WALLET PAYMENT INTENT] Failed to save to database:", dbError)
       await capturePaymentError(dbError, "create_wallet_payment_intent", {
         userId,
+        ownerId,
         paymentIntentId: paymentIntent.id,
         amount: amountUsd,
       })

@@ -35,7 +35,7 @@ export async function setIncentivesAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel not found or access denied")
 
   if (ownership.channel.isSuspended) {

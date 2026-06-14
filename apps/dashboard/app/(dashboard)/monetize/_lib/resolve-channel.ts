@@ -1,6 +1,12 @@
 import "server-only"
 
-import { getGamesByOwner, type Game } from "@playkit/db"
+import {
+  getGameMembership,
+  getGamesByMember,
+  getGamesByOwner,
+  type Game,
+} from "@playkit/db"
+import { hasScope, type Scope } from "@playkit/auth/scopes"
 import { getOwnerContext } from "@/utils/owner"
 
 export type ChannelSummary = {
@@ -22,6 +28,11 @@ export type ChannelScope = {
   channels: ChannelSummary[]
   currentChannelId: string | null
   current: ChannelSummary | null
+}
+
+export type ChannelAccessOptions = {
+  scope?: Scope
+  tokenCreatedBy?: string | null
 }
 
 function toSummary(g: Game): ChannelSummary {
@@ -49,9 +60,13 @@ function toSummary(g: Game): ChannelSummary {
 export async function resolveChannelScope(
   searchChannelId: string | null | undefined,
 ): Promise<ChannelScope> {
-  const { ownerId, userId, isOrganization } = await getOwnerContext()
+  const { ownerId, userId, orgRole, isOrganization } = await getOwnerContext()
 
-  const games = await getGamesByOwner(ownerId).catch(() => [])
+  const canListAllGames = !isOrganization || orgRole === "org:admin"
+  const games = await (canListAllGames
+    ? getGamesByOwner(ownerId)
+    : getGamesByMember(userId, ownerId)
+  ).catch(() => [])
   const channels = games.map(toSummary)
 
   let currentChannelId: string | null = null
@@ -81,10 +96,26 @@ export async function resolveChannelScope(
  */
 export async function assertChannelOwnership(
   channelId: string,
-): Promise<{ ownerId: string; userId: string; channel: ChannelSummary } | null> {
-  const { ownerId, userId } = await getOwnerContext()
-  const games = await getGamesByOwner(ownerId).catch(() => [])
+  options: ChannelAccessOptions = {},
+): Promise<{ ownerId: string; userId: string; orgRole: string | null; channel: ChannelSummary } | null> {
+  const { ownerId, userId, orgRole, isOrganization } = await getOwnerContext()
+  const canListAllGames = !isOrganization || orgRole === "org:admin"
+  const games = await (canListAllGames
+    ? getGamesByOwner(ownerId)
+    : getGamesByMember(userId, ownerId)
+  ).catch(() => [])
   const match = games.find((g) => g.id === channelId)
   if (!match) return null
-  return { ownerId, userId, channel: toSummary(match) }
+
+  if (options.scope) {
+    const gameRole = await getGameMembership(channelId, userId)
+    const allowed = hasScope(
+      { userId, orgRole, gameRole },
+      options.scope,
+      { gameId: channelId, tokenCreatedBy: options.tokenCreatedBy },
+    )
+    if (!allowed) return null
+  }
+
+  return { ownerId, userId, orgRole, channel: toSummary(match) }
 }
