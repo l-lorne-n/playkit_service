@@ -648,8 +648,7 @@
         "configure": {
           "auth": "Keys & Auth",
           "safety": "Content Safety",
-          "notifications": "Notifications",
-          "byok": "Provider Keys"
+          "notifications": "Notifications"
         },
         "monetize": {
           "mode": "Billing Mode",
@@ -671,7 +670,8 @@
         "account": {
           "wallet": "My Wallet",
           "org": "Organization",
-          "settings": "Account Settings"
+          "settings": "Account Settings",
+          "byok": "Provider Keys"
         }
       },
       "palette": {

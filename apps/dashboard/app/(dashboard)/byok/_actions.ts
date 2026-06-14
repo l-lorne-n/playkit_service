@@ -30,7 +30,7 @@ async function requireManage() {
 }
 
 function revalidate() {
-  revalidatePath("/configure/byok")
+  revalidatePath("/byok")
 }
 
 export async function setByokKeyAction(

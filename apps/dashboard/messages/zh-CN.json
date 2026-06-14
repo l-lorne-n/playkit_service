@@ -648,8 +648,7 @@
         "configure": {
           "auth": "密钥与鉴权",
           "safety": "内容安全",
-          "notifications": "通知",
-          "byok": "供应商密钥"
+          "notifications": "通知"
         },
         "monetize": {
           "mode": "付费模式",
@@ -671,7 +670,8 @@
         "account": {
           "wallet": "我的钱包",
           "org": "组织",
-          "settings": "账户设置"
+          "settings": "账户设置",
+          "byok": "供应商密钥"
         }
       },
       "palette": {

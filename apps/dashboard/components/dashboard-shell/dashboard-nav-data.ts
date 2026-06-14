@@ -139,7 +139,6 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { href: "/configure/auth", titleKey: "sidebar.configure.auth", icon: Key, requiresScope: true },
       { href: "/configure/safety", titleKey: "sidebar.configure.safety", icon: ShieldCheck, requiresScope: true },
       { href: "/configure/notifications", titleKey: "sidebar.configure.notifications", icon: Bell, requiresScope: true },
-      { href: "/configure/byok", titleKey: "sidebar.configure.byok", icon: KeyRound, requiresScope: true },
     ],
   },
   {
@@ -171,6 +170,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { href: "/tokens", titleKey: "sidebar.tokens", icon: Key },
       { href: "/sdk", titleKey: "sidebar.sdk", icon: FileCode },
       { href: "/wallet", titleKey: "sidebar.account.wallet", icon: Wallet },
+      { href: "/byok", titleKey: "sidebar.account.byok", icon: KeyRound },
     ],
   },
 ]

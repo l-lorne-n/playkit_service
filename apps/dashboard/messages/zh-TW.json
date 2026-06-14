@@ -731,8 +731,7 @@
         "configure": {
           "auth": "金鑰與驗證",
           "safety": "內容安全",
-          "notifications": "通知",
-          "byok": "供應商金鑰"
+          "notifications": "通知"
         },
         "monetize": {
           "mode": "付費模式",
@@ -754,7 +753,8 @@
         "account": {
           "wallet": "我的錢包",
           "org": "組織",
-          "settings": "帳號設定"
+          "settings": "帳號設定",
+          "byok": "供應商金鑰"
         }
       },
       "palette": {
