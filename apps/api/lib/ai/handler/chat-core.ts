@@ -372,6 +372,8 @@ export async function handleChatRequest(
   }
 
   // ========== 7. Transform and filter valid messages ==========
+  // System-message ordering is normalized per-template at dispatch time via
+  // orderMessagesForTemplate (some providers reject non-leading system messages).
   const { validMessages, transformationsApplied, invalidParts, invalidMessages: filteredInvalidMessages } =
     filterValidMessages(messages)
 
@@ -511,8 +513,22 @@ function isNativeAnthropicTemplate(template: PlatformModelTemplate): boolean {
   return template.sdk_type === "anthropic" || template.provider === "anthropic"
 }
 
+// Gemini via @ai-sdk/google (incl. aggregators like 302ai/jiekou serving it under
+// sdkType "google") rejects any non-leading system message: "system messages are
+// only supported at the beginning of the conversation".
+function isNativeGoogleTemplate(template: PlatformModelTemplate): boolean {
+  return template.sdk_type === "google" || template.provider === "google"
+}
+
+// Providers whose native APIs require all system messages to lead the conversation.
+// OpenAI-compatible providers tolerate mid-conversation system turns, so leave them
+// untouched (reordering would needlessly move a trailing instruction).
+function requiresLeadingSystemMessages(template: PlatformModelTemplate): boolean {
+  return isNativeAnthropicTemplate(template) || isNativeGoogleTemplate(template)
+}
+
 function orderMessagesForTemplate(messages: any[], template: PlatformModelTemplate): any[] {
-  if (!isNativeAnthropicTemplate(template)) {
+  if (!requiresLeadingSystemMessages(template)) {
     return messages
   }
 
@@ -632,6 +648,11 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
       const aiParams: any = {
         model: configuredModel,
         messages: aiMessages,
+        // We own cross-provider failover (the allTemplates loop), so the AI SDK's
+        // default of 2 same-provider retries just multiplies latency when a binding
+        // is down — e.g. a 500 MODEL_NOT_AVAILABLE burned 3 attempts (~6s) before
+        // failing over. One retry still absorbs a true transient blip.
+        maxRetries: 1,
         experimental_telemetry: {
           isEnabled: true,
           functionId: `chat/${model}`,
@@ -810,6 +831,9 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
       model: configuredModel,
       messages: aiMessages,
       abortSignal,
+      // Failover across providers is handled by executeWithFailoverWrapper; cap the
+      // AI SDK's own same-provider retries so a down binding fails over fast.
+      maxRetries: 1,
       experimental_telemetry: {
         isEnabled: true,
         functionId: `chat/${model}`,
