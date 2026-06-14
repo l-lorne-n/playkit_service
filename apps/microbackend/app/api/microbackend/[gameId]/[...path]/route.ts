@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { verifyBearerToken } from "@/lib/auth/token-middleware"
+import { canRequestDeveloperToken } from "@playkit/db"
 import { createCorsHeaders, handleCorsOptions } from "@/lib/cors"
 import { loadWorkflow } from "@/lib/microbackend/engine/workflow-loader"
 import { executeWorkflow } from "@/lib/microbackend/engine/workflow-executor"
@@ -100,7 +101,22 @@ async function handleMicrobackendRequest(
         )
       }
       userId = authResult.userId ?? ''
-      tokenType = authResult.token?.token_type === 'player' ? 'player' : 'developer'
+
+      // Close the cross-game gap: a game-bound token must match THIS game.
+      // (A Clerk JWT or a global token carries no game binding and is allowed.)
+      const tok = authResult.token
+      if (tok && tok.type !== 'jwt' && tok.game_id != null && tok.game_id !== gameId) {
+        return NextResponse.json(
+          { success: false, error: { code: 'TOKEN_GAME_MISMATCH', message: 'Token is not authorized for this game' } },
+          { status: 403, headers: corsHeaders }
+        )
+      }
+
+      // Developer-context iff the caller owns/collaborates on THIS game — drives
+      // the billing node's charge target (developer → owner wallet, player →
+      // caller wallet). Derived from ownership, not token_type, so a global key
+      // only counts as developer for games it actually owns.
+      tokenType = (await canRequestDeveloperToken(userId, gameId)) ? 'developer' : 'player'
     }
 
     // 5. Rate limiting

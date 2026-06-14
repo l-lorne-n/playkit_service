@@ -57,11 +57,18 @@ export async function POST(
     const { gameId } = await context.params
     const token = authResult.token
 
-    // 2. Verify game access
+    // 2. Verify game access. Real-money path: require a token bound to THIS
+    // game — reject global/JWT credentials.
     const gameAccess = verifyGameAccess(token, gameId)
     if (!gameAccess.allowed) {
       return NextResponse.json(
         { error: gameAccess.error },
+        { status: 403 }
+      )
+    }
+    if (token?.type === 'jwt' || token.game_id == null || token.game_id !== gameId) {
+      return NextResponse.json(
+        { error: "Steam purchases require a game-bound token" },
         { status: 403 }
       )
     }
@@ -128,8 +135,10 @@ export async function POST(
       )
     }
 
-    // 7. Determine if sandbox mode
-    const useSandbox = token.token_type === 'developer'
+    // 7. Sandbox vs production is read from the transaction (decided + persisted
+    // at initiate), NOT recomputed from the current caller — this closes the
+    // initiate-as-X / finalize-as-Y mismatch that could fabricate/destroy money.
+    const useSandbox = txn.is_sandbox
 
     // 8. Call Steam FinalizeTxn
     const steamClient = createSteamClient({

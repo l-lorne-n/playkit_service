@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { verifyBearerToken, createAuthErrorResponse } from "@/lib/auth/token-middleware"
 import { handleCorsOptions, addCorsHeaders } from "@/lib/cors"
+import { tokenKind } from "@playkit/auth/scopes"
 
 /**
  * Lightweight token verification endpoint
@@ -30,12 +31,11 @@ export async function GET(request: NextRequest) {
     const userId = authResult.userId!
     const token = authResult.token
 
-    // Determine token type
+    // Determine token type from scopes/prefix (never token_type). A DB token
+    // row has an id; a Clerk JWT is { type: 'jwt', payload }.
     let tokenType: 'player' | 'developer' | 'jwt' = 'jwt'
-    if (token?.token_type === 'developer') {
-      tokenType = 'developer'
-    } else if (token?.token_type === 'player') {
-      tokenType = 'player'
+    if (token && token.type !== 'jwt' && token.id) {
+      tokenType = tokenKind(token)
     }
 
     // Build minimal response

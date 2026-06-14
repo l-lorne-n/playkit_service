@@ -4,9 +4,9 @@
  * Determines billing context (who pays, overdraft limit) without querying DB.
  * Actual balance checking is now handled by Redis Lua in balance-gate.ts.
  *
- * ## Overdraft rules
+ * ## Overdraft rules (keyed on billing target + wallet owner, never token type)
  * - Organization wallets (org_xxx): max_overdraft_usd (default $10, configurable)
- * - Developer context (developer token): max_overdraft_usd (default $10)
+ * - Developer-billed context (game.billing_to=developer): default $10
  * - Player wallets: Fixed $1
  */
 
@@ -34,7 +34,7 @@ export type WalletValidationResult = WalletValidationSuccess | WalletValidationF
 
 /**
  * Determine wallet billing context for the request.
- * No DB or Redis calls — pure logic based on game config and token type.
+ * No DB or Redis calls — pure logic based on game config and wallet owner.
  * Balance checking is deferred to Redis Lua pre-deduct in chat-core.ts.
  */
 export async function validateWallet(
@@ -52,7 +52,10 @@ export async function validateWallet(
     ? (game?.owner_id ?? token.user_uuid)
     : token.user_uuid
 
-  const isDeveloperContext = token.token_type === 'developer' || effectiveBillingTo === 'developer'
+  // Overdraft tier follows the charged wallet, not the token type. The charged
+  // wallet is only ever an org_/owner wallet under developer billing; a player
+  // pays their own personal wallet → $1.
+  const isDeveloperContext = effectiveBillingTo === 'developer' || walletUserId.startsWith('org_')
 
   // Determine overdraft limit based on context
   const overdraftLimit = isDeveloperContext

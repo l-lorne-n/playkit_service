@@ -48,6 +48,9 @@ export interface SteamTransaction {
   items: any | null
   error_message: string | null
 
+  /** Sandbox (test) vs production purchase — decided at initiate, read at finalize. */
+  is_sandbox: boolean
+
   created_at: string
   updated_at: string
 }
@@ -60,6 +63,7 @@ export interface CreateSteamTransactionInput {
   amount_cents: number
   currency: string
   items?: any
+  is_sandbox?: boolean
 }
 
 export interface UpdateSteamTransactionInput {
@@ -99,6 +103,7 @@ export async function createSteamTransaction(
         currency: input.currency,
         status: 'pending',
         items: input.items ? input.items : null,
+        is_sandbox: input.is_sandbox ?? false,
         initiated_at: sql`CURRENT_TIMESTAMP`,
       })
       .returning()
@@ -362,6 +367,7 @@ function parseSteamTransaction(row: Record<string, unknown>): SteamTransaction {
     refunded_at: row.refunded_at ? String(row.refunded_at) : null,
     items: row.items || null,
     error_message: row.error_message ? String(row.error_message) : null,
+    is_sandbox: Boolean(row.is_sandbox),
     created_at: String(row.created_at),
     updated_at: String(row.updated_at)
   }

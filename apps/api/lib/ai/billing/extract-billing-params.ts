@@ -71,20 +71,25 @@ export function extractPricing(template: PlatformModelTemplate): PricingInfo {
  */
 export function extractBilling(game: Game | null, token: Token): BillingTarget {
   const billingTo = (game?.billing_to || "developer") as "player" | "developer"
-  const isDeveloperToken = token.token_type === "developer"
+  const ownerId = game?.owner_id ?? token.user_uuid
 
   // 折扣率必须是有限正数：负值或 NaN 会让成本变成负数（变相充值）
   const rawDiscount = Number(game?.discount_rate)
   const discountRate = Number.isFinite(rawDiscount) && rawDiscount > 0 ? rawDiscount : 1.0
 
+  // Overdraft tier follows the CHARGED wallet, not the token type: developer
+  // billing (owner/org wallet) or an org_ wallet gets the higher tier; a player
+  // paying their own personal wallet gets the $1 tier.
+  const chargedWalletOwner = billingTo === "developer" ? ownerId : token.user_uuid
+
   return {
     billingTo,
     playerId: token.user_uuid,
-    ownerId: game?.owner_id ?? token.user_uuid,
+    ownerId,
     gameId: game?.id || null,
     channelType: (game as any)?.channel_type || null,
     discountRate,
-    isDeveloperContext: isDeveloperToken || billingTo === "developer",
+    isDeveloperContext: billingTo === "developer" || chargedWalletOwner.startsWith("org_"),
   }
 }
 

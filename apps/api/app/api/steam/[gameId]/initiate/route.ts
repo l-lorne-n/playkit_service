@@ -15,6 +15,7 @@ import { getIapProductBySku, getIapProducts } from "@playkit/db"
 import { createSteamTransaction } from "@playkit/db"
 import { createSteamClient, generateSteamOrderId, SteamTxnItem } from "@/lib/steam/microtxn"
 import { captureApiError } from "@playkit/common/sentry"
+import { tokenKind } from "@playkit/auth/scopes"
 
 interface InitiateRequest {
   steamId: string            // Player's Steam64 ID
@@ -25,6 +26,7 @@ interface InitiateRequest {
   }>
   currency?: string          // Currency code (default: USD)
   language?: string          // Display language (default: en)
+  sandbox?: boolean          // Force sandbox/production; defaults by key kind
 }
 
 export async function POST(
@@ -44,11 +46,19 @@ export async function POST(
     const { gameId } = await context.params
     const token = authResult.token
 
-    // 2. Verify game access
+    // 2. Verify game access. Real-money path: require a token bound to THIS
+    // game — reject global/JWT credentials so a global key can't drive a charge
+    // against an arbitrary game's owner.
     const gameAccess = verifyGameAccess(token, gameId)
     if (!gameAccess.allowed) {
       return NextResponse.json(
         { error: gameAccess.error },
+        { status: 403 }
+      )
+    }
+    if (token?.type === 'jwt' || token.game_id == null || token.game_id !== gameId) {
+      return NextResponse.json(
+        { error: "Steam purchases require a game-bound token" },
         { status: 403 }
       )
     }
@@ -142,8 +152,11 @@ export async function POST(
       })
     }
 
-    // 8. Determine if sandbox mode
-    const useSandbox = token.token_type === 'developer'
+    // 8. Determine sandbox vs production. Sandbox is an explicit, auditable
+    // property of the transaction — not "who is calling". Default: a dev-scope
+    // key (game:edit) tests in sandbox; a player key transacts in production.
+    // An explicit request flag overrides.
+    const useSandbox = body.sandbox ?? (tokenKind(token) === 'developer')
 
     // 9. Generate order ID
     const orderId = generateSteamOrderId()
@@ -178,7 +191,8 @@ export async function POST(
       user_id: authResult.userId,
       amount_cents: totalCents,
       currency: body.currency || 'USD',
-      items: itemsToProcess
+      items: itemsToProcess,
+      is_sandbox: useSandbox
     })
 
     // 12. Return result

@@ -9,6 +9,7 @@ import { ensureChannelWallet, getChannelWallet } from "@playkit/db"
 import { getGameCurrencyConfig, usdToDisplayAmountSync } from "@playkit/db"
 import { checkAndGrantAllBonuses, type BonusGrantResult } from "@playkit/db"
 import { getTokenBalance } from "@playkit/db"
+import { tokenAllows, SCOPES } from "@playkit/auth/scopes"
 
 const clerkClient = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY,
@@ -33,8 +34,12 @@ export async function GET(request: NextRequest) {
     const userId = authResult.userId!
     const token = authResult.token
 
-    // 检查是否是 Developer Token
-    const isDeveloperToken = token?.token_type === 'developer'
+    // Developer-class key = carries game:edit (developer:full), derived from
+    // scopes/prefix, never token_type. A Clerk JWT is a player-context browser
+    // session. A player key (player:play) lacks game:edit → player context, even
+    // when the holder happens to own the game (no ownership reclassification).
+    const isJwt = token?.type === 'jwt'
+    const isDeveloperToken = !isJwt && !!token && tokenAllows(token, SCOPES.GAME_EDIT)
 
     // 根据 token 类型和渠道类型获取不同的余额信息
     let credits: number = 0
