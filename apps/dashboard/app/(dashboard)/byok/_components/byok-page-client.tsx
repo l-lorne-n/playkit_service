@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import {
   Button,
+  Card,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -81,7 +82,7 @@ export function ByokPageClient({ view }: { view: ByokView }) {
       </div>
 
       {!view.canManage && (
-        <div className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
+        <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
           {t("readonlyNotice")}
         </div>
       )}
@@ -91,7 +92,9 @@ export function ByokPageClient({ view }: { view: ByokView }) {
           <h2 className="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t("connectedSection")}
           </h2>
-          <div className="divide-y overflow-hidden rounded-xl border">{connected.map(Row)}</div>
+          <Card className="overflow-hidden">
+            <div className="divide-y">{connected.map(Row)}</div>
+          </Card>
         </section>
       )}
 
@@ -99,7 +102,9 @@ export function ByokPageClient({ view }: { view: ByokView }) {
         <h2 className="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {t("availableSection")}
         </h2>
-        <div className="divide-y overflow-hidden rounded-xl border">{available.map(Row)}</div>
+        <Card className="overflow-hidden">
+          <div className="divide-y">{available.map(Row)}</div>
+        </Card>
       </section>
 
       {target && (

@@ -1695,57 +1695,6 @@
           "warnHelp": "Return the response with a warning flag so the client can decide how to handle it."
         },
         "strategyLabel": "Response strategy"
-      },
-      "byok": {
-        "title": "AI Providers",
-        "subtitle": "Connect your own provider accounts. When connected, your games run that provider's models on your key instead of PlayKit's shared service.",
-        "readonlyNotice": "Only the workspace owner or an admin can connect providers.",
-        "connectedSection": "Connected",
-        "availableSection": "Available",
-        "statusConnected": "Connected",
-        "statusConnect": "Connect",
-        "connectTitle": "Connect {provider}",
-        "manageTitle": "{provider}",
-        "connectBlurb": "Paste your {provider} API key. Your games' {provider} requests will then run on your own account.",
-        "connectedBlurb": "Your games already use your own {provider} account. Replace the key or disconnect below.",
-        "findKey": "Where do I find my key?",
-        "apiKeyLabel": "API key",
-        "apiKeyPlaceholder": "Paste your key",
-        "encryptedNote": "Your key is encrypted and never shown again.",
-        "test": "Test",
-        "testing": "Testing…",
-        "testOk": "Your key works.",
-        "testInvalid": "That key wasn't accepted. Double-check it and try again.",
-        "testUnreachable": "Couldn't reach the provider. Try again in a moment.",
-        "connect": "Connect",
-        "connecting": "Connecting…",
-        "connected": "{provider} connected.",
-        "connectFailed": "Couldn't save your key. Try again.",
-        "replace": "Replace key",
-        "remove": "Disconnect",
-        "removed": "{provider} disconnected.",
-        "removeFailed": "Couldn't disconnect. Try again.",
-        "cancel": "Cancel",
-        "providers": {
-          "openai": {
-            "name": "OpenAI",
-            "models": "Powers GPT models"
-          },
-          "anthropic": {
-            "name": "Anthropic",
-            "models": "Powers Claude models"
-          },
-          "google": {
-            "name": "Google AI Studio",
-            "models": "Powers Gemini models"
-          },
-          "deepseek": {
-            "name": "DeepSeek",
-            "models": "Powers DeepSeek models"
-          }
-        },
-        "testNoBalance": "Your key works, but the account is out of credit.",
-        "testUnsupported": "We can't test this provider automatically right now."
       }
     },
     "support": {
@@ -2262,6 +2211,57 @@
         "conditionTrueLabel": "T",
         "conditionFalseLabel": "F"
       }
+    },
+    "byok": {
+      "title": "AI Providers",
+      "subtitle": "Connect your own provider accounts. When connected, your games run that provider's models on your key instead of PlayKit's shared service.",
+      "readonlyNotice": "Only the workspace owner or an admin can connect providers.",
+      "connectedSection": "Connected",
+      "availableSection": "Available",
+      "statusConnected": "Connected",
+      "statusConnect": "Connect",
+      "connectTitle": "Connect {provider}",
+      "manageTitle": "{provider}",
+      "connectBlurb": "Paste your {provider} API key. Your games' {provider} requests will then run on your own account.",
+      "connectedBlurb": "Your games already use your own {provider} account. Replace the key or disconnect below.",
+      "findKey": "Where do I find my key?",
+      "apiKeyLabel": "API key",
+      "apiKeyPlaceholder": "Paste your key",
+      "encryptedNote": "Your key is encrypted and never shown again.",
+      "test": "Test",
+      "testing": "Testing…",
+      "testOk": "Your key works.",
+      "testInvalid": "That key wasn't accepted. Double-check it and try again.",
+      "testUnreachable": "Couldn't reach the provider. Try again in a moment.",
+      "connect": "Connect",
+      "connecting": "Connecting…",
+      "connected": "{provider} connected.",
+      "connectFailed": "Couldn't save your key. Try again.",
+      "replace": "Replace key",
+      "remove": "Disconnect",
+      "removed": "{provider} disconnected.",
+      "removeFailed": "Couldn't disconnect. Try again.",
+      "cancel": "Cancel",
+      "providers": {
+        "openai": {
+          "name": "OpenAI",
+          "models": "Powers GPT models"
+        },
+        "anthropic": {
+          "name": "Anthropic",
+          "models": "Powers Claude models"
+        },
+        "google": {
+          "name": "Google AI Studio",
+          "models": "Powers Gemini models"
+        },
+        "deepseek": {
+          "name": "DeepSeek",
+          "models": "Powers DeepSeek models"
+        }
+      },
+      "testNoBalance": "Your key works, but the account is out of credit.",
+      "testUnsupported": "We can't test this provider automatically right now."
     }
   },
   "common": {
