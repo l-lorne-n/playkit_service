@@ -1,10 +1,11 @@
 /**
- * Internal: test whether a provider API key works, through our real serving code.
- * POST /api/internal/test-provider-key   { provider, apiKey } → { verdict }
+ * Service: test whether a provider API key works, through our real serving code.
+ * POST /api/service/test-provider-key   { provider, apiKey } → { verdict }
+ * Auth: Authorization: Bearer {MACHINE_VERIFICATION_TOKEN}
  *
  * Single source of truth for key testing — called server-to-server by the BYOK
- * studio-key test (dashboard) and the platform-key test (admin). Guarded by a
- * shared secret (INTERNAL_API_SECRET); never exposed to clients/games.
+ * studio-key test (dashboard) and the platform-key test (admin). Never exposed
+ * to clients/games.
  */
 import { type NextRequest, NextResponse } from "next/server"
 import { testProviderKey } from "@/lib/ai/test-provider-key"
@@ -13,11 +14,12 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 export async function POST(req: NextRequest) {
-  const secret = process.env.INTERNAL_API_SECRET
-  if (!secret) {
-    return NextResponse.json({ error: "internal test unavailable" }, { status: 503 })
+  const machineToken = process.env.MACHINE_VERIFICATION_TOKEN
+  if (!machineToken) {
+    return NextResponse.json({ error: "server not configured" }, { status: 500 })
   }
-  if (req.headers.get("x-internal-secret") !== secret) {
+  const authHeader = req.headers.get("authorization") ?? ""
+  if (!authHeader.startsWith("Bearer ") || authHeader.slice(7) !== machineToken) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   }
 

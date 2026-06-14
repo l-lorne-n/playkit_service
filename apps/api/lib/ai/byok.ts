@@ -9,6 +9,17 @@
  *
  * Non-BYOK requests pay only a cached Redis lookup (negative-cached), so the
  * common path never touches Postgres. Returns null when BYOK does not apply.
+ *
+ * DESIGN NOTE — why direct-provider, not Vercel AI Gateway request-scoped BYOK
+ * (providerOptions.gateway.byok): the gateway's BYOK credential schema is
+ * OpenAI/Anthropic (apiKey), Google = Vertex AI (service-account JSON), Bedrock,
+ * Azure. It does NOT accept a plain Google AI Studio key and has NO DeepSeek.
+ * Studios bring simple API keys for Google-AI-Studio and DeepSeek, so the gateway
+ * path can't cover our provider mix. Routing each model's official first-party
+ * binding with the studio key (this file) is the only approach that handles all
+ * four (OpenAI / Anthropic / Google-AI-Studio / DeepSeek) — and it mirrors how
+ * OpenRouter does per-customer BYOK (customer key first, fall back to shared).
+ * Do not "simplify" this into the gateway.
  */
 import { getBindingsByModel, projectBinding } from "@playkit/db/model-catalog"
 import { getStudioProviderKey } from "@playkit/db"
