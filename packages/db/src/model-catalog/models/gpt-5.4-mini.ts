@@ -55,5 +55,15 @@ export default defineModel({
       priority: 2,
       enabled: true,
     },
+    {
+      // OFFICIAL first-party binding (disabled). A studio's own OpenAI key (BYOK)
+      // activates this route via OpenAI directly; otherwise it never serves.
+      provider: "openai",
+      correspondingModelName: "gpt-5.4-mini",
+      weight: 0,
+      priority: 9,
+      enabled: false,
+      isOfficial: true,
+    },
   ],
 })

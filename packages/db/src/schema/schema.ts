@@ -1119,6 +1119,11 @@ export const users = pgTable("users", {
 	role: varchar({ length: 50 }),
 	preferred_engine: varchar({ length: 50 }),
 	source: varchar({ length: 50 }),
+	// Identity mirrored from Clerk (user.created/updated webhook + backfill). Nullable:
+	// older rows pre-date the sync, and Clerk users may lack one of these.
+	email: varchar({ length: 255 }),
+	name: varchar({ length: 255 }),
+	phone: varchar({ length: 50 }),
 	last_synced_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
@@ -1127,6 +1132,69 @@ export const users = pgTable("users", {
 	index("idx_users_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
 	index("idx_users_preferred_engine").using("btree", table.preferred_engine.asc().nullsLast().op("text_ops")),
 	index("idx_users_source").using("btree", table.source.asc().nullsLast().op("text_ops")),
+	index("idx_users_email").using("btree", table.email.asc().nullsLast().op("text_ops")).where(sql`(email IS NOT NULL)`),
+]);
+
+// ---------------------------------------------------------------------------
+// Clerk organizations mirror. `owner_id` on games/titles/etc. is "user_xxx"
+// (individual) or "org_xxx" (organization); these two tables give the org form
+// a local record (name/slug/members) synced from Clerk via the webhook +
+// backfill. Used for org-level features (e.g. BYOK key ownership + admin perms).
+// ---------------------------------------------------------------------------
+export const organizations = pgTable("organizations", {
+	clerk_org_id: varchar({ length: 255 }).primaryKey().notNull(),
+	name: varchar({ length: 255 }),
+	slug: varchar({ length: 255 }),
+	image_url: text(),
+	created_by: varchar({ length: 255 }), // Clerk user id of the org creator
+	last_synced_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
+	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+	index("idx_organizations_slug").using("btree", table.slug.asc().nullsLast().op("text_ops")),
+	index("idx_organizations_created_at").using("btree", table.created_at.desc().nullsFirst().op("timestamptz_ops")),
+]);
+
+export const organization_members = pgTable("organization_members", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	clerk_org_id: varchar({ length: 255 }).notNull(),
+	clerk_user_id: varchar({ length: 255 }).notNull(),
+	// Clerk org role, e.g. "org:admin" | "org:member". Drives BYOK write permission.
+	role: varchar({ length: 100 }),
+	last_synced_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
+	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+	unique("organization_members_org_user_key").on(table.clerk_org_id, table.clerk_user_id),
+	index("idx_org_members_org").using("btree", table.clerk_org_id.asc().nullsLast().op("text_ops")),
+	index("idx_org_members_user").using("btree", table.clerk_user_id.asc().nullsLast().op("text_ops")),
+]);
+
+// ---------------------------------------------------------------------------
+// BYOK: studio-owned (per owner_id) encrypted provider keys. When a request's
+// game.owner_id has an active key for the model's official first-party provider,
+// the runtime serves that model with the studio's key instead of our platform
+// pool. Owner scope = games.owner_id (user_xxx OR org_xxx). Keys are AES-GCM
+// encrypted (encryptApiKey), same crypto as provider_keys. NOT in Edge Config.
+// ---------------------------------------------------------------------------
+export const studio_provider_keys = pgTable("studio_provider_keys", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	owner_id: text().notNull(),                 // games.owner_id scope (user_xxx | org_xxx)
+	provider: varchar({ length: 100 }).notNull(), // catalog provider id of the official binding (google | openai | anthropic | ...)
+	encrypted_api_key: text().notNull(),
+	is_active: boolean().default(true).notNull(),
+	expires_at: timestamp({ withTimezone: true, mode: 'string' }), // optional studio-set expiry; null = never
+	created_by: varchar({ length: 255 }).notNull(), // Clerk user who set the key (audit)
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+	updated_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+}, (table) => [
+	// At most one ACTIVE key per (owner, provider); inactive history rows may coexist.
+	uniqueIndex("uq_studio_provider_keys_owner_provider_active")
+		.using("btree", table.owner_id.asc().nullsLast().op("text_ops"), table.provider.asc().nullsLast().op("text_ops"))
+		.where(sql`is_active = true`),
+	index("idx_studio_provider_keys_owner_provider_active")
+		.using("btree", table.owner_id.asc().nullsLast().op("text_ops"), table.provider.asc().nullsLast().op("text_ops"))
+		.where(sql`is_active = true`),
 ]);
 
 export const titles = pgTable("titles", {

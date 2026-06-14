@@ -99,6 +99,41 @@ export async function ensureUser(userId: string): Promise<User> {
 }
 
 /**
+ * Upsert a user's identity mirrored from Clerk (email/name/phone). Role is owned
+ * by `syncUserRole`; this only touches identity columns, so calling both for a
+ * user.created/updated webhook is safe in either order. `undefined` fields are
+ * left untouched on update; pass `null` to clear.
+ */
+export async function upsertUserIdentity(input: {
+  clerkUserId: string
+  email?: string | null
+  name?: string | null
+  phone?: string | null
+  source?: string
+}): Promise<void> {
+  const set: Record<string, unknown> = {
+    last_synced_at: drizzleSql`NOW()`,
+    updated_at: drizzleSql`NOW()`,
+  }
+  if (input.email !== undefined) set.email = input.email
+  if (input.name !== undefined) set.name = input.name
+  if (input.phone !== undefined) set.phone = input.phone
+
+  await db
+    .insert(users)
+    .values({
+      clerk_user_id: input.clerkUserId,
+      email: input.email ?? null,
+      name: input.name ?? null,
+      phone: input.phone ?? null,
+      source: input.source ?? 'webhook',
+      last_synced_at: drizzleSql`NOW()`,
+      updated_at: drizzleSql`NOW()`,
+    })
+    .onConflictDoUpdate({ target: users.clerk_user_id, set })
+}
+
+/**
  * 根据 Clerk ID 获取用户
  */
 export async function getUserByClerkId(userId: string): Promise<User | null> {

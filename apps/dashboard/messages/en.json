@@ -65,7 +65,20 @@
         "claimSuccessDesc": "{name} added to your wallet.",
         "claimFailed": "Could not claim",
         "done": "Done"
-      }
+      },
+      "activityData": "Activity",
+      "billingDescription": "This game has a special billing rate",
+      "billingInfo": "Billing",
+      "discount": "{percent}% off",
+      "gameInfo": "Game info",
+      "multiplier": "{value}× rate",
+      "quickStart": "Quick start",
+      "quickStartSubtitle": "Start your AI game in three steps",
+      "rateMultiplier": "Rate multiplier:",
+      "standardRate": "Standard rate",
+      "step1": "Download the SDK",
+      "step2": "Read the docs",
+      "step3": "Get creative"
     },
     "settings": {
       "title": "Account Settings",
@@ -531,7 +544,11 @@
       "unknownError": "Unknown error",
       "moderationFailed": "Content moderation failed",
       "moderationFailedDesc": "The game name or description contains inappropriate content. Please modify and try again.",
-      "understood": "Got it"
+      "understood": "Got it",
+      "generateRandom": "Generate random",
+      "shortName": "Short name",
+      "shortNameInvalid": "Enter a valid short name",
+      "shortNamePlaceholder": "Lowercase letters only"
     },
     "preferences": {
       "title": "Preferences",
@@ -631,7 +648,8 @@
         "configure": {
           "auth": "Keys & Auth",
           "safety": "Content Safety",
-          "notifications": "Notifications"
+          "notifications": "Notifications",
+          "byok": "Provider Keys"
         },
         "monetize": {
           "mode": "Billing Mode",
@@ -1627,6 +1645,31 @@
           "warnHelp": "Return the response with a warning flag so the client can decide how to handle it."
         },
         "strategyLabel": "Response strategy"
+      },
+      "byok": {
+        "title": "Provider Keys (BYOK)",
+        "description": "Bring your own provider API keys. When set, requests for that provider's models are served with your key instead of the platform's.",
+        "readonlyNotice": "Only the workspace owner or an organization admin can manage keys.",
+        "coversModels": "Covers {count} models",
+        "statusActive": "Active",
+        "statusNotSet": "Not set",
+        "expiresOn": "Expires {date}",
+        "noExpiry": "No expiry",
+        "usePlatformKey": "Using the platform key",
+        "rotate": "Replace",
+        "add": "Add key",
+        "remove": "Remove",
+        "removed": "Key removed",
+        "removeFailed": "Could not remove the key",
+        "dialogTitle": "{provider} key",
+        "dialogDescription": "Paste your {provider} API key. It is encrypted and never shown again.",
+        "apiKeyLabel": "API key",
+        "apiKeyPlaceholder": "Paste your key",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Key saved",
+        "saveFailed": "Could not save the key"
       }
     },
     "support": {
@@ -2005,6 +2048,22 @@
       "steam_release": "Steam full release",
       "steam_demo": "Steam demo build",
       "steam_playtest": "Steam playtest"
+    },
+    "models": {
+      "playground": {
+        "clear": "Clear",
+        "emptyState": "Send a message to start the conversation",
+        "inputPlaceholder": "Type a message… (Enter to send, Shift+Enter for a new line)",
+        "reasoningLabel": "Reasoning",
+        "thinking": "Thinking…",
+        "effortLabel": "Reasoning effort",
+        "effortOff": "Off",
+        "effortMinimalHint": "Some models can't fully disable thinking",
+        "temperature": "Temperature",
+        "maxTokens": "Max tokens",
+        "systemPrompt": "System prompt",
+        "systemPromptPlaceholder": "You are a helpful assistant…"
+      }
     }
   },
   "common": {

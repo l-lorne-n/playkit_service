@@ -31,6 +31,7 @@ import {
   type FailoverEventType,
 } from "@playkit/db"
 import { classifyAIError } from "@/lib/ai/error-classifier"
+import { buildByokTemplate } from "@/lib/ai/byok"
 import { recordProviderSuccess, recordProviderFailure, resolveTemplateApiKey, selectKeyForProvider, markProviderKeyFailed } from "@playkit/db"
 import { ERROR_CODES } from "@playkit/common/errors"
 import { checkSimulatedFailure } from "@/lib/ai/simulation"
@@ -65,6 +66,12 @@ export interface FailoverContext {
   }
   /** Original request body for error diagnostics (logged on failure) */
   requestBody?: unknown
+  /**
+   * Studio owner (game.owner_id) for BYOK resolution. When set and the resolved
+   * model has an official binding whose provider this studio has a key for, that
+   * BYOK route is tried first (failing over to our pool on error).
+   */
+  ownerId?: string | null
 }
 
 export interface FailoverExecutionResult<T> {
@@ -165,9 +172,14 @@ export async function executeWithFailoverWrapper<T>(
   }
 
   // -------------------------------------------------------------------------
-  // 2. Build template list for failover (primary + alternatives)
+  // 2. Build template list for failover (BYOK first, then primary + alternatives)
   // -------------------------------------------------------------------------
-  const templates = [modelResolution.template, ...modelResolution.alternatives]
+  // BYOK: if this studio has a key for the model's official binding provider, try
+  // it first. On any failure the loop continues to our normal bindings (fallback).
+  const byokTemplate = await buildByokTemplate(modelResolution.template.model_name, ctx.ownerId)
+  const templates = byokTemplate
+    ? [byokTemplate, modelResolution.template, ...modelResolution.alternatives]
+    : [modelResolution.template, ...modelResolution.alternatives]
   const usedTemplates = new Set<string>()
 
   // -------------------------------------------------------------------------

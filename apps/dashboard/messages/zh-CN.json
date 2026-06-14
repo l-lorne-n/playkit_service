@@ -65,7 +65,20 @@
         "claimSuccessDesc": "{name} 已到账。",
         "claimFailed": "领取失败",
         "done": "完成"
-      }
+      },
+      "activityData": "活动数据",
+      "billingDescription": "当前游戏享有特殊计费优惠",
+      "billingInfo": "计费信息",
+      "discount": "享受 {percent}% 折扣",
+      "gameInfo": "游戏基本信息",
+      "multiplier": "{value} x 倍率",
+      "quickStart": "快速开始",
+      "quickStartSubtitle": "三步开启你的AI游戏之旅",
+      "rateMultiplier": "费率系数:",
+      "standardRate": "标准费率",
+      "step1": "下载SDK",
+      "step2": "查看文档",
+      "step3": "发挥创意"
     },
     "settings": {
       "title": "账户设置",
@@ -531,7 +544,11 @@
       "unknownError": "未知错误",
       "moderationFailed": "内容审核未通过",
       "moderationFailedDesc": "游戏名称或描述包含不当内容，请修改后重试。",
-      "understood": "知道了"
+      "understood": "知道了",
+      "generateRandom": "随机生成",
+      "shortName": "短名称",
+      "shortNameInvalid": "请输入有效的短名称",
+      "shortNamePlaceholder": "仅限小写字母"
     },
     "preferences": {
       "title": "偏好设置",
@@ -631,7 +648,8 @@
         "configure": {
           "auth": "密钥与鉴权",
           "safety": "内容安全",
-          "notifications": "通知"
+          "notifications": "通知",
+          "byok": "供应商密钥"
         },
         "monetize": {
           "mode": "付费模式",
@@ -1627,6 +1645,31 @@
           "warnHelp": "返回响应并附带警告标记，由客户端决定处理方式。"
         },
         "strategyLabel": "响应策略"
+      },
+      "byok": {
+        "title": "供应商密钥（自带密钥）",
+        "description": "使用你自己的供应商 API 密钥。配置后，该供应商模型的请求将使用你的密钥，而不是平台的密钥。",
+        "readonlyNotice": "只有工作区所有者或组织管理员可以管理密钥。",
+        "coversModels": "覆盖 {count} 个模型",
+        "statusActive": "已启用",
+        "statusNotSet": "未设置",
+        "expiresOn": "{date} 到期",
+        "noExpiry": "永不过期",
+        "usePlatformKey": "正在使用平台密钥",
+        "rotate": "替换",
+        "add": "添加密钥",
+        "remove": "移除",
+        "removed": "已移除密钥",
+        "removeFailed": "无法移除密钥",
+        "dialogTitle": "{provider} 密钥",
+        "dialogDescription": "粘贴你的 {provider} API 密钥。密钥将被加密保存，且不会再次显示。",
+        "apiKeyLabel": "API 密钥",
+        "apiKeyPlaceholder": "粘贴你的密钥",
+        "cancel": "取消",
+        "save": "保存",
+        "saving": "保存中…",
+        "saved": "已保存密钥",
+        "saveFailed": "无法保存密钥"
       }
     },
     "support": {
@@ -2005,6 +2048,22 @@
       "steam_release": "Steam 正式发行",
       "steam_demo": "Steam 体验版",
       "steam_playtest": "Steam 测试版"
+    },
+    "models": {
+      "playground": {
+        "clear": "清空",
+        "emptyState": "发送消息开始对话",
+        "inputPlaceholder": "输入消息… (Enter 发送，Shift+Enter 换行)",
+        "reasoningLabel": "思考过程",
+        "thinking": "思考中…",
+        "effortLabel": "思考强度 (Effort)",
+        "effortOff": "关闭",
+        "effortMinimalHint": "部分模型不支持完全关闭思考",
+        "temperature": "温度",
+        "maxTokens": "最大 Token 数",
+        "systemPrompt": "系统提示",
+        "systemPromptPlaceholder": "你是一个乐于助人的助手…"
+      }
     }
   },
   "common": {

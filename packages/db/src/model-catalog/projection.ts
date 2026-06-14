@@ -265,6 +265,7 @@ export function projectBinding(
     group_id: modelNameToUuid(model.modelName),
     weight: binding.weight,
     priority: binding.priority ?? 1,
+    is_official: binding.isOfficial ?? false,
 
     // Capability — model-level fields apply to all bindings. Flattened from the
     // per-modelType union; absent fields default to false/null (see flattenCapability).

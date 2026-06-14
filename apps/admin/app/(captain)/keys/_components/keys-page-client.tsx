@@ -21,11 +21,13 @@ import {
   ChevronRight,
   Key as KeyIcon,
   Pencil,
+  Plug,
   Plus,
   Trash2,
 } from "lucide-react"
+import { toast } from "sonner"
 import type { ProviderKeyRow, ProviderOption, ProviderRow } from "../_types"
-import { removeKeyAction, removeProviderAction } from "../_actions"
+import { removeKeyAction, removeProviderAction, testKeyAction } from "../_actions"
 import { CreateProviderDialog } from "./create-provider-dialog"
 import { AddKeyDialog } from "./add-key-dialog"
 import { EditLabelDialog } from "./edit-label-dialog"
@@ -36,6 +38,36 @@ type Props = {
   total: number
   search: string
   providerOptions: ProviderOption[]
+}
+
+/** Per-key "测试" button: runs one live model call with the key and toasts the verdict. */
+function TestKeyButton({ provider, keyIndex }: { provider: string; keyIndex: number }) {
+  const [pending, startTransition] = React.useTransition()
+  const onTest = () => {
+    startTransition(async () => {
+      const r = await testKeyAction({ provider, keyIndex })
+      if (!r.ok) {
+        toast.error(r.message || "无法测试该 key")
+        return
+      }
+      const { verdict, httpStatus, model } = r.data
+      if (verdict === "valid") {
+        toast.success(`Key 有效 · ${model} 返回 ${httpStatus}`)
+      } else if (verdict === "invalid") {
+        toast.error(`Key 无效 · 认证失败（HTTP ${httpStatus}）`)
+      } else if (verdict === "no_balance") {
+        toast.warning(`Key 有效但余额不足（HTTP ${httpStatus}）`)
+      } else {
+        toast.warning(`Key 已通过认证，但测试调用返回 HTTP ${httpStatus}（${model}）`)
+      }
+    })
+  }
+  return (
+    <Button size="sm" variant="ghost" onClick={onTest} disabled={pending}>
+      <Plug className="mr-1 h-3 w-3" />
+      {pending ? "测试中…" : "测试"}
+    </Button>
+  )
 }
 
 export function KeysPageClient({ rows, total, search, providerOptions }: Props) {
@@ -184,6 +216,7 @@ export function KeysPageClient({ rows, total, search, providerOptions }: Props) 
                 </td>
                 <td className="py-1.5 text-right">
                   <div className="flex justify-end gap-1">
+                    <TestKeyButton provider={row.provider} keyIndex={k.index} />
                     <Button
                       size="sm"
                       variant="ghost"

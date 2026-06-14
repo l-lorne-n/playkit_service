@@ -15,6 +15,7 @@ import { createCorsResponse } from "@/lib/cors"
 import { logImmediately } from "@/lib/log-utils"
 import { ERROR_CODES, getErrorMessage, type ErrorCode } from "@playkit/common/errors"
 import { classifyAIError } from "@/lib/ai/error-classifier"
+import { buildByokTemplate } from "@/lib/ai/byok"
 import { moderateText } from "@/lib/moderation"
 import { generateUUID } from "@playkit/db"
 
@@ -306,6 +307,7 @@ export async function handleChatRequest(
         action: "ai_error",
         details: { error: { code: ERROR_CODES.IMAGE_INPUT_NOT_SUPPORTED, message: getErrorMessage(ERROR_CODES.IMAGE_INPUT_NOT_SUPPORTED) } },
       }, request)
+      await refundPreDeduct(ctx)
       return AIErrors.imageInputNotSupported(traceId || undefined)
     }
   }
@@ -318,6 +320,7 @@ export async function handleChatRequest(
         action: "ai_error",
         details: { error: { code: ERROR_CODES.AUDIO_INPUT_NOT_SUPPORTED, message: getErrorMessage(ERROR_CODES.AUDIO_INPUT_NOT_SUPPORTED) } },
       }, request)
+      await refundPreDeduct(ctx)
       return AIErrors.audioInputNotSupported(traceId || undefined)
     }
     if (maxInputAudios !== null && maxInputAudios !== undefined && audioCount > maxInputAudios) {
@@ -334,6 +337,7 @@ export async function handleChatRequest(
           }
         },
       }, request)
+      await refundPreDeduct(ctx)
       return AIErrors.tooManyInputAudios(maxInputAudios, audioCount, traceId || undefined)
     }
   }
@@ -358,6 +362,7 @@ export async function handleChatRequest(
               moderation: { input: inputModeration },
             },
           }, request)
+          await refundPreDeduct(ctx)
           return AIErrors.moderationFlagged({ input: inputModeration }, traceId || undefined)
         }
       }
@@ -387,6 +392,7 @@ export async function handleChatRequest(
       action: "ai_error",
       details: { error: { code: ERROR_CODES.INVALID_MESSAGES_SHAPE, message: detail }, invalidParts },
     }, request)
+    await refundPreDeduct(ctx)
     return AIErrors.invalidMessagesShape(detail, traceId || undefined)
   }
 
@@ -399,6 +405,7 @@ export async function handleChatRequest(
       action: "ai_error",
       details: { error: { code: ERROR_CODES.INVALID_MESSAGES_SHAPE, message: detail }, invalidMessages: filteredInvalidMessages },
     }, request)
+    await refundPreDeduct(ctx)
     return AIErrors.invalidMessagesShape(detail, traceId || undefined)
   }
 
@@ -409,6 +416,7 @@ export async function handleChatRequest(
       action: "ai_error",
       details: { error: { code: ERROR_CODES.EMPTY_MESSAGES, message: "messages[] is empty after filtering" } },
     }, request)
+    await refundPreDeduct(ctx)
     return AIErrors.emptyMessages(traceId || undefined)
   }
 
@@ -547,7 +555,13 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
     }
   }
 
+  // BYOK: if this studio has a key for the model's official binding provider, try
+  // it first. The streaming buffer-probe loop below fails over to our normal
+  // bindings if the studio key errors before the first token.
+  const byokTemplate = await buildByokTemplate(modelResult.template.model_name, ctx.game?.owner_id)
+
   const allTemplates = [
+    ...(byokTemplate ? [byokTemplate] : []),
     selectedTemplate,
     ...modelResult.alternatives.filter((t: any) => t.id !== selectedTemplate.id && t.is_active),
   ]
@@ -750,6 +764,7 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
     originalModel: model,
     billingInfo: ctx.billingInfo,
     requestBody: ctx.requestBody,
+    ownerId: ctx.game?.owner_id ?? null,
   }
 
   const executeAICall = async (template: PlatformModelTemplate, abortSignal?: AbortSignal) => {

@@ -62,5 +62,15 @@ export default defineModel({
       priority: 2,
       enabled: true,
     },
+    {
+      // OFFICIAL first-party binding (disabled). A studio's own Google key (BYOK)
+      // activates this route via Google directly; otherwise it never serves.
+      provider: "google",
+      correspondingModelName: "gemini-3-pro-preview",
+      weight: 0,
+      priority: 9,
+      enabled: false,
+      isOfficial: true,
+    },
   ],
 })

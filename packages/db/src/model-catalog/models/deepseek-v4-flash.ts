@@ -34,11 +34,15 @@ export default defineModel({
   variantSupport: { kinds: [] as const },
   providers: [
     {
+      // First-party DeepSeek is also the OFFICIAL binding (a studio's own DeepSeek
+      // key BYOK overrides our key here). It stays the live primary, unlike the
+      // disabled official bindings on aggregator-served models.
       provider: "deepseek",
       correspondingModelName: "deepseek-chat",
       weight: 100,
       priority: 1,
       enabled: true,
+      isOfficial: true,
     },
     {
       provider: "gateway",

@@ -49,9 +49,16 @@ export const RemoveProviderSchema = z.object({
   provider: ProviderIdSchema,
 })
 
+export const TestKeySchema = z.object({
+  provider: ProviderIdSchema,
+  /** Zero-based index in the provider's keys[] array to test. */
+  keyIndex: z.number().int().nonnegative("索引必须为非负整数"),
+})
+
 export type SetLabelInput = z.infer<typeof SetLabelSchema>
 export type AddKeyInput = z.infer<typeof AddKeySchema>
 export type RemoveKeyInput = z.infer<typeof RemoveKeySchema>
 export type SetKeyNameInput = z.infer<typeof SetKeyNameSchema>
 export type CreateProviderInput = z.infer<typeof CreateProviderSchema>
 export type RemoveProviderInput = z.infer<typeof RemoveProviderSchema>
+export type TestKeyInput = z.infer<typeof TestKeySchema>

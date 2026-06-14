@@ -49,5 +49,15 @@ export default defineModel({
       priority: 1,
       enabled: true,
     },
+    {
+      // OFFICIAL first-party binding (disabled). A studio's own Anthropic key
+      // (BYOK) activates this route via Anthropic directly; otherwise it never serves.
+      provider: "anthropic",
+      correspondingModelName: "claude-opus-4-8",
+      weight: 0,
+      priority: 9,
+      enabled: false,
+      isOfficial: true,
+    },
   ],
 })

@@ -5,6 +5,7 @@ import {
   appendKeyName,
   createProviderMetadata,
   deleteProviderMetadata,
+  decryptApiKey,
   encryptApiKey,
   removeKeyNameAt,
   setKeyNameAt,
@@ -18,14 +19,17 @@ import {
   RemoveProviderSchema,
   SetKeyNameSchema,
   SetLabelSchema,
+  TestKeySchema,
   type AddKeyInput,
   type CreateProviderInput,
   type RemoveKeyInput,
   type RemoveProviderInput,
   type SetKeyNameInput,
   type SetLabelInput,
+  type TestKeyInput,
 } from "./_schemas"
 import { readProviderKeysItem, writeProviderKeysItem } from "./_edge-config"
+import { resolveKeyTestTarget, probeChatKey, type KeyTestVerdict } from "./_key-test"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
 import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
@@ -275,4 +279,84 @@ export async function removeProviderAction(
     console.error("[ACTION] removeProviderAction 失败", err)
     return fail("INTERNAL", "删除 provider 失败")
   }
+}
+
+// ---------------------------------------------------------------------------
+// Test a stored key: decrypt it and run ONE live minimal model call against a
+// model the provider serves, reporting whether the key authenticated.
+//
+// Note: this issues a real (tiny, ~sub-cent) request using the key. It is a
+// manual maintainer action, not on any hot path. The probe URL/model come from
+// the code catalog (trusted), never from request input — no SSRF surface.
+// ---------------------------------------------------------------------------
+export async function testKeyAction(
+  input: TestKeyInput,
+): Promise<
+  ActionResult<{
+    provider: string
+    keyIndex: number
+    verdict: KeyTestVerdict
+    httpStatus: number
+    model: string
+  }>
+> {
+  const actor = await requireActorPlatformRole([...MANAGERS])
+  if (!isActor(actor)) return actor
+
+  const parsed = validate(TestKeySchema, input)
+  if (!parsed.ok) return parsed
+  const data = parsed.data
+
+  // Resolve where to send the probe (from the catalog).
+  const target = resolveKeyTestTarget(data.provider)
+  if (!target.ok) {
+    return fail("VALIDATION", target.reason)
+  }
+
+  // Decrypt the specific stored key at this index.
+  let apiKey: string
+  try {
+    const current = await readProviderKeysItem()
+    const entry = current[data.provider]
+    if (!entry) return fail("NOT_FOUND", "provider 不存在")
+    const ciphertext = entry.keys[data.keyIndex]
+    if (!ciphertext) return fail("NOT_FOUND", "该 key 不存在")
+    apiKey = await decryptApiKey(ciphertext)
+  } catch (err) {
+    console.error("[ACTION] testKeyAction decrypt 失败", err)
+    return fail("INTERNAL", "读取密钥失败")
+  }
+
+  // Run the live probe.
+  let result: Awaited<ReturnType<typeof probeChatKey>>
+  try {
+    result = await probeChatKey(target.chatUrl, target.model, apiKey)
+  } catch (err) {
+    console.error("[ACTION] testKeyAction probe 网络错误", err)
+    const reason =
+      err instanceof Error && err.name === "TimeoutError"
+        ? "测试请求超时（20s）"
+        : "测试请求网络错误"
+    return fail("INTERNAL", reason)
+  }
+
+  await writeAudit(actor, {
+    action: "provider_keys_test_key",
+    targetType: "edge_config_provider",
+    targetId: data.provider,
+    details: {
+      keyIndex: data.keyIndex,
+      model: target.model,
+      httpStatus: result.status,
+      verdict: result.verdict,
+    },
+  })
+
+  return ok({
+    provider: data.provider,
+    keyIndex: data.keyIndex,
+    verdict: result.verdict,
+    httpStatus: result.status,
+    model: target.model,
+  })
 }

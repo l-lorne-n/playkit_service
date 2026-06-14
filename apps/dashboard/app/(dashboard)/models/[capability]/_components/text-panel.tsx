@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { Send, RotateCcw, Settings2 } from "lucide-react"
 import {
   Button,
@@ -35,6 +36,7 @@ interface Props {
  * goes through `useChat`, which bridges SDK's onChunk callback into React state.
  */
 export function TextPanel({ model }: Props) {
+  const t = useTranslations("dashboard.models.playground")
   const client = useChatClient(model?.modelName ?? null)
   const [systemPrompt, setSystemPrompt] = React.useState("")
   const [temperature, setTemperature] = React.useState(0.7)
@@ -121,7 +123,7 @@ export function TextPanel({ model }: Props) {
             disabled={messages.length === 0 || isStreaming}
           >
             <RotateCcw className="h-3 w-3" />
-            清空
+            {t("clear")}
           </Button>
         </div>
       </div>
@@ -130,7 +132,7 @@ export function TextPanel({ model }: Props) {
         <div className="flex flex-col gap-3 p-4">
           {messages.length === 0 && (
             <div className="py-10 text-center text-[12px] text-muted-foreground">
-              发送消息开始对话
+              {t("emptyState")}
             </div>
           )}
           {messages.map((m, idx) => (
@@ -161,7 +163,7 @@ export function TextPanel({ model }: Props) {
               onSend()
             }
           }}
-          placeholder="输入消息… (Enter 发送，Shift+Enter 换行)"
+          placeholder={t("inputPlaceholder")}
           className="min-h-[44px] flex-1 resize-none text-[13px]"
           rows={2}
           disabled={isStreaming}
@@ -190,6 +192,7 @@ function MessageBubble({
   reasoning?: string
   streaming: boolean
 }) {
+  const t = useTranslations("dashboard.models.playground")
   return (
     <div
       className={cn(
@@ -206,7 +209,7 @@ function MessageBubble({
             className="rounded-lg border border-dashed border-muted-foreground/30 bg-muted/40 px-3 py-2 text-[12px] text-muted-foreground"
           >
             <summary className="cursor-pointer select-none text-[11px] font-medium">
-              思考过程
+              {t("reasoningLabel")}
             </summary>
             <div className="mt-1.5 whitespace-pre-wrap leading-relaxed">
               {reasoning}
@@ -224,7 +227,7 @@ function MessageBubble({
           {content}
           {streaming && content === "" && (
             <span className="text-muted-foreground">
-              {reasoning ? "思考中…" : "…"}
+              {reasoning ? t("thinking") : "…"}
             </span>
           )}
           {streaming && content !== "" && (
@@ -259,12 +262,13 @@ function ParameterControls({
   effort: Effort | "off"
   onEffortChange: (v: Effort | "off") => void
 }) {
+  const t = useTranslations("dashboard.models.playground")
   return (
     <div className="flex flex-col gap-3">
       {/* Reasoning effort — only for thinking-capable models. */}
       {supportsReasoning ? (
         <div id="param-effort" tabIndex={-1}>
-          <Label className="mb-1 block text-[12px]">思考强度 (Effort)</Label>
+          <Label className="mb-1 block text-[12px]">{t("effortLabel")}</Label>
           <Select
             value={effort}
             onValueChange={(v) => onEffortChange(v as Effort | "off")}
@@ -273,10 +277,22 @@ function ParameterControls({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="off">关闭</SelectItem>
+              <SelectItem value="off">{t("effortOff")}</SelectItem>
               {EFFORT_LEVELS.map((lvl) => (
                 <SelectItem key={lvl} value={lvl}>
-                  {lvl}
+                  {lvl === "minimal" ? (
+                    <span className="flex items-center gap-1">
+                      minimal
+                      <span
+                        className="inline-flex h-3.5 w-3.5 cursor-help items-center justify-center rounded-full border text-[9px] leading-none text-muted-foreground"
+                        title={t("effortMinimalHint")}
+                      >
+                        ?
+                      </span>
+                    </span>
+                  ) : (
+                    lvl
+                  )}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -285,7 +301,7 @@ function ParameterControls({
       ) : null}
       <div id="param-temperature" tabIndex={-1}>
         <div className="mb-1 flex items-center justify-between">
-          <Label className="text-[12px]">Temperature</Label>
+          <Label className="text-[12px]">{t("temperature")}</Label>
           <span className="text-[11px] tabular-nums text-muted-foreground">
             {temperature.toFixed(2)}
           </span>
@@ -300,7 +316,7 @@ function ParameterControls({
       </div>
       <div id="param-max-tokens" tabIndex={-1}>
         <div className="mb-1 flex items-center justify-between">
-          <Label className="text-[12px]">Max Tokens</Label>
+          <Label className="text-[12px]">{t("maxTokens")}</Label>
           <span className="text-[11px] tabular-nums text-muted-foreground">
             {maxTokens}
           </span>
@@ -314,11 +330,11 @@ function ParameterControls({
         />
       </div>
       <div id="param-system-prompt" tabIndex={-1}>
-        <Label className="mb-1 block text-[12px]">System Prompt</Label>
+        <Label className="mb-1 block text-[12px]">{t("systemPrompt")}</Label>
         <Textarea
           value={systemPrompt}
           onChange={(e) => onSystemPromptChange(e.target.value)}
-          placeholder="You are a helpful assistant…"
+          placeholder={t("systemPromptPlaceholder")}
           className="min-h-[72px] resize-y text-[12px]"
         />
       </div>

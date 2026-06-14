@@ -95,6 +95,16 @@ export interface CatalogBinding {
    * Enables a single provider (same key) to target different upstream endpoints.
    */
   readonly baseUrl?: string
+  /**
+   * Marks THE first-party / "official" binding for this model — the genuine
+   * upstream vendor (e.g. Google for Gemini, OpenAI for GPT, Anthropic for
+   * Claude). A model has at most one. It usually ships DISABLED (we serve via
+   * aggregators by default); its purpose is to be the route a studio's own key
+   * (BYOK) activates. When a request's studio has a BYOK key for this binding's
+   * provider, the runtime serves this binding with the studio key instead of the
+   * normal bindings. Non-BYOK traffic ignores it entirely.
+   */
+  readonly isOfficial?: boolean
 }
 
 export interface CatalogDisplay {
@@ -324,6 +334,14 @@ export function defineModel(model: CatalogModel): CatalogModel {
         `defineModel(${model.modelName}): binding '${b.provider}' priority ${b.priority} must be an integer >= 1`,
       )
     }
+  }
+  // At most one OFFICIAL (first-party) binding per model — it's the single route
+  // a studio's BYOK key activates.
+  const officialCount = model.providers.filter((b) => b.isOfficial).length
+  if (officialCount > 1) {
+    throw new Error(
+      `defineModel(${model.modelName}): at most one official binding allowed, got ${officialCount}`,
+    )
   }
   return Object.freeze({
     ...model,

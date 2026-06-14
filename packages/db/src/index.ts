@@ -304,6 +304,7 @@ export {
   createUserFromMigration,
   createUsersFromMigration,
   ensureUser,
+  upsertUserIdentity,
   getUserByClerkId,
   updateUserPreferences,
   setUserPreferredEngine,
@@ -313,6 +314,17 @@ export {
   getAllWalletUserIds,
   getPendingUserIds,
 } from "./operations/users"
+
+// Export BYOK (studio-owned provider key) functions
+export {
+  getStudioProviderKey,
+  invalidateStudioProviderKey,
+  listStudioProviderKeys,
+  setStudioProviderKey,
+  disableStudioProviderKey,
+  type StudioKeyRow,
+  type SetStudioProviderKeyInput,
+} from "./studio-provider-keys"
 
 // Export survey response functions
 export {
@@ -468,9 +480,10 @@ export type {
   ProviderEntry,
 } from "./provider-keys"
 
-// Re-export the AES-GCM encrypt helper for the admin write path
-// (admin /keys page encrypts plaintext before PATCHing Edge Config).
-export { encryptApiKey } from "./encryption"
+// Re-export the AES-GCM encrypt/decrypt helpers for the admin paths
+// (admin /keys page encrypts plaintext before PATCHing Edge Config, and
+// decrypts a stored key to run a live test against the provider).
+export { encryptApiKey, decryptApiKey } from "./encryption"
 
 // DB-side metadata for the Edge Config provider_keys item (label + key names)
 export {

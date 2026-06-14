@@ -10,6 +10,7 @@ import {
   Martini,
   AudioWaveform,
   Key,
+  KeyRound,
   ShieldCheck,
   Bell,
   LineChart,
@@ -138,6 +139,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { href: "/configure/auth", titleKey: "sidebar.configure.auth", icon: Key, requiresScope: true },
       { href: "/configure/safety", titleKey: "sidebar.configure.safety", icon: ShieldCheck, requiresScope: true },
       { href: "/configure/notifications", titleKey: "sidebar.configure.notifications", icon: Bell, requiresScope: true },
+      { href: "/configure/byok", titleKey: "sidebar.configure.byok", icon: KeyRound, requiresScope: true },
     ],
   },
   {

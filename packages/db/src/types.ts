@@ -444,6 +444,7 @@ export interface PlatformModelTemplate {
   group_id: string | null               // Reference to model_provider_groups
   weight: number                        // Traffic share WITHIN a failover tier (0-100)
   priority?: number                     // Failover tier: 1=primary, 2=backup, … (default 1)
+  is_official?: boolean                  // The first-party binding a studio's BYOK key activates
   // Health tracking is now in Redis (see lib/db/model-groups.ts for helpers)
 
   // Image input capability fields
