@@ -47,7 +47,7 @@ interface PlatformDef {
 const PLATFORMS: PlatformDef[] = [
   { id: "javascript", name: "JavaScript", description: "Web", icon: "/JS_Logo.svg", available: true },
   { id: "unity", name: "Unity", description: "C#", icon: "/Unity_logo.svg", available: true },
-  { id: "godot", name: "Godot", description: "GDScript", icon: "/Godot_icon.svg", available: false },
+  { id: "godot", name: "Godot", description: "GDScript", icon: "/Godot_icon.svg", available: true },
   { id: "unreal", name: "Unreal Engine", description: "Blueprint", icon: "/UE-Icon-2023-Black.svg", available: true },
 ]
 
@@ -233,6 +233,7 @@ export function SdkPageClient() {
               <CardContent className="space-y-6">
                 {p.id === "javascript" && <JavaScriptContent />}
                 {p.id === "unity" && <UnityContent />}
+                {p.id === "godot" && <GodotContent />}
                 {p.id === "unreal" && <UnrealContent />}
               </CardContent>
             </Card>
@@ -358,6 +359,84 @@ function UnityContent() {
 
       <Separator />
       <ExamplesSection platform="unity" />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/*  Godot                                                              */
+/* ------------------------------------------------------------------ */
+
+const GODOT_REPO_URL = "https://github.com/PlayKit-ai/PlayKit-GodotSDK"
+const GODOT_DOWNLOAD_URL =
+  "https://github.com/PlayKit-ai/PlayKit-GodotSDK/archive/refs/tags/v0.0.1.zip"
+
+function GodotContent() {
+  const t = useTranslations("dashboard.sdk")
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <div className="text-center space-y-2">
+          <h4 className="font-semibold text-base">{t("godotGithubTitle")}</h4>
+          <p className="text-sm text-muted-foreground">{t("godotGithubDesc")}</p>
+        </div>
+        <div className="flex flex-col sm:flex-row justify-center gap-3">
+          <Button
+            variant="default"
+            size="lg"
+            className="h-auto py-4 px-8"
+            onClick={() => window.open(GODOT_DOWNLOAD_URL, "_blank")}
+          >
+            <Package className="w-4 h-4 mr-2" />
+            {t("download")} v0.0.1
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="h-auto py-4 px-8"
+            onClick={() => window.open(GODOT_REPO_URL, "_blank")}
+          >
+            <ExternalLink className="w-4 h-4 mr-2" />
+            {t("viewOnGithub")}
+          </Button>
+        </div>
+      </div>
+
+      <Separator />
+
+      <div className="space-y-3">
+        <h4 className="font-semibold text-sm flex items-center gap-2">
+          <Package className="w-4 h-4" />
+          {t("installInstructions")}
+        </h4>
+        <ol className="space-y-3">
+          {[t("godotStep1"), t("godotStep2"), t("godotStep3")].map((instruction, index) => (
+            <li key={index} className="flex gap-3">
+              <span className="flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-semibold">
+                {index + 1}
+              </span>
+              <span className="text-sm text-muted-foreground pt-0.5">{instruction}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="bg-muted rounded-lg p-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h4 className="font-semibold text-sm">{t("needHelp")}</h4>
+            <p className="text-sm text-muted-foreground">{t("helpDesc")}</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => window.open("https://docs.playkit.ai", "_blank")}>
+            <ExternalLink className="w-3 h-3 mr-1" />
+            {t("viewDocs")}
+          </Button>
+        </div>
+      </div>
+
+      <Separator />
+      <ExamplesSection platform="godot" />
     </div>
   )
 }

@@ -8,7 +8,7 @@ import { withDbRetry } from "./utils"
 // GitHub仓库映射
 const GITHUB_REPOS: Record<string, string> = {
   unity: 'PlayKit-ai/PlayKit-UnitySDK',
-  godot: 'cnqdztp/Developerworks-GodotSDK',
+  godot: 'PlayKit-ai/PlayKit-GodotSDK',
   javascript: 'cnqdztp/Developerworks-Javascript'
 }
 
