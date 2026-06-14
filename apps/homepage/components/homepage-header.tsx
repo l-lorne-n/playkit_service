@@ -10,8 +10,6 @@ import { motion } from "framer-motion"
 import { BookOpenIcon } from "lucide-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { dashboardUrl } from "@/lib/dashboard-url"
-import { playerUrl } from "@/lib/player-url"
 
 export function HomepageHeader() {
   const t = useTranslations("homepage.header")
@@ -44,12 +42,10 @@ export function HomepageHeader() {
             </motion.div>
           </Link>
           <SignedOut>
-            {/* Developer signs in → dashboard; Player signs in → player app. */}
-            <SignInButton forceRedirectUrl={dashboardUrl()}>
-              <Button size="sm" className="font-pixel bg-cyan-600 hover:bg-cyan-500 text-black border-b-2 border-cyan-800 active:border-b-0 active:translate-y-1 transition-all rounded-none">{t("developer")}</Button>
-            </SignInButton>
-            <SignInButton forceRedirectUrl={playerUrl()}>
-              <Button size="sm" className="font-pixel bg-gray-800 text-white hover:bg-gray-700 border border-gray-600 rounded-none">{t("player")}</Button>
+            {/* One identity — sign in and land on the hub, which offers both
+                the dashboard and the player portal. */}
+            <SignInButton>
+              <Button size="sm" className="font-pixel bg-cyan-600 hover:bg-cyan-500 text-black border-b-2 border-cyan-800 active:border-b-0 active:translate-y-1 transition-all rounded-none">{t("login")}</Button>
             </SignInButton>
           </SignedOut>
           <SignedIn>

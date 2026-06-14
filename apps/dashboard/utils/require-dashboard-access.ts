@@ -1,30 +1,20 @@
 import { redirect } from "next/navigation"
 import { auth } from "@clerk/nextjs/server"
+import { createDeveloperAccount } from "@playkit/db"
 import type { Roles } from "@/types/globals"
-
-const DASHBOARD_ROLES: Roles[] = [
-  "developer",
-  "maintainer",
-  "administrator",
-  "super_admin",
-  "creator",
-]
 
 /**
  * Gate for every `(dashboard)` route.
  *
- * Anyone below `developer` (i.e. a `player`) is sent through `/onboarding`,
- * which auto-promotes them to `developer` on completion — instead of the old
- * `notFound()` that surfaced as a bare 404. Unauthenticated requests go to the
- * central authenticator.
+ * Any authenticated user may enter the dashboard — there is no developer/player
+ * role wall (anyone can build a game). Unauthenticated requests go to the
+ * central authenticator. Higher-tier surfaces (admin app, `canAccessLogs`,
+ * `requirePlatformRole`) still gate on the role elsewhere; this gate only
+ * requires a signed-in user, so it never throws an uncaught "Insufficient
+ * permissions" into Sentry.
  *
- * Reads the role straight off `sessionClaims` and redirects with Next's
- * `redirect()` (the framework-handled `NEXT_REDIRECT`), so — unlike the raw
- * page-level `requirePlatformRole` calls — it never throws an uncaught
- * "Insufficient permissions" into Sentry.
- *
- * Returns `{ userId, userRole }` so it is a drop-in replacement at call sites
- * that need the id.
+ * Returns `{ userId, userRole }` so it stays a drop-in replacement at call
+ * sites that need the id or branch on tier.
  */
 export async function requireDashboardAccess(): Promise<{
   userId: string
@@ -41,8 +31,13 @@ export async function requireDashboardAccess(): Promise<{
 
   const userRole = sessionClaims?.metadata?.role ?? "player"
 
-  if (!DASHBOARD_ROLES.includes(userRole)) {
-    redirect("/onboarding")
+  // Baseline users (player / no role) get their unified wallet provisioned
+  // lazily on first dashboard touch — higher tiers already have one from the
+  // Clerk webhook. Idempotent (ensureWallet upserts) and fire-and-forget so it
+  // never blocks render; a not-yet-created wallet is handled gracefully
+  // downstream (getWallet → null → 0 balance).
+  if (userRole === "player") {
+    void createDeveloperAccount(userId).catch(() => {})
   }
 
   return { userId, userRole }

@@ -1,7 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
 import type { Metadata } from "next"
-import { canAccessDashboard } from "@playkit/auth/server"
 import {
   getWallet,
   getTransactions,
@@ -19,11 +18,6 @@ export default async function PlayerWelcomePage() {
   const { userId } = await auth()
   if (!userId) {
     redirect("/sign-in")
-  }
-
-  // Developers and above belong on the dashboard, not the player home.
-  if (await canAccessDashboard()) {
-    redirect("/")
   }
 
   const user = await currentUser()

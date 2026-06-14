@@ -1,12 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { Button } from "@playkit/ui/button"
 import { ErrorBoundary } from "@playkit/ui/error-boundary"
 import { useTranslations } from "next-intl"
-import { canAccessDashboard, type UserRole } from "@/lib/auth-client"
 import { dashboardUrl } from "@/lib/dashboard-url"
 import { playerUrl } from "@/lib/player-url"
 
@@ -41,62 +39,26 @@ function NavButton({
 }
 
 /**
- * Signed-in entry pair: "I'm a Developer" → dashboard, "I'm a Player" → player.
- *
- * Role decides emphasis AND order: dashboard-capable roles
- * (`canAccessDashboard`) see the developer button promoted to primary and
- * placed first; everyone else sees the player button promoted instead. Role is
- * fetched from the dashboard service (`/api/user/role`, forwarded same-origin).
- * Defaults to `player` until the role resolves — least-privilege, so a
- * developer briefly sees player-primary before it flips.
+ * Signed-in entry pair: Dashboard (build) + Player (play). Both surfaces are
+ * open to every signed-in user — there is no developer/player identity, so the
+ * buttons render in a fixed order with no role lookup.
  */
 export function AccessButtons() {
   const t = useTranslations("homepage.header")
-  const [role, setRole] = useState<UserRole>("player")
-
-  useEffect(() => {
-    let active = true
-    fetch("/api/user/role")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (active && d?.role) setRole(d.role as UserRole)
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [])
-
-  const isDeveloper = canAccessDashboard(role)
-
-  const developerButton = (
-    <NavButton
-      key="developer"
-      href={dashboardUrl()}
-      label={t("developer")}
-      primary={isDeveloper}
-      name="DashboardAccessButton"
-    />
-  )
-  const playerButton = (
-    <NavButton
-      key="player"
-      href={playerUrl()}
-      label={t("player")}
-      primary={!isDeveloper}
-      name="PlayerAccessButton"
-    />
-  )
-
-  return isDeveloper ? (
+  return (
     <>
-      {developerButton}
-      {playerButton}
-    </>
-  ) : (
-    <>
-      {playerButton}
-      {developerButton}
+      <NavButton
+        href={dashboardUrl()}
+        label={t("developer")}
+        primary
+        name="DashboardAccessButton"
+      />
+      <NavButton
+        href={playerUrl()}
+        label={t("player")}
+        primary={false}
+        name="PlayerAccessButton"
+      />
     </>
   )
 }

@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useAuth, useUser } from "@clerk/nextjs"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import {
@@ -33,8 +32,6 @@ const ENGINES: Engine[] = ["unity", "godot", "unreal", "javascript"]
 
 export function OnboardingSurvey() {
   const t = useTranslations("dashboard.onboarding")
-  const { user } = useUser()
-  const { getToken } = useAuth()
 
   const [occupation, setOccupation] = useState<Occupation | "">("")
   const [engine, setEngine] = useState<Engine | "">("")
@@ -62,22 +59,9 @@ export function OnboardingSurvey() {
 
       toast.success(t("success"))
 
-      // The role just changed in Clerk's backend, but the active session JWT
-      // still carries `role: player`. Reload the user until the new role is
-      // visible client-side (bounded), force a fresh token (skipCache) so the
-      // next request's sessionClaims see `developer`, then hard-navigate so the
-      // server re-reads the refreshed session cookie — a soft router.push would
-      // re-gate on stale claims. If the cookie is still momentarily stale, the
-      // dashboard bounces to /onboarding, which now shows the self-healing
-      // "finishing" state rather than the survey again.
-      for (let i = 0; i < 5; i++) {
-        await user?.reload().catch(() => {})
-        if (user?.publicMetadata?.role && user.publicMetadata.role !== "player") {
-          break
-        }
-        await new Promise((r) => setTimeout(r, 600))
-      }
-      await getToken({ skipCache: true }).catch(() => null)
+      // The survey is optional metadata now — it no longer changes the user's
+      // role (everyone already has dashboard access), so there's no
+      // session-refresh dance. Go straight to the dashboard.
       window.location.assign("/")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("error"))
