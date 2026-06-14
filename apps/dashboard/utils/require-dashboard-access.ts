@@ -31,11 +31,13 @@ export async function requireDashboardAccess(): Promise<{
 
   const userRole = sessionClaims?.metadata?.role ?? "player"
 
-  // Baseline users (player / no role) get their unified wallet provisioned
-  // lazily on first dashboard touch — higher tiers already have one from the
-  // Clerk webhook. Idempotent (ensureWallet upserts) and fire-and-forget so it
-  // never blocks render; a not-yet-created wallet is handled gracefully
-  // downstream (getWallet → null → 0 balance).
+  // Baseline users (player / no role) get their unified wallet provisioned by
+  // this best-effort, fire-and-forget upsert. Since the role is never promoted,
+  // it runs on dashboard requests for baseline users (not just the first) —
+  // idempotent (ensureWallet is SELECT-then-INSERT-on-conflict) and never
+  // blocks render; a not-yet-created wallet is handled gracefully downstream
+  // (getWallet → null → 0). TODO(perf): provision at the Clerk user.created
+  // webhook for all users to drop this from the hot path.
   if (userRole === "player") {
     void createDeveloperAccount(userId).catch(() => {})
   }

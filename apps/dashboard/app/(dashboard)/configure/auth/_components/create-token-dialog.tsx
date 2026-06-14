@@ -111,7 +111,10 @@ export function CreateTokenDialog({
   // action defaults to ["developer:full"] (the SDK init bundle). The Simple
   // section keeps that contract; Advanced lets you swap to a custom array.
   const customScopes: string[] | undefined = form.watch("scopes")
-  const usingDefaultBundle = !customScopes || customScopes.length === 0
+  // undefined = use the default developer:full bundle. An explicit (possibly
+  // empty) array means the user customised — [] stays a real "0 scopes", never
+  // silently the full bundle.
+  const usingDefaultBundle = customScopes === undefined
 
   // Quick-pick presets that write the form's scope array. "Full" = the default
   // developer:full bundle; "Analytics" = a read-only key (usage/iap/game read);
@@ -355,7 +358,10 @@ export function CreateTokenDialog({
                         onChange={(next) =>
                           form.setValue(
                             "scopes",
-                            next && next.length > 0 ? next : undefined,
+                            // null = reset to default bundle; [] = explicit "no
+                            // scopes" kept distinct, so unchecking the last box
+                            // does not snap back to the full bundle.
+                            next === null ? undefined : next,
                             { shouldDirty: true },
                           )
                         }

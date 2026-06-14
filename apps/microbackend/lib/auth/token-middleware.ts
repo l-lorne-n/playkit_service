@@ -1,6 +1,7 @@
 // 统一的Token认证中间件
 import { type NextRequest, NextResponse } from "next/server"
 import { getTokenById } from "@playkit/db"
+import { tokenAllows, SCOPES } from "@playkit/auth/scopes"
 
 export interface AuthResult {
   success: boolean
@@ -78,7 +79,7 @@ export async function verifyPlayerToken(request: NextRequest): Promise<AuthResul
       }
     }
 
-    if (token.token_type !== 'player') {
+    if (!tokenAllows(token, SCOPES.PLAYER_PROFILE_READ)) {
       return {
         success: false,
         error: "Only player tokens are allowed",

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { isScope, isBundleAlias } from "@playkit/auth/scopes"
 
 /**
  * Build 身份信息（name / short_name / description）。
@@ -44,7 +45,13 @@ export const CreateTokenSchema = z.object({
    * column. Non-empty arrays from Advanced mode are passed through to
    * `createDeveloperToken` directly.
    */
-  scopes: z.array(z.string().min(1)).max(32).optional(),
+  scopes: z
+    .array(z.string().min(1))
+    .max(32)
+    .refine((arr) => arr.every((s) => isScope(s) || isBundleAlias(s)), {
+      message: "Unknown scope (must be a canonical scope atom or bundle alias)",
+    })
+    .optional(),
 })
 
 export const RevokeTokenSchema = z.object({

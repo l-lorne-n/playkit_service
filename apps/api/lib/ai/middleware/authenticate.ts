@@ -274,9 +274,15 @@ export async function authenticateRequest(
   }
 
   // 7.5 Block player-class keys from AI endpoints if the game restricts it.
-  // "Player-class" = carries player:profile_read (the player-unique scope) and
-  // not developer:full — derived from scopes/prefix, never token_type.
-  if (game.block_player_ai_access && tokenAllows(token, SCOPES.PLAYER_PROFILE_READ)) {
+  // "Player-class" = carries player:profile_read (the player-unique scope) AND
+  // is not a developer-class key (game:edit) — derived from scopes/prefix, never
+  // token_type. The game:edit guard keeps a custom-scope developer key from
+  // being wrongly blocked.
+  if (
+    game.block_player_ai_access &&
+    tokenAllows(token, SCOPES.PLAYER_PROFILE_READ) &&
+    !tokenAllows(token, SCOPES.GAME_EDIT)
+  ) {
     console.error("[AUTH] Player token blocked from AI access for game:", gameId)
     return {
       success: false,
