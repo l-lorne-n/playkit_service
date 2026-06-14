@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { getTokenById } from "@playkit/db/operations/tokens"
 import { getGame } from "@/lib/database"
 import { getIapProducts } from "@playkit/db/operations/iap-products"
+import { canRequestDeveloperToken } from "@playkit/db/operations/game-members"
+import { tokenAllows, SCOPES } from "@playkit/auth/scopes"
 import { ERROR_CODES } from "@playkit/common/errors"
 
 /**
@@ -55,17 +57,6 @@ export async function GET(
       )
     }
 
-    // 允许 developer token 或 player token
-    if (token.token_type !== 'developer' && token.token_type !== 'player') {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Invalid token type"
-        },
-        { status: 403, headers: corsHeaders }
-      )
-    }
-
     // 获取游戏信息
     const game = await getGame(gameId)
 
@@ -79,30 +70,21 @@ export async function GET(
       )
     }
 
-    // 对于 developer token，验证开发者是否拥有该游戏
-    if (token.token_type === 'developer') {
-      if (game.owner_id !== token.owner_id && game.owner_id !== token.user_uuid) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "Access denied"
-          },
-          { status: 403, headers: corsHeaders }
-        )
-      }
-    }
-
-    // 对于 player token，验证玩家是否属于该游戏
-    if (token.token_type === 'player') {
-      if (token.game_id !== gameId) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "Token is not for this game"
-          },
-          { status: 403, headers: corsHeaders }
-        )
-      }
+    // 访问控制(不读 token_type):绑定本游戏的密钥(运行时玩家 + 绑定的编辑器
+    // 密钥),或具备 iap:read 且拥有/协作该游戏的密钥(全局 / analytics 密钥)。
+    const boundToGame = token.game_id === gameId
+    const ownerWithScope =
+      tokenAllows(token, SCOPES.IAP_READ) &&
+      (game.owner_id === token.owner_id ||
+        (await canRequestDeveloperToken(token.user_uuid, gameId)))
+    if (!boundToGame && !ownerWithScope) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Access denied"
+        },
+        { status: 403, headers: corsHeaders }
+      )
     }
 
     // Get query params

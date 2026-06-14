@@ -40,6 +40,8 @@ export {
   expandBundle,
   isScope,
   isBundleAlias,
+  tokenAllows,
+  tokenKind,
   type Scope,
   type BundleAlias,
   type AuthContext,

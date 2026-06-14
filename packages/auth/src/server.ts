@@ -2,6 +2,7 @@ import { Roles } from "./types"
 import { auth } from '@clerk/nextjs/server'
 import { verifyToken } from "@clerk/backend"
 import { getTokenById } from "@playkit/db"
+import { tokenAllows, SCOPES } from "./scopes"
 
 // Re-export Roles for convenience
 export type { Roles }
@@ -279,7 +280,7 @@ export async function verifyPlayerToken(request: Request): Promise<AuthResult> {
       }
     }
 
-    if (token.token_type !== 'player') {
+    if (!tokenAllows(token, SCOPES.PLAYER_PROFILE_READ)) {
       return {
         success: false,
         error: "Only player tokens are allowed",

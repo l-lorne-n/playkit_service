@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getTokenById } from "@playkit/db/operations/tokens"
 import { getGame } from "@/lib/database"
+import { canRequestDeveloperToken } from "@playkit/db/operations/game-members"
+import { tokenAllows, SCOPES } from "@playkit/auth/scopes"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 
 /**
@@ -51,12 +53,12 @@ export async function GET(
       )
     }
 
-    // 检查 token 类型必须是 developer
-    if (token.token_type !== 'developer') {
+    // 需要 game:edit 能力(developer:full;player 密钥没有)
+    if (!tokenAllows(token, SCOPES.GAME_EDIT)) {
       return NextResponse.json(
         {
           success: false,
-          error: "Token is not a developer token"
+          error: "Token is not authorized to read Steam config"
         },
         { status: 403, headers: corsHeaders }
       )
@@ -75,8 +77,12 @@ export async function GET(
       )
     }
 
-    // 验证开发者是否拥有该游戏
-    if (game.owner_id !== token.owner_id && game.owner_id !== token.user_uuid) {
+    // 验证调用者拥有/协作该游戏：owner_id 等值(覆盖 org / 游戏绑定密钥)
+    // 或 game_members 协作关系(修 org 协作者被误拒的旧 bug)。
+    const ownsGame =
+      game.owner_id === token.owner_id ||
+      (await canRequestDeveloperToken(token.user_uuid, gameId))
+    if (!ownsGame) {
       return NextResponse.json(
         {
           success: false,

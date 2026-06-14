@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { getTokenById } from "@playkit/db/operations/tokens"
 import { getGameById } from "@playkit/db/operations/games"
 import { canRequestDeveloperToken } from "@playkit/db/operations/game-members"
+import { tokenAllows, SCOPES } from "@playkit/auth/scopes"
 import { captureApiError } from "@playkit/common/sentry"
 
 /**
@@ -139,8 +140,8 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // 检查 token 类型
-    if (token.token_type !== 'developer') {
+    // 检查 token 能力(developer:full 含 game:read;player 密钥没有)
+    if (!tokenAllows(token, SCOPES.GAME_READ)) {
       return NextResponse.json(
         {
           success: true,

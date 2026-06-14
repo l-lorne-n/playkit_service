@@ -86,6 +86,9 @@ export const SCOPES = {
   // Runtime API
   AI_CALL: "ai:call",                       // SDK calls AI endpoints
   PLAYER_PROFILE_READ: "player:profile_read",
+  USAGE_READ: "usage:read",                 // read aggregated cost/usage analytics
+  IAP_READ: "iap:read",                     // read the IAP product catalog
+  MICROBACKEND_INVOKE: "microbackend:invoke", // invoke the game's microbackend
 } as const
 
 export type Scope = (typeof SCOPES)[keyof typeof SCOPES]
@@ -124,8 +127,13 @@ export const BUNDLES = {
     SCOPES.SPEND_READ,
     SCOPES.ACTIVITY_READ,
     SCOPES.AI_CALL,
+    SCOPES.USAGE_READ,
+    SCOPES.IAP_READ,
+    SCOPES.MICROBACKEND_INVOKE,
   ],
   "player:play": [SCOPES.AI_CALL, SCOPES.PLAYER_PROFILE_READ],
+  // Read-only key safe to embed in an external analytics dashboard.
+  "analytics:read": [SCOPES.USAGE_READ, SCOPES.IAP_READ, SCOPES.GAME_READ],
 } as const satisfies Record<string, readonly Scope[]>
 
 export type BundleAlias = keyof typeof BUNDLES
@@ -309,4 +317,38 @@ export function requireScope(
     scope,
     message: `Missing required scope: ${scope}`,
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 5. Token (API key) authorization — the gateway entry point
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Authorization check for an API token (developer/player key) at the gateway.
+ *
+ * Derives the token's scope set from its stored `scopes[]`. Legacy rows minted
+ * before the scopes column may carry an empty array — fall back to the durable
+ * id prefix (`dev-` → `developer:full`, otherwise `player:play`) so every
+ * in-the-wild token keeps working with no backfill required. This is the single
+ * place the gateway turns a token into a permission decision; it never reads
+ * `token_type`. `token.scopes` rides on the cached token row, so this is
+ * cache-local with no extra query.
+ */
+export function tokenAllows(
+  token: { id: string; scopes?: readonly string[] | null },
+  scope: Scope,
+): boolean {
+  const tokenScopes =
+    token.scopes && token.scopes.length > 0
+      ? token.scopes
+      : [token.id.startsWith("dev-") ? "developer:full" : "player:play"]
+  return hasScope({ userId: null, orgRole: null, tokenScopes }, scope)
+}
+
+/** Derive the legacy `tokenType` wire value from a token's scopes/prefix. */
+export function tokenKind(token: {
+  id: string
+  scopes?: readonly string[] | null
+}): "developer" | "player" {
+  return tokenAllows(token, SCOPES.GAME_EDIT) ? "developer" : "player"
 }

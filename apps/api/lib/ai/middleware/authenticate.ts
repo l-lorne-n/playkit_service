@@ -16,6 +16,7 @@ import { getBillingInfo, logImmediately } from "@/lib/log-utils"
 import { isValidUUID, looksLikeDeveloperToken } from "@/lib/utils/uuid-validator"
 import { ERROR_CODES } from "@playkit/common/errors"
 import { AIErrors } from "@/lib/ai/response/error-response"
+import { tokenAllows, SCOPES } from "@playkit/auth/scopes"
 import type { Token, Game } from "@playkit/db/types"
 
 // ============================================================================
@@ -272,8 +273,10 @@ export async function authenticateRequest(
     }
   }
 
-  // 7.5 Block player tokens from AI endpoints if game has this restriction
-  if (game.block_player_ai_access && token.token_type === "player") {
+  // 7.5 Block player-class keys from AI endpoints if the game restricts it.
+  // "Player-class" = carries player:profile_read (the player-unique scope) and
+  // not developer:full — derived from scopes/prefix, never token_type.
+  if (game.block_player_ai_access && tokenAllows(token, SCOPES.PLAYER_PROFILE_READ)) {
     console.error("[AUTH] Player token blocked from AI access for game:", gameId)
     return {
       success: false,

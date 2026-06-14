@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { getTokenById } from "@playkit/db/operations/tokens"
 import { getGameById } from "@playkit/db/operations/games"
 import { getDeveloperAccessibleGames } from "@playkit/db/operations/game-members"
+import { tokenAllows, SCOPES } from "@playkit/auth/scopes"
 import { captureApiError } from "@playkit/common/sentry"
 
 /**
@@ -51,12 +52,12 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // 检查 token 类型必须是 developer
-    if (token.token_type !== 'developer') {
+    // 需要 game:read 能力(developer:full / analytics:read 含此 scope;player 密钥没有)
+    if (!tokenAllows(token, SCOPES.GAME_READ)) {
       return NextResponse.json(
         {
           success: false,
-          error: "Token is not a developer token"
+          error: "Token is not authorized to list games"
         },
         { status: 403, headers: corsHeaders }
       )
