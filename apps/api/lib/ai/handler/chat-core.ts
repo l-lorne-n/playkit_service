@@ -507,6 +507,37 @@ async function refundPreDeduct(ctx: AIHandlerContext): Promise<void> {
   }
 }
 
+function isNativeAnthropicTemplate(template: PlatformModelTemplate): boolean {
+  return template.sdk_type === "anthropic" || template.provider === "anthropic"
+}
+
+function orderMessagesForTemplate(messages: any[], template: PlatformModelTemplate): any[] {
+  if (!isNativeAnthropicTemplate(template)) {
+    return messages
+  }
+
+  const systemMessages: any[] = []
+  const nonSystemMessages: any[] = []
+  let sawNonSystem = false
+  let needsReorder = false
+
+  for (const message of messages) {
+    if (message?.role === "system") {
+      systemMessages.push(message)
+      if (sawNonSystem) needsReorder = true
+    } else {
+      sawNonSystem = true
+      nonSystemMessages.push(message)
+    }
+  }
+
+  if (!needsReorder) {
+    return messages
+  }
+
+  return [...systemMessages, ...nonSystemMessages]
+}
+
 interface StreamingChatParams {
   ctx: AIHandlerContext
   request: NextRequest
@@ -596,10 +627,11 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
         await recordProviderFailure(template.id)
         continue
       }
+      const aiMessages = orderMessagesForTemplate(validMessages, resolvedTemplate)
 
       const aiParams: any = {
         model: configuredModel,
-        messages: validMessages,
+        messages: aiMessages,
         experimental_telemetry: {
           isEnabled: true,
           functionId: `chat/${model}`,
@@ -772,10 +804,11 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
     if (isErrorResponse(configuredModel)) {
       throw new Error("Failed to configure model")
     }
+    const aiMessages = orderMessagesForTemplate(validMessages, template)
 
     const aiParams: any = {
       model: configuredModel,
-      messages: validMessages,
+      messages: aiMessages,
       abortSignal,
       experimental_telemetry: {
         isEnabled: true,
