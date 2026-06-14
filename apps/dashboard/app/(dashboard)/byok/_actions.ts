@@ -11,6 +11,7 @@ import {
   type SetByokKeyInput,
   type DisableByokKeyInput,
 } from "./_schemas"
+import { testProviderKeyViaApi, type KeyTestVerdict } from "@playkit/common/provider-key-test"
 
 /** Provider ids that actually carry an official binding — the only BYOK targets. */
 function officialProviderIds(): Set<string> {
@@ -61,6 +62,17 @@ export async function setByokKeyAction(
     console.error("[BYOK] setByokKeyAction failed", err)
     return fail("INTERNAL", "Failed to save the key.")
   }
+}
+
+export async function testByokKeyAction(
+  input: { provider: string; apiKey: string },
+): Promise<ActionResult<{ verdict: KeyTestVerdict }>> {
+  const ctx = await requireManage()
+  if (!ctx) return fail("FORBIDDEN", "Only the workspace owner or an organization admin can manage keys.")
+  if (!officialProviderIds().has(input.provider)) return fail("VALIDATION", "Unsupported provider.")
+  if (!input.apiKey?.trim()) return fail("VALIDATION", "API key is required.")
+  const verdict = await testProviderKeyViaApi(input.provider, input.apiKey)
+  return ok({ verdict })
 }
 
 export async function disableByokKeyAction(

@@ -11,7 +11,8 @@
     "./sentry": "./src/sentry-utils.ts",
     "./sentry-node": "./src/sentry-node.ts",
     "./redis": "./src/redis.ts",
-    "./exchange-rates": "./src/exchange-rates.ts"
+    "./exchange-rates": "./src/exchange-rates.ts",
+    "./provider-key-test": "./src/provider-key-test.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

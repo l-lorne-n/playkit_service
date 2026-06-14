@@ -671,7 +671,7 @@
           "wallet": "我的钱包",
           "org": "组织",
           "settings": "账户设置",
-          "byok": "供应商密钥"
+          "byok": "AI 服务商"
         }
       },
       "palette": {
@@ -1697,29 +1697,55 @@
         "strategyLabel": "响应策略"
       },
       "byok": {
-        "title": "供应商密钥（自带密钥）",
-        "description": "使用你自己的供应商 API 密钥。配置后，该供应商模型的请求将使用你的密钥，而不是平台的密钥。",
-        "readonlyNotice": "只有工作区所有者或组织管理员可以管理密钥。",
-        "coversModels": "覆盖 {count} 个模型",
-        "statusActive": "已启用",
-        "statusNotSet": "未设置",
-        "expiresOn": "{date} 到期",
-        "noExpiry": "永不过期",
-        "usePlatformKey": "正在使用平台密钥",
-        "rotate": "替换",
-        "add": "添加密钥",
-        "remove": "移除",
-        "removed": "已移除密钥",
-        "removeFailed": "无法移除密钥",
-        "dialogTitle": "{provider} 密钥",
-        "dialogDescription": "粘贴你的 {provider} API 密钥。密钥将被加密保存，且不会再次显示。",
+        "title": "AI 服务商",
+        "subtitle": "连接你自己的服务商账户。连接后，你的作品在调用该服务商的模型时会走你的密钥，而不是 PlayKit 的共享服务。",
+        "readonlyNotice": "只有工作区所有者或管理员可以连接服务商。",
+        "connectedSection": "已连接",
+        "availableSection": "可连接",
+        "statusConnected": "已连接",
+        "statusConnect": "连接",
+        "connectTitle": "连接 {provider}",
+        "manageTitle": "{provider}",
+        "connectBlurb": "粘贴你的 {provider} API 密钥。之后你的作品在调用 {provider} 时会走你自己的账户。",
+        "connectedBlurb": "你的作品已在使用你自己的 {provider} 账户。可在下方替换密钥或断开连接。",
+        "findKey": "在哪里找到我的密钥？",
         "apiKeyLabel": "API 密钥",
         "apiKeyPlaceholder": "粘贴你的密钥",
+        "encryptedNote": "你的密钥会被加密保存，且不会再次显示。",
+        "test": "测试",
+        "testing": "测试中…",
+        "testOk": "密钥可用。",
+        "testInvalid": "密钥未通过验证，请检查后重试。",
+        "testUnreachable": "暂时无法连接到该服务商，请稍后再试。",
+        "connect": "连接",
+        "connecting": "连接中…",
+        "connected": "已连接 {provider}。",
+        "connectFailed": "保存失败，请重试。",
+        "replace": "替换密钥",
+        "remove": "断开连接",
+        "removed": "已断开 {provider}。",
+        "removeFailed": "断开失败，请重试。",
         "cancel": "取消",
-        "save": "保存",
-        "saving": "保存中…",
-        "saved": "已保存密钥",
-        "saveFailed": "无法保存密钥"
+        "providers": {
+          "openai": {
+            "name": "OpenAI",
+            "models": "支持 GPT 系列模型"
+          },
+          "anthropic": {
+            "name": "Anthropic",
+            "models": "支持 Claude 系列模型"
+          },
+          "google": {
+            "name": "Google AI Studio",
+            "models": "支持 Gemini 系列模型"
+          },
+          "deepseek": {
+            "name": "DeepSeek",
+            "models": "支持 DeepSeek 系列模型"
+          }
+        },
+        "testNoBalance": "密钥可用，但账户余额/额度不足。",
+        "testUnsupported": "暂时无法自动测试该服务商。"
       }
     },
     "support": {

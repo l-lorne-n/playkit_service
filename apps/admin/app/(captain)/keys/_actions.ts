@@ -29,7 +29,7 @@ import {
   type TestKeyInput,
 } from "./_schemas"
 import { readProviderKeysItem, writeProviderKeysItem } from "./_edge-config"
-import { resolveKeyTestTarget, probeChatKey, type KeyTestVerdict } from "./_key-test"
+import { testProviderKeyViaApi, type KeyTestVerdict } from "@playkit/common/provider-key-test"
 import { fail, ok, type ActionResult } from "@playkit/console/server"
 import { isActor, requireActorPlatformRole } from "@playkit/console/server"
 import { validate } from "@playkit/console/server"
@@ -291,27 +291,13 @@ export async function removeProviderAction(
 // ---------------------------------------------------------------------------
 export async function testKeyAction(
   input: TestKeyInput,
-): Promise<
-  ActionResult<{
-    provider: string
-    keyIndex: number
-    verdict: KeyTestVerdict
-    httpStatus: number
-    model: string
-  }>
-> {
+): Promise<ActionResult<{ provider: string; keyIndex: number; verdict: KeyTestVerdict }>> {
   const actor = await requireActorPlatformRole([...MANAGERS])
   if (!isActor(actor)) return actor
 
   const parsed = validate(TestKeySchema, input)
   if (!parsed.ok) return parsed
   const data = parsed.data
-
-  // Resolve where to send the probe (from the catalog).
-  const target = resolveKeyTestTarget(data.provider)
-  if (!target.ok) {
-    return fail("VALIDATION", target.reason)
-  }
 
   // Decrypt the specific stored key at this index.
   let apiKey: string
@@ -327,36 +313,15 @@ export async function testKeyAction(
     return fail("INTERNAL", "读取密钥失败")
   }
 
-  // Run the live probe.
-  let result: Awaited<ReturnType<typeof probeChatKey>>
-  try {
-    result = await probeChatKey(target.chatUrl, target.model, apiKey)
-  } catch (err) {
-    console.error("[ACTION] testKeyAction probe 网络错误", err)
-    const reason =
-      err instanceof Error && err.name === "TimeoutError"
-        ? "测试请求超时（20s）"
-        : "测试请求网络错误"
-    return fail("INTERNAL", reason)
-  }
+  // Single source of truth: test through the api app's real serving code.
+  const verdict = await testProviderKeyViaApi(data.provider, apiKey)
 
   await writeAudit(actor, {
     action: "provider_keys_test_key",
     targetType: "edge_config_provider",
     targetId: data.provider,
-    details: {
-      keyIndex: data.keyIndex,
-      model: target.model,
-      httpStatus: result.status,
-      verdict: result.verdict,
-    },
+    details: { keyIndex: data.keyIndex, verdict },
   })
 
-  return ok({
-    provider: data.provider,
-    keyIndex: data.keyIndex,
-    verdict: result.verdict,
-    httpStatus: result.status,
-    model: target.model,
-  })
+  return ok({ provider: data.provider, keyIndex: data.keyIndex, verdict })
 }

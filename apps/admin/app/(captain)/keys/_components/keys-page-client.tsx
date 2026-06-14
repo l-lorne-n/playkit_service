@@ -50,15 +50,17 @@ function TestKeyButton({ provider, keyIndex }: { provider: string; keyIndex: num
         toast.error(r.message || "无法测试该 key")
         return
       }
-      const { verdict, httpStatus, model } = r.data
-      if (verdict === "valid") {
-        toast.success(`Key 有效 · ${model} 返回 ${httpStatus}`)
+      const { verdict } = r.data
+      if (verdict === "ok") {
+        toast.success("Key 有效")
       } else if (verdict === "invalid") {
-        toast.error(`Key 无效 · 认证失败（HTTP ${httpStatus}）`)
+        toast.error("Key 无效 · 认证失败")
       } else if (verdict === "no_balance") {
-        toast.warning(`Key 有效但余额不足（HTTP ${httpStatus}）`)
+        toast.warning("Key 有效，但账户余额/额度不足")
+      } else if (verdict === "unsupported") {
+        toast.warning("该 provider 暂不支持自动测试")
       } else {
-        toast.warning(`Key 已通过认证，但测试调用返回 HTTP ${httpStatus}（${model}）`)
+        toast.warning("暂时无法连接到该 provider，请稍后再试")
       }
     })
   }
