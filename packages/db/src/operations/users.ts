@@ -134,6 +134,18 @@ export async function upsertUserIdentity(input: {
 }
 
 /**
+ * Remove a user's local mirror rows when Clerk deletes the user (user.deleted).
+ * Clears the `users` row and their `organization_members` rows. Does NOT touch
+ * financial data (wallet) or owner-scoped BYOK keys — those are deliberate,
+ * separate decisions, not auto-purged on a webhook.
+ */
+export async function deleteUserMirror(clerkUserId: string): Promise<void> {
+  const { organization_members } = await import("../schema/schema")
+  await db.delete(organization_members).where(eq(organization_members.clerk_user_id, clerkUserId))
+  await db.delete(users).where(eq(users.clerk_user_id, clerkUserId))
+}
+
+/**
  * 根据 Clerk ID 获取用户
  */
 export async function getUserByClerkId(userId: string): Promise<User | null> {

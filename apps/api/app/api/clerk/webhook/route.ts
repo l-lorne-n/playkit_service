@@ -7,8 +7,8 @@
  *   - user.created/updated            → role sync + identity (email/name/phone) + dev account
  *   - organization.created/updated    → organizations upsert
  *   - organization.deleted            → organizations + members delete
+ *   - user.deleted                     → remove local users + membership mirror rows
  *   - organizationMembership.*         → organization_members upsert/remove (+ token revoke on leave)
- *   - sms.created                      → China SMS relay (kept on this endpoint)
  *
  * Deploy note: Clerk's signing secret is per-endpoint. CLERK_WEBHOOK_SECRET here
  * must be THIS endpoint's secret (api.playkit.ai/api/clerk/webhook), not the old
@@ -20,6 +20,7 @@ import { createClerkClient } from "@clerk/backend"
 import {
   syncUserRole,
   upsertUserIdentity,
+  deleteUserMirror,
   createDeveloperAccount,
   getDeveloperAccount,
   revokeTokensByCreator,
@@ -79,6 +80,9 @@ export async function POST(req: NextRequest) {
       case "user.updated":
         await handleUser(event)
         break
+      case "user.deleted":
+        await deleteUserMirror(String(event.data.id))
+        break
       case "organization.created":
       case "organization.updated":
         await handleOrganizationUpsert(event)
@@ -93,8 +97,6 @@ export async function POST(req: NextRequest) {
       case "organizationMembership.deleted":
         await handleMembershipDeleted(event)
         break
-      case "sms.created":
-        return await handleSms(event)
       default:
         console.log(`[CLERK-WEBHOOK] unhandled: ${event.type}`)
     }
@@ -180,20 +182,4 @@ async function handleMembershipDeleted(event: ClerkEvent) {
   await revokeTokensByCreator(String(orgId), String(userId))
   await revokeRefreshTokensByCreator(String(orgId), String(userId))
   await removeOrgMembership(String(orgId), String(userId))
-}
-
-// China SMS relay — Clerk delivers OTP SMS events here for +86 numbers.
-async function handleSms(event: ClerkEvent): Promise<NextResponse> {
-  const d = event.data
-  const toPhone: string | undefined = d.to_phone_number
-  const otp: string | undefined = d.data?.otp_code
-  if (toPhone?.startsWith("+86") && otp) {
-    const phone = toPhone.slice(3)
-    const url = `https://push.spug.cc/send/BYEgRjnP3D8w5x7o?code=${otp}&targets=${phone}`
-    const res = await fetch(url, { method: "GET", headers: { "User-Agent": "PlayKit-SMS-Service/1.0" } })
-    if (!res.ok) {
-      return NextResponse.json({ success: false, message: "SMS relay failed" }, { status: 500 })
-    }
-  }
-  return NextResponse.json({ success: true })
 }

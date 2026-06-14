@@ -305,6 +305,7 @@ export {
   createUsersFromMigration,
   ensureUser,
   upsertUserIdentity,
+  deleteUserMirror,
   getUserByClerkId,
   updateUserPreferences,
   setUserPreferredEngine,
