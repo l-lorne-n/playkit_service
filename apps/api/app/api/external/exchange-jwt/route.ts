@@ -1,3 +1,13 @@
+/**
+ * @deprecated LEGACY AUTH — DO NOT BUILD ON THIS.
+ *
+ * Clerk-JWT (or verification sessionId) → global player-token exchange.
+ * Superseded by device-auth (PKCE) for SDK clients and the machine-token mint
+ * path for first-party portals. The current JS/Unity/Godot/Unreal SDKs no
+ * longer call this endpoint (the exchange-jwt flow was removed from them).
+ * Kept ONLY for backward compatibility with already-shipped game builds —
+ * remove once that traffic drains to zero. New code must use device-auth.
+ */
 import { type NextRequest, NextResponse } from "next/server";
 import { createClerkClient } from "@clerk/backend";
 import { createGlobalPlayerToken } from "@playkit/db";

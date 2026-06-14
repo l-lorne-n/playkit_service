@@ -1,6 +1,5 @@
 // 统一的Token认证中间件
 import { type NextRequest, NextResponse } from "next/server"
-import { verifyToken } from "@clerk/backend"
 import { getTokenById } from "@playkit/db"
 
 export interface AuthResult {
@@ -12,7 +11,7 @@ export interface AuthResult {
 }
 
 /**
- * 验证Bearer Token (支持JWT和Player Token)
+ * 验证Bearer Token (仅 PlayKit Token；不再接受原始 Clerk JWT)
  */
 export async function verifyBearerToken(request: NextRequest): Promise<AuthResult> {
   try {
@@ -28,34 +27,13 @@ export async function verifyBearerToken(request: NextRequest): Promise<AuthResul
 
     const token = authHeader.substring(7) // Remove 'Bearer ' prefix
 
-    // 先尝试作为Player Token验证
-    try {
-      const playerToken = await getTokenById(token)
-      if (playerToken) {
-        return {
-          success: true,
-          userId: playerToken.user_uuid,
-          token: playerToken
-        }
-      }
-    } catch (error) {
-      // Player token验证失败，继续尝试JWT
-      console.log("Player token verification failed, trying JWT:", error)
-    }
-
-    // 尝试作为JWT验证
-    try {
-      const payload = await verifyToken(token, {
-        secretKey: process.env.CLERK_SECRET_KEY!,
-      })
-
+    const playerToken = await getTokenById(token)
+    if (playerToken) {
       return {
         success: true,
-        userId: payload.sub,
-        token: { type: 'jwt', payload }
+        userId: playerToken.user_uuid,
+        token: playerToken
       }
-    } catch (error) {
-      console.log("JWT verification failed:", error)
     }
 
     return {

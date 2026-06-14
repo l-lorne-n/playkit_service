@@ -1,6 +1,5 @@
 import { Roles } from "./types"
 import { auth } from '@clerk/nextjs/server'
-import { verifyToken } from "@clerk/backend"
 import { getTokenById } from "@playkit/db"
 import { tokenAllows, SCOPES } from "./scopes"
 
@@ -208,34 +207,13 @@ export async function verifyBearerToken(request: Request): Promise<AuthResult> {
 
     const token = authHeader.substring(7) // Remove 'Bearer ' prefix
 
-    // 先尝试作为Player Token验证
-    try {
-      const playerToken = await getTokenById(token)
-      if (playerToken) {
-        return {
-          success: true,
-          userId: playerToken.user_uuid,
-          token: playerToken
-        }
-      }
-    } catch (error) {
-      // Player token验证失败，继续尝试JWT
-      console.log("Player token verification failed, trying JWT:", error)
-    }
-
-    // 尝试作为JWT验证
-    try {
-      const payload = await verifyToken(token, {
-        secretKey: process.env.CLERK_SECRET_KEY!,
-      })
-
+    const playerToken = await getTokenById(token)
+    if (playerToken) {
       return {
         success: true,
-        userId: payload.sub,
-        token: { type: 'jwt', payload }
+        userId: playerToken.user_uuid,
+        token: playerToken
       }
-    } catch (error) {
-      console.log("JWT verification failed:", error)
     }
 
     return {
