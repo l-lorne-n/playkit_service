@@ -507,7 +507,42 @@ const RECOGNIZED_PART_TYPES: ReadonlySet<string> = new Set([
   "file",
   "audio",
   "input_audio",
+  "reasoning",
+  "tool-call",
+  "tool-result",
+  "tool-approval-request",
+  "tool-approval-response",
 ])
+
+const TOOL_RESULT_OUTPUT_TYPES: ReadonlySet<string> = new Set([
+  "text",
+  "json",
+  "execution-denied",
+  "error-text",
+  "error-json",
+  "content",
+])
+
+const VALID_MESSAGE_ROLES: ReadonlySet<string> = new Set([
+  "system",
+  "user",
+  "assistant",
+  "tool",
+])
+
+const ALLOWED_FINAL_PART_TYPES_BY_ROLE: Record<string, ReadonlySet<string>> = {
+  system: new Set([]),
+  user: new Set(["text", "image", "file"]),
+  assistant: new Set([
+    "text",
+    "file",
+    "reasoning",
+    "tool-call",
+    "tool-result",
+    "tool-approval-request",
+  ]),
+  tool: new Set(["tool-result", "tool-approval-response"]),
+}
 
 export interface InvalidPartInfo {
   messageIndex: number
@@ -526,21 +561,250 @@ export function filterValidMessages(messages: any[]): FilterResult {
   let transformationsApplied = 0
   const invalidParts: InvalidPartInfo[] = []
   const invalidMessages: Array<{ messageIndex: number; reason: string }> = []
+  const toolNamesByCallId = new Map<string, string>()
+
+  const isJsonValue = (value: unknown): boolean => {
+    if (value === null) return true
+    if (["string", "number", "boolean"].includes(typeof value)) return true
+    if (Array.isArray(value)) return value.every(isJsonValue)
+    if (typeof value === "object") {
+      return Object.values(value as Record<string, unknown>).every(isJsonValue)
+    }
+    return false
+  }
+
+  const parseToolInput = (input: unknown): unknown => {
+    if (input === undefined || input === null || input === "") return {}
+    if (typeof input !== "string") return input
+    try {
+      return JSON.parse(input)
+    } catch {
+      return input
+    }
+  }
+
+  const buildToolOutput = (content: unknown): any => {
+    if (
+      content &&
+      typeof content === "object" &&
+      "type" in content &&
+      TOOL_RESULT_OUTPUT_TYPES.has(String((content as { type?: unknown }).type))
+    ) {
+      return content
+    }
+
+    if (typeof content === "string") {
+      const trimmed = content.trim()
+      if (trimmed) {
+        try {
+          const parsed = JSON.parse(trimmed)
+          if (isJsonValue(parsed)) {
+            return { type: "json", value: parsed }
+          }
+        } catch {
+          // Plain text tool output is valid.
+        }
+      }
+      return { type: "text", value: content }
+    }
+
+    if (isJsonValue(content)) {
+      return { type: "json", value: content }
+    }
+
+    return { type: "text", value: JSON.stringify(content) ?? String(content) }
+  }
+
+  const validateFinalContentParts = (
+    role: string,
+    content: any[],
+    messageIndex: number,
+  ) => {
+    const allowedTypes = ALLOWED_FINAL_PART_TYPES_BY_ROLE[role]
+    if (!allowedTypes) {
+      return
+    }
+
+    content.forEach((part: any, partIndex: number) => {
+      if (!part || typeof part !== "object" || typeof part.type !== "string") {
+        return
+      }
+      if (!allowedTypes.has(part.type)) {
+        invalidParts.push({
+          messageIndex,
+          partIndex,
+          reason: `part type '${part.type}' is not valid for role '${role}' after normalization`,
+        })
+      }
+    })
+  }
+
+  const normalizeToolCallPart = (
+    toolCall: any,
+    messageIndex: number,
+    partIndex: number,
+  ): any | null => {
+    if (!toolCall || typeof toolCall !== "object") {
+      invalidParts.push({
+        messageIndex,
+        partIndex,
+        reason: `tool call is ${toolCall === null ? "null" : typeof toolCall}; expected an object`,
+      })
+      return null
+    }
+
+    const toolCallId = toolCall.toolCallId ?? toolCall.id
+    const functionShape = toolCall.function && typeof toolCall.function === "object"
+      ? toolCall.function
+      : null
+    const toolName = toolCall.toolName ?? functionShape?.name
+    const input = toolCall.input ?? toolCall.args ?? functionShape?.arguments
+
+    if (typeof toolCallId !== "string" || toolCallId.length === 0) {
+      invalidParts.push({
+        messageIndex,
+        partIndex,
+        reason: "tool call is missing a non-empty id/toolCallId",
+      })
+      return null
+    }
+
+    if (typeof toolName !== "string" || toolName.length === 0) {
+      invalidParts.push({
+        messageIndex,
+        partIndex,
+        reason: `tool call '${toolCallId}' is missing function.name/toolName`,
+      })
+      return null
+    }
+
+    toolNamesByCallId.set(toolCallId, toolName)
+    return {
+      type: "tool-call",
+      toolCallId,
+      toolName,
+      input: parseToolInput(input),
+      ...(typeof toolCall.providerExecuted === "boolean"
+        ? { providerExecuted: toolCall.providerExecuted }
+        : {}),
+      ...(toolCall.providerOptions ? { providerOptions: toolCall.providerOptions } : {}),
+    }
+  }
+
+  const normalizeToolResultPart = (
+    part: any,
+    msg: any,
+    messageIndex: number,
+    partIndex: number,
+  ): any | null => {
+    const toolCallId = part?.toolCallId ?? part?.tool_call_id ?? msg.toolCallId ?? msg.tool_call_id
+    const toolName = part?.toolName ?? part?.tool_name ?? msg.toolName ?? msg.name ?? toolNamesByCallId.get(toolCallId)
+
+    if (typeof toolCallId !== "string" || toolCallId.length === 0) {
+      invalidParts.push({
+        messageIndex,
+        partIndex,
+        reason: "tool result is missing a non-empty toolCallId/tool_call_id",
+      })
+      return null
+    }
+
+    if (typeof toolName !== "string" || toolName.length === 0) {
+      invalidParts.push({
+        messageIndex,
+        partIndex,
+        reason: `tool result '${toolCallId}' is missing toolName and no matching assistant tool call was found`,
+      })
+      return null
+    }
+
+    return {
+      type: "tool-result",
+      toolCallId,
+      toolName,
+      output: buildToolOutput(
+        part && "output" in part
+          ? part.output
+          : part?.result ?? part?.content ?? msg.content
+      ),
+      ...(part?.providerOptions ? { providerOptions: part.providerOptions } : {}),
+    }
+  }
 
   const validMessages = messages
     .map((msg: any, messageIndex: number) => {
-      // Skip messages with empty/null/undefined content
+      if (!msg || typeof msg !== "object") {
+        invalidMessages.push({
+          messageIndex,
+          reason: `message is ${msg === null ? "null" : typeof msg}; expected an object with role/content`,
+        })
+        return null
+      }
+
+      if (!VALID_MESSAGE_ROLES.has(msg.role)) {
+        invalidMessages.push({
+          messageIndex,
+          reason: `role '${String(msg.role)}' is invalid; expected system, user, assistant, or tool`,
+        })
+        return null
+      }
+
+      const legacyToolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : []
+      const normalizedLegacyToolCalls = legacyToolCalls
+        .map((toolCall: any, partIndex: number) => normalizeToolCallPart(toolCall, messageIndex, partIndex))
+        .filter((part: any) => part !== null)
+
+      if (msg.role === "tool" && !Array.isArray(msg.content)) {
+        if (msg.content === undefined || msg.content === null) {
+          invalidMessages.push({
+            messageIndex,
+            reason: "tool message content is empty; expected a legacy tool result value or canonical tool-result parts",
+          })
+          return null
+        }
+
+        const toolResultPart = normalizeToolResultPart({}, msg, messageIndex, 0)
+        if (!toolResultPart) return null
+        transformationsApplied++
+        return {
+          ...msg,
+          content: [toolResultPart],
+        }
+      }
+
+      // Skip messages with empty/null/undefined content, except assistant
+      // messages that only carry legacy tool_calls.
       if (msg.content === undefined || msg.content === null || msg.content === "") {
+        if (normalizedLegacyToolCalls.length > 0) {
+          transformationsApplied++
+          validateFinalContentParts(msg.role, normalizedLegacyToolCalls, messageIndex)
+          return {
+            ...msg,
+            content: normalizedLegacyToolCalls,
+          }
+        }
         return null
       }
 
       // If content is a string, keep as-is
       if (typeof msg.content === "string") {
+        if (normalizedLegacyToolCalls.length > 0) {
+          transformationsApplied++
+          const finalContent = [
+            ...(msg.content.trim().length > 0 ? [{ type: "text", text: msg.content }] : []),
+            ...normalizedLegacyToolCalls,
+          ]
+          validateFinalContentParts(msg.role, finalContent, messageIndex)
+          return {
+            ...msg,
+            content: finalContent,
+          }
+        }
         return msg.content.trim().length > 0 ? msg : null
       }
 
       if (Array.isArray(msg.content)) {
-        let messageTransformed = false
+        let messageTransformed = normalizedLegacyToolCalls.length > 0
         const transformedContent = msg.content.map((part: any, partIndex: number) => {
           if (!part || typeof part !== "object") {
             invalidParts.push({
@@ -592,6 +856,16 @@ export function filterValidMessages(messages: any[]): FilterResult {
             }
           }
 
+          if (part.type === "tool-call") {
+            const normalized = normalizeToolCallPart(part, messageIndex, partIndex)
+            return normalized ?? part
+          }
+
+          if (part.type === "tool-result") {
+            const normalized = normalizeToolResultPart(part, msg, messageIndex, partIndex)
+            return normalized ?? part
+          }
+
           // Reject parts that are themselves shaped like Messages — the
           // `[{role:'user', content:[{role,content},...]}]` anti-pattern that
           // Vercel AI SDK's ModelMessage[] schema rejects after the fact.
@@ -614,9 +888,12 @@ export function filterValidMessages(messages: any[]): FilterResult {
           transformationsApplied++
         }
 
+        const finalContent = [...transformedContent, ...normalizedLegacyToolCalls]
+        validateFinalContentParts(msg.role, finalContent, messageIndex)
+
         return {
           ...msg,
-          content: transformedContent
+          content: finalContent
         }
       }
 
