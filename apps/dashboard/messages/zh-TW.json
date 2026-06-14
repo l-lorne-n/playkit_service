@@ -1686,6 +1686,11 @@
               "customize": "自訂",
               "collapse": "收合",
               "resetToDefault": "還原預設",
+              "preset": {
+                "full": "完整",
+                "analytics": "分析（唯讀）",
+                "custom": "自訂"
+              },
               "group": {
                 "game": "遊戲",
                 "members": "成員",
@@ -1719,6 +1724,15 @@
                 },
                 "ai": {
                   "call": "呼叫 AI 端點（SDK）"
+                },
+                "usage": {
+                  "read": "讀取用量與成本"
+                },
+                "iap": {
+                  "read": "讀取 IAP 目錄"
+                },
+                "microbackend": {
+                  "invoke": "呼叫 microbackend"
                 }
               }
             }

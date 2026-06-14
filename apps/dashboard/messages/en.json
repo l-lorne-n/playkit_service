@@ -1603,6 +1603,11 @@
               "customize": "Customize",
               "collapse": "Collapse",
               "resetToDefault": "Reset to default",
+              "preset": {
+                "full": "Full",
+                "analytics": "Analytics (read-only)",
+                "custom": "Custom"
+              },
               "group": {
                 "game": "Game",
                 "members": "Members",
@@ -1636,6 +1641,15 @@
                 },
                 "ai": {
                   "call": "Call AI endpoints (SDK)"
+                },
+                "usage": {
+                  "read": "Read usage & cost"
+                },
+                "iap": {
+                  "read": "Read IAP catalog"
+                },
+                "microbackend": {
+                  "invoke": "Invoke microbackend"
                 }
               }
             }

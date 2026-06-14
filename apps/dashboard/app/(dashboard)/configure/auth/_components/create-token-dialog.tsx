@@ -60,11 +60,17 @@ const PICKABLE_SCOPE_GROUPS: ReadonlyArray<{
   },
   {
     groupKey: "observe",
-    scopes: [SCOPES.LOGS_READ, SCOPES.SPEND_READ, SCOPES.ACTIVITY_READ],
+    scopes: [
+      SCOPES.LOGS_READ,
+      SCOPES.SPEND_READ,
+      SCOPES.ACTIVITY_READ,
+      SCOPES.USAGE_READ,
+      SCOPES.IAP_READ,
+    ],
   },
   {
     groupKey: "runtime",
-    scopes: [SCOPES.AI_CALL],
+    scopes: [SCOPES.AI_CALL, SCOPES.MICROBACKEND_INVOKE],
   },
 ]
 
@@ -106,6 +112,22 @@ export function CreateTokenDialog({
   // section keeps that contract; Advanced lets you swap to a custom array.
   const customScopes: string[] | undefined = form.watch("scopes")
   const usingDefaultBundle = !customScopes || customScopes.length === 0
+
+  // Quick-pick presets that write the form's scope array. "Full" = the default
+  // developer:full bundle; "Analytics" = a read-only key (usage/iap/game read);
+  // "Custom" opens the atom picker.
+  const ANALYTICS_SCOPES = BUNDLES["analytics:read"] as readonly string[]
+  const isAnalyticsPreset =
+    !!customScopes &&
+    customScopes.length === ANALYTICS_SCOPES.length &&
+    ANALYTICS_SCOPES.every((s) => customScopes.includes(s))
+  const activePreset: "full" | "analytics" | "custom" = advancedOpen
+    ? "custom"
+    : usingDefaultBundle
+      ? "full"
+      : isAnalyticsPreset
+        ? "analytics"
+        : "custom"
 
   React.useEffect(() => {
     if (open) {
@@ -269,6 +291,31 @@ export function CreateTokenDialog({
                   />
 
                   <div className="space-y-2 rounded-md border p-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      {(["full", "analytics", "custom"] as const).map((p) => (
+                        <Button
+                          key={p}
+                          type="button"
+                          size="sm"
+                          variant={activePreset === p ? "default" : "outline"}
+                          className="h-7 px-2.5 text-[11px]"
+                          onClick={() => {
+                            if (p === "custom") {
+                              setAdvancedOpen(true)
+                              return
+                            }
+                            form.setValue(
+                              "scopes",
+                              p === "analytics" ? [...ANALYTICS_SCOPES] : undefined,
+                              { shouldDirty: true },
+                            )
+                            setAdvancedOpen(false)
+                          }}
+                        >
+                          {t(`scopes.preset.${p}`)}
+                        </Button>
+                      ))}
+                    </div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="space-y-0.5">
                         <div className="text-sm font-medium">

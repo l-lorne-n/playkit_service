@@ -5,6 +5,7 @@ import {
   getGameTokens,
   type Token,
 } from "@playkit/db"
+import { looksLikeDeveloperToken } from "@/lib/utils/uuid-validator"
 import { resolveChannelScope } from "../_lib/resolve-channel"
 import type { AuthView, DeveloperTokenRow } from "./_types"
 
@@ -36,8 +37,10 @@ export async function loadAuthView(
   )
 
   const allTokens = await getGameTokens(scope.current.id).catch(() => [])
+  // Server-side keys = developer-class (id prefix `dev-`), derived from the id
+  // not token_type. Player keys are runtime credentials and never listed here.
   const activeDevTokens = allTokens.filter(
-    (t) => t.token_type === "developer" && t.is_active,
+    (t) => looksLikeDeveloperToken(t.id) && t.is_active,
   )
 
   const channelType = scope.current.channelType ?? "standalone"

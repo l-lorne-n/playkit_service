@@ -352,3 +352,20 @@ export function tokenKind(token: {
 }): "developer" | "player" {
   return tokenAllows(token, SCOPES.GAME_EDIT) ? "developer" : "player"
 }
+
+/**
+ * Scopes safe to grant to a CLIENT-DISTRIBUTED key (one a creator hands to end
+ * users or embeds in a public surface). Write / credential / mint / wallet /
+ * org scopes must NEVER appear here. Enforce this server-side at the device-auth
+ * / consent mint path (and on any SDK-requested scope set) — NOT on the
+ * dashboard, where an owner may legitimately mint a full key for their own
+ * backend / CI.
+ */
+export const CLIENT_DISTRIBUTABLE_SCOPES: ReadonlySet<Scope> = new Set([
+  SCOPES.AI_CALL,
+  SCOPES.PLAYER_PROFILE_READ,
+  SCOPES.USAGE_READ,
+  SCOPES.IAP_READ,
+  SCOPES.GAME_READ,
+  SCOPES.MICROBACKEND_INVOKE,
+])

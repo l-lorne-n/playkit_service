@@ -1603,6 +1603,11 @@
               "customize": "自定义",
               "collapse": "收起",
               "resetToDefault": "恢复默认",
+              "preset": {
+                "full": "完整",
+                "analytics": "分析（只读）",
+                "custom": "自定义"
+              },
               "group": {
                 "game": "游戏",
                 "members": "成员",
@@ -1636,6 +1641,15 @@
                 },
                 "ai": {
                   "call": "调用 AI 接口（SDK）"
+                },
+                "usage": {
+                  "read": "读取用量与成本"
+                },
+                "iap": {
+                  "read": "读取 IAP 目录"
+                },
+                "microbackend": {
+                  "invoke": "调用 microbackend"
                 }
               }
             }
