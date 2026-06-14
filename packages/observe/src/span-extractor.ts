@@ -10,8 +10,12 @@ export function extractMetrics(span: ReadableSpan): RequestMetrics {
     (span.endTime[1] - span.startTime[1]) / 1e6
 
   return {
-    // Model info — AI SDK standard attributes
-    model: String(attrs["ai.model.id"] ?? attrs["gen_ai.request.model"] ?? "unknown"),
+    // Model info. Prefer the canonical catalogue name PlayKit injects
+    // (playkit.model_name, e.g. "claude-opus-4.8") so PlayStatus monitors match;
+    // fall back to the AI SDK's provider-specific id (e.g. "claude-opus-4-8").
+    model: String(
+      attrs["playkit.model_name"] ?? attrs["ai.model.id"] ?? attrs["gen_ai.request.model"] ?? "unknown",
+    ),
     provider: String(attrs["ai.model.provider"] ?? attrs["gen_ai.system"] ?? "unknown"),
 
     // Timing

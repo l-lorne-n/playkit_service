@@ -108,7 +108,7 @@ export const POST = createAIHandler(
 
       // Emit PlayStatus metric (transcribe doesn't emit AI SDK spans PlayKitSpanProcessor captures)
       emitPlayStatusMetric({
-        model,
+        model: ctx.template?.model_name ?? model,
         provider: ctx.template!.provider,
         startTime: ctx.startTime,
         success: true,
@@ -181,7 +181,7 @@ export const POST = createAIHandler(
       return createCorsResponse(responseData, undefined, undefined, true)
     } catch (error) {
       emitPlayStatusMetric({
-        model,
+        model: ctx.template?.model_name ?? model,
         provider: ctx.template?.provider ?? "unknown",
         startTime: ctx.startTime,
         success: false,

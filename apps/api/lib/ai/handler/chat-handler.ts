@@ -300,6 +300,10 @@ export function createFinishHandler(ctx: AIHandlerContext, request: NextRequest,
       })
       activeSpan.setAttribute("playkit.request_id", options.failoverContext?.requestId || "")
       activeSpan.setAttribute("playkit.game_id", ctx.gameId || "")
+      // Canonical catalogue model name (e.g. "claude-opus-4.8"). PlayStatus keys
+      // monitors off this; ai.model.id holds the provider-specific
+      // corresponding_model_name (e.g. "claude-opus-4-8"), which would never match.
+      activeSpan.setAttribute("playkit.model_name", ctx.template.model_name)
       activeSpan.setAttribute("playkit.user_id", ctx.token.user_uuid)
       activeSpan.setAttribute("playkit.cost.total_usd", cost.totalCostUsd)
       activeSpan.setAttribute("playkit.cost.tokens_usd", cost.tokenCostUsd)

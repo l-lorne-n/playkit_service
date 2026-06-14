@@ -67,7 +67,7 @@ export async function synthesizeTts(
 
   if (!result || !used) {
     emitPlayStatusMetric({
-      model,
+      model: ctx.template?.model_name ?? model,
       provider: ctx.template?.provider ?? "unknown",
       startTime: ctx.startTime,
       success: false,
@@ -79,7 +79,7 @@ export async function synthesizeTts(
   }
 
   emitPlayStatusMetric({
-    model,
+    model: ctx.template?.model_name ?? model,
     provider: used.provider,
     startTime: ctx.startTime,
     success: true,

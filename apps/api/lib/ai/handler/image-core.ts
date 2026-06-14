@@ -348,7 +348,7 @@ export async function handleImageRequest(
 
   if (!failoverResult.success) {
     emitPlayStatusMetric({
-      model,
+      model: ctx.template?.model_name ?? model,
       provider: ctx.template?.provider ?? "unknown",
       startTime: ctx.startTime,
       success: false,
@@ -410,7 +410,7 @@ export async function handleImageRequest(
 
   // Emit PlayStatus metric (image doesn't go through AI SDK spans PlayKitSpanProcessor captures)
   emitPlayStatusMetric({
-    model,
+    model: ctx.template?.model_name ?? model,
     provider: ctx.template!.provider,
     startTime: ctx.startTime,
     success: true,
