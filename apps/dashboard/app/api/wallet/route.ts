@@ -6,9 +6,10 @@ import {
   isGameOwner,
 } from "@playkit/db"
 import { requirePlatformRole } from "@/utils/roles"
-import { getOwnerContext } from "@/utils/owner"
+import { requireWalletScope } from "@/utils/wallet-scope"
 import { isChineseRegion } from "@/lib/geo-utils"
 import { captureApiError } from "@playkit/common/sentry"
+import { authErrorResponse } from "@/utils/access"
 
 /**
  * GET /api/wallet
@@ -25,9 +26,13 @@ export async function GET(request: NextRequest) {
     // personal). Never adopt an arbitrary game's owner_id from the query — that
     // let any developer read another tenant's wallet (cross-tenant IDOR). When a
     // gameId is supplied we only validate the caller owns it.
-    const ownerContext = await getOwnerContext()
-    const ownerId = ownerContext.ownerId
-    const isOrganization = ownerContext.isOrganization
+    const scope = await requireWalletScope("wallet:read")
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.message }, { status: scope.status })
+    }
+
+    const ownerId = scope.ctx.ownerId
+    const isOrganization = scope.ctx.isOrganization
 
     if (gameId && !(await isGameOwner(gameId, ownerId))) {
       return NextResponse.json(
@@ -53,17 +58,8 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     console.error("[WALLET API] Error fetching wallet:", error)
-    if (error instanceof Error) {
-      if (error.message === "Unauthorized") {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      }
-      if (error.message === "Insufficient permissions") {
-        return NextResponse.json(
-          { error: "Insufficient permissions" },
-          { status: 403 }
-        )
-      }
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/wallet", "GET")
     return NextResponse.json(
       { error: "Failed to fetch wallet" },

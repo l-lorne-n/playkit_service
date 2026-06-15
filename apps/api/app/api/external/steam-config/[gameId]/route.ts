@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getTokenById } from "@playkit/db/operations/tokens"
+import { getTokenById, getTokenOwnerId } from "@playkit/db/operations/tokens"
 import { getGame } from "@/lib/database"
 import { canRequestDeveloperToken } from "@playkit/db/operations/game-members"
 import { tokenAllows, SCOPES } from "@playkit/auth/scopes"
@@ -77,10 +77,10 @@ export async function GET(
       )
     }
 
-    // 验证调用者拥有/协作该游戏：owner_id 等值(覆盖 org / 游戏绑定密钥)
-    // 或 game_members 协作关系(修 org 协作者被误拒的旧 bug)。
+    // 验证调用者拥有/协作该游戏：owner_id 等值(覆盖 org / 游戏绑定密钥,用
+    // 规范的 getTokenOwnerId)或 game_members 协作关系(修 org 协作者被误拒)。
     const ownsGame =
-      game.owner_id === token.owner_id ||
+      game.owner_id === getTokenOwnerId(token) ||
       (await canRequestDeveloperToken(token.user_uuid, gameId))
     if (!ownsGame) {
       return NextResponse.json(

@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { createTitle, getTitlesByOwner, createGameWithTitle } from "@playkit/db"
+import { createGameWithTitle, getTitlesByOwner, getTitlesWithAccessibleGames } from "@playkit/db"
+import { requireScope } from "@playkit/auth/scopes"
 import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { moderateText } from "@/lib/moderation"
@@ -7,6 +8,7 @@ import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 import { isValidChannel } from "@playkit/db"
 import type { DistributionChannel } from "@playkit/db"
+import { authErrorResponse } from "@/utils/access"
 
 /**
  * POST /api/titles
@@ -18,7 +20,14 @@ export async function POST(request: NextRequest) {
     await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     // Get owner context (organization or personal workspace)
-    const { ownerId, userId } = await getOwnerContext()
+    const { ownerId, userId, orgRole } = await getOwnerContext()
+    const denial = requireScope({ userId, orgRole }, "org:manage")
+    if (denial) {
+      return NextResponse.json(
+        { error: getErrorMessage(ERROR_CODES.ACCESS_DENIED), code: ERROR_CODES.ACCESS_DENIED },
+        { status: 403 }
+      )
+    }
 
     const body = await request.json()
     const { name, description, channelType = 'standalone' } = body
@@ -72,17 +81,8 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error("[SERVER] Failed to create title:", error)
-    if (error instanceof Error) {
-      if (error.message === "Unauthorized") {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      }
-      if (error.message === "Insufficient permissions") {
-        return NextResponse.json(
-          { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-          { status: 403 }
-        )
-      }
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/titles", "POST")
     return NextResponse.json(
       { error: "Failed to create title", code: "FAILED_TO_CREATE_TITLE" },
@@ -101,25 +101,18 @@ export async function GET(request: NextRequest) {
     await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
     // Get owner context
-    const { ownerId } = await getOwnerContext()
+    const { ownerId, userId, orgRole, isOrganization } = await getOwnerContext()
 
     // Fetch titles
-    const titles = await getTitlesByOwner(ownerId)
+    const titles = (!isOrganization || orgRole === "org:admin")
+      ? await getTitlesByOwner(ownerId)
+      : await getTitlesWithAccessibleGames(ownerId, userId, "my")
 
     return NextResponse.json(titles)
   } catch (error) {
     console.error("[SERVER] Failed to fetch titles:", error)
-    if (error instanceof Error) {
-      if (error.message === "Unauthorized") {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      }
-      if (error.message === "Insufficient permissions") {
-        return NextResponse.json(
-          { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-          { status: 403 }
-        )
-      }
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/titles", "GET")
     return NextResponse.json(
       { error: "Failed to fetch titles", code: "FAILED_TO_FETCH_TITLES" },

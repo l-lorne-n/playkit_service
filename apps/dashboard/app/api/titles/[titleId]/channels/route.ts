@@ -1,11 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { getGamesByTitle, createChannelVersion, isTitleOwner, getUsedChannels } from "@playkit/db"
+import { createChannelVersion, getGameMembership, getGamesByTitle, getUsedChannels } from "@playkit/db"
+import { hasScope } from "@playkit/auth/scopes"
 import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
+import { gateTitleAccess } from "@/app/api/_lib/title-gate"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 import { isValidChannel, DISTRIBUTION_CHANNELS } from "@playkit/db"
 import type { DistributionChannel } from "@playkit/db"
+import { authErrorResponse } from "@/utils/access"
 
 /**
  * GET /api/titles/[titleId]/channels
@@ -16,22 +19,43 @@ export async function GET(
   { params }: { params: Promise<{ titleId: string }> }
 ) {
   try {
-    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
-    const { ownerId } = await getOwnerContext()
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { titleId } = await params
 
-    // Verify ownership
-    const isOwner = await isTitleOwner(titleId, ownerId)
-    if (!isOwner) {
-      return NextResponse.json({ error: "Title not found" }, { status: 404 })
-    }
+    const gate = await gateTitleAccess({
+      titleId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "game:read",
+    })
+    if (!gate.ok) return gate.response
 
     // Get games (channel versions)
-    const games = await getGamesByTitle(titleId)
+    const allGames = await getGamesByTitle(titleId)
+    const canReadAll = gate.platformAdmin || hasScope({ userId, orgRole }, "game:read")
+    const games = canReadAll
+      ? allGames
+      : (await Promise.all(
+          allGames.map(async (game) => {
+            const gameRole = await getGameMembership(game.id, userId)
+            return hasScope({ userId, orgRole, gameRole }, "game:read", { gameId: game.id })
+              ? game
+              : null
+          }),
+        )).filter((game): game is NonNullable<typeof game> => game !== null)
 
     // Also get used and available channels
-    const usedChannels = await getUsedChannels(titleId)
-    const availableChannels = DISTRIBUTION_CHANNELS.filter(c => !usedChannels.includes(c))
+    const usedChannels = canReadAll
+      ? await getUsedChannels(titleId)
+      : games
+          .map((game) => game.channel_type)
+          .filter((channel): channel is DistributionChannel => Boolean(channel))
+    const availableChannels = canReadAll
+      ? DISTRIBUTION_CHANNELS.filter(c => !usedChannels.includes(c))
+      : []
 
     return NextResponse.json({
       games,
@@ -40,17 +64,8 @@ export async function GET(
     })
   } catch (error) {
     console.error("[SERVER] Failed to fetch channels:", error)
-    if (error instanceof Error) {
-      if (error.message === "Unauthorized") {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      }
-      if (error.message === "Insufficient permissions") {
-        return NextResponse.json(
-          { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-          { status: 403 }
-        )
-      }
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/titles/[titleId]/channels", "GET")
     return NextResponse.json(
       { error: "Failed to fetch channels", code: "FAILED_TO_FETCH_CHANNELS" },
@@ -68,9 +83,19 @@ export async function POST(
   { params }: { params: Promise<{ titleId: string }> }
 ) {
   try {
-    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
-    const { ownerId, userId } = await getOwnerContext()
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { titleId } = await params
+
+    const gate = await gateTitleAccess({
+      titleId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "org:manage",
+    })
+    if (!gate.ok) return gate.response
 
     const body = await request.json()
     const { channelType, syncFromGameId } = body
@@ -95,16 +120,9 @@ export async function POST(
     return NextResponse.json({ game })
   } catch (error) {
     console.error("[SERVER] Failed to create channel:", error)
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     if (error instanceof Error) {
-      if (error.message === "Unauthorized") {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      }
-      if (error.message === "Insufficient permissions") {
-        return NextResponse.json(
-          { error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED },
-          { status: 403 }
-        )
-      }
       if (error.message === "Title not found") {
         return NextResponse.json({ error: "Title not found" }, { status: 404 })
       }

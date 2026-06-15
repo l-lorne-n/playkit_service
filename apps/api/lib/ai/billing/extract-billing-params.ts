@@ -7,7 +7,7 @@
  * Usage: Call these in route handlers / core handlers before passing to recordUsageAndCharge.
  */
 
-import type { PlatformModelTemplate, Token, Game } from "@playkit/db"
+import { getTokenOwnerId, type PlatformModelTemplate, type Token, type Game } from "@playkit/db"
 
 /**
  * Pricing information extracted from a PlatformModelTemplate.
@@ -71,7 +71,7 @@ export function extractPricing(template: PlatformModelTemplate): PricingInfo {
  */
 export function extractBilling(game: Game | null, token: Token): BillingTarget {
   const billingTo = (game?.billing_to || "developer") as "player" | "developer"
-  const ownerId = game?.owner_id ?? token.user_uuid
+  const ownerId = game?.owner_id ?? getTokenOwnerId(token)
 
   // 折扣率必须是有限正数：负值或 NaN 会让成本变成负数（变相充值）
   const rawDiscount = Number(game?.discount_rate)

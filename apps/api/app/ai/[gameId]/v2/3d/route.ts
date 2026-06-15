@@ -214,7 +214,7 @@ export const POST = createAIHandler(
       // 3D tasks are async — "success" here means the task was accepted by the provider.
       // This lets PlayStatus see that task-creation is working even without final results.
       emitPlayStatusMetric({
-        model,
+        model: template.model_name ?? model,
         provider: template.provider,
         startTime: ctx.startTime,
         success: true,
@@ -235,7 +235,7 @@ export const POST = createAIHandler(
       )
     } catch (providerError) {
       emitPlayStatusMetric({
-        model,
+        model: template.model_name ?? model,
         provider: template.provider,
         startTime: ctx.startTime,
         success: false,

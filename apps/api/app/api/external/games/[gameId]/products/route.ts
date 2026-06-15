@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getTokenById } from "@playkit/db/operations/tokens"
+import { getTokenById, getTokenOwnerId } from "@playkit/db/operations/tokens"
 import { getGame } from "@/lib/database"
 import { getIapProducts } from "@playkit/db/operations/iap-products"
 import { canRequestDeveloperToken } from "@playkit/db/operations/game-members"
@@ -75,7 +75,7 @@ export async function GET(
     const boundToGame = token.game_id === gameId
     const ownerWithScope =
       tokenAllows(token, SCOPES.IAP_READ) &&
-      (game.owner_id === token.owner_id ||
+      (game.owner_id === getTokenOwnerId(token) ||
         (await canRequestDeveloperToken(token.user_uuid, gameId)))
     if (!boundToGame && !ownerWithScope) {
       return NextResponse.json(

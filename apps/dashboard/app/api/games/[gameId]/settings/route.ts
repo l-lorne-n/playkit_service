@@ -1,26 +1,33 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
 import { db, games } from "@playkit/db"
 import { sql, eq, and } from "@playkit/db/orm"
-import { updateGameSteamConfig, isGameOwner } from "@playkit/db"
+import { updateGameSteamConfig } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 import { getOwnerContext } from "@/utils/owner"
+import { requirePlatformRole } from "@/utils/roles"
+import { gateGameAccess } from "@/app/api/_lib/game-gate"
 
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    const { userId } = await auth()
-    if (!userId) {
-      return NextResponse.json({ error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED }, { status: 401 })
-    }
-
-    // Get owner context (organization or personal workspace)
-    const { ownerId } = await getOwnerContext()
-
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { gameId } = await context.params
+    const gate = await gateGameAccess({
+      gameId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "game:edit",
+      requireModifiable: true,
+    })
+    if (!gate.ok) return gate.response
+    const gameOwnerId = gate.game.owner_id
+
     const body = await request.json()
     const {
       enable_steam_auth,
@@ -35,11 +42,6 @@ export async function PATCH(
       // Player AI access restriction
       block_player_ai_access
     } = body
-
-    // Verify the owner has access to the game
-    if (!(await isGameOwner(gameId, ownerId))) {
-      return NextResponse.json({ error: getErrorMessage(ERROR_CODES.GAME_NOT_FOUND), code: ERROR_CODES.GAME_NOT_FOUND }, { status: 404 })
-    }
 
     let hasUpdates = false
 
@@ -86,7 +88,7 @@ export async function PATCH(
           }
         }
 
-        await updateGameSteamConfig(gameId, ownerId, {
+        await updateGameSteamConfig(gameId, gameOwnerId, {
           steamAppId: steam_app_id,
           steamWebApiKey: steam_web_api_key
         })
@@ -142,7 +144,7 @@ export async function PATCH(
           await db
             .update(games)
             .set({ ...moderationUpdates, updated_at: sql`NOW()` })
-            .where(and(eq(games.id, gameId), eq(games.owner_id, ownerId)))
+            .where(and(eq(games.id, gameId), eq(games.owner_id, gameOwnerId)))
           hasUpdates = true
         }
       } catch (error: any) {
@@ -166,7 +168,7 @@ export async function PATCH(
       await db
         .update(games)
         .set({ billing_to, updated_at: sql`NOW()` })
-        .where(and(eq(games.id, gameId), eq(games.owner_id, ownerId)))
+        .where(and(eq(games.id, gameId), eq(games.owner_id, gameOwnerId)))
       hasUpdates = true
     }
 
@@ -182,7 +184,7 @@ export async function PATCH(
       await db
         .update(games)
         .set({ block_player_ai_access, updated_at: sql`NOW()` })
-        .where(and(eq(games.id, gameId), eq(games.owner_id, ownerId)))
+        .where(and(eq(games.id, gameId), eq(games.owner_id, gameOwnerId)))
       hasUpdates = true
     }
 
@@ -196,7 +198,7 @@ export async function PATCH(
     // Fetch the latest game data to return
     const updatedGame = await db.execute(sql`
       SELECT * FROM games
-      WHERE id = ${gameId} AND owner_id = ${ownerId}
+      WHERE id = ${gameId} AND owner_id = ${gameOwnerId}
     `)
 
     return NextResponse.json({

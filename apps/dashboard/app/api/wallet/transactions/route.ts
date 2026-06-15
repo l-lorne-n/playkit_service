@@ -1,8 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getTransactions, transactionToApiResponse, type TransactionType } from "@playkit/db"
 import { requirePlatformRole } from "@/utils/roles"
-import { getOwnerContext } from "@/utils/owner"
+import { requireWalletScope } from "@/utils/wallet-scope"
 import { captureApiError } from "@playkit/common/sentry"
+import { authErrorResponse } from "@/utils/access"
 
 /**
  * GET /api/wallet/transactions
@@ -12,7 +13,11 @@ export async function GET(request: NextRequest) {
   try {
     await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
-    const { ownerId } = await getOwnerContext()
+    const scope = await requireWalletScope("wallet:read")
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.message }, { status: scope.status })
+    }
+    const { ownerId } = scope.ctx
 
     const { searchParams } = new URL(request.url)
     const limit = Math.min(parseInt(searchParams.get("limit") || "25", 10) || 25, 100)
@@ -37,17 +42,8 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     console.error("[WALLET API] Error fetching transactions:", error)
-    if (error instanceof Error) {
-      if (error.message === "Unauthorized") {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      }
-      if (error.message === "Insufficient permissions") {
-        return NextResponse.json(
-          { error: "Insufficient permissions" },
-          { status: 403 }
-        )
-      }
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/wallet/transactions", "GET")
     return NextResponse.json(
       { error: "Failed to fetch transactions" },

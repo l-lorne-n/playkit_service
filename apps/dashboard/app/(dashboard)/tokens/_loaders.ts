@@ -4,13 +4,23 @@ import {
   getDeveloperTokensByOwner,
   getTitlesWithGamesByOwner,
 } from "@playkit/db"
+import { requireScope } from "@playkit/auth/scopes"
 import { getOwnerContext } from "@/utils/owner"
 import type { AccountTokenRow, GameRef, TokensBundle } from "./_types"
 
 const ACCOUNT_TOKEN_LIMIT = 10 // mirrors /api/tokens POST gate
 
 export async function loadTokensBundle(): Promise<TokensBundle> {
-  const { ownerId } = await getOwnerContext()
+  const { ownerId, userId, orgRole } = await getOwnerContext()
+  const denial = requireScope({ userId, orgRole }, "token:read")
+  if (denial) {
+    return {
+      tokens: [],
+      games: [],
+      accountTokenLimit: ACCOUNT_TOKEN_LIMIT,
+      accountTokenCount: 0,
+    }
+  }
 
   const [tokens, titles] = await Promise.all([
     getDeveloperTokensByOwner(ownerId).catch((err) => {

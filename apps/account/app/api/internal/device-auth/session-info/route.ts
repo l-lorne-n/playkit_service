@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth, clerkClient } from "@clerk/nextjs/server"
 import { getPendingSession } from "@/lib/device-auth/session"
-import { getGameById } from "@playkit/db/operations/games"
+import { getGameById, getGamesByOwner } from "@playkit/db/operations/games"
 import { getDeveloperAccessibleGames } from "@playkit/db/operations/game-members"
 import { captureAuthError } from "@playkit/common/sentry"
 import { SCOPES } from "@/lib/auth/scope"
@@ -28,22 +28,38 @@ interface WorkspaceGames {
  */
 async function buildWorkspaces(userId: string): Promise<WorkspaceGames[]> {
   const accessible = await getDeveloperAccessibleGames(userId)
-  if (accessible.length === 0) return []
 
   let orgNames = new Map<string, string>()
+  let orgMemberships: any[] = []
   try {
     const clerk = await clerkClient()
     const memberships = await clerk.users.getOrganizationMembershipList({ userId, limit: 200 })
+    orgMemberships = memberships.data
     orgNames = new Map(memberships.data.map((m) => [m.organization.id, m.organization.name]))
   } catch {
     // Org names are cosmetic — fall back to grouping without them.
   }
 
+  const byId = new Map(accessible.map((game) => [game.id, game]))
+  for (const membership of orgMemberships) {
+    if (membership.role !== "org:admin") continue
+    const orgGames = await getGamesByOwner(membership.organization.id).catch(() => [])
+    for (const game of orgGames) {
+      if (game.is_suspended || game.is_hosted || game.deleted_at || byId.has(game.id)) {
+        continue
+      }
+      byId.set(game.id, { ...game, game_role: "owner" })
+    }
+  }
+
+  const allAccessible = [...byId.values()]
+  if (allAccessible.length === 0) return []
+
   const personal: WorkspaceGames = { id: userId, kind: 'personal', name: null, games: [] }
   const shared: WorkspaceGames = { id: 'shared', kind: 'shared', name: null, games: [] }
   const orgs = new Map<string, WorkspaceGames>()
 
-  for (const game of accessible) {
+  for (const game of allAccessible) {
     const entry = { id: game.id, name: game.name, icon: game.icon_url ?? null, role: game.game_role }
     const owner = game.owner_id ?? ''
     if (owner === userId) {

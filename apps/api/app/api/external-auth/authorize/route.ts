@@ -12,7 +12,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { createDeviceAuthSession, authorizeSession } from "@/lib/device-auth/session"
-import { getGameById } from "@playkit/db"
+import { canRequestDeveloperToken, getGameById } from "@playkit/db"
 import { createPlayerToken, createDeveloperTokenWithExpiry } from "@playkit/db"
 import { isValidScope, SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
 import { TokenScope } from "@playkit/db"
@@ -20,7 +20,7 @@ import { captureAuthError } from "@playkit/common/sentry"
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    const { userId, orgId, orgRole } = await auth()
     if (!userId) {
       return NextResponse.json(
         { error: 'unauthorized', error_description: 'User not authenticated' },
@@ -86,14 +86,14 @@ export async function POST(request: NextRequest) {
     let token
 
     if (tokenType === 'developer') {
-      if (game.owner_id !== userId) {
+      if (!(await canRequestDeveloperToken(userId, game_id, { ownerId: orgId || userId, orgRole }))) {
         return NextResponse.json(
-          { error: 'access_denied', error_description: 'Only game owner can get developer scope' },
+          { error: 'access_denied', error_description: 'Only eligible game developers can get developer scope' },
           { status: 403 }
         )
       }
       token = await createDeveloperTokenWithExpiry(
-        game_id, userId, 'external_auth', [scope as TokenScope]
+        game_id, userId, 'external_auth', [scope as TokenScope], game.owner_id
       )
     } else {
       token = await createPlayerToken(

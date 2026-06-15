@@ -1,7 +1,6 @@
 // 统一的Token认证中间件
 import { type NextRequest, NextResponse } from "next/server"
 import { getTokenById } from "@playkit/db"
-import { tokenAllows, SCOPES } from "@playkit/auth/scopes"
 
 export interface AuthResult {
   success: boolean
@@ -79,7 +78,10 @@ export async function verifyPlayerToken(request: NextRequest): Promise<AuthResul
       }
     }
 
-    if (!tokenAllows(token, SCOPES.PLAYER_PROFILE_READ)) {
+    // NOTE: dead function (the runtime route uses verifyBearerToken). Left on
+    // token_type — migrating it to scopes would pull @playkit/auth into this app
+    // for no live benefit; covered by the deferred token_type-query cleanup.
+    if (token.token_type !== 'player') {
       return {
         success: false,
         error: "Only player tokens are allowed",

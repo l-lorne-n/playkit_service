@@ -15,6 +15,7 @@ import {
   recordVoiceDesignCharge,
 } from "@/lib/tts/billing"
 import { cleanString, hexToBase64 } from "../_utils"
+import { authErrorResponse } from "@/utils/access"
 
 const DASHBOARD_ROLES = [
   "developer",
@@ -23,17 +24,6 @@ const DASHBOARD_ROLES = [
   "super_admin",
   "creator",
 ] as const
-
-function authErrorResponse(error: unknown): NextResponse | null {
-  if (!(error instanceof Error)) return null
-  if (error.message === "Unauthorized") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
-  if (error.message === "Insufficient permissions") {
-    return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 })
-  }
-  return null
-}
 
 export async function POST(request: NextRequest) {
   try {

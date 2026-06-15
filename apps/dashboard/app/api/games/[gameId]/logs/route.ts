@@ -6,38 +6,31 @@
  * 仅游戏所有者可以访问
  */
 
-import { auth } from "@clerk/nextjs/server"
 import { NextResponse } from "next/server"
-import { isGameOwner } from "@playkit/db"
 import { getLogsByBilledTo } from "@playkit/db"
 import { getOwnerContext } from "@/utils/owner"
+import { requirePlatformRole } from "@/utils/roles"
+import { gateGameAccess } from "@/app/api/_lib/game-gate"
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    // 1. 验证用户身份
-    const { userId } = await auth()
-    if (!userId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      )
-    }
-
-    // Get owner context (organization or personal workspace)
-    const { ownerId } = await getOwnerContext()
-
+    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { ownerId, orgRole } = await getOwnerContext()
     const { gameId } = await params
 
-    // 2. 验证游戏所有权
-    if (!(await isGameOwner(gameId, ownerId))) {
-      return NextResponse.json(
-        { error: "Game not found or access denied" },
-        { status: 404 }
-      )
-    }
+    const gate = await gateGameAccess({
+      gameId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "logs:read",
+    })
+    if (!gate.ok) return gate.response
+    const billedTo = gate.game.owner_id
 
     // 3. 固定限制 20 条（未来可能作为付费功能开放更多）
     const limit = 20
@@ -46,7 +39,7 @@ export async function GET(
     // 这意味着：
     // - 开发者计费模式：开发者/组织能看到所有玩家的调用日志
     // - 玩家计费模式：开发者只能看到自己（使用开发者token）的调用日志
-    const logs = await getLogsByBilledTo(gameId, ownerId, limit)
+    const logs = await getLogsByBilledTo(gameId, billedTo, limit)
 
     // 5. Sanitize logs — strip prompt content for player-billed requests
     const sanitizedLogs = logs.map((log: any) => {
@@ -75,7 +68,7 @@ export async function GET(
         total: sanitizedLogs.length,
         limit,
         gameId,
-        billedTo: ownerId,
+        billedTo,
       }
     })
   } catch (error) {

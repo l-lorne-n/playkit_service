@@ -28,6 +28,35 @@ const DEFAULT_PLAYER_TOKEN_BALANCE_USD = '5.00000000'
 const MAX_TOKEN_BALANCE_USD = 99_999_999
 
 /**
+ * Canonical wallet owner for a token.
+ *
+ * New multi-tenant developer tokens carry `owner_id` (org_xxx or user_xxx).
+ * Older rows only have `user_uuid`, so callers must fallback to preserve
+ * compatibility instead of charging or reading the wrong wallet.
+ */
+export function getTokenOwnerId(
+  token: Pick<Token, "owner_id" | "user_uuid">,
+): string {
+  return token.owner_id || token.user_uuid
+}
+
+async function developerTokenBelongsToOwner(
+  token: Pick<Token, "owner_id" | "user_uuid" | "game_id" | "token_type">,
+  ownerId: string,
+): Promise<boolean> {
+  if (token.token_type !== 'developer') return false
+  if (token.owner_id === ownerId) return true
+  if (token.owner_id) return false
+
+  if (!token.game_id) {
+    return token.user_uuid === ownerId
+  }
+
+  const game = await getGameById(token.game_id)
+  return game?.owner_id === ownerId
+}
+
+/**
  * Validate and format token balance to prevent numeric overflow
  * @param balance - The balance value to validate
  * @returns Formatted balance string safe for database storage
@@ -601,15 +630,136 @@ export async function regenerateToken(tokenId: string, userId: string): Promise<
       id: newTokenId,
       game_id: oldToken.game_id,
       user_uuid: oldToken.user_uuid,
+      owner_id: oldToken.owner_id,
+      created_by: oldToken.created_by ?? oldToken.user_uuid,
       token_type: 'developer',
       name: oldToken.name,
+      channel: oldToken.channel,
       scopes: carriedScopes,
       expires_at: null,
       available_balance_usd: DEFAULT_DEVELOPER_TOKEN_BALANCE_USD,
+      client_id: oldToken.client_id,
     })
     .returning()
 
   console.log(`[DATABASE] Regenerated developer token ${newTokenId} with default balance $${DEFAULT_DEVELOPER_TOKEN_BALANCE_USD}`)
+  return newTokenResult[0] as Token
+}
+
+export async function updateTokenNameByOwner(
+  tokenId: string,
+  newName: string,
+  ownerId: string,
+): Promise<Token> {
+  const token = await getTokenById(tokenId)
+  if (!token) throw new Error("Token not found")
+  if (!(await developerTokenBelongsToOwner(token, ownerId))) {
+    throw new Error("Token not found or access denied")
+  }
+  if (token.game_id) {
+    const game = await getGameById(token.game_id)
+    if (game?.is_hosted) {
+      throw new Error("Game is currently hosted by the platform. Cannot rename developer tokens.")
+    }
+  }
+
+  const tokenResult = await db
+    .update(tokens)
+    .set({ name: newName })
+    .where(
+      and(
+        eq(tokens.id, tokenId),
+        eq(tokens.token_type, 'developer')
+      )
+    )
+    .returning()
+
+  const updatedToken = tokenResult[0]
+  if (!updatedToken) {
+    throw new Error("Token not found or access denied")
+  }
+  return updatedToken as Token
+}
+
+export async function deleteTokenByOwner(
+  tokenId: string,
+  ownerId: string,
+): Promise<void> {
+  const token = await getTokenById(tokenId)
+  if (!token) throw new Error("Token not found")
+  if (!(await developerTokenBelongsToOwner(token, ownerId))) {
+    throw new Error("Token not found or access denied")
+  }
+  if (token.game_id) {
+    const game = await getGameById(token.game_id)
+    if (game?.is_hosted) {
+      throw new Error("Game is currently hosted by the platform. Cannot delete developer tokens.")
+    }
+  }
+
+  const result = await db
+    .update(tokens)
+    .set({ is_active: false })
+    .where(
+      and(
+        eq(tokens.id, tokenId),
+        eq(tokens.token_type, 'developer')
+      )
+    )
+    .returning({ id: tokens.id })
+
+  if (result.length === 0) {
+    throw new Error("Token not found or access denied")
+  }
+}
+
+export async function regenerateTokenByOwner(
+  tokenId: string,
+  ownerId: string,
+): Promise<Token> {
+  const oldToken = await getTokenById(tokenId)
+  if (!oldToken) {
+    throw new Error("Token not found or access denied")
+  }
+  if (!(await developerTokenBelongsToOwner(oldToken, ownerId))) {
+    throw new Error("Token not found or access denied")
+  }
+
+  if (oldToken.game_id) {
+    const game = await getGameById(oldToken.game_id)
+    if (game?.is_hosted) {
+      throw new Error("Game is currently hosted by the platform. Cannot regenerate developer tokens.")
+    }
+  }
+
+  await db
+    .update(tokens)
+    .set({ is_active: false })
+    .where(eq(tokens.id, tokenId))
+
+  const newTokenId = `dev-${generateUUID()}`
+  const carriedScopes = oldToken.scopes && oldToken.scopes.length > 0
+    ? oldToken.scopes
+    : [...DEFAULT_DEVELOPER_SCOPES]
+  const newTokenResult = await db
+    .insert(tokens)
+    .values({
+      id: newTokenId,
+      game_id: oldToken.game_id,
+      user_uuid: oldToken.user_uuid,
+      owner_id: oldToken.owner_id ?? ownerId,
+      created_by: oldToken.created_by ?? oldToken.user_uuid,
+      token_type: 'developer',
+      name: oldToken.name,
+      channel: oldToken.channel,
+      scopes: carriedScopes,
+      expires_at: null,
+      available_balance_usd: DEFAULT_DEVELOPER_TOKEN_BALANCE_USD,
+      client_id: oldToken.client_id,
+    })
+    .returning()
+
+  console.log(`[DATABASE] Regenerated developer token ${newTokenId} for owner ${ownerId} with default balance $${DEFAULT_DEVELOPER_TOKEN_BALANCE_USD}`)
   return newTokenResult[0] as Token
 }
 

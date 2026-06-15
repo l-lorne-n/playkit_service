@@ -54,7 +54,7 @@ export async function createIapAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended)
     return fail("FORBIDDEN", "Channel 已被暂停")
@@ -104,7 +104,7 @@ export async function updateIapAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended)
     return fail("FORBIDDEN", "Channel 已被暂停")
@@ -159,8 +159,12 @@ export async function toggleIapActiveAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
+  if (ownership.channel.isSuspended)
+    return fail("FORBIDDEN", "Channel 已被暂停")
+  if (ownership.channel.isHosted)
+    return fail("FORBIDDEN", "Channel 处于托管状态")
 
   const existing = await getIapProduct(data.productId)
   if (!existing || existing.game_id !== data.channelId) {
@@ -195,7 +199,7 @@ export async function deleteIapAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended)
     return fail("FORBIDDEN", "Channel 已被暂停")
@@ -236,7 +240,7 @@ export async function reorderIapAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended)
     return fail("FORBIDDEN", "Channel 已被暂停")

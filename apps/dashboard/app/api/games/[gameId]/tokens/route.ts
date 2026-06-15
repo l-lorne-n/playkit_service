@@ -1,18 +1,58 @@
 import { type NextRequest, NextResponse } from "next/server"
 import {
+  getTokenById,
   getDeveloperTokensByGameAndUser,
+  getGameMembership,
   getGameTokens,
   createDeveloperToken,
-  regenerateToken,
-  updateTokenName,
-  deleteToken,
+  regenerateTokenByOwner,
+  updateTokenNameByOwner,
+  deleteTokenByOwner,
 } from "@playkit/db"
 import { hasScope } from "@playkit/auth/scopes"
 import { requirePlatformRole } from "@/utils/roles"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 import { getOwnerContext } from "@/utils/owner"
-import { gateGameAccess, isPlatformAdmin } from "@/app/api/_lib/game-gate"
+import { gateGameAccess } from "@/app/api/_lib/game-gate"
+
+function tokenNotFoundResponse() {
+  return NextResponse.json(
+    { error: getErrorMessage(ERROR_CODES.AUTH_INVALID_TOKEN), code: ERROR_CODES.AUTH_INVALID_TOKEN },
+    { status: 404 },
+  )
+}
+
+async function loadGameDeveloperToken(tokenId: string, gameId: string, ownerId: string) {
+  const token = await getTokenById(tokenId)
+  if (!token || token.token_type !== "developer" || token.game_id !== gameId) {
+    return null
+  }
+  if (token.owner_id && token.owner_id !== ownerId) {
+    return null
+  }
+  return token
+}
+
+async function canMutateToken(args: {
+  platformAdmin: boolean
+  userId: string
+  orgRole: string | null
+  gameId: string
+  token: Awaited<ReturnType<typeof getTokenById>>
+}) {
+  if (args.platformAdmin) return true
+  if (!args.token) return false
+  const gameRole = await getGameMembership(args.gameId, args.userId)
+  return hasScope(
+    { userId: args.userId, orgRole: args.orgRole, gameRole },
+    "token:revoke",
+    {
+      gameId: args.gameId,
+      tokenCreatedBy: args.token.created_by ?? args.token.user_uuid,
+    },
+  )
+}
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ gameId: string }> }) {
   try {
@@ -42,7 +82,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // via the gate's bypass.
     let seesAllTokens = g.platformAdmin
     if (!seesAllTokens) {
-      const { getGameMembership } = await import("@playkit/db")
       const gameRole = await getGameMembership(gameId, userId)
       seesAllTokens = hasScope({ userId, orgRole, gameRole }, "token:revoke", { gameId })
     }
@@ -152,9 +191,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       )
     }
 
-    // Gate at game:edit — admin OR per-game owner/editor (matches the prior
-    // requireTokenAccess(write) semantics). Per-token ownership for rename/
-    // regenerate is enforced inside the DB helpers via the userId argument.
+    // Gate at game:edit first, then enforce per-token authority below:
+    // workspace admins / per-game owners can manage every token, editors only
+    // satisfy token:revoke through token:revoke_own when they created it.
     const g = await gateGameAccess({
       gameId,
       userId,
@@ -166,6 +205,17 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     })
     if (!g.ok) return g.response
 
+    const token = await loadGameDeveloperToken(tokenId, gameId, g.game.owner_id)
+    if (!token) return tokenNotFoundResponse()
+    const canMutate = await canMutateToken({
+      platformAdmin: g.platformAdmin,
+      userId,
+      orgRole,
+      gameId,
+      token,
+    })
+    if (!canMutate) return tokenNotFoundResponse()
+
     if (action === "rename") {
       if (!name || typeof name !== "string" || name.trim().length === 0) {
         return NextResponse.json(
@@ -173,11 +223,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
           { status: 400 },
         )
       }
-      const token = await updateTokenName(tokenId, name.trim(), userId)
-      return NextResponse.json(token)
+      const updatedToken = await updateTokenNameByOwner(tokenId, name.trim(), g.game.owner_id)
+      return NextResponse.json(updatedToken)
     } else if (action === "regenerate") {
-      const token = await regenerateToken(tokenId, userId)
-      return NextResponse.json(token)
+      const regeneratedToken = await regenerateTokenByOwner(tokenId, g.game.owner_id)
+      return NextResponse.json(regeneratedToken)
     } else if (action === "setBalance") {
       const balanceValue = parseFloat(balance)
       if (isNaN(balanceValue) || balanceValue < 0) {
@@ -231,12 +281,23 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       userRole,
       ownerId,
       orgRole,
-      scope: "token:revoke",
+      scope: "game:edit",
       requireModifiable: true,
     })
     if (!g.ok) return g.response
 
-    await deleteToken(tokenId, userId)
+    const token = await loadGameDeveloperToken(tokenId, gameId, g.game.owner_id)
+    if (!token) return tokenNotFoundResponse()
+    const canMutate = await canMutateToken({
+      platformAdmin: g.platformAdmin,
+      userId,
+      orgRole,
+      gameId,
+      token,
+    })
+    if (!canMutate) return tokenNotFoundResponse()
+
+    await deleteTokenByOwner(tokenId, g.game.owner_id)
     return new NextResponse(null, { status: 204 })
   } catch (error) {
     console.error("[SERVER] Failed to delete token:", error)

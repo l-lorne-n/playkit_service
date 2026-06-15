@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
-import { validateGameShortName, checkGameShortNameAvailability, getGameById } from "@playkit/db"
+import { validateGameShortName, checkGameShortNameAvailability } from "@playkit/db"
+import { requirePlatformRole } from "@/utils/roles"
+import { getOwnerContext } from "@/utils/owner"
+import { gateGameAccess } from "@/app/api/_lib/game-gate"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -21,13 +23,14 @@ export async function POST(
   context: { params: Promise<{ gameId: string }> }
 ) {
   try {
-    const { userId } = await auth()
-    if (!userId) {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED },
-        { status: 401 }
-      )
-    }
+    const { userId, userRole } = await requirePlatformRole([
+      "developer",
+      "maintainer",
+      "administrator",
+      "super_admin",
+      "creator",
+    ])
+    const { ownerId, orgRole } = await getOwnerContext()
 
     const { gameId } = await context.params
     const body = await request.json()
@@ -41,14 +44,16 @@ export async function POST(
       })
     }
 
-    // First verify the user owns the game
-    const game = await getGameById(gameId)
-    if (!game || game.owner_id !== userId) {
-      return NextResponse.json(
-        { error: getErrorMessage(ERROR_CODES.GAME_NOT_FOUND), code: ERROR_CODES.GAME_NOT_FOUND },
-        { status: 404 }
-      )
-    }
+    const g = await gateGameAccess({
+      gameId,
+      userId,
+      userRole,
+      ownerId,
+      orgRole,
+      scope: "game:edit",
+      requireModifiable: true,
+    })
+    if (!g.ok) return g.response
 
     // Validate format
     const validation = validateGameShortName(short_name)

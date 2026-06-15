@@ -48,7 +48,10 @@ export const CreateTokenSchema = z.object({
   scopes: z
     .array(z.string().min(1))
     .max(32)
-    .refine((arr) => arr.every((s) => isScope(s) || isBundleAlias(s)), {
+    // NB: annotate the inner callback `: boolean` so TS 5.5 doesn't infer a
+    // type predicate here — otherwise zod narrows CreateTokenInput.scopes to
+    // (Scope | BundleAlias)[] and breaks form.setValue("scopes", string[]).
+    .refine((arr) => arr.every((s): boolean => isScope(s) || isBundleAlias(s)), {
       message: "Unknown scope (must be a canonical scope atom or bundle alias)",
     })
     .optional(),

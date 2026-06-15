@@ -27,11 +27,13 @@ export default async function LogsPage({
   await requireDashboardAccess()
 
   const params = await searchParams
-  const { userId, ownerId } = await getOwnerContext()
+  const { userId, ownerId, orgRole, isOrganization } = await getOwnerContext()
 
   const result = await loadLogs({
     userId,
     ownerId,
+    orgRole,
+    isOrganization,
     requestedChannelId: params.channel ?? null,
     page: Number(params.page) || 1,
     pageSize: Number(params.pageSize) || 50,

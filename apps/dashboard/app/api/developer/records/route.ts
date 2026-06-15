@@ -2,15 +2,18 @@ import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@/utils/roles"
 import { getDeveloperRecords } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
-import { getOwnerContext } from "@/utils/owner"
+import { requireWalletScope } from "@/utils/wallet-scope"
 
 // GET - 获取开发者消费记录
 export async function GET(request: NextRequest) {
   try {
-    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
 
-    // Get owner context (organization or personal workspace)
-    const { ownerId } = await getOwnerContext()
+    const scope = await requireWalletScope("wallet:read")
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.message, code: scope.code }, { status: scope.status })
+    }
+    const { ownerId } = scope.ctx
 
     const { searchParams } = new URL(request.url)
     const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 100)

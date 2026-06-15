@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { requireDashboardAccess } from "@/utils/require-dashboard-access"
-import { getTitlesWithGamesByOwner } from "@playkit/db"
+import { getTitlesWithAccessibleGames } from "@playkit/db"
 import { getOwnerContext } from "@/utils/owner"
 import { buildScopeUrl, resolveScope } from "@/lib/dashboard/scope"
 import { MicrobackendUsageSection } from "@/components/microbackend-usage-section"
@@ -18,8 +18,9 @@ export default async function UsagePage({
   await requireDashboardAccess()
 
   const params = await searchParams
-  const { ownerId } = await getOwnerContext()
-  const titles = await getTitlesWithGamesByOwner(ownerId).catch(() => [])
+  const { ownerId, userId, orgRole, isOrganization } = await getOwnerContext()
+  const viewMode = !isOrganization || orgRole === "org:admin" ? "all" : "my"
+  const titles = await getTitlesWithAccessibleGames(ownerId, userId, viewMode).catch(() => [])
   const titleOptions = titles.map((t) => ({
     id: t.id,
     channels: (t.games ?? []).map((g) => ({ id: g.id })),

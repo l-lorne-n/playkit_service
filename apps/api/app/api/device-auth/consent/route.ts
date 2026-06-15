@@ -14,7 +14,7 @@ import {
   authorizeSession,
   denySession,
 } from "@/lib/device-auth/session"
-import { getGameById, getGames } from "@playkit/db"
+import { getDeveloperAccessibleGames, canRequestDeveloperToken, getGameById, getGamesByOwner } from "@playkit/db"
 import {
   createPlayerToken,
   createDeveloperTokenWithExpiry,
@@ -29,7 +29,7 @@ import { captureAuthError } from "@playkit/common/sentry"
 export async function POST(request: NextRequest) {
   try {
     // 验证用户登录
-    const { userId } = await auth()
+    const { userId, orgId, orgRole } = await auth()
     if (!userId) {
       return NextResponse.json(
         { error: 'unauthorized', error_description: 'User not authenticated' },
@@ -85,9 +85,20 @@ export async function POST(request: NextRequest) {
     let token
 
     if (isGlobalDeveloperScope) {
-      // Global developer scope - verify user is a developer (owns at least one game)
-      const userGames = await getGames(userId)
-      if (!userGames || userGames.length === 0) {
+      const ownerId = orgId || userId
+      // Global developer scope follows the active workspace. A user must have
+      // an eligible developer game in that workspace before minting a global
+      // developer token for it.
+      const userGames = orgRole === "org:admin"
+        ? await getGamesByOwner(ownerId)
+        : await getDeveloperAccessibleGames(userId)
+      const workspaceGames = userGames.filter((game) =>
+        game.owner_id === ownerId &&
+        !game.is_suspended &&
+        !game.is_hosted &&
+        !game.deleted_at
+      )
+      if (workspaceGames.length === 0) {
         return NextResponse.json(
           {
             error: 'access_denied',
@@ -102,7 +113,7 @@ export async function POST(request: NextRequest) {
         userId,
         'device_auth',
         [session.scope],
-        undefined,  // ownerId - use default
+        ownerId,
         initial_balance_usd  // Custom initial balance if provided
       )
     } else {
@@ -124,11 +135,11 @@ export async function POST(request: NextRequest) {
 
       // developer:full scope 需要验证游戏所有者
       if (session.scope === SCOPES.DEVELOPER_FULL) {
-        if (game.owner_id !== userId) {
+        if (!(await canRequestDeveloperToken(userId, session.game_id!, { ownerId: orgId || userId, orgRole }))) {
           return NextResponse.json(
             {
               error: 'access_denied',
-              error_description: 'Only game owner can get developer:full scope',
+              error_description: 'Only eligible game developers can get developer:full scope',
             },
             { status: 403 }
           )
@@ -145,7 +156,7 @@ export async function POST(request: NextRequest) {
           userId,
           'device_auth',
           requestedScopes,
-          undefined,  // ownerId - use default
+          game.owner_id,
           initial_balance_usd  // Custom initial balance if provided
         )
       } else {

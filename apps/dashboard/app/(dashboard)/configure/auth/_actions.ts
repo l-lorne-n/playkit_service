@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache"
 import {
   createDeveloperToken,
   db,
-  deleteToken,
+  deleteTokenByOwner,
   disableGameSteamAuth,
   enableGameSteamAuth,
+  getTokenById,
   updateGame,
   updateGameSteamConfig,
 } from "@playkit/db"
@@ -63,7 +64,7 @@ export async function updateAuthBasicsAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
   if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
@@ -127,7 +128,7 @@ export async function createTokenAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "token:create" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
   if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
@@ -166,8 +167,8 @@ export async function createTokenAction(
 /**
  * 撤销 Developer Token（软删除：`is_active = false`）。
  *
- * 底层 `deleteToken(tokenId, userId)` 只允许本人撤销自己创建的 token。
- * 对于组织管理员场景，允许撤销组内任意 dev token：直接 UPDATE。
+ * 对于组织管理员 / game owner，允许撤销所属 channel 的任意 dev token。
+ * 对于 editor，只允许撤销自己创建的 dev token。
  */
 export async function revokeTokenAction(
   input: RevokeTokenInput,
@@ -179,25 +180,25 @@ export async function revokeTokenAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const token = await getTokenById(data.tokenId)
+  const ownership = await assertChannelOwnership(data.channelId, {
+    scope: "token:revoke",
+    tokenCreatedBy: token?.created_by ?? token?.user_uuid ?? null,
+  })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
   if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
+  if (
+    !token ||
+    token.game_id !== data.channelId ||
+    token.token_type !== "developer" ||
+    (token.owner_id && token.owner_id !== ownership.ownerId)
+  ) {
+    return fail("NOT_FOUND", "Token 不存在或无权限")
+  }
 
   try {
-    // 先尝试走既有 deleteToken（带 user_uuid 校验，审计口径一致）。
-    // 失败说明不是本人创建的 —— 回退到 "owner 可撤销所属 game 的任意 dev token"。
-    try {
-      await deleteToken(data.tokenId, actor.userId)
-    } catch {
-      await db.execute(sql`
-        UPDATE tokens
-        SET is_active = false
-        WHERE id = ${data.tokenId}
-          AND game_id = ${data.channelId}
-          AND token_type = 'developer'
-      `)
-    }
+    await deleteTokenByOwner(data.tokenId, ownership.ownerId)
 
     await writeAudit(actor, {
       action: "configure_token_revoke",
@@ -228,7 +229,7 @@ export async function enableSteamAuthAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
   if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")
@@ -267,7 +268,7 @@ export async function updateSteamConfigAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
   if (ownership.channel.isSuspended) return fail("FORBIDDEN", "Channel 已被暂停")
   if (ownership.channel.isHosted) return fail("FORBIDDEN", "Channel 处于托管状态")

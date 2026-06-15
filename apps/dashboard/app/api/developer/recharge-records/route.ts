@@ -3,7 +3,7 @@ import { auth } from "@clerk/nextjs/server"
 import { getDeveloperRechargeRecords } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
-import { getOwnerContext } from "@/utils/owner"
+import { requireWalletScope } from "@/utils/wallet-scope"
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,8 +13,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: getErrorMessage(ERROR_CODES.UNAUTHORIZED), code: ERROR_CODES.UNAUTHORIZED }, { status: 401 })
     }
 
-    // Get owner context (organization or personal workspace)
-    const { ownerId } = await getOwnerContext()
+    const scope = await requireWalletScope("wallet:read")
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.message, code: scope.code }, { status: scope.status })
+    }
+    const { ownerId } = scope.ctx
 
     const searchParams = request.nextUrl.searchParams
     const limit = Math.min(Number.parseInt(searchParams.get("limit") || "20"), 100)

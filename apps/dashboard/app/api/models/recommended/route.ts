@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePlatformRole } from "@playkit/auth/server"
 import { getRecommendedTemplates } from "@playkit/db"
+import { authErrorResponse } from "@/utils/access"
 
 /**
  * GET /api/models/recommended
@@ -16,9 +17,8 @@ export async function GET(request: NextRequest) {
     const templates = await getRecommendedTemplates(modelType || undefined)
     return NextResponse.json(templates)
   } catch (error: any) {
-    if (error.message === "Insufficient permissions") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 })
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     console.error("[dashboard] Error fetching recommended models:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

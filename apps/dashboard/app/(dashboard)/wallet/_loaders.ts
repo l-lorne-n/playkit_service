@@ -11,6 +11,7 @@ import {
   type UnifiedTransaction,
 } from "@playkit/db"
 import { sql } from "@playkit/db/orm"
+import { requireWalletScope } from "@/utils/wallet-scope"
 import type {
   AvailableGift,
   ConsumptionRow,
@@ -51,10 +52,14 @@ export function toAvailableGift(
 }
 
 export async function loadAvailableGifts(): Promise<AvailableGift[]> {
+  const scope = await requireWalletScope("wallet:read")
+  if (!scope.ok) return []
+
   const { userId, sessionClaims } = await auth()
   if (!userId) return []
+  const ownerId = scope.ctx.ownerId
   const role = String(sessionClaims?.metadata?.role ?? "developer")
-  const giftsRaw = await getAvailableGiftsForUser(userId, role).catch(() => [])
+  const giftsRaw = await getAvailableGiftsForUser(ownerId, role).catch(() => [])
   return giftsRaw.map(toAvailableGift)
 }
 
@@ -80,12 +85,16 @@ function toConsumptionRow(t: UnifiedTransaction): ConsumptionRow {
 }
 
 export async function loadWalletBundle(): Promise<WalletBundle | null> {
+  const scope = await requireWalletScope("wallet:read")
+  if (!scope.ok) return null
+
   const { userId, sessionClaims } = await auth()
   if (!userId) return null
 
+  const ownerId = scope.ctx.ownerId
   const role = String(sessionClaims?.metadata?.role ?? "developer")
 
-  await ensureWallet(userId)
+  await ensureWallet(ownerId)
 
   type SpendModelRow = {
     model_name: string
@@ -95,10 +104,10 @@ export async function loadWalletBundle(): Promise<WalletBundle | null> {
 
   const [wallet, giftsRaw, recharges, consumptions, spendByModelRes] =
     await Promise.all([
-      getWallet(userId),
-      getAvailableGiftsForUser(userId, role).catch(() => []),
-      getRechargeRecords(userId, 50, 0).catch(() => []),
-      getConsumptionRecords(userId, undefined, 50, 0).catch(() => []),
+      getWallet(ownerId),
+      getAvailableGiftsForUser(ownerId, role).catch(() => []),
+      getRechargeRecords(ownerId, 50, 0).catch(() => []),
+      getConsumptionRecords(ownerId, undefined, 50, 0).catch(() => []),
       db
         .execute<SpendModelRow>(sql`
           SELECT
@@ -106,7 +115,7 @@ export async function loadWalletBundle(): Promise<WalletBundle | null> {
             COUNT(*)::bigint AS requests,
             COALESCE(SUM(ABS(amount_usd::numeric)), 0)::float AS cost_usd
           FROM unified_transactions
-          WHERE owner_id = ${userId}
+          WHERE owner_id = ${ownerId}
             AND transaction_type = 'consumption'
             AND model_name IS NOT NULL
             AND created_at >= NOW() - INTERVAL '30 days'
@@ -151,7 +160,9 @@ export async function loadWalletBundle(): Promise<WalletBundle | null> {
       : null
 
   return {
+    ownerId,
     userId,
+    isOrganization: scope.ctx.isOrganization,
     summary,
     availableGifts,
     recharges: recharges.map(toRechargeRow),

@@ -7,17 +7,23 @@ import {
 } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
+import { requireWalletScope } from "@/utils/wallet-scope"
 
 // GET - 获取用户可领取的礼品和已领取记录  
 export async function GET() {
   try {
-    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const { userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const scope = await requireWalletScope("wallet:read")
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.message, code: scope.code }, { status: scope.status })
+    }
+    const ownerId = scope.ctx.ownerId
     
     // 获取可领取的礼品
-    const availableGifts = await getAvailableGiftsForUser(userId, userRole)
+    const availableGifts = await getAvailableGiftsForUser(ownerId, userRole)
     
     // 获取已领取的记录
-    const claimedGifts = await getUserGiftClaims(userId)
+    const claimedGifts = await getUserGiftClaims(ownerId)
 
     return NextResponse.json({
       availableGifts,
@@ -37,7 +43,12 @@ export async function GET() {
 // POST - 领取礼品
 export async function POST(request: NextRequest) {
   try {
-    const { userId, userRole } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
+    const scope = await requireWalletScope("wallet:manage")
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.message, code: scope.code }, { status: scope.status })
+    }
+    const ownerId = scope.ctx.ownerId
 
     const { giftName } = await request.json()
 
@@ -45,7 +56,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: getErrorMessage(ERROR_CODES.GIFT_NAME_REQUIRED), code: ERROR_CODES.GIFT_NAME_REQUIRED }, { status: 400 })
     }
 
-    const result = await claimGiftForUser(userId, giftName)
+    const result = await claimGiftForUser(ownerId, giftName)
 
     if (result.success) {
       return NextResponse.json({
