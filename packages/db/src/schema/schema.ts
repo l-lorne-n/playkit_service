@@ -93,7 +93,6 @@ export const tokens = pgTable("tokens", {
 	id: text().primaryKey().notNull(),
 	game_id: uuid(),
 	user_uuid: varchar({ length: 255 }).notNull(),
-	token_type: varchar({ length: 50 }).default('external').notNull(),
 	is_active: boolean().default(true).notNull(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 	last_used_at: timestamp({ withTimezone: true, mode: 'string' }),
@@ -117,8 +116,6 @@ export const tokens = pgTable("tokens", {
 	index("idx_tokens_owner_created_by").using("btree", table.owner_id.asc().nullsLast().op("text_ops"), table.created_by.asc().nullsLast().op("text_ops")),
 	index("idx_tokens_owner_id").using("btree", table.owner_id.asc().nullsLast().op("text_ops")),
 	index("idx_tokens_scopes").using("gin", table.scopes.asc().nullsLast().op("array_ops")),
-	index("idx_tokens_type").using("btree", table.token_type.asc().nullsLast().op("text_ops")),
-	index("idx_tokens_user_type_game_channel").using("btree", table.user_uuid.asc().nullsLast().op("text_ops"), table.token_type.asc().nullsLast().op("uuid_ops"), table.game_id.asc().nullsLast().op("uuid_ops"), table.channel.asc().nullsLast().op("uuid_ops")),
 	index("idx_tokens_user_uuid").using("btree", table.user_uuid.asc().nullsLast().op("text_ops")),
 	foreignKey({
 			columns: [table.game_id],

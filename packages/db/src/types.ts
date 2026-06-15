@@ -273,7 +273,6 @@ export interface Token {
   user_uuid: string
   owner_id?: string | null  // Token owner: org_xxx for organization, user_xxx for personal
   created_by?: string | null  // User who created this token (for revocation on member leave)
-  token_type: 'player' | 'developer'  // 移除external类型
   channel: string | null  // 新增：token channel (backend, external, etc.)
   name: string | null
   /**

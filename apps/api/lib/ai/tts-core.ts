@@ -109,7 +109,7 @@ export async function synthesizeTts(
         error: null,
         token: {
           id: ctx.token.id,
-          type: ctx.token.token_type,
+          type: ctx.token.id.startsWith("dev-") ? "developer" : "player",
           user_uuid: ctx.token.user_uuid,
         },
         request: {

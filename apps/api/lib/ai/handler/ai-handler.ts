@@ -99,7 +99,7 @@ function buildSentryExtra(ctx: Partial<AIHandlerContext>): Record<string, unknow
   return {
     gameId: ctx.gameId,
     userId: ctx.token?.user_uuid,
-    tokenType: ctx.token?.token_type,
+    tokenType: ctx.token?.id?.startsWith("dev-") ? "developer" : "player",
     billingMode: ctx.billingInfo?.billingMode,
     provider: ctx.template?.provider,
     requestedModel: ctx.originalModel,

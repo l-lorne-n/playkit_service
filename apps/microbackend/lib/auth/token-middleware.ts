@@ -78,10 +78,10 @@ export async function verifyPlayerToken(request: NextRequest): Promise<AuthResul
       }
     }
 
-    // NOTE: dead function (the runtime route uses verifyBearerToken). Left on
-    // token_type — migrating it to scopes would pull @playkit/auth into this app
-    // for no live benefit; covered by the deferred token_type-query cleanup.
-    if (token.token_type !== 'player') {
+    // NOTE: dead function (the runtime route uses verifyBearerToken). Keyed on
+    // the player- id prefix to stay column-independent without pulling
+    // @playkit/auth into this app.
+    if (!token.id.startsWith('player-')) {
       return {
         success: false,
         error: "Only player tokens are allowed",

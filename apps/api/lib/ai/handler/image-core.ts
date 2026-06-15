@@ -425,7 +425,7 @@ export async function handleImageRequest(
     action: "image_generation",
     details: {
       error: null,
-      token: { id: ctx.token.id, type: ctx.token.token_type, user_uuid: ctx.token.user_uuid },
+      token: { id: ctx.token.id, type: ctx.token.id.startsWith("dev-") ? "developer" : "player", user_uuid: ctx.token.user_uuid },
       request: {
         base_url: ctx.template!.base_url,
         prompt,
