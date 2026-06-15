@@ -656,7 +656,17 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
         experimental_telemetry: {
           isEnabled: true,
           functionId: `chat/${model}`,
-          metadata: { gameId: ctx.gameId, userId: ctx.token.user_uuid },
+          // playkitProvider / playkitModelName ride along as
+          // ai.telemetry.metadata.* on EVERY span this call creates (incl. the
+          // per-attempt ai.streamText.doStream span PlayStatus reads). Without
+          // them PlayStatus attributes the metric to the AI-SDK provider id
+          // (e.g. "google.generative-ai"), so it can't tell jiekou from 302ai.
+          metadata: {
+            gameId: ctx.gameId,
+            userId: ctx.token.user_uuid,
+            playkitProvider: template.provider,
+            playkitModelName: template.model_name,
+          },
         },
       }
 
@@ -837,7 +847,14 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
       experimental_telemetry: {
         isEnabled: true,
         functionId: `chat/${model}`,
-        metadata: { gameId: ctx.gameId, userId: ctx.token.user_uuid },
+        // Real supplier + canonical model so PlayStatus attributes the per-attempt
+        // metric to jiekou/302ai/etc. rather than the AI-SDK provider id.
+        metadata: {
+          gameId: ctx.gameId,
+          userId: ctx.token.user_uuid,
+          playkitProvider: template.provider,
+          playkitModelName: template.model_name,
+        },
       },
     }
 

@@ -10,13 +10,27 @@ export function extractMetrics(span: ReadableSpan): RequestMetrics {
     (span.endTime[1] - span.startTime[1]) / 1e6
 
   return {
-    // Model info. Prefer the canonical catalogue name PlayKit injects
-    // (playkit.model_name, e.g. "claude-opus-4.8") so PlayStatus monitors match;
-    // fall back to the AI SDK's provider-specific id (e.g. "claude-opus-4-8").
+    // Model info. Prefer the canonical catalogue name PlayKit injects via AI SDK
+    // telemetry metadata (ai.telemetry.metadata.playkitModelName, e.g.
+    // "claude-opus-4.8") so PlayStatus monitors match; fall back to the AI SDK's
+    // provider-specific id (e.g. "claude-opus-4-8").
     model: String(
-      attrs["playkit.model_name"] ?? attrs["ai.model.id"] ?? attrs["gen_ai.request.model"] ?? "unknown",
+      attrs["ai.telemetry.metadata.playkitModelName"] ??
+        attrs["playkit.model_name"] ??
+        attrs["ai.model.id"] ??
+        attrs["gen_ai.request.model"] ??
+        "unknown",
     ),
-    provider: String(attrs["ai.model.provider"] ?? attrs["gen_ai.system"] ?? "unknown"),
+    // Prefer the real PlayKit supplier (jiekou / 302ai / gateway / …) injected via
+    // telemetry metadata. The raw ai.model.provider is the AI-SDK provider id
+    // (e.g. "google.generative-ai"), which collapses every aggregator serving a
+    // Gemini/Claude model into one bucket and hides which supplier actually failed.
+    provider: String(
+      attrs["ai.telemetry.metadata.playkitProvider"] ??
+        attrs["ai.model.provider"] ??
+        attrs["gen_ai.system"] ??
+        "unknown",
+    ),
 
     // Timing
     totalLatencyMs: Math.round(durationMs),
