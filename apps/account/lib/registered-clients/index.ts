@@ -2,6 +2,7 @@ import { db } from "@playkit/db"
 import { registered_clients } from "@playkit/db/schema"
 import { eq } from '@playkit/db/orm'
 import bcrypt from 'bcryptjs'
+import { parseScopeRequest, scopesAreClientDistributable } from '@playkit/auth/scopes'
 
 export interface RegisteredClient {
   id: string
@@ -44,9 +45,26 @@ export async function canAutoConsent(
   if (!client.auto_consent) return { allowed: false, client, reason: 'auto_consent_disabled' }
   if (!client.client_secret_hash) return { allowed: false, client, reason: 'no_secret_configured' }
 
-  if (client.allowed_scopes && client.allowed_scopes.length > 0) {
-    if (!client.allowed_scopes.includes(scope)) {
+  // The scope arg may be a space-delimited set; fail closed on malformed input.
+  const requested = parseScopeRequest(scope) ?? []
+  const allowedScopes = client.allowed_scopes ?? []
+
+  if (allowedScopes.length > 0) {
+    // Every requested entry must be explicitly allowed.
+    if (!requested.every((s) => allowedScopes.includes(s))) {
       return { allowed: false, client, reason: 'scope_not_allowed' }
+    }
+  }
+
+  // Privileged hardening: any non-client-distributable scope (e.g. developer:full
+  // or owner scopes) must be explicitly allowlisted. An empty allowed_scopes
+  // therefore grants distributable scopes only — closing the empty-allowlist
+  // auto-mint hole.
+  for (const s of requested) {
+    if (!scopesAreClientDistributable([s])) {
+      if (allowedScopes.length === 0 || !allowedScopes.includes(s)) {
+        return { allowed: false, client, reason: 'privileged_scope_requires_explicit_allowlist' }
+      }
     }
   }
 

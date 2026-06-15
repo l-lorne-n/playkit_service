@@ -2,6 +2,7 @@ import { db } from "@playkit/db"
 import { registered_clients } from "@playkit/db/schema"
 import { eq } from '@playkit/db/orm'
 import bcrypt from 'bcryptjs'
+import { parseScopeRequest, scopesAreClientDistributable } from "@playkit/auth/scopes"
 
 export interface RegisteredClient {
   id: string
@@ -65,10 +66,28 @@ export async function canAutoConsent(
     return { allowed: false, client, reason: 'no_secret_configured' }
   }
 
-  // 检查 scope 是否允许
+  // The scope arg may now be space-delimited (RFC 6749) or a multi-scope set.
+  const requested = parseScopeRequest(scope) ?? []
+
+  // 检查 scope 是否允许：若配置了 allowed_scopes，请求的每一项都必须在白名单内
   if (client.allowed_scopes && client.allowed_scopes.length > 0) {
-    if (!client.allowed_scopes.includes(scope)) {
-      return { allowed: false, client, reason: 'scope_not_allowed' }
+    for (const entry of requested) {
+      if (!client.allowed_scopes.includes(entry)) {
+        return { allowed: false, client, reason: 'scope_not_allowed' }
+      }
+    }
+  }
+
+  // Privileged hardening: any requested scope that is NOT client-distributable
+  // (e.g. developer:full / owner / write scopes) may only auto-consent when the
+  // client explicitly lists it in allowed_scopes. This closes the
+  // empty-allowed_scopes auto-mint hole — an empty allowlist grants
+  // distributable scopes only.
+  for (const entry of requested) {
+    if (!scopesAreClientDistributable([entry])) {
+      if (!client.allowed_scopes || !client.allowed_scopes.includes(entry)) {
+        return { allowed: false, client, reason: 'privileged_scope_requires_explicit_allowlist' }
+      }
     }
   }
 
