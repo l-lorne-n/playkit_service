@@ -1,8 +1,6 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { getGamesByOwner } from "@playkit/db"
-import { getOwnerContext } from "@/utils/owner"
 import {
   fail,
   isActor,
@@ -12,6 +10,7 @@ import {
   writeAudit,
   type ActionResult,
 } from "@playkit/console/server"
+import { assertChannelOwnership } from "../../monetize/_lib/resolve-channel"
 import { ExportLogsSchema, type ExportLogsInput } from "./_schemas"
 import { loadLogsForExport, toCsv } from "./_loaders"
 
@@ -43,11 +42,8 @@ export async function exportLogsCsvAction(
   const data = parsed.data
 
   try {
-    // Owner-scoped (org id in org context), not the personal user id — else org
-    // channels are wrongly rejected for export.
-    const { ownerId } = await getOwnerContext()
-    const owned = await getGamesByOwner(ownerId)
-    if (!owned.some((g) => g.id === data.channelId)) {
+    const ownership = await assertChannelOwnership(data.channelId, { scope: "logs:read" })
+    if (!ownership) {
       return fail("FORBIDDEN", "没有该 Channel 的访问权限")
     }
 

@@ -23,13 +23,18 @@ import {
   consumeSession,
 } from "@/lib/device-auth/session"
 import { verifyCodeChallenge } from "@/lib/oauth/pkce"
-import { getTokenById } from "@playkit/db/operations/tokens"
+import { getTokenById, getTokenOwnerId } from "@playkit/db/operations/tokens"
 import { getRefreshToken, getRefreshTokenByAccessToken, createRefreshToken, updateRefreshTokenAccessToken, revokeRefreshToken } from "@playkit/db/operations/refresh-tokens"
 import { TOKEN_CONFIG } from "@playkit/db/operations/token-config"
 import { getAccessTokenExpiresSec, getRefreshTokenExpiresSec } from "@playkit/db/operations/token-config"
 import { handleCorsOptions, createCorsResponse } from "@/lib/cors"
 import { captureAuthError } from "@playkit/common/sentry"
-import { createGlobalPlayerToken, createPlayerToken, createDeveloperTokenWithExpiry } from "@playkit/db/operations/tokens"
+import {
+  createGlobalDeveloperToken,
+  createGlobalPlayerToken,
+  createPlayerToken,
+  createDeveloperTokenWithExpiry,
+} from "@playkit/db/operations/tokens"
 import { getTokenTypeForScope, SCOPES, type TokenScope } from "@/lib/auth/scope"
 import { logDeprecatedChannelUsage } from "@playkit/db/operations/token-channels"
 import { db } from "@playkit/db"
@@ -234,6 +239,10 @@ async function handleRefreshTokenGrant(body: any, request: NextRequest) {
   const oldScopes = oldToken?.scopes && oldToken.scopes.length > 0
     ? oldToken.scopes
     : [SCOPES.PLAYER_PLAY]
+  const tokenOwnerId = oldToken ? getTokenOwnerId(oldToken) : rt.user_uuid
+  const remainingBalance = oldToken?.available_balance_usd == null
+    ? undefined
+    : Number(oldToken.available_balance_usd)
   // The OAuth init contract still surfaces a single bundle alias; the
   // tokenType lookup needs that single value. resolveScopes accepts mixed
   // sets so this only affects the legacy-shaped fields in the response.
@@ -248,13 +257,17 @@ async function handleRefreshTokenGrant(body: any, request: NextRequest) {
 
   if (rt.game_id) {
     if (tokenType === 'developer') {
-      newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScopes)
+      newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScopes, tokenOwnerId, remainingBalance)
     } else {
       newAccessToken = await createPlayerToken(rt.game_id, rt.user_uuid, rt.channel, oldScopes)
     }
   } else {
     logDeprecatedChannelUsage(rt.channel, `token refresh for user ${rt.user_uuid}`)
-    newAccessToken = await createGlobalPlayerToken(rt.user_uuid, rt.channel)
+    if (tokenType === 'developer') {
+      newAccessToken = await createGlobalDeveloperToken(rt.user_uuid, rt.channel, oldScopes, tokenOwnerId, remainingBalance)
+    } else {
+      newAccessToken = await createGlobalPlayerToken(rt.user_uuid, rt.channel, undefined, oldScopes, remainingBalance)
+    }
   }
 
   // Refresh token rotation: revoke old, create new

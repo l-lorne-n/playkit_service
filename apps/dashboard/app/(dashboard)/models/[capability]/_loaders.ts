@@ -3,6 +3,7 @@ import "server-only"
 import {
   getActiveTemplates,
   getDefaultModelMappings,
+  getGamesByMember,
   getGamesByOwner,
   listFavorites,
   type PlatformModelTemplate,
@@ -81,6 +82,8 @@ function normalizeCapability(raw: string | null | undefined): ModelCapability {
 export async function loadStudioBootstrap(params: {
   userId: string
   ownerId: string
+  orgRole: string | null
+  isOrganization: boolean
   role: Roles
   currentTitleId: string
   currentChannelId: string
@@ -90,8 +93,12 @@ export async function loadStudioBootstrap(params: {
   const [activeTemplates, defaultMappings, channels, favorites] = await Promise.all([
     getActiveTemplates(),
     getDefaultModelMappings(),
-    // Channels are owner-scoped (org id in org context); favorites are per-user.
-    getGamesByOwner(params.ownerId).catch(() => []),
+    // Channels follow the active workspace but respect per-game membership for
+    // non-admin org members; favorites remain per-user.
+    (params.isOrganization && params.orgRole !== "org:admin"
+      ? getGamesByMember(params.userId, params.ownerId)
+      : getGamesByOwner(params.ownerId)
+    ).catch(() => []),
     listFavorites(params.userId).catch(() => []),
   ])
 

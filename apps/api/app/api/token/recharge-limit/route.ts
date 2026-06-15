@@ -13,7 +13,7 @@
 import { type NextRequest } from "next/server"
 import { handleCorsOptions, createCorsResponse } from "@/lib/cors"
 import { verifyBearerToken, createAuthErrorResponse } from "@/lib/auth/token-middleware"
-import { rechargeTokenBalance, getTokenBalance, getWallet } from "@playkit/db"
+import { rechargeTokenBalance, getTokenBalance, getTokenOwnerId, getWallet } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 export async function OPTIONS(request: NextRequest) {
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Verify wallet has positive balance (prevent unlimited limit recharge with empty wallet)
-    const walletUserId = token.user_uuid
+    const walletUserId = getTokenOwnerId(token)
     const wallet = await getWallet(walletUserId)
     if (!wallet || wallet.balance_usd <= 0) {
       return createCorsResponse(

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import { requireDashboardAccess } from "@/utils/require-dashboard-access"
-import { getTitlesWithGamesByOwner } from "@playkit/db"
+import { getTitlesWithAccessibleGames } from "@playkit/db"
 import { loadStudioBootstrap } from "./_loaders"
 import { ModelsPageShell, type ModelTab } from "./_components/models-page-shell"
 import { mintPlaygroundToken } from "./_lib/token"
@@ -66,8 +66,9 @@ export default async function ModelCapabilityPage({
 
   // Resolve Title/Channel scope against the active owner (org or personal).
   // Must use ownerId — same redirect-loop concern as the old /ai page.
-  const { ownerId } = await getOwnerContext()
-  const titles = await getTitlesWithGamesByOwner(ownerId).catch(() => [])
+  const { ownerId, orgRole, isOrganization } = await getOwnerContext()
+  const viewMode = !isOrganization || orgRole === "org:admin" ? "all" : "my"
+  const titles = await getTitlesWithAccessibleGames(ownerId, userId, viewMode).catch(() => [])
   const titleOptions = titles.map((t) => ({
     id: t.id,
     channels: (t.games ?? []).map((g) => ({ id: g.id })),
@@ -102,6 +103,8 @@ export default async function ModelCapabilityPage({
   const bootstrap = await loadStudioBootstrap({
     userId,
     ownerId,
+    orgRole,
+    isOrganization,
     role: userRole,
     currentTitleId: resolved?.titleId ?? "",
     currentChannelId: channelId ?? "",

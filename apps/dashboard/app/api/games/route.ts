@@ -3,19 +3,28 @@ import {
   createGameWithTitle,
   createLog,
   getGameMembershipsByUser,
+  getGamesByMember,
   getGamesByOwner,
 } from "@playkit/db"
-import { hasScope } from "@playkit/auth/scopes"
+import { hasScope, requireScope } from "@playkit/auth/scopes"
 import { requirePlatformRole } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { moderateText } from "@/lib/moderation"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
+import { authErrorResponse } from "@/utils/access"
 
 export async function POST(request: NextRequest) {
   try {
     const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
-    const { ownerId } = await getOwnerContext()
+    const { ownerId, orgRole } = await getOwnerContext()
+    const denial = requireScope({ userId, orgRole }, "org:manage")
+    if (denial) {
+      return NextResponse.json(
+        { error: getErrorMessage(ERROR_CODES.ACCESS_DENIED), code: ERROR_CODES.ACCESS_DENIED },
+        { status: 403 },
+      )
+    }
 
     const { name, description } = await request.json()
     if (!name || typeof name !== "string" || !name.trim()) {
@@ -67,9 +76,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ game })
   } catch (error) {
     console.error("[SERVER] Failed to create game:", error)
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json({ error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED }, { status: 403 })
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/games", "POST")
     return NextResponse.json({ error: getErrorMessage(ERROR_CODES.FAILED_TO_CREATE_GAME), code: ERROR_CODES.FAILED_TO_CREATE_GAME }, { status: 500 })
   }
@@ -78,10 +86,12 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const { userId } = await requirePlatformRole(["developer", "maintainer", "administrator", "super_admin", "creator"])
-    const { ownerId, orgRole } = await getOwnerContext()
+    const { ownerId, orgRole, isOrganization } = await getOwnerContext()
 
-    // Get games by owner (organization or personal workspace)
-    const games = await getGamesByOwner(ownerId)
+    const canListAllGames = !isOrganization || orgRole === "org:admin"
+    const games = canListAllGames
+      ? await getGamesByOwner(ownerId)
+      : await getGamesByMember(userId, ownerId)
     const memberships = await getGameMembershipsByUser(userId, ownerId)
 
     // Compute per-game capability flags via @playkit/auth/scopes. canEdit
@@ -102,9 +112,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(gamesWithPermissions)
   } catch (error) {
     console.error("[SERVER] Failed to fetch games list:", error)
-    if (error instanceof Error && error.message === "Insufficient permissions") {
-      return NextResponse.json({ error: getErrorMessage(ERROR_CODES.DEVELOPER_ROLE_REQUIRED), code: ERROR_CODES.DEVELOPER_ROLE_REQUIRED }, { status: 403 })
-    }
+    const authResp = authErrorResponse(error)
+    if (authResp) return authResp
     await captureApiError(error, "/api/games", "GET")
     return NextResponse.json({ error: getErrorMessage(ERROR_CODES.FAILED_TO_FETCH_GAMES), code: ERROR_CODES.FAILED_TO_FETCH_GAMES }, { status: 500 })
   }

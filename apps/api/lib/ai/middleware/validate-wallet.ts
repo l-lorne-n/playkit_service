@@ -11,7 +11,7 @@
  */
 
 import { NextResponse } from "next/server"
-import type { Token, Game } from "@playkit/db"
+import { getTokenOwnerId, type Token, type Game } from "@playkit/db"
 
 // Default overdraft limits (used when wallet data not available)
 const DEFAULT_DEVELOPER_OVERDRAFT_USD = 10
@@ -49,10 +49,10 @@ export async function validateWallet(
   // For developer billing, use game owner's wallet (or token owner for Direct API)
   // For player billing, use the token owner's wallet
   const walletUserId = effectiveBillingTo === "developer"
-    ? (game?.owner_id ?? token.user_uuid)
+    ? (game?.owner_id ?? getTokenOwnerId(token))
     : token.user_uuid
 
-  const isDeveloperContext = token.token_type === 'developer' || effectiveBillingTo === 'developer'
+  const isDeveloperContext = effectiveBillingTo === "developer" || walletUserId.startsWith("org_")
 
   // Determine overdraft limit based on context
   const overdraftLimit = isDeveloperContext
@@ -60,7 +60,7 @@ export async function validateWallet(
     : PLAYER_MAX_OVERDRAFT_USD
 
   console.log(
-    `[WALLET] Context: billing_to=${effectiveBillingTo}, userId=${walletUserId}, overdraft=$${overdraftLimit} (no DB query)`
+    `[WALLET] Context: billing_to=${effectiveBillingTo}, walletOwnerId=${walletUserId}, overdraft=$${overdraftLimit} (no DB query)`
   )
 
   return {
@@ -80,6 +80,6 @@ export function getWalletOwnerId(game: Game | null, token: Token): string {
     ? (game.billing_to || "player") as "player" | "developer"
     : "developer" as const
   return billingTo === "developer"
-    ? (game?.owner_id ?? token.user_uuid)
+    ? (game?.owner_id ?? getTokenOwnerId(token))
     : token.user_uuid
 }

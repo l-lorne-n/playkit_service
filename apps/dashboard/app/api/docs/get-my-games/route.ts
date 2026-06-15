@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { currentUser } from "@clerk/nextjs/server"
-import { getDeveloperAccessibleGames } from "@playkit/db"
+import { auth, clerkClient } from "@clerk/nextjs/server"
+import { getDeveloperAccessibleGames, getGamesByOwner } from "@playkit/db"
 import { captureApiError } from "@playkit/common/sentry"
 
 const ALLOWED_ORIGINS = [
@@ -47,8 +47,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Verify user authentication via Clerk
-    const user = await currentUser()
-    if (!user) {
+    const { userId } = await auth()
+    if (!userId) {
       console.error('[get-my-games] Unauthorized access - no user')
       return NextResponse.json(
         { error: "Unauthorized - please log in" },
@@ -56,12 +56,31 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    console.log('[get-my-games] Fetching games for user:', user.id)
+    console.log('[get-my-games] Fetching games for user:', userId)
 
     // Games the user can develop on across all workspaces — personal-owned
     // plus org / collaboration games (game_members owner/editor). Excludes
     // suspended/hosted/deleted, which can't take a developer key anyway.
-    const games = await getDeveloperAccessibleGames(user.id)
+    const byId = new Map(
+      (await getDeveloperAccessibleGames(userId)).map((game) => [game.id, game]),
+    )
+    try {
+      const clerk = await clerkClient()
+      const memberships = await clerk.users.getOrganizationMembershipList({ userId, limit: 200 })
+      for (const membership of memberships.data) {
+        if (membership.role !== "org:admin") continue
+        const orgGames = await getGamesByOwner(membership.organization.id).catch(() => [])
+        for (const game of orgGames) {
+          if (game.is_suspended || game.is_hosted || game.deleted_at || byId.has(game.id)) {
+            continue
+          }
+          byId.set(game.id, { ...game, game_role: "owner" })
+        }
+      }
+    } catch {
+      // Clerk organization names/memberships are only used to enrich the list.
+    }
+    const games = [...byId.values()]
 
     // Return minimal game information
     const gamesList = games.map(game => ({
@@ -77,7 +96,7 @@ export async function GET(request: NextRequest) {
       {
         success: true,
         games: gamesList,
-        user_id: user.id,
+        user_id: userId,
       },
       { status: 200, headers: corsHeaders }
     )

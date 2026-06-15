@@ -321,13 +321,14 @@ export async function getDeveloperAccessibleGames(
 
 /**
  * Whether the user may request a developer token for this game right now:
- * owns it personally, or holds an eligible game_members role — and the game
- * is not deleted / suspended / platform-hosted. Shares its rule with
- * getDeveloperAccessibleGames so listing and consent validation agree.
+ * owns it personally, is an admin of the active owner workspace, or holds an
+ * eligible game_members role — and the game is not deleted / suspended /
+ * platform-hosted.
  */
 export async function canRequestDeveloperToken(
   userId: string,
   gameId: string,
+  context?: { ownerId?: string | null; orgRole?: string | null },
 ): Promise<boolean> {
   const rows = await db
     .select({ owner_id: games.owner_id })
@@ -336,6 +337,14 @@ export async function canRequestDeveloperToken(
     .limit(1)
   if (rows.length === 0) return false
   if (rows[0].owner_id === userId) return true
+  if (
+    context?.ownerId &&
+    rows[0].owner_id === context.ownerId &&
+    (context.orgRole === "org:admin" ||
+      (context.orgRole == null && context.ownerId === userId))
+  ) {
+    return true
+  }
 
   const role = await getGameMembership(gameId, userId)
   return role !== null && (DEVELOPER_TOKEN_ELIGIBLE_ROLES as readonly string[]).includes(role)

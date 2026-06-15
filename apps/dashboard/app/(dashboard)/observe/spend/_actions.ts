@@ -40,7 +40,7 @@ export async function exportSpendCsvAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "spend:read" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
 
   try {

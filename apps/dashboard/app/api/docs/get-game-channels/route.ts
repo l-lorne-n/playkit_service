@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { currentUser } from "@clerk/nextjs/server"
+import { auth } from "@clerk/nextjs/server"
 import { getGameById } from "@playkit/db"
 import { getGamesByTitle } from "@playkit/db"
 import { canRequestDeveloperToken } from "@playkit/db"
@@ -56,8 +56,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Verify user authentication via Clerk
-    const user = await currentUser()
-    if (!user) {
+    const { userId, orgId, orgRole } = await auth()
+    if (!userId) {
       console.error('[get-game-channels] Unauthorized access - no user')
       return NextResponse.json(
         { error: "Unauthorized - please log in" },
@@ -85,12 +85,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    console.log('[get-game-channels] Getting channels for game:', gameId, 'user:', user.id)
+    console.log('[get-game-channels] Getting channels for game:', gameId, 'user:', userId)
 
     // Resolve without owner filtering, authorize via the shared developer-access
     // rule so org/collaboration games work (not just personal ones).
     const game = await getGameById(gameId)
-    if (!game || !(await canRequestDeveloperToken(user.id, gameId))) {
+    if (!game || !(await canRequestDeveloperToken(userId, gameId, { ownerId: orgId || userId, orgRole }))) {
       console.error('[get-game-channels] Game not found or access denied')
       return NextResponse.json(
         { error: "Game not found or access denied" },
@@ -123,12 +123,20 @@ export async function POST(request: NextRequest) {
     // Channels under a title all share the title's owner workspace; the user is
     // already authorized for this title (via the parent game above), so list its
     // usable channels regardless of whether the owner is the user or an org.
-    const accessibleChannels = titleGames.filter(g =>
-      !g.is_suspended &&
-      !g.is_hosted &&
-      !g.deleted_at &&
-      g.owner_id === game.owner_id
-    )
+    const accessibleChannels = (await Promise.all(
+      titleGames.map(async (g) => {
+        if (
+          g.is_suspended ||
+          g.is_hosted ||
+          g.deleted_at ||
+          g.owner_id !== game.owner_id
+        ) {
+          return null
+        }
+        const allowed = await canRequestDeveloperToken(userId, g.id, { ownerId: orgId || userId, orgRole })
+        return allowed ? g : null
+      })
+    )).filter((g): g is NonNullable<typeof g> => g !== null)
 
     // Map to channel format
     const channels = accessibleChannels.map(g => {

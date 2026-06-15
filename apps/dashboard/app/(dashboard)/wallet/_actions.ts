@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { claimGiftForUser, redeemGiftCode } from "@playkit/db"
 import { fail, isActor, ok, requireActorPlatformRole, validate, type ActionResult } from "@playkit/console/server"
+import { requireWalletScope, walletScopeFailureToAction } from "@/utils/wallet-scope"
 import {
   GiftCodeSchema,
   RedeemGiftSchema,
@@ -29,13 +30,15 @@ export async function redeemDeveloperGiftAction(
 ): Promise<ActionResult<{ amountUsd: number; giftName: string }>> {
   const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
+  const scope = await requireWalletScope("wallet:manage")
+  if (!scope.ok) return walletScopeFailureToAction(scope)
 
   const parsed = validate(RedeemGiftSchema, input)
   if (!parsed.ok) return parsed
   const data = parsed.data
 
   try {
-    const result = await claimGiftForUser(actor.userId, data.giftName, false)
+    const result = await claimGiftForUser(scope.ctx.ownerId, data.giftName, false)
     if (!result.success) {
       return fail("INTERNAL", result.message ?? "领取失败")
     }
@@ -55,6 +58,8 @@ export async function redeemGiftCodeAction(
 ): Promise<ActionResult<{ amountUsd: number }>> {
   const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
+  const scope = await requireWalletScope("wallet:manage")
+  if (!scope.ok) return walletScopeFailureToAction(scope)
 
   const parsed = validate(GiftCodeSchema, input)
   if (!parsed.ok) return parsed
@@ -63,7 +68,7 @@ export async function redeemGiftCodeAction(
   const code = parsed.data.code.trim().toUpperCase()
 
   try {
-    const result = await redeemGiftCode(code, actor.userId)
+    const result = await redeemGiftCode(code, scope.ctx.ownerId)
     if (!result.success) {
       return fail("INTERNAL", result.message ?? "兑换失败")
     }
@@ -87,6 +92,8 @@ export async function createStripeCheckoutAction(
 ): Promise<ActionResult<{ url: string }>> {
   const actor = await requireActorPlatformRole([...ALLOWED_ROLES])
   if (!isActor(actor)) return actor
+  const scope = await requireWalletScope("wallet:manage")
+  if (!scope.ok) return walletScopeFailureToAction(scope)
 
   const parsed = validate(StripeCheckoutSchema, input)
   if (!parsed.ok) return parsed
@@ -98,18 +105,22 @@ export async function createStripeCheckoutAction(
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        amountUsd: data.amountUsd,
-        userId: actor.userId,
+        packageId: "custom",
+        customAmount: data.amountUsd,
       }),
     })
     if (!res.ok) {
       const text = await res.text().catch(() => "")
       return fail("INTERNAL", text || "Stripe 创建会话失败")
     }
-    const payload = (await res.json().catch(() => ({}))) as { url?: string }
-    if (!payload.url) return fail("INTERNAL", "未获取 Stripe 跳转 URL")
+    const payload = (await res.json().catch(() => ({}))) as {
+      checkoutUrl?: string
+      url?: string
+    }
+    const url = payload.checkoutUrl ?? payload.url
+    if (!url) return fail("INTERNAL", "未获取 Stripe 跳转 URL")
 
-    return ok({ url: payload.url })
+    return ok({ url })
   } catch (err) {
     console.error("[ACTION] createStripeCheckoutAction failed", err)
     return fail("INTERNAL", "Stripe 创建会话失败")

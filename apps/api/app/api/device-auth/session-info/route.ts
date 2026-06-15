@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { getPendingSession } from "@/lib/device-auth/session"
-import { getGameById } from "@playkit/db/operations/games"
+import { getGameById, getGamesByOwner } from "@playkit/db/operations/games"
 import { getDeveloperAccessibleGames } from "@playkit/db/operations/game-members"
 import { captureAuthError } from "@playkit/common/sentry"
 import { SCOPES } from "@/lib/auth/scope"
@@ -41,9 +41,13 @@ export async function GET(request: NextRequest) {
     // auth() throws if clerkMiddleware didn't process this request (rare edge case).
     // Since this endpoint handles unauthenticated users, fall back to userId=null.
     let userId: string | null = null
+    let orgId: string | null = null
+    let orgRole: string | null = null
     try {
       const authResult = await auth()
-      userId = authResult.userId
+      userId = authResult.userId ?? null
+      orgId = authResult.orgId ?? null
+      orgRole = authResult.orgRole ?? null
     } catch {
       console.warn('[device-auth/session-info] Clerk auth() unavailable, treating as unauthenticated')
     }
@@ -90,7 +94,13 @@ export async function GET(request: NextRequest) {
     if (isGlobalDeveloperScope) {
       // Eligibility matches the account-app consent flow: games the user owns
       // personally or collaborates on (game_members owner/editor).
-      const userGames = await getDeveloperAccessibleGames(userId)
+      const userGames = orgId && orgRole === "org:admin"
+        ? (await getGamesByOwner(orgId)).filter((game) =>
+            !game.is_suspended &&
+            !game.is_hosted &&
+            !game.deleted_at
+          )
+        : await getDeveloperAccessibleGames(userId)
 
       if (!userGames || userGames.length === 0) {
         // User is not a developer - return 403 error

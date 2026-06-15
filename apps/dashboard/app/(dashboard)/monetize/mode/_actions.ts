@@ -44,7 +44,7 @@ export async function setBillingModeAction(
   if (!parsed.ok) return parsed
   const data = parsed.data
 
-  const ownership = await assertChannelOwnership(data.channelId)
+  const ownership = await assertChannelOwnership(data.channelId, { scope: "game:edit" })
   if (!ownership) return fail("NOT_FOUND", "Channel 不存在或无权限")
 
   if (ownership.channel.isSuspended) {

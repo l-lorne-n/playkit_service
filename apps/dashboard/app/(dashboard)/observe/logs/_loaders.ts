@@ -1,6 +1,7 @@
 import "server-only"
 
 import {
+  getGamesByMember,
   getGamesByOwner,
   getLogs,
   getLogsByBilledTo,
@@ -24,6 +25,8 @@ const DEFAULT_PAGE_SIZE = 50
 export async function loadLogs(params: {
   userId: string
   ownerId: string
+  orgRole: string | null
+  isOrganization: boolean
   requestedChannelId: string | null
   page: number
   pageSize: number
@@ -33,6 +36,8 @@ export async function loadLogs(params: {
 }): Promise<LogsResult> {
   const {
     ownerId,
+    orgRole,
+    isOrganization,
     requestedChannelId,
     userIdFilter,
     actionFilter,
@@ -47,7 +52,11 @@ export async function loadLogs(params: {
   // Channel picker must be scoped to the OWNER (org id in org context), to match
   // the owner-scoped `getLogsByBilledTo(channelId, ownerId)` below — otherwise an
   // org user sees only personal channels and queries org logs with a personal id.
-  const ownedGames = await getGamesByOwner(ownerId).catch(() => [])
+  const canListAllGames = !isOrganization || orgRole === "org:admin"
+  const ownedGames = await (canListAllGames
+    ? getGamesByOwner(ownerId)
+    : getGamesByMember(params.userId, ownerId)
+  ).catch(() => [])
   const channels: ChannelChoice[] = ownedGames.map((g) => ({
     id: g.id,
     name: g.name ?? g.id,

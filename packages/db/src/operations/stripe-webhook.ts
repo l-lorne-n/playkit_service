@@ -43,7 +43,7 @@ async function creditPayment(
   paymentMethod: string,
 ): Promise<void> {
   const {
-    user_id: userId,
+    user_id: walletOwnerId,
     account_type: accountType,
     currency,
     amount,
@@ -56,7 +56,7 @@ async function creditPayment(
 
   if (accountType === "unified") {
     const amountUsd = payment.amount_usd ?? amount
-    await rechargeWallet(userId, Number(amountUsd), {
+    await rechargeWallet(walletOwnerId, Number(amountUsd), {
       paymentMethod,
       paymentId: sessionOrPaymentId,
       paymentIntent: paymentIntentId || undefined,
@@ -69,7 +69,7 @@ async function creditPayment(
 
   if (accountType === "player") {
     await createPlayerRechargeRecord(
-      userId,
+      walletOwnerId,
       Number(amount),
       currency as Currency,
       Number(creditsGranted ?? 0),
@@ -86,7 +86,7 @@ async function creditPayment(
 
   // developer 账户充值（旧路径，保留兼容）
   await rechargeDeveloperAccount(
-    userId,
+    walletOwnerId,
     Number(creditsGranted ?? 0),
     promotionId ? `Stripe在线充值 (使用优惠)` : `Stripe在线充值`,
     paymentMethod,
@@ -102,7 +102,7 @@ async function creditPayment(
         .from(developer_recharge_records)
         .where(
           and(
-            eq(developer_recharge_records.user_id, userId),
+            eq(developer_recharge_records.user_id, walletOwnerId),
             eq(developer_recharge_records.payment_id, sessionOrPaymentId),
           ),
         )
@@ -111,7 +111,7 @@ async function creditPayment(
       const rechargeRecordId = records.length > 0 ? records[0].id : null
       await recordPromotionClaim(
         promotionId!,
-        userId,
+        walletOwnerId,
         rechargeRecordId,
         Number(originalAmount),
         Number(discountAmount),

@@ -2,7 +2,14 @@ import { type NextRequest } from "next/server"
 import { createApiError } from "@playkit/common/errors"
 import { handleCorsOptions, createCorsResponse } from "@/lib/cors"
 import { getRefreshToken, updateRefreshTokenAccessToken, createRefreshToken, revokeRefreshToken } from "@playkit/db/operations/refresh-tokens"
-import { createGlobalPlayerToken, createPlayerToken, getTokenById, createDeveloperTokenWithExpiry } from "@/lib/database"
+import {
+  createDeveloperTokenWithExpiry,
+  createGlobalDeveloperToken,
+  createGlobalPlayerToken,
+  createPlayerToken,
+  getTokenById,
+  getTokenOwnerId,
+} from "@/lib/database"
 import { getAccessTokenExpiresSec, getRefreshTokenExpiresSec } from "@playkit/db/operations/token-config"
 import { db } from "@playkit/db"
 import { tokens } from "@playkit/db/schema"
@@ -66,23 +73,30 @@ export async function POST(request: NextRequest) {
     const remainingBalance = oldToken?.available_balance_usd
       ? parseFloat(oldToken.available_balance_usd)
       : undefined
+    const tokenOwnerId = oldToken ? getTokenOwnerId(oldToken) : rt.user_uuid
 
     if (rt.game_id) {
       // Game-bound token
       console.log(`[AUTH] Creating new game-bound access token for game: ${rt.game_id}, scopes: ${oldScopes.join(",")}, remainingBalance: ${remainingBalance}`)
       if (tokenType === 'developer') {
-        newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScopes, undefined, remainingBalance)
+        newAccessToken = await createDeveloperTokenWithExpiry(rt.game_id, rt.user_uuid, rt.channel, oldScopes, tokenOwnerId, remainingBalance)
       } else {
         newAccessToken = await createPlayerToken(rt.game_id, rt.user_uuid, rt.channel, oldScopes, undefined, remainingBalance)
       }
     } else {
-      // Global token (player only, no global developer tokens)
-      // TODO [Recommendation 3]: 强制游戏绑定
-      // 全局 token 刷新是遗留功能，应逐步迁移到游戏绑定的 token
-      // 当所有客户端都迁移到游戏绑定模式后，此分支可以返回错误
       logDeprecatedChannelUsage(rt.channel, `token refresh for user ${rt.user_uuid}`)
       console.log(`[AUTH] Creating new global access token with channel: ${rt.channel}, remainingBalance: ${remainingBalance}`)
-      newAccessToken = await createGlobalPlayerToken(rt.user_uuid, rt.channel, undefined, undefined, remainingBalance)
+      if (tokenType === "developer") {
+        newAccessToken = await createGlobalDeveloperToken(
+          rt.user_uuid,
+          rt.channel,
+          oldScopes,
+          tokenOwnerId,
+          remainingBalance,
+        )
+      } else {
+        newAccessToken = await createGlobalPlayerToken(rt.user_uuid, rt.channel, undefined, undefined, remainingBalance)
+      }
     }
     console.log(`[AUTH] New access token created: ${newAccessToken.id}`)
 

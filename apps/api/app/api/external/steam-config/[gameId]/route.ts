@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getTokenById } from "@playkit/db/operations/tokens"
+import { getTokenById, getTokenOwnerId } from "@playkit/db/operations/tokens"
 import { getGame } from "@/lib/database"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 
@@ -76,7 +76,7 @@ export async function GET(
     }
 
     // 验证开发者是否拥有该游戏
-    if (game.owner_id !== token.owner_id && game.owner_id !== token.user_uuid) {
+    if (game.owner_id !== getTokenOwnerId(token)) {
       return NextResponse.json(
         {
           success: false,
