@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 import { requireDashboardAccess } from "@/utils/require-dashboard-access"
+import { canAccessLogs } from "@/utils/roles"
 import { getOwnerContext } from "@/utils/owner"
 import { loadLogs } from "./_loaders"
 import { LogsPageClient } from "./_components/logs-page-client"
@@ -25,6 +27,13 @@ export default async function LogsPage({
   searchParams: Promise<SearchParams>
 }) {
   await requireDashboardAccess()
+
+  // Logs are a platform-role surface. requireDashboardAccess now only requires a
+  // signed-in user, so re-check the platform role here (canAccessLogs is
+  // administrator+) and send anyone below it to the dashboard home.
+  if (!(await canAccessLogs())) {
+    redirect("/")
+  }
 
   const params = await searchParams
   const { userId, ownerId, orgRole, isOrganization } = await getOwnerContext()
