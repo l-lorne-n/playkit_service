@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createDeviceAuthSession } from "@/lib/device-auth/session"
 import { getGameById } from "@playkit/db"
 import { isValidScope, SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
+import { scopesAreClientDistributable } from "@playkit/auth/scopes"
 import { TokenScope } from "@playkit/db"
 import { handleCorsOptions, createCorsResponse } from "@/lib/cors"
 import { captureAuthError } from "@playkit/common/sentry"
@@ -151,6 +152,17 @@ export async function POST(request: NextRequest) {
             client_id
           )
         } else {
+          // Non-developer scopes become client-distributed keys — keep them
+          // within the distributable allowlist (developer:full is gated by
+          // canAutoConsent / allowed_scopes, not by the allowlist).
+          if (!scopesAreClientDistributable(requestedScopes)) {
+            return createCorsResponse(
+              { error: 'invalid_scope', error_description: 'This scope cannot be issued to a distributable key' },
+              { status: 403 },
+              request,
+              true
+            )
+          }
           token = await createPlayerToken(
             game_id,
             'auto_consent',

@@ -18,6 +18,7 @@ import {
   createDeveloperTokenWithExpiry,
 } from "@playkit/db"
 import { SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
+import { scopesAreClientDistributable } from "@playkit/auth/scopes"
 import { parseSpendLimit, SPEND_MIN_USD, SPEND_MAX_USD } from "@/lib/device-auth/spend-limits"
 import { captureAuthError } from "@playkit/common/sentry"
 
@@ -128,6 +129,17 @@ export async function POST(request: NextRequest) {
       if (tokenType === 'developer') {
         token = await createDeveloperTokenWithExpiry(session.game_id!, userId, 'device_auth', [session.scope], game.owner_id, spendLimit)
       } else {
+        // Non-developer scopes are minted as client-distributed keys (the SDK
+        // hands them to end users). Keep them within the distributable allowlist
+        // so a write / credential / mint scope can never ride on a player key.
+        // developer:full is exempt above — it is gated by canRequestDeveloperToken,
+        // not by the allowlist.
+        if (!scopesAreClientDistributable([session.scope])) {
+          return NextResponse.json(
+            { error: 'invalid_scope', error_description: 'This scope cannot be issued to a distributable key' },
+            { status: 403 }
+          )
+        }
         token = await createPlayerToken(session.game_id!, userId, 'device_auth', [session.scope], undefined, spendLimit)
       }
     }

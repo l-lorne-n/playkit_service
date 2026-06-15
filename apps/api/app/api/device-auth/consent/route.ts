@@ -21,6 +21,7 @@ import {
   createGlobalDeveloperToken,
 } from "@playkit/db"
 import { SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
+import { scopesAreClientDistributable } from "@playkit/auth/scopes"
 import { captureAuthError } from "@playkit/common/sentry"
 // 注意：ensureNewUserBonus 已移除
 // 首次登录赠金现在由 player-info 接口处理，每个游戏独立配置
@@ -160,6 +161,15 @@ export async function POST(request: NextRequest) {
           initial_balance_usd  // Custom initial balance if provided
         )
       } else {
+        // Non-developer scopes are minted as client-distributed keys — keep them
+        // within the distributable allowlist (developer:full is gated by
+        // canRequestDeveloperToken above, not by the allowlist).
+        if (!scopesAreClientDistributable(requestedScopes)) {
+          return NextResponse.json(
+            { error: 'invalid_scope', error_description: 'This scope cannot be issued to a distributable key' },
+            { status: 403 }
+          )
+        }
         token = await createPlayerToken(
           session.game_id!,
           userId,

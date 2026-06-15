@@ -369,3 +369,26 @@ export const CLIENT_DISTRIBUTABLE_SCOPES: ReadonlySet<Scope> = new Set([
   SCOPES.GAME_READ,
   SCOPES.MICROBACKEND_INVOKE,
 ])
+
+/**
+ * `true` iff every requested scope (bundle alias or atom), once expanded to
+ * canonical atoms, is in `CLIENT_DISTRIBUTABLE_SCOPES`.
+ *
+ * This is the mint-time guard for keys the SDK hands to end users (the
+ * device-auth / consent player path). It deliberately exempts NOTHING — the
+ * privileged `developer:full` bundle is not distributable, so the developer
+ * branch must be gated by ownership (`canRequestDeveloperToken`) and skip this
+ * check, never routed through it. Unknown scopes expand to `[]` and are
+ * rejected (fail-closed), so a typo or a future write atom can't slip a
+ * distributable key past the allowlist.
+ */
+export function scopesAreClientDistributable(requested: readonly string[]): boolean {
+  for (const s of requested) {
+    const atoms = expandBundle(s)
+    if (atoms.length === 0) return false
+    for (const atom of atoms) {
+      if (!CLIENT_DISTRIBUTABLE_SCOPES.has(atom)) return false
+    }
+  }
+  return true
+}

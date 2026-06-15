@@ -15,6 +15,7 @@ import { createDeviceAuthSession, authorizeSession } from "@/lib/device-auth/ses
 import { canRequestDeveloperToken, getGameById } from "@playkit/db"
 import { createPlayerToken, createDeveloperTokenWithExpiry } from "@playkit/db"
 import { isValidScope, SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
+import { scopesAreClientDistributable } from "@playkit/auth/scopes"
 import { TokenScope } from "@playkit/db"
 import { captureAuthError } from "@playkit/common/sentry"
 
@@ -96,6 +97,15 @@ export async function POST(request: NextRequest) {
         game_id, userId, 'external_auth', [scope as TokenScope], game.owner_id
       )
     } else {
+      // Non-developer scopes are minted as client-distributed keys — keep them
+      // within the distributable allowlist (developer:full is gated by
+      // canRequestDeveloperToken above, not by the allowlist).
+      if (!scopesAreClientDistributable([scope as TokenScope])) {
+        return NextResponse.json(
+          { error: 'invalid_scope', error_description: 'This scope cannot be issued to a distributable key' },
+          { status: 403 }
+        )
+      }
       token = await createPlayerToken(
         game_id, userId, 'external_auth', [scope as TokenScope]
       )
