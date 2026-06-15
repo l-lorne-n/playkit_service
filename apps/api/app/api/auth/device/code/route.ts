@@ -11,8 +11,8 @@
 import { NextRequest } from "next/server"
 import { createDeviceAuthSession } from "@/lib/device-auth/session"
 import { getGameById } from "@playkit/db"
-import { isValidScope, SCOPES } from "@/lib/auth/scope"
-import { TokenScope } from "@playkit/db"
+import { SCOPES } from "@/lib/auth/scope"
+import { parseScopeRequest, formatScopeList } from "@playkit/auth/scopes"
 import { handleCorsOptions, createCorsResponse } from "@/lib/cors"
 import { captureAuthError } from "@playkit/common/sentry"
 
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const {
       client_id: gameId,
-      scope = SCOPES.PLAYER_PLAY,
+      scope: rawScope = SCOPES.PLAYER_PLAY,
       code_challenge,
       code_challenge_method = 'S256',
     } = body
@@ -52,12 +52,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (!isValidScope(scope)) {
+    // Parse + validate the requested scope set (fails closed on empty/invalid).
+    const scopeList = parseScopeRequest(rawScope)
+    if (!scopeList) {
       return createCorsResponse(
-        { error: 'invalid_scope', error_description: `Invalid scope: ${scope}` },
+        { error: 'invalid_scope', error_description: `Invalid scope: ${rawScope}` },
         { status: 400 }, request, true
       )
     }
+    const scope = formatScopeList(scopeList)
 
     // Verify game exists and is not suspended
     const game = await getGameById(gameId)
@@ -80,7 +83,7 @@ export async function POST(request: NextRequest) {
       gameId,
       codeChallenge: code_challenge,
       codeChallengeMethod: code_challenge_method,
-      scope: scope as TokenScope,
+      scope,
       clientIp: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
         request.headers.get('x-real-ip') || undefined,
       clientUserAgent: request.headers.get('user-agent') || undefined,

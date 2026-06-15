@@ -3,7 +3,12 @@
 import { useState, useEffect, useCallback, useMemo } from "react"
 import { useClerk, useUser } from "@clerk/nextjs"
 import { Button, Input, Label, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@playkit/ui"
-import { Loader2, Shield, CheckCircle2, Code2, Gamepad2, LogOut, User } from "lucide-react"
+import {
+  Loader2, Shield, CheckCircle2, LogOut, User,
+  Eye, Pencil, Trash2, Users, UserCog, KeyRound, KeySquare, ShieldOff,
+  ScrollText, DollarSign, Activity, Sparkles, BarChart3, ShoppingBag, Server,
+} from "lucide-react"
+import { expandBundle, scopesAreClientDistributable } from "@playkit/auth/scopes"
 import { useTranslations } from "./i18n"
 import { AuthShell } from "@/components/auth/auth-shell"
 import { randomHeroArt } from "@/components/auth/hero-art"
@@ -33,6 +38,12 @@ interface DeviceAuthConsentFormProps {
   game: GameInfo
   sessionId: string
   scope?: string
+  /**
+   * The requested grant as a per-entry list (bundle aliases and/or atoms) from
+   * session-info. The consent page expands these to per-capability rows. Falls
+   * back to parsing the single `scope` string when absent (older payloads).
+   */
+  scopes?: string[]
   isGlobalScope?: boolean
   workspaces?: ConsentWorkspace[]
   spend?: SpendPolicy
@@ -40,17 +51,58 @@ interface DeviceAuthConsentFormProps {
   sdkType?: string | null
 }
 
-const SCOPE_ICONS: Record<string, typeof Gamepad2> = {
-  'player:play': Gamepad2,
-  'developer:full': Code2,
+// One icon + i18n label key per canonical scope atom. The consent page renders
+// one row per atom the requested grant expands to, so the user sees exactly the
+// capabilities they're authorizing instead of a coarse bundle name.
+const SCOPE_ATOM_ICONS: Record<string, typeof Shield> = {
+  'game:read': Eye,
+  'game:edit': Pencil,
+  'game:delete': Trash2,
+  'members:read': Users,
+  'members:manage': UserCog,
+  'token:read': KeyRound,
+  'token:create': KeySquare,
+  'token:revoke': ShieldOff,
+  'logs:read': ScrollText,
+  'spend:read': DollarSign,
+  'activity:read': Activity,
+  'ai:call': Sparkles,
+  'player:profile_read': User,
+  'usage:read': BarChart3,
+  'iap:read': ShoppingBag,
+  'microbackend:invoke': Server,
 }
+
+// Stable display order for capability rows (broad/runtime first, write/admin
+// last) so the list reads consistently regardless of bundle expansion order.
+const SCOPE_ATOM_ORDER = [
+  'ai:call',
+  'microbackend:invoke',
+  'player:profile_read',
+  'game:read',
+  'usage:read',
+  'iap:read',
+  'spend:read',
+  'logs:read',
+  'activity:read',
+  'members:read',
+  'token:read',
+  'game:edit',
+  'members:manage',
+  'token:create',
+  'token:revoke',
+  'game:delete',
+]
+
+// Atoms that consume the wallet — surfaced with a "may incur charges" marker.
+const BILLABLE_ATOMS: ReadonlySet<string> = new Set(['ai:call', 'microbackend:invoke'])
 
 /**
  * Device-auth consent in the same split layout as sign-in: the game's key art
  * (uploaded promo image, else a sample cover) with the game name on the left,
  * the consent flow in the form column on the right.
  */
-export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', isGlobalScope = false, workspaces = [], spend, sdkType }: DeviceAuthConsentFormProps) {
+export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', scopes, isGlobalScope = false, workspaces = [], spend, sdkType }: DeviceAuthConsentFormProps) {
   const { signOut } = useClerk()
   const { user } = useUser()
   const [loading, setLoading] = useState(false)
@@ -69,6 +121,29 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
   // Stable for the life of this view; the uploaded promo art wins.
   const [fallbackArt] = useState(randomHeroArt)
   const artSrc = game.promo_image_url || fallbackArt
+
+  // Per-capability rows: expand the requested grant (bundle aliases and/or
+  // atoms) to a de-duped, ordered list of canonical atoms. Prefer the explicit
+  // `scopes` list; fall back to parsing the single `scope` string.
+  const scopeAtoms = useMemo(() => {
+    const source = scopes && scopes.length > 0 ? scopes : [scope]
+    const atoms = new Set<string>()
+    for (const s of source) {
+      for (const atom of expandBundle(s)) atoms.add(atom)
+    }
+    const ordered = SCOPE_ATOM_ORDER.filter((a) => atoms.has(a))
+    // Append any atom not in the known order (forward-compat with new scopes).
+    for (const a of atoms) if (!ordered.includes(a)) ordered.push(a)
+    return ordered
+  }, [scopes, scope])
+
+  // An ownership-class grant (anything not fully client-distributable, e.g.
+  // developer:full) gets the "confirm you own this game" warning on the
+  // game-bound path. Derived from the atoms so it tracks any privileged scope.
+  const requiresOwnership = useMemo(
+    () => scopeAtoms.length > 0 && !scopesAreClientDistributable(scopeAtoms),
+    [scopeAtoms],
+  )
 
   // Game picker (global developer scope): the token binds to exactly one game.
   const [workspaceId, setWorkspaceId] = useState<string>(workspaces[0]?.id ?? "")
@@ -115,11 +190,6 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
       setSwitchingAccount(false)
     }
   }
-
-  const ScopeIcon = SCOPE_ICONS[scope] || SCOPE_ICONS['player:play']
-  const scopeInfo = scope === 'developer:full'
-    ? { title: t('scope_developer_full_title'), description: t('scope_developer_full_desc') }
-    : { title: t('scope_player_play_title'), description: t('scope_player_play_desc') }
 
   const sendCancelRequest = useCallback(() => {
     const data = JSON.stringify({
@@ -237,15 +307,29 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
           <p className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             <Shield className="h-3.5 w-3.5 text-primary" />{t('consent_scopes_label')}
           </p>
-          <div className="border border-border/60">
+          <div className="max-h-72 overflow-y-auto border border-border/60">
+            {/* Basic identity read is implied by every grant. */}
             <div className="flex gap-3 p-3.5">
-              <span className="flex h-8 w-8 flex-none items-center justify-center bg-primary/10 text-primary"><ScopeIcon className="h-4 w-4" /></span>
-              <div><p className="text-sm font-medium text-foreground">{scopeInfo.title}</p><p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{scopeInfo.description}</p></div>
-            </div>
-            <div className="flex gap-3 border-t border-border/60 p-3.5">
               <span className="flex h-8 w-8 flex-none items-center justify-center bg-primary/10 text-primary"><User className="h-4 w-4" /></span>
               <div><p className="text-sm font-medium text-foreground">{t('scope_basic_title')}</p><p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{t('scope_basic_desc')}</p></div>
             </div>
+            {scopeAtoms.map((atom) => {
+              const AtomIcon = SCOPE_ATOM_ICONS[atom] || Shield
+              const billable = BILLABLE_ATOMS.has(atom)
+              return (
+                <div key={atom} className="flex gap-3 border-t border-border/60 p-3.5">
+                  <span className="flex h-8 w-8 flex-none items-center justify-center bg-primary/10 text-primary"><AtomIcon className="h-4 w-4" /></span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">
+                      {t(`scope_atom_${atom}`)}
+                      {billable && (
+                        <span className="ml-1.5 inline-flex items-center border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">{t('scope_billable_marker')}</span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
 
@@ -310,7 +394,7 @@ export function DeviceAuthConsentForm({ game, sessionId, scope = 'player:play', 
             </div>
           </div>
         )}
-        {!isGlobalScope && scope === 'developer:full' && (
+        {!isGlobalScope && requiresOwnership && (
           <div className="border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">{t('game_dev_warning')}</div>
         )}
         {!isGlobalScope && (

@@ -33,9 +33,13 @@
 import { NextRequest } from "next/server"
 import { createDeviceAuthSession, generateUserCode } from "@/lib/device-auth/session"
 import { getGameById } from "@playkit/db"
-import { isValidScope, SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
-import { scopesAreClientDistributable } from "@playkit/auth/scopes"
-import { TokenScope } from "@playkit/db"
+import { SCOPES } from "@/lib/auth/scope"
+import {
+  scopesAreClientDistributable,
+  parseScopeRequest,
+  formatScopeList,
+  scopeSetRequiresOwnership,
+} from "@playkit/auth/scopes"
 import { handleCorsOptions, createCorsResponse } from "@/lib/cors"
 import { captureAuthError } from "@playkit/common/sentry"
 import { verifyClientSecret, canAutoConsent } from "@/lib/registered-clients"
@@ -59,12 +63,25 @@ export async function POST(request: NextRequest) {
       game_id,
       code_challenge,
       code_challenge_method = 'S256',
-      scope = SCOPES.PLAYER_PLAY,
+      scope: rawScope = SCOPES.PLAYER_PLAY,
       client_id,
       client_secret,
     } = body
 
-    const isGlobalDeveloperScope = scope === SCOPES.DEVELOPER_FULL && !game_id
+    // Parse + validate the requested scope set (RFC6749 space-delimited or array).
+    // parseScopeRequest fails closed (returns null) on empty/invalid input.
+    const scopeList = parseScopeRequest(rawScope)
+    if (!scopeList) {
+      return createCorsResponse(
+        { error: 'invalid_scope', error_description: `Invalid scope: ${rawScope}` },
+        { status: 400 }, request, true
+      )
+    }
+    // Normalized space-delimited string stored in the session and echoed back.
+    const scope = formatScopeList(scopeList)
+
+    // The global (no game_id) flow is developer-class only.
+    const isGlobalDeveloperScope = !game_id && scopeSetRequiresOwnership(scopeList)
 
     // Validate required params
     if (!game_id && !isGlobalDeveloperScope) {
@@ -84,13 +101,6 @@ export async function POST(request: NextRequest) {
     if (code_challenge_method !== 'S256') {
       return createCorsResponse(
         { error: 'invalid_request', error_description: 'Only S256 code_challenge_method is supported' },
-        { status: 400 }, request, true
-      )
-    }
-
-    if (!isValidScope(scope)) {
-      return createCorsResponse(
-        { error: 'invalid_scope', error_description: `Invalid scope: ${scope}` },
         { status: 400 }, request, true
       )
     }
@@ -132,22 +142,21 @@ export async function POST(request: NextRequest) {
           )
         }
 
-        const tokenType = getTokenTypeForScope(scope as TokenScope)
+        const requiresOwnership = scopeSetRequiresOwnership(scopeList)
         let token
-        const scopesArr = [scope as TokenScope]
-        if (tokenType === 'developer') {
-          token = await createDeveloperTokenWithExpiry(game_id, 'auto_consent', 'auto_consent', scopesArr, game?.owner_id, undefined, client_id)
+        if (requiresOwnership) {
+          token = await createDeveloperTokenWithExpiry(game_id, 'auto_consent', 'auto_consent', scopeList, game?.owner_id, undefined, client_id)
         } else {
           // Non-developer scopes become client-distributed keys — keep them
           // within the distributable allowlist (developer:full is gated by
           // canAutoConsent / allowed_scopes, not by the allowlist).
-          if (!scopesAreClientDistributable(scopesArr)) {
+          if (!scopesAreClientDistributable(scopeList)) {
             return createCorsResponse(
               { error: 'invalid_scope', error_description: 'This scope cannot be issued to a distributable key' },
               { status: 403 }, request, true
             )
           }
-          token = await createPlayerToken(game_id, 'auto_consent', 'auto_consent', scopesArr, client_id)
+          token = await createPlayerToken(game_id, 'auto_consent', 'auto_consent', scopeList, client_id)
         }
 
         const refreshToken = await createRefreshToken(token.id, 'auto_consent', game_id, 'auto_consent')
@@ -179,7 +188,7 @@ export async function POST(request: NextRequest) {
       gameId: game_id || null,
       codeChallenge: code_challenge,
       codeChallengeMethod: code_challenge_method,
-      scope: scope as TokenScope,
+      scope,
       clientIp: getClientIp(request),
       clientUserAgent: request.headers.get('user-agent') || undefined,
       clientId: client_id,

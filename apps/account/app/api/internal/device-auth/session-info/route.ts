@@ -12,6 +12,7 @@ import { getGameById, getGamesByOwner } from "@playkit/db/operations/games"
 import { getDeveloperAccessibleGames } from "@playkit/db/operations/game-members"
 import { captureAuthError } from "@playkit/common/sentry"
 import { SCOPES } from "@/lib/auth/scope"
+import { parseScopeRequest } from "@playkit/auth/scopes"
 import { spendPolicyFor } from "@/lib/device-auth/spend-limits"
 
 interface WorkspaceGames {
@@ -104,6 +105,10 @@ export async function GET(request: NextRequest) {
     }
 
     const isGlobalDeveloperScope = session.scope === SCOPES.DEVELOPER_FULL && !session.game_id
+    // The session.scope is the normalized RFC6749 space-delimited grant recorded
+    // at initiate. Expand it to a per-capability list for the consent page; fall
+    // back to the raw single string if (legacy) it isn't parseable.
+    const scopes = parseScopeRequest(session.scope) ?? [session.scope]
 
     // auth() throws if clerkMiddleware didn't process this request (rare edge case).
     // Since this endpoint handles unauthenticated users, fall back to userId=null.
@@ -121,6 +126,7 @@ export async function GET(request: NextRequest) {
           requires_login: true,
           game: { id: 'global', name: 'PlayKit SDK', icon: null, description: null },
           scope: session.scope,
+          scopes,
           is_global_scope: true,
         })
       }
@@ -132,6 +138,7 @@ export async function GET(request: NextRequest) {
         requires_login: true,
         game: { id: game.id, name: game.name, icon: game.icon_url ?? null, description: game.description, promo_image_url: game.promo_image_url ?? null },
         scope: session.scope,
+        scopes,
       })
     }
 
@@ -149,6 +156,7 @@ export async function GET(request: NextRequest) {
         user: { id: userId },
         game: { id: 'global', name: 'PlayKit SDK', icon: null, description: null },
         scope: session.scope,
+        scopes,
         is_global_scope: true,
         workspaces,
         spend: spendPolicyFor('developer'),
@@ -165,6 +173,7 @@ export async function GET(request: NextRequest) {
       user: { id: userId },
       game: { id: game.id, name: game.name, icon: game.icon_url ?? null, description: game.description, promo_image_url: game.promo_image_url ?? null },
       scope: session.scope,
+      scopes,
       spend: spendPolicyFor(session.scope === SCOPES.DEVELOPER_FULL ? 'developer' : 'player'),
       // 发起方 SDK（initiate 时落库，不可由前端伪造）——consent 页据此给"如何切换游戏"的针对性指引
       sdk_type: session.sdk_type ?? null,

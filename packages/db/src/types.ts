@@ -653,7 +653,11 @@ export interface DeviceAuthSession {
   game_id: string | null  // null for global developer scope
   code_challenge: string
   code_challenge_method: string
-  scope: TokenScope
+  // RFC 6749 §3.3 space-delimited scope grant. Holds one bundle alias for the
+  // legacy single-scope flows (`player:play` / `developer:full`) or a
+  // space-delimited atom/alias set for a granular device-auth request. Parse
+  // with `parseScopeRequest` from @playkit/auth/scopes.
+  scope: string
   status: DeviceAuthSessionStatus
   user_uuid: string | null
   token_id: string | null

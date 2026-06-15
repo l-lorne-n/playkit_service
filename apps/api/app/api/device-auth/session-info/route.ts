@@ -12,6 +12,7 @@ import { getGameById, getGamesByOwner } from "@playkit/db/operations/games"
 import { getDeveloperAccessibleGames } from "@playkit/db/operations/game-members"
 import { captureAuthError } from "@playkit/common/sentry"
 import { SCOPES } from "@/lib/auth/scope"
+import { parseScopeRequest } from "@playkit/auth/scopes"
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,6 +37,10 @@ export async function GET(request: NextRequest) {
 
     // Check if this is global developer scope (no game_id)
     const isGlobalDeveloperScope = session.scope === SCOPES.DEVELOPER_FULL && !session.game_id
+
+    // Parsed scope set for the consent page (back-compat: `scope` string stays).
+    // Session was validated at initiate; fallback keeps a legacy session safe.
+    const scopes = parseScopeRequest(session.scope) ?? [session.scope]
 
     // 检查用户登录状态
     // auth() throws if clerkMiddleware didn't process this request (rare edge case).
@@ -65,6 +70,7 @@ export async function GET(request: NextRequest) {
             description: null,
           },
           scope: session.scope,
+          scopes,
           is_global_scope: true,
         })
       }
@@ -87,6 +93,7 @@ export async function GET(request: NextRequest) {
           description: game.description,
         },
         scope: session.scope,
+        scopes,
       })
     }
 
@@ -122,6 +129,7 @@ export async function GET(request: NextRequest) {
           description: null,
         },
         scope: session.scope,
+        scopes,
         is_global_scope: true,
         games_count: userGames.length,
       })
@@ -147,6 +155,7 @@ export async function GET(request: NextRequest) {
         description: game.description,
       },
       scope: session.scope,
+      scopes,
     })
 
   } catch (error) {

@@ -8,7 +8,7 @@ import { generateUUID } from "@playkit/db"
 import { db } from "@playkit/db"
 import { device_auth_sessions } from "@playkit/db/schema"
 import { eq, and, sql } from "@playkit/db/orm"
-import { DeviceAuthSession, TokenScope } from "@playkit/db"
+import { DeviceAuthSession } from "@playkit/db"
 import { withDbRetry } from "@playkit/db/utils"
 import { SCOPES } from "@/lib/auth/scope"
 
@@ -24,7 +24,11 @@ export async function createDeviceAuthSession(params: {
   gameId?: string | null  // null/undefined for global developer scope
   codeChallenge: string
   codeChallengeMethod?: string
-  scope?: TokenScope
+  // RFC 6749 §3.3 space-delimited scope grant (one bundle alias for the legacy
+  // single-scope flows, or a space-delimited atom/alias set for granular
+  // requests). Validated/normalized by the caller via parseScopeRequest +
+  // formatScopeList from @playkit/auth/scopes.
+  scope?: string
   clientIp?: string
   clientUserAgent?: string
   clientId?: string  // 来源客户端标识

@@ -20,8 +20,11 @@ import {
   createDeveloperTokenWithExpiry,
   createGlobalDeveloperToken,
 } from "@playkit/db"
-import { SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
-import { scopesAreClientDistributable } from "@playkit/auth/scopes"
+import {
+  scopesAreClientDistributable,
+  parseScopeRequest,
+  scopeSetRequiresOwnership,
+} from "@playkit/auth/scopes"
 import { captureAuthError } from "@playkit/common/sentry"
 // 注意：ensureNewUserBonus 已移除
 // 首次登录赠金现在由 player-info 接口处理，每个游戏独立配置
@@ -80,8 +83,13 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // Check if this is global developer scope (no game_id)
-    const isGlobalDeveloperScope = session.scope === SCOPES.DEVELOPER_FULL && !session.game_id
+    // Session scope was validated at initiate; re-parse for the mint decision.
+    // Fallback to the raw value keeps a legacy single-scope session safe.
+    const scopeList = parseScopeRequest(session.scope) ?? [session.scope]
+    const requiresOwnership = scopeSetRequiresOwnership(scopeList)
+
+    // Global developer-class scope (no game_id)
+    const isGlobalDeveloperScope = !session.game_id && requiresOwnership
 
     let token
 
@@ -113,7 +121,7 @@ export async function POST(request: NextRequest) {
       token = await createGlobalDeveloperToken(
         userId,
         'device_auth',
-        [session.scope],
+        scopeList,
         ownerId,
         initial_balance_usd  // Custom initial balance if provided
       )
@@ -134,8 +142,9 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // developer:full scope 需要验证游戏所有者
-      if (session.scope === SCOPES.DEVELOPER_FULL) {
+      // Ownership-gated scopes (developer:full and any non-distributable set)
+      // require verified developer access to the game.
+      if (requiresOwnership) {
         if (!(await canRequestDeveloperToken(userId, session.game_id!, { ownerId: orgId || userId, orgRole }))) {
           return NextResponse.json(
             {
@@ -148,15 +157,12 @@ export async function POST(request: NextRequest) {
       }
 
       // 根据 scope 创建对应类型的 token
-      const tokenType = getTokenTypeForScope(session.scope)
-
-      const requestedScopes = [session.scope]
-      if (tokenType === 'developer') {
+      if (requiresOwnership) {
         token = await createDeveloperTokenWithExpiry(
           session.game_id!,
           userId,
           'device_auth',
-          requestedScopes,
+          scopeList,
           game.owner_id,
           initial_balance_usd  // Custom initial balance if provided
         )
@@ -164,7 +170,7 @@ export async function POST(request: NextRequest) {
         // Non-developer scopes are minted as client-distributed keys — keep them
         // within the distributable allowlist (developer:full is gated by
         // canRequestDeveloperToken above, not by the allowlist).
-        if (!scopesAreClientDistributable(requestedScopes)) {
+        if (!scopesAreClientDistributable(scopeList)) {
           return NextResponse.json(
             { error: 'invalid_scope', error_description: 'This scope cannot be issued to a distributable key' },
             { status: 403 }
@@ -174,7 +180,7 @@ export async function POST(request: NextRequest) {
           session.game_id!,
           userId,
           'device_auth',
-          requestedScopes,
+          scopeList,
           undefined,  // clientId
           initial_balance_usd  // Custom initial balance if provided
         )

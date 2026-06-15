@@ -17,8 +17,11 @@ import {
   createPlayerToken,
   createDeveloperTokenWithExpiry,
 } from "@playkit/db"
-import { SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
-import { scopesAreClientDistributable } from "@playkit/auth/scopes"
+import {
+  scopesAreClientDistributable,
+  parseScopeRequest,
+  scopeSetRequiresOwnership,
+} from "@playkit/auth/scopes"
 import { parseSpendLimit, SPEND_MIN_USD, SPEND_MAX_USD } from "@/lib/device-auth/spend-limits"
 import { captureAuthError } from "@playkit/common/sentry"
 
@@ -71,7 +74,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const isGlobalDeveloperScope = session.scope === SCOPES.DEVELOPER_FULL && !session.game_id
+    // The session scope was validated + normalized at initiate; the fallback
+    // keeps a malformed legacy value safe.
+    const scopeList = parseScopeRequest(session.scope) ?? [session.scope]
+    const requiresOwnership = scopeSetRequiresOwnership(scopeList)
+
+    const isGlobalDeveloperScope = requiresOwnership && !session.game_id
     let token
 
     if (isGlobalDeveloperScope) {
@@ -98,7 +106,7 @@ export async function POST(request: NextRequest) {
       if (game.is_suspended) {
         return NextResponse.json({ error: 'access_denied', error_description: 'Game is suspended' }, { status: 403 })
       }
-      token = await createDeveloperTokenWithExpiry(game_id, userId, 'device_auth', [session.scope], game.owner_id, spendLimit)
+      token = await createDeveloperTokenWithExpiry(game_id, userId, 'device_auth', scopeList, game.owner_id, spendLimit)
     } else {
       // The session is already bound to a game — the consent step must not
       // rebind it.
@@ -115,7 +123,7 @@ export async function POST(request: NextRequest) {
       if (game.is_suspended) {
         return NextResponse.json({ error: 'access_denied', error_description: 'Game is suspended' }, { status: 403 })
       }
-      if (session.scope === SCOPES.DEVELOPER_FULL) {
+      if (requiresOwnership) {
         const allowed = await canRequestDeveloperToken(userId, game.id, { ownerId: orgId || userId, orgRole })
         if (!allowed) {
           return NextResponse.json(
@@ -125,22 +133,21 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      const tokenType = getTokenTypeForScope(session.scope)
-      if (tokenType === 'developer') {
-        token = await createDeveloperTokenWithExpiry(session.game_id!, userId, 'device_auth', [session.scope], game.owner_id, spendLimit)
+      if (requiresOwnership) {
+        token = await createDeveloperTokenWithExpiry(session.game_id!, userId, 'device_auth', scopeList, game.owner_id, spendLimit)
       } else {
         // Non-developer scopes are minted as client-distributed keys (the SDK
         // hands them to end users). Keep them within the distributable allowlist
         // so a write / credential / mint scope can never ride on a player key.
         // developer:full is exempt above — it is gated by canRequestDeveloperToken,
         // not by the allowlist.
-        if (!scopesAreClientDistributable([session.scope])) {
+        if (!scopesAreClientDistributable(scopeList)) {
           return NextResponse.json(
             { error: 'invalid_scope', error_description: 'This scope cannot be issued to a distributable key' },
             { status: 403 }
           )
         }
-        token = await createPlayerToken(session.game_id!, userId, 'device_auth', [session.scope], undefined, spendLimit)
+        token = await createPlayerToken(session.game_id!, userId, 'device_auth', scopeList, undefined, spendLimit)
       }
     }
 

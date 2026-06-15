@@ -392,3 +392,48 @@ export function scopesAreClientDistributable(requested: readonly string[]): bool
   }
   return true
 }
+
+/**
+ * Parse an OAuth scope request into a validated, de-duped list.
+ *
+ * Accepts either an array of scope strings or a single space-delimited string
+ * (RFC 6749 §3.3 form — also how device-auth persists a multi-scope grant in the
+ * single `scope` text column). Each entry must be a known atom (`isScope`) or
+ * bundle alias (`isBundleAlias`). Returns `null` if the request is empty or any
+ * entry is unknown, so callers fail closed on a typo or an unsupported scope.
+ */
+export function parseScopeRequest(
+  raw: string | readonly string[] | null | undefined,
+): string[] | null {
+  if (raw == null) return null
+  const parts = (Array.isArray(raw) ? raw : String(raw).split(/\s+/))
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (parts.length === 0) return null
+  const seen = new Set<string>()
+  for (const p of parts) {
+    if (!isScope(p) && !isBundleAlias(p)) return null
+    seen.add(p)
+  }
+  return [...seen]
+}
+
+/**
+ * Serialise a parsed scope list back to the RFC 6749 space-delimited form used
+ * by the `scope` wire field and the device-auth session column.
+ */
+export function formatScopeList(scopes: readonly string[]): string {
+  return scopes.join(" ")
+}
+
+/**
+ * `true` if the requested scope set needs an ownership gate — i.e. it is not
+ * fully client-distributable. The device-auth mint path uses this to decide
+ * whether to route through `canRequestDeveloperToken` (a developer-class key
+ * with the `dev-` prefix) or mint a distributable player key. For the two legacy
+ * bundles this matches the old binary exactly: `developer:full` → true,
+ * `player:play` → false.
+ */
+export function scopeSetRequiresOwnership(scopes: readonly string[]): boolean {
+  return !scopesAreClientDistributable(scopes)
+}

@@ -14,9 +14,13 @@ import { auth } from "@clerk/nextjs/server"
 import { createDeviceAuthSession, authorizeSession } from "@/lib/device-auth/session"
 import { canRequestDeveloperToken, getGameById } from "@playkit/db"
 import { createPlayerToken, createDeveloperTokenWithExpiry } from "@playkit/db"
-import { isValidScope, SCOPES, getTokenTypeForScope } from "@/lib/auth/scope"
-import { scopesAreClientDistributable } from "@playkit/auth/scopes"
-import { TokenScope } from "@playkit/db"
+import { SCOPES } from "@/lib/auth/scope"
+import {
+  scopesAreClientDistributable,
+  parseScopeRequest,
+  formatScopeList,
+  scopeSetRequiresOwnership,
+} from "@playkit/auth/scopes"
 import { captureAuthError } from "@playkit/common/sentry"
 
 export async function POST(request: NextRequest) {
@@ -34,7 +38,7 @@ export async function POST(request: NextRequest) {
       game_id,
       code_challenge,
       code_challenge_method = 'S256',
-      scope = SCOPES.PLAYER_PLAY,
+      scope: rawScope = SCOPES.PLAYER_PLAY,
     } = body
 
     if (!game_id) {
@@ -51,12 +55,16 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (!isValidScope(scope)) {
+    // Parse + validate the requested scope set (fails closed on empty/invalid).
+    const scopeList = parseScopeRequest(rawScope)
+    if (!scopeList) {
       return NextResponse.json(
-        { error: 'invalid_scope', error_description: `Invalid scope: ${scope}` },
+        { error: 'invalid_scope', error_description: `Invalid scope: ${rawScope}` },
         { status: 400 }
       )
     }
+    const scope = formatScopeList(scopeList)
+    const requiresOwnership = scopeSetRequiresOwnership(scopeList)
 
     // Verify game
     const game = await getGameById(game_id)
@@ -79,14 +87,13 @@ export async function POST(request: NextRequest) {
       gameId: game_id,
       codeChallenge: code_challenge,
       codeChallengeMethod: code_challenge_method,
-      scope: scope as TokenScope,
+      scope,
     })
 
     // Create token
-    const tokenType = getTokenTypeForScope(scope as TokenScope)
     let token
 
-    if (tokenType === 'developer') {
+    if (requiresOwnership) {
       if (!(await canRequestDeveloperToken(userId, game_id, { ownerId: orgId || userId, orgRole }))) {
         return NextResponse.json(
           { error: 'access_denied', error_description: 'Only eligible game developers can get developer scope' },
@@ -94,20 +101,20 @@ export async function POST(request: NextRequest) {
         )
       }
       token = await createDeveloperTokenWithExpiry(
-        game_id, userId, 'external_auth', [scope as TokenScope], game.owner_id
+        game_id, userId, 'external_auth', scopeList, game.owner_id
       )
     } else {
       // Non-developer scopes are minted as client-distributed keys — keep them
       // within the distributable allowlist (developer:full is gated by
       // canRequestDeveloperToken above, not by the allowlist).
-      if (!scopesAreClientDistributable([scope as TokenScope])) {
+      if (!scopesAreClientDistributable(scopeList)) {
         return NextResponse.json(
           { error: 'invalid_scope', error_description: 'This scope cannot be issued to a distributable key' },
           { status: 403 }
         )
       }
       token = await createPlayerToken(
-        game_id, userId, 'external_auth', [scope as TokenScope]
+        game_id, userId, 'external_auth', scopeList
       )
     }
 

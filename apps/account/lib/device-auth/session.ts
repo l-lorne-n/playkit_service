@@ -7,7 +7,7 @@ import { generateUUID } from "@playkit/db"
 import { db } from "@playkit/db"
 import { device_auth_sessions } from "@playkit/db/schema"
 import { eq, and, sql } from "@playkit/db/orm"
-import { DeviceAuthSession, TokenScope } from "@playkit/db"
+import { DeviceAuthSession } from "@playkit/db"
 import { withDbRetry } from "@playkit/db/utils"
 import { SCOPES } from "@/lib/auth/scope"
 
@@ -38,7 +38,7 @@ export async function createDeviceAuthSession(params: {
   gameId?: string | null
   codeChallenge: string
   codeChallengeMethod?: string
-  scope?: TokenScope
+  scope?: string   // RFC6749 space-delimited scope set; column is plain text
   clientIp?: string
   clientUserAgent?: string
   clientId?: string
