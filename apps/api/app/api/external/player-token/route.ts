@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { verifyToken } from "@clerk/backend"
 import { db } from "@playkit/db"
 import { users, tokens, games } from "@playkit/db/schema"
-import { eq, and, desc, gt, isNull, or } from "@playkit/db/orm"
+import { eq, and, desc, gt, isNull, or, like } from "@playkit/db/orm"
 import { createPlayerToken } from "@playkit/db"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
           eq(tokens.user_uuid, userId),
           eq(games.id, gameId),
           eq(tokens.is_active, true),
-          eq(tokens.token_type, 'player'),
+          like(tokens.id, 'player-%'),
           or(
             isNull(tokens.expires_at),
             gt(tokens.expires_at, new Date().toISOString())

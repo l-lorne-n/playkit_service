@@ -22,6 +22,7 @@ import {
   type ActionResult,
 } from "@playkit/console/server"
 import { assertChannelOwnership } from "../_lib/resolve-channel"
+import { looksLikeDeveloperToken } from "@/lib/utils/uuid-validator"
 import {
   CreateTokenSchema,
   EnableSteamAuthSchema,
@@ -191,7 +192,7 @@ export async function revokeTokenAction(
   if (
     !token ||
     token.game_id !== data.channelId ||
-    token.token_type !== "developer" ||
+    !looksLikeDeveloperToken(token.id) ||
     (token.owner_id && token.owner_id !== ownership.ownerId)
   ) {
     return fail("NOT_FOUND", "Token 不存在或无权限")

@@ -16,7 +16,7 @@ export default async function PlayerPortalPage({
     // 验证playerToken是否有效
     try {
       const token = await getTokenById(playerToken)
-      if (!token || token.token_type !== 'player') {
+      if (!token || !token.id.startsWith('player-')) {
         // playerToken无效，重定向到登录页
         redirect("/sign-in?error=invalid_player_token")
       }

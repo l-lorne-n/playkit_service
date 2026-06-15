@@ -11,6 +11,7 @@
  */
 
 import { type NextRequest, NextResponse } from "next/server"
+import { looksLikeDeveloperToken } from "@/lib/utils/uuid-validator"
 import {
   getDeveloperTokensByOwner,
   createDeveloperToken,
@@ -43,7 +44,7 @@ async function assertOwnerToken(tokenId: string, ownerId: string) {
   if (
     !token ||
     token.game_id !== null ||
-    token.token_type !== "developer" ||
+    !looksLikeDeveloperToken(token.id) ||
     (token.owner_id ?? token.user_uuid) !== ownerId
   ) {
     return null

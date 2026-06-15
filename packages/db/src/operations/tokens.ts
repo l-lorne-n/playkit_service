@@ -1,5 +1,5 @@
 // Token管理相关功能
-import { eq, and, or, asc, desc, sql as drizzleSql, isNull, isNotNull } from "drizzle-orm"
+import { eq, and, or, asc, desc, like, sql as drizzleSql, isNull, isNotNull } from "drizzle-orm"
 import { db } from "../drizzle"
 import { tokens, games } from "../schema/schema"
 import { Token } from "../types"
@@ -41,10 +41,12 @@ export function getTokenOwnerId(
 }
 
 async function developerTokenBelongsToOwner(
-  token: Pick<Token, "owner_id" | "user_uuid" | "game_id" | "token_type">,
+  token: Pick<Token, "id" | "owner_id" | "user_uuid" | "game_id">,
   ownerId: string,
 ): Promise<boolean> {
-  if (token.token_type !== 'developer') return false
+  // Developer-class key = `dev-` id prefix (the durable discriminator), not the
+  // deprecated token_type column.
+  if (!token.id.startsWith('dev-')) return false
   if (token.owner_id === ownerId) return true
   if (token.owner_id) return false
 
@@ -131,9 +133,7 @@ export async function createDeveloperToken(
       game_id: gameId,
       user_uuid: userId,
       owner_id: tokenOwnerId,
-      created_by: userId,
-      token_type: 'developer',
-      name: tokenName,
+      created_by: userId,      name: tokenName,
       scopes: [...scopes],
       expires_at: null,
       available_balance_usd: balanceUsd,
@@ -192,9 +192,7 @@ export async function createDeveloperTokenWithExpiry(
       game_id: gameId,
       user_uuid: userId,
       owner_id: tokenOwnerId,
-      created_by: userId,
-      token_type: 'developer',
-      channel: channel,
+      created_by: userId,      channel: channel,
       scopes: [...scopes],
       expires_at: expiresAt.toISOString(),
       available_balance_usd: balanceUsd,
@@ -234,7 +232,7 @@ export async function createGlobalDeveloperToken(
     .where(
       and(
         eq(tokens.owner_id, tokenOwnerId),
-        eq(tokens.token_type, 'developer'),
+        like(tokens.id, 'dev-%'),
         isNull(tokens.game_id),
         eq(tokens.is_active, true),
         eq(tokens.channel, channel)
@@ -249,7 +247,7 @@ export async function createGlobalDeveloperToken(
       .where(
         and(
           eq(tokens.owner_id, tokenOwnerId),
-          eq(tokens.token_type, 'developer'),
+          like(tokens.id, 'dev-%'),
           isNull(tokens.game_id),
           eq(tokens.is_active, true),
           eq(tokens.channel, channel)
@@ -276,9 +274,7 @@ export async function createGlobalDeveloperToken(
       game_id: null,
       user_uuid: userId,
       owner_id: tokenOwnerId,
-      created_by: userId,
-      token_type: 'developer',
-      channel: channel,
+      created_by: userId,      channel: channel,
       name: 'Global Developer Token',
       scopes: [...scopes],
       expires_at: expiresAt.toISOString(),
@@ -320,9 +316,7 @@ export async function createPlayerToken(
       game_id: gameId,
       user_uuid: userUuid,
       owner_id: userUuid,
-      created_by: userUuid,
-      token_type: 'player',
-      channel: channel,
+      created_by: userUuid,      channel: channel,
       scopes: [...scopes],
       expires_at: expiresAt.toISOString(),
       client_id: clientId || null,
@@ -362,7 +356,7 @@ export async function createGlobalPlayerToken(
     .where(
       and(
         eq(tokens.user_uuid, userUuid),
-        eq(tokens.token_type, 'player'),
+        like(tokens.id, 'player-%'),
         isNull(tokens.game_id),
         eq(tokens.is_active, true),
         or(
@@ -383,7 +377,7 @@ export async function createGlobalPlayerToken(
       .where(
         and(
           eq(tokens.user_uuid, userUuid),
-          eq(tokens.token_type, 'player'),
+          like(tokens.id, 'player-%'),
           isNull(tokens.game_id),
           eq(tokens.is_active, true),
           or(
@@ -417,9 +411,7 @@ export async function createGlobalPlayerToken(
       game_id: null,
       user_uuid: userUuid,
       owner_id: userUuid,
-      created_by: userUuid,
-      token_type: 'player',
-      channel: channel,
+      created_by: userUuid,      channel: channel,
       name: name || `Global Player Token (${channel})`,
       scopes: [...scopes],
       expires_at: expiresAt.toISOString(),
@@ -469,7 +461,7 @@ export async function getUserDeveloperTokens(gameId: string, userId: string): Pr
       and(
         eq(tokens.game_id, gameId),
         eq(tokens.user_uuid, userId),
-        eq(tokens.token_type, 'developer'),
+        like(tokens.id, 'dev-%'),
         eq(tokens.is_active, true)
       )
     )
@@ -515,7 +507,7 @@ export async function ensureDefaultDeveloperToken(
     .where(
       and(
         eq(tokens.game_id, gameId),
-        eq(tokens.token_type, 'developer'),
+        like(tokens.id, 'dev-%'),
         eq(tokens.is_active, true),
       ),
     )
@@ -545,7 +537,7 @@ export async function updateTokenName(tokenId: string, newName: string, userId: 
       and(
         eq(tokens.id, tokenId),
         eq(tokens.user_uuid, userId),
-        eq(tokens.token_type, 'developer')
+        like(tokens.id, 'dev-%')
       )
     )
     .returning()
@@ -575,7 +567,7 @@ export async function deleteToken(tokenId: string, userId: string): Promise<void
       and(
         eq(tokens.id, tokenId),
         eq(tokens.user_uuid, userId),
-        eq(tokens.token_type, 'developer')
+        like(tokens.id, 'dev-%')
       )
     )
     .returning({ id: tokens.id })
@@ -594,7 +586,7 @@ export async function regenerateToken(tokenId: string, userId: string): Promise<
       and(
         eq(tokens.id, tokenId),
         eq(tokens.user_uuid, userId),
-        eq(tokens.token_type, 'developer')
+        like(tokens.id, 'dev-%')
       )
     )
     .limit(1)
@@ -631,9 +623,7 @@ export async function regenerateToken(tokenId: string, userId: string): Promise<
       game_id: oldToken.game_id,
       user_uuid: oldToken.user_uuid,
       owner_id: oldToken.owner_id,
-      created_by: oldToken.created_by ?? oldToken.user_uuid,
-      token_type: 'developer',
-      name: oldToken.name,
+      created_by: oldToken.created_by ?? oldToken.user_uuid,      name: oldToken.name,
       channel: oldToken.channel,
       scopes: carriedScopes,
       expires_at: null,
@@ -669,7 +659,7 @@ export async function updateTokenNameByOwner(
     .where(
       and(
         eq(tokens.id, tokenId),
-        eq(tokens.token_type, 'developer')
+        like(tokens.id, 'dev-%')
       )
     )
     .returning()
@@ -703,7 +693,7 @@ export async function deleteTokenByOwner(
     .where(
       and(
         eq(tokens.id, tokenId),
-        eq(tokens.token_type, 'developer')
+        like(tokens.id, 'dev-%')
       )
     )
     .returning({ id: tokens.id })
@@ -748,9 +738,7 @@ export async function regenerateTokenByOwner(
       game_id: oldToken.game_id,
       user_uuid: oldToken.user_uuid,
       owner_id: oldToken.owner_id ?? ownerId,
-      created_by: oldToken.created_by ?? oldToken.user_uuid,
-      token_type: 'developer',
-      name: oldToken.name,
+      created_by: oldToken.created_by ?? oldToken.user_uuid,      name: oldToken.name,
       channel: oldToken.channel,
       scopes: carriedScopes,
       expires_at: null,
@@ -774,7 +762,7 @@ export async function revokeDeveloperTokens(gameId: string, adminUserId: string)
     .where(
       and(
         eq(tokens.game_id, gameId),
-        eq(tokens.token_type, 'developer'),
+        like(tokens.id, 'dev-%'),
         eq(tokens.is_active, true)
       )
     )
@@ -791,7 +779,7 @@ export async function revokeDeveloperTokens(gameId: string, adminUserId: string)
     .where(
       and(
         eq(tokens.game_id, gameId),
-        eq(tokens.token_type, 'developer'),
+        like(tokens.id, 'dev-%'),
         eq(tokens.is_active, true)
       )
     )
@@ -817,7 +805,7 @@ export async function getActiveTokenByUserAndChannel(
       and(
         eq(tokens.user_uuid, userUuid),
         eq(tokens.channel, channel),
-        eq(tokens.token_type, 'player'),
+        like(tokens.id, 'player-%'),
         isNull(tokens.game_id),
         eq(tokens.is_active, true),
         or(
@@ -891,7 +879,7 @@ export async function getDeveloperTokensByOwner(ownerId: string): Promise<Token[
     .where(
       and(
         eq(tokens.owner_id, ownerId),
-        eq(tokens.token_type, 'developer'),
+        like(tokens.id, 'dev-%'),
         eq(tokens.is_active, true)
       )
     )

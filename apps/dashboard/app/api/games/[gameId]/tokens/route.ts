@@ -15,6 +15,7 @@ import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 import { getOwnerContext } from "@/utils/owner"
 import { gateGameAccess } from "@/app/api/_lib/game-gate"
+import { looksLikeDeveloperToken } from "@/lib/utils/uuid-validator"
 
 function tokenNotFoundResponse() {
   return NextResponse.json(
@@ -25,7 +26,7 @@ function tokenNotFoundResponse() {
 
 async function loadGameDeveloperToken(tokenId: string, gameId: string, ownerId: string) {
   const token = await getTokenById(tokenId)
-  if (!token || token.token_type !== "developer" || token.game_id !== gameId) {
+  if (!token || !looksLikeDeveloperToken(token.id) || token.game_id !== gameId) {
     return null
   }
   if (token.owner_id && token.owner_id !== ownerId) {
@@ -87,7 +88,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const tokens = seesAllTokens
-      ? (await getGameTokens(gameId)).filter((t) => t.token_type === "developer" && t.is_active)
+      ? (await getGameTokens(gameId)).filter((t) => looksLikeDeveloperToken(t.id) && t.is_active)
       : await getDeveloperTokensByGameAndUser(gameId, userId)
 
     return NextResponse.json(tokens)

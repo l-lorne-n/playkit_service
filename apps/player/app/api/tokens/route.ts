@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { currentUser } from "@clerk/nextjs/server"
 import { db } from "@playkit/db"
 import { tokens, games } from "@playkit/db/schema"
-import { sql, eq, and, isNull, gt } from "@playkit/db/orm"
+import { sql, eq, and, isNull, gt, like } from "@playkit/db/orm"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -22,7 +22,6 @@ export async function GET(request: NextRequest) {
         id: tokens.id,
         game_id: tokens.game_id,
         user_uuid: tokens.user_uuid,
-        token_type: tokens.token_type,
         is_active: tokens.is_active,
         created_at: tokens.created_at,
         last_used_at: tokens.last_used_at,
@@ -39,7 +38,7 @@ export async function GET(request: NextRequest) {
       .where(
         and(
           eq(tokens.user_uuid, user.id),
-          eq(tokens.token_type, 'player'),
+          like(tokens.id, 'player-%'),
           eq(tokens.is_active, true),
           sql`(${tokens.expires_at} IS NULL OR ${tokens.expires_at} > NOW())`
         )

@@ -5,7 +5,7 @@ import { getGameById as getGame } from "@playkit/db/operations/games"
 import { createLog } from "@playkit/db/operations/logs"
 import { db } from "@playkit/db"
 import { tokens } from "@playkit/db/schema"
-import { sql, eq, and } from "@playkit/db/orm"
+import { sql, eq, and, like } from "@playkit/db/orm"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import { captureApiError } from "@playkit/common/sentry"
 
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
         and(
           eq(tokens.game_id, gameId),
           eq(tokens.user_uuid, user.id),
-          eq(tokens.token_type, 'player'),
+          like(tokens.id, 'player-%'),
           eq(tokens.is_active, true)
         )
       )
