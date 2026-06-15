@@ -1668,9 +1668,9 @@
             "copy": "複製",
             "copyFailed": "複製失敗",
             "create": "建立",
-            "description": "管理您的開發Token",
+            "description": "管理您的 API 金鑰",
             "namePlaceholder": "例如：本地開發、測試環境",
-            "title": "開發Token",
+            "title": "建立 API 金鑰",
             "budgetHelp": "此 Token 可消費的最大金額 (USD)。API 呼叫會同時扣除組織錢包和此配額。",
             "budgetLabel": "消費預算 (USD)",
             "cancel": "取消",
@@ -1689,6 +1689,7 @@
               "preset": {
                 "full": "完整",
                 "analytics": "分析（唯讀）",
+                "play": "遊玩",
                 "custom": "自訂"
               },
               "group": {
@@ -1737,17 +1738,17 @@
               }
             }
           },
-          "description": "管理您的開發Token",
+          "description": "用於從你自己的後端、編輯器或 CI 呼叫 PlayKit 的金鑰。每個金鑰攜帶各自的權限範圍和預算——請妥善保存在伺服器端。",
           "never": "從未使用",
           "revoke": {
-            "description": "管理您的開發Token",
-            "title": "開發Token",
+            "description": "撤銷此 API 金鑰。仍在使用它的服務將立即失去存取權限。",
+            "title": "撤銷 API 金鑰",
             "cancel": "取消",
             "confirm": "撤銷",
             "success": "Token 已撤銷。",
             "unnamed": "未命名"
           },
-          "title": "開發Token",
+          "title": "API 金鑰",
           "col": {
             "balance": "餘額",
             "createdAt": "建立時間",
@@ -1756,8 +1757,21 @@
             "lastUsed": "最近使用",
             "name": "名稱"
           },
+          "columns": {
+            "purpose": "用途"
+          },
+          "badge": {
+            "serverOnly": "僅伺服器端",
+            "billable": "會產生費用"
+          },
+          "purpose": {
+            "full": "完整",
+            "analytics": "分析",
+            "play": "遊玩",
+            "custom": "自訂（{count}）"
+          },
           "empty": {
-            "description": "建立您的第一個開發者 Token 以開始使用。",
+            "description": "建立您的第一個 API 金鑰以開始使用。",
             "title": "尚無 Token"
           },
           "limitReached": "已達金鑰上限（最多 {limit} 個）",

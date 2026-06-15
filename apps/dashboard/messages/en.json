@@ -1585,9 +1585,9 @@
             "copy": "Copy",
             "copyFailed": "Copy failed",
             "create": "Create",
-            "description": "Manage your Developer Tokens",
+            "description": "Manage your API keys",
             "namePlaceholder": "e.g., Local Development, Test Environment",
-            "title": "Developer Tokens",
+            "title": "Create API Key",
             "budgetHelp": "The maximum amount (USD) this token can spend. API calls deduct from both the org wallet and this quota.",
             "budgetLabel": "Spending budget (USD)",
             "cancel": "Cancel",
@@ -1606,6 +1606,7 @@
               "preset": {
                 "full": "Full",
                 "analytics": "Analytics (read-only)",
+                "play": "Play",
                 "custom": "Custom"
               },
               "group": {
@@ -1654,17 +1655,17 @@
               }
             }
           },
-          "description": "Manage your Developer Tokens",
+          "description": "Keys for calling PlayKit from your own backend, editor, or CI. Each key carries its own scopes and budget — keep them server-side.",
           "never": "Never used",
           "revoke": {
-            "description": "Manage your Developer Tokens",
-            "title": "Developer Tokens",
+            "description": "Revoke this API key. Any service still using it will immediately lose access.",
+            "title": "Revoke API Key",
             "cancel": "Cancel",
             "confirm": "Revoke",
             "success": "Token revoked.",
             "unnamed": "Unnamed"
           },
-          "title": "Developer Tokens",
+          "title": "API Keys",
           "col": {
             "balance": "Balance",
             "createdAt": "Created",
@@ -1673,8 +1674,21 @@
             "lastUsed": "Last Used",
             "name": "Name"
           },
+          "columns": {
+            "purpose": "Purpose"
+          },
+          "badge": {
+            "serverOnly": "Server-only",
+            "billable": "Billable"
+          },
+          "purpose": {
+            "full": "Full",
+            "analytics": "Analytics",
+            "play": "Play",
+            "custom": "Custom ({count})"
+          },
           "empty": {
-            "description": "Create your first developer token to get started.",
+            "description": "Create your first API key to get started.",
             "title": "No tokens yet"
           },
           "limitReached": "Token limit reached ({limit} max)",

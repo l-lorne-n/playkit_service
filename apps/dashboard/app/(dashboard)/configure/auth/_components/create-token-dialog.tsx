@@ -118,19 +118,28 @@ export function CreateTokenDialog({
 
   // Quick-pick presets that write the form's scope array. "Full" = the default
   // developer:full bundle; "Analytics" = a read-only key (usage/iap/game read);
-  // "Custom" opens the atom picker.
+  // "Play" = the client-distributable player:play bundle; "Custom" opens the
+  // atom picker.
   const ANALYTICS_SCOPES = BUNDLES["analytics:read"] as readonly string[]
   const isAnalyticsPreset =
     !!customScopes &&
     customScopes.length === ANALYTICS_SCOPES.length &&
     ANALYTICS_SCOPES.every((s) => customScopes.includes(s))
-  const activePreset: "full" | "analytics" | "custom" = advancedOpen
+  // Play writes the bundle alias verbatim (["player:play"]) rather than the
+  // expanded atoms, so the key reads back as a clean "Play" purpose.
+  const isPlayPreset =
+    !!customScopes &&
+    customScopes.length === 1 &&
+    customScopes[0] === "player:play"
+  const activePreset: "full" | "analytics" | "play" | "custom" = advancedOpen
     ? "custom"
     : usingDefaultBundle
       ? "full"
       : isAnalyticsPreset
         ? "analytics"
-        : "custom"
+        : isPlayPreset
+          ? "play"
+          : "custom"
 
   React.useEffect(() => {
     if (open) {
@@ -295,7 +304,7 @@ export function CreateTokenDialog({
 
                   <div className="space-y-2 rounded-md border p-3">
                     <div className="flex flex-wrap gap-1.5">
-                      {(["full", "analytics", "custom"] as const).map((p) => (
+                      {(["full", "analytics", "play", "custom"] as const).map((p) => (
                         <Button
                           key={p}
                           type="button"
@@ -309,7 +318,11 @@ export function CreateTokenDialog({
                             }
                             form.setValue(
                               "scopes",
-                              p === "analytics" ? [...ANALYTICS_SCOPES] : undefined,
+                              p === "analytics"
+                                ? [...ANALYTICS_SCOPES]
+                                : p === "play"
+                                  ? ["player:play"]
+                                  : undefined,
                               { shouldDirty: true },
                             )
                             setAdvancedOpen(false)

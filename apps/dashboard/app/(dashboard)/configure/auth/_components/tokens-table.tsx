@@ -17,6 +17,12 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@playkit/console/components"
+import {
+  CLIENT_DISTRIBUTABLE_SCOPES,
+  SCOPES,
+  expandBundle,
+  type Scope,
+} from "@playkit/auth/scopes"
 import { Info, KeyRound, Plus, Trash2 } from "lucide-react"
 import { formatUsdAmount } from "@/lib/currency-display"
 import type { AuthBundle, DeveloperTokenRow } from "../_types"
@@ -43,6 +49,62 @@ function truncateTokenId(id: string): string {
   return `${id.slice(0, 12)}…${id.slice(-6)}`
 }
 
+/** Deep-equals a raw scope array against a single canonical bundle/atom. */
+function scopesEqual(scopes: string[], expected: string): boolean {
+  return scopes.length === 1 && scopes[0] === expected
+}
+
+type Purpose =
+  | { kind: "full" | "analytics" | "play" }
+  | { kind: "custom"; count: number }
+
+/**
+ * Derive a coarse "purpose" from the token's raw scope set. The three named
+ * bundles map to a one-word label; anything else is Custom with the atom count
+ * (after bundle expansion, so a custom selection reads its real breadth).
+ */
+function derivePurpose(scopes: string[]): Purpose {
+  if (scopesEqual(scopes, "developer:full")) return { kind: "full" }
+  if (scopesEqual(scopes, "analytics:read")) return { kind: "analytics" }
+  if (scopesEqual(scopes, "player:play")) return { kind: "play" }
+  return { kind: "custom", count: expandScopeSet(scopes).size }
+}
+
+/** Flatten a raw scope array (bundles + atoms) to the set of canonical atoms. */
+function expandScopeSet(scopes: string[]): Set<Scope> {
+  const out = new Set<Scope>()
+  for (const s of scopes) {
+    for (const atom of expandBundle(s)) out.add(atom)
+  }
+  return out
+}
+
+/**
+ * A key is "server-only" when its expanded scopes are NOT all client-safe —
+ * i.e. it carries at least one scope that must never be distributed to players.
+ * Legacy rows with an empty scopes array fall back to the durable id prefix
+ * (`dev-` → developer:full) so they read as server-only, matching enforcement.
+ */
+function isServerOnly(scopes: string[], tokenId: string): boolean {
+  const expanded =
+    scopes.length > 0
+      ? expandScopeSet(scopes)
+      : expandScopeSet([tokenId.startsWith("dev-") ? "developer:full" : "player:play"])
+  for (const atom of expanded) {
+    if (!CLIENT_DISTRIBUTABLE_SCOPES.has(atom)) return true
+  }
+  return false
+}
+
+/** A key is "billable" when it can call AI or invoke the microbackend. */
+function isBillable(scopes: string[], tokenId: string): boolean {
+  const expanded =
+    scopes.length > 0
+      ? expandScopeSet(scopes)
+      : expandScopeSet([tokenId.startsWith("dev-") ? "developer:full" : "player:play"])
+  return expanded.has(SCOPES.AI_CALL) || expanded.has(SCOPES.MICROBACKEND_INVOKE)
+}
+
 export function TokensTable({ bundle }: { bundle: AuthBundle }) {
   const t = useTranslations("dashboard.configure.auth.tokens")
   const [createOpen, setCreateOpen] = React.useState(false)
@@ -56,6 +118,33 @@ export function TokensTable({ bundle }: { bundle: AuthBundle }) {
       cell: (row: DeveloperTokenRow) => (
         <span>{row.name ?? t("unnamed")}</span>
       ),
+    },
+    {
+      key: "purpose",
+      header: t("columns.purpose"),
+      width: "200px",
+      cell: (row: DeveloperTokenRow) => {
+        const purpose = derivePurpose(row.scopes)
+        return (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-sm">
+              {purpose.kind === "custom"
+                ? t("purpose.custom", { count: purpose.count })
+                : t(`purpose.${purpose.kind}`)}
+            </span>
+            {isServerOnly(row.scopes, row.id) ? (
+              <Badge variant="outline" className="text-xs">
+                {t("badge.serverOnly")}
+              </Badge>
+            ) : null}
+            {isBillable(row.scopes, row.id) ? (
+              <Badge variant="outline" className="text-xs">
+                {t("badge.billable")}
+              </Badge>
+            ) : null}
+          </div>
+        )
+      },
     },
     {
       key: "id",

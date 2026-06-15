@@ -18,6 +18,12 @@ export type DeveloperTokenRow = {
   lastUsedAt: string | null
   expiresAt: string | null
   availableBalanceUsd: string | null
+  /**
+   * Raw scope set on the token (bundle aliases and/or canonical atoms). The
+   * table derives the Purpose label and the distribution-safety badges from
+   * this, expanding any bundle via `@playkit/auth/scopes#expandBundle`.
+   */
+  scopes: string[]
 }
 
 export type SteamConfig = {

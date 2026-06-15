@@ -20,6 +20,7 @@ function toRow(t: Token): DeveloperTokenRow {
     lastUsedAt: t.last_used_at,
     expiresAt: t.expires_at,
     availableBalanceUsd: t.available_balance_usd,
+    scopes: t.scopes,
   }
 }
 
