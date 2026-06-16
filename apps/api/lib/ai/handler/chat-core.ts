@@ -1017,7 +1017,12 @@ async function executeNonStreamingChat(params: NonStreamingChatParams): Promise<
                   type: "function",
                   function: {
                     name: tc.toolName,
-                    arguments: JSON.stringify(tc.args),
+                    // AI SDK v5 names the tool input `input`; older builds used
+                    // `args`. Read both and always emit a JSON string — never
+                    // `undefined` (JSON.stringify(undefined) is undefined, which
+                    // would drop `arguments` from the serialized response and
+                    // break OpenAI-compatible clients calling JSON.parse on it).
+                    arguments: JSON.stringify(tc.input ?? tc.args ?? {}),
                   },
                 })),
               }
