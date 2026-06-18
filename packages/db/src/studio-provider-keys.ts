@@ -25,33 +25,66 @@ const TTL_SECONDS = 300 // positive + negative
 const NEG = "no_key"
 const keyOf = (ownerId: string, provider: string) => `byok:studio:${ownerId}:${provider}`
 
-// Positive cache value: ciphertext + optional expiry (ms epoch), so an expired key
-// is honored without waiting out the TTL.
+// Positive cache value: ciphertext + optional expiry (ms epoch) + exclusive flag,
+// so an expired key is honored without waiting out the TTL.
 interface CachedKey {
   ct: string
   exp: number | null
+  ex?: boolean
 }
 
 /**
- * Resolve the studio's plaintext provider key, or null if none applies (no key /
- * inactive / expired / any error). Cached in Redis; fail-open on every error.
+ * Outcome of resolving a studio's provider key.
+ *
+ * - `none`    — definitively no usable key applies → caller uses the platform pool.
+ *               Also the FAIL-OPEN result when the lookup itself errored and we
+ *               could not read any row (we cannot tell an exclusive owner apart
+ *               from a no-BYOK owner, so we must not fail the no-BYOK majority).
+ * - `key`     — a usable key; `exclusive` says whether to skip the platform pool.
+ * - `blocked` — we have POSITIVE evidence an EXCLUSIVE key exists (row/cache read)
+ *               but it is unusable (expired or won't decrypt). Fail-closed: the
+ *               caller must NOT fall back to the platform pool.
+ */
+export type StudioKeyResolution =
+  | { kind: "none" }
+  | { kind: "key"; key: string; exclusive: boolean }
+  | { kind: "blocked" }
+
+async function decryptOrNull(ct: string): Promise<string | null> {
+  try {
+    return await decryptApiKey(ct)
+  } catch (err) {
+    console.error("[BYOK] decrypt failed:", err)
+    return null
+  }
+}
+
+/**
+ * Resolve the studio's provider key. Cached in Redis. Lookup errors FAIL-OPEN to
+ * `none` (a broken lookup must never fail the no-BYOK majority), but any state we
+ * can positively read for an EXCLUSIVE key fails CLOSED to `blocked`.
  */
 export async function getStudioProviderKey(
   ownerId: string,
   provider: string,
-): Promise<string | null> {
-  if (!ownerId || !provider) return null
+): Promise<StudioKeyResolution> {
+  if (!ownerId || !provider) return { kind: "none" }
   const cacheKey = keyOf(ownerId, provider)
   const now = Date.now()
 
   // L1: Redis
   try {
     const cached = await getRedis().get(cacheKey)
-    if (cached === NEG) return null
+    if (cached === NEG) return { kind: "none" }
     if (cached) {
       const parsed = JSON.parse(cached) as CachedKey
-      if (parsed.exp !== null && parsed.exp <= now) return null // expired
-      return await decryptApiKey(parsed.ct)
+      const exclusive = parsed.ex === true
+      if (parsed.exp !== null && parsed.exp <= now) {
+        return exclusive ? { kind: "blocked" } : { kind: "none" } // expired
+      }
+      const key = await decryptOrNull(parsed.ct)
+      if (key === null) return exclusive ? { kind: "blocked" } : { kind: "none" }
+      return { kind: "key", key, exclusive }
     }
   } catch (err) {
     // Redis down or bad payload → fall through to DB; never throw on the hot path.
@@ -64,6 +97,7 @@ export async function getStudioProviderKey(
       .select({
         ct: studio_provider_keys.encrypted_api_key,
         expires_at: studio_provider_keys.expires_at,
+        exclusive: studio_provider_keys.exclusive,
       })
       .from(studio_provider_keys)
       .where(
@@ -78,15 +112,25 @@ export async function getStudioProviderKey(
     const row = rows[0]
     if (!row) {
       await safeSet(cacheKey, NEG)
-      return null
+      return { kind: "none" }
     }
+    const exclusive = row.exclusive === true
     const exp = row.expires_at ? new Date(row.expires_at).getTime() : null
-    await safeSet(cacheKey, JSON.stringify({ ct: row.ct, exp } satisfies CachedKey))
-    if (exp !== null && exp <= now) return null // expired
-    return await decryptApiKey(row.ct)
+    await safeSet(
+      cacheKey,
+      JSON.stringify({ ct: row.ct, exp, ex: exclusive } satisfies CachedKey),
+    )
+    if (exp !== null && exp <= now) {
+      return exclusive ? { kind: "blocked" } : { kind: "none" } // expired
+    }
+    const key = await decryptOrNull(row.ct)
+    if (key === null) return exclusive ? { kind: "blocked" } : { kind: "none" }
+    return { kind: "key", key, exclusive }
   } catch (err) {
+    // Total unknown: cannot read the row, so we cannot tell exclusive from no-BYOK.
+    // Fail OPEN to protect the no-BYOK majority (documented residual for exclusive).
     console.error("[BYOK] db read failed (fail-open):", err)
-    return null
+    return { kind: "none" }
   }
 }
 
@@ -118,6 +162,7 @@ export interface StudioKeyRow {
   id: string
   provider: string
   is_active: boolean
+  exclusive: boolean
   expires_at: string | null
   created_by: string
   created_at: string
@@ -131,6 +176,7 @@ export async function listStudioProviderKeys(ownerId: string): Promise<StudioKey
       id: studio_provider_keys.id,
       provider: studio_provider_keys.provider,
       is_active: studio_provider_keys.is_active,
+      exclusive: studio_provider_keys.exclusive,
       expires_at: studio_provider_keys.expires_at,
       created_by: studio_provider_keys.created_by,
       created_at: studio_provider_keys.created_at,
@@ -147,6 +193,8 @@ export interface SetStudioProviderKeyInput {
   plaintextKey: string
   createdBy: string
   expiresAt?: string | null
+  /** true = this provider's models run ONLY on this key (no platform fallback). */
+  exclusive?: boolean
 }
 
 /**
@@ -158,12 +206,14 @@ export interface SetStudioProviderKeyInput {
 export async function setStudioProviderKey(input: SetStudioProviderKeyInput): Promise<void> {
   const ciphertext = await encryptApiKey(input.plaintextKey)
   const expiresAt = input.expiresAt ?? null
+  const exclusive = input.exclusive ?? false
 
   const updated = await db
     .update(studio_provider_keys)
     .set({
       encrypted_api_key: ciphertext,
       expires_at: expiresAt,
+      exclusive,
       created_by: input.createdBy,
       updated_at: drizzleSql`CURRENT_TIMESTAMP`,
     })
@@ -182,6 +232,7 @@ export async function setStudioProviderKey(input: SetStudioProviderKeyInput): Pr
       provider: input.provider,
       encrypted_api_key: ciphertext,
       is_active: true,
+      exclusive,
       expires_at: expiresAt,
       created_by: input.createdBy,
     })

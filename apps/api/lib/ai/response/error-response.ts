@@ -375,6 +375,23 @@ export const AIErrors = {
       true
     ),
 
+  // BYOK exclusive: the studio's key is required for this model but is unusable,
+  // and fallback to the shared service is disabled by the studio.
+  byokKeyUnavailable: (traceId?: string) =>
+    createCorsResponse(
+      {
+        error: {
+          code: "BYOK_KEY_UNAVAILABLE",
+          message:
+            "Your provider key is required for this model but is currently unavailable, and fallback to the shared service is disabled. Check the key in your dashboard.",
+          traceId: traceId || generateUUID(),
+        },
+      },
+      { status: 502 },
+      undefined,
+      true
+    ),
+
   // Structured output
   objectGenerationFailed: (message: string, traceId?: string) =>
     createCorsResponse(

@@ -604,14 +604,23 @@ async function executeStreamingChat(params: StreamingChatParams): Promise<Respon
 
   // BYOK: if this studio has a key for the model's official binding provider, try
   // it first. The streaming buffer-probe loop below fails over to our normal
-  // bindings if the studio key errors before the first token.
-  const byokTemplate = await buildByokTemplate(modelResult.template.model_name, ctx.game?.owner_id)
+  // bindings if the studio key errors before the first token — UNLESS the key is
+  // exclusive, in which case it is the SOLE template (no platform fallback).
+  const byok = await buildByokTemplate(modelResult.template.model_name, ctx.game?.owner_id)
+  if (byok?.kind === "blocked") {
+    // Exclusive key required but unusable (expired/undecryptable): fail closed.
+    console.warn(`[AI-STREAM] BYOK exclusive key unavailable for ${modelResult.template.model_name}; not falling back`)
+    return AIErrors.byokKeyUnavailable(requestId)
+  }
 
-  const allTemplates = [
-    ...(byokTemplate ? [byokTemplate] : []),
-    selectedTemplate,
-    ...modelResult.alternatives.filter((t: any) => t.id !== selectedTemplate.id && t.is_active),
-  ]
+  const allTemplates =
+    byok?.kind === "use" && byok.exclusive
+      ? [byok.template]
+      : [
+          ...(byok?.kind === "use" ? [byok.template] : []),
+          selectedTemplate,
+          ...modelResult.alternatives.filter((t: any) => t.id !== selectedTemplate.id && t.is_active),
+        ]
 
   let lastError: Error | null = null
 

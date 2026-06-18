@@ -13,6 +13,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  Switch,
 } from "@playkit/ui"
 import { Check, ChevronRight, ExternalLink } from "lucide-react"
 import { toast } from "sonner"
@@ -142,6 +143,7 @@ function ProviderDialog({
   const isConnected = !!provider.active
   const [editing, setEditing] = React.useState(!isConnected)
   const [apiKey, setApiKey] = React.useState("")
+  const [exclusive, setExclusive] = React.useState(provider.active?.exclusive ?? false)
   const [testResult, setTestResult] = React.useState<
     null | "ok" | "invalid" | "no_balance" | "unreachable" | "unsupported"
   >(null)
@@ -157,7 +159,7 @@ function ProviderDialog({
 
   const onConnect = () =>
     start(async () => {
-      const r = await setByokKeyAction({ provider: provider.id, apiKey: apiKey.trim() })
+      const r = await setByokKeyAction({ provider: provider.id, apiKey: apiKey.trim(), exclusive })
       if (r.ok) {
         toast.success(t("connected", { provider: providerName }))
         onChanged()
@@ -191,6 +193,9 @@ function ProviderDialog({
         {isConnected && !editing ? (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">{t("connectedBlurb", { provider: providerName })}</p>
+            <p className="text-xs text-muted-foreground">
+              {provider.active?.exclusive ? t("modeExclusiveActive") : t("modeFallbackActive")}
+            </p>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setEditing(true)} disabled={pending}>
                 {t("replace")}
@@ -247,6 +252,23 @@ function ProviderDialog({
               <p className="text-xs text-muted-foreground">{t("testUnreachable")}</p>
             )}
             <p className="text-xs text-muted-foreground">{t("encryptedNote")}</p>
+
+            <div className="flex items-start gap-3 rounded-md border p-3">
+              <Switch
+                id="byok-exclusive"
+                checked={exclusive}
+                onCheckedChange={setExclusive}
+                disabled={pending}
+              />
+              <div className="space-y-0.5">
+                <Label htmlFor="byok-exclusive" className="text-sm font-medium">
+                  {t("exclusiveLabel")}
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  {exclusive ? t("exclusiveOnHint") : t("exclusiveOffHint")}
+                </p>
+              </div>
+            </div>
           </div>
         )}
 

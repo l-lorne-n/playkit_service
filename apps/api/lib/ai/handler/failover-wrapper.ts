@@ -175,11 +175,24 @@ export async function executeWithFailoverWrapper<T>(
   // 2. Build template list for failover (BYOK first, then primary + alternatives)
   // -------------------------------------------------------------------------
   // BYOK: if this studio has a key for the model's official binding provider, try
-  // it first. On any failure the loop continues to our normal bindings (fallback).
-  const byokTemplate = await buildByokTemplate(modelResolution.template.model_name, ctx.ownerId)
-  const templates = byokTemplate
-    ? [byokTemplate, modelResolution.template, ...modelResolution.alternatives]
-    : [modelResolution.template, ...modelResolution.alternatives]
+  // it first. On any failure the loop continues to our normal bindings (fallback) —
+  // UNLESS the key is exclusive, in which case it is the SOLE template (no fallback).
+  const byok = await buildByokTemplate(modelResolution.template.model_name, ctx.ownerId)
+  if (byok?.kind === "blocked") {
+    // Exclusive key required but unusable (expired/undecryptable): fail closed.
+    console.warn(`[FAILOVER] BYOK exclusive key unavailable for ${ctx.originalModel}; not falling back`)
+    return {
+      success: false,
+      response: AIErrors.byokKeyUnavailable(ctx.requestId),
+      failedAttempts,
+    }
+  }
+  const templates =
+    byok?.kind === "use"
+      ? byok.exclusive
+        ? [byok.template]
+        : [byok.template, modelResolution.template, ...modelResolution.alternatives]
+      : [modelResolution.template, ...modelResolution.alternatives]
   const usedTemplates = new Set<string>()
 
   // -------------------------------------------------------------------------

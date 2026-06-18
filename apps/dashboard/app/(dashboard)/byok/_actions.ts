@@ -55,6 +55,7 @@ export async function setByokKeyAction(
       plaintextKey: data.apiKey.trim(),
       createdBy: ctx.userId,
       expiresAt: data.expiresAt ?? null,
+      exclusive: data.exclusive ?? false,
     })
     revalidate()
     return ok({ provider: data.provider })

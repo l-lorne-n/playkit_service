@@ -11,6 +11,8 @@ export const SetByokKeySchema = z.object({
   apiKey: z.string().min(1, "API key is required").max(8000),
   /** ISO datetime; null/omitted = never expires. */
   expiresAt: z.string().datetime().nullable().optional(),
+  /** true = this provider's models run ONLY on this key (no platform fallback). */
+  exclusive: z.boolean().optional(),
 })
 
 export const DisableByokKeySchema = z.object({

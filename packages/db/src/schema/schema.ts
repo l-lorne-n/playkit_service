@@ -1180,6 +1180,7 @@ export const studio_provider_keys = pgTable("studio_provider_keys", {
 	provider: varchar({ length: 100 }).notNull(), // catalog provider id of the official binding (google | openai | anthropic | ...)
 	encrypted_api_key: text().notNull(),
 	is_active: boolean().default(true).notNull(),
+	exclusive: boolean().default(false).notNull(), // true = this provider's models run ONLY on the studio key (no platform fallback)
 	expires_at: timestamp({ withTimezone: true, mode: 'string' }), // optional studio-set expiry; null = never
 	created_by: varchar({ length: 255 }).notNull(), // Clerk user who set the key (audit)
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).default(sql`CURRENT_TIMESTAMP`).notNull(),

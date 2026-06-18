@@ -12,6 +12,8 @@ export interface ByokProviderVM {
   active: {
     expiresAt: string | null
     updatedAt: string
+    /** true = this provider's models run ONLY on this key (no platform fallback). */
+    exclusive: boolean
   } | null
 }
 
@@ -56,7 +58,9 @@ export async function loadByokView(): Promise<ByokView> {
       id: p.id,
       displayName: p.displayName,
       models: p.models,
-      active: active ? { expiresAt: active.expires_at, updatedAt: active.updated_at } : null,
+      active: active
+        ? { expiresAt: active.expires_at, updatedAt: active.updated_at, exclusive: active.exclusive }
+        : null,
     }
   })
 

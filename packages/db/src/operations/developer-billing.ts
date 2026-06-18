@@ -284,6 +284,11 @@ export async function getGiftType(name: string): Promise<DeveloperGiftType | nul
  */
 export async function getAvailableGiftsForUser(userId: string, userRole: string): Promise<DeveloperGiftType[]> {
   try {
+    // 礼包仅发放给个人工作区（owner 为 user_xxx）；组织工作区（org_xxx）不参与发放
+    if (userId.startsWith('org_')) {
+      return []
+    }
+
     const result = await db
       .select({
         gt: developer_gift_types,
@@ -389,6 +394,12 @@ export async function getAvailableGiftsForUser(userId: string, userRole: string)
  */
 export async function claimGiftForUser(userId: string, giftName: string, isAuto: boolean = false): Promise<{ success: boolean; message?: string; amount?: number; giftName?: string }> {
   try {
+    // 礼包仅发放给个人工作区（owner 为 user_xxx）；组织工作区（org_xxx）不是发放对象，
+    // 对其而言礼包不存在（兜底防直连/伪造请求，正常 UI 不会向 org 展示礼包）
+    if (userId.startsWith('org_')) {
+      return { success: false, message: '礼品不存在或已停用' }
+    }
+
     // 获取礼品信息
     const giftType = await getGiftType(giftName)
     if (!giftType) {
