@@ -1,7 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { ROLE_HIERARCHY, type Roles } from "@playkit/auth/types"
+import {
+  platformRoleAllowed,
+  platformRoleAtLeast,
+  type Roles,
+} from "@playkit/auth/types"
 
 type CanProps = {
   role: Roles
@@ -13,7 +17,7 @@ type CanProps = {
 
 export function Can({ role, min, allow, fallback = null, children }: CanProps) {
   let ok = true
-  if (allow) ok = allow.includes(role)
-  else if (min) ok = ROLE_HIERARCHY[role] >= ROLE_HIERARCHY[min]
+  if (allow) ok = platformRoleAllowed(role, allow)
+  else if (min) ok = platformRoleAtLeast(role, min)
   return <>{ok ? children : fallback}</>
 }

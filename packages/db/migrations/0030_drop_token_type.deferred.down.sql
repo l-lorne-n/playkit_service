@@ -1,4 +1,4 @@
--- 0029 down: re-add token_type, backfilled from the id prefix.
+-- 0030 down: re-add token_type, backfilled from the id prefix.
 --
 -- The recreated column cannot recover the legacy 'external' distinction (every
 -- row becomes developer/player by prefix), which is harmless — post-B8 nothing

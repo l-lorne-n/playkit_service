@@ -3,7 +3,7 @@
 export type UserRole = "player" | "developer" | "maintainer" |"super_admin"| "administrator" | "creator"
 
 export function canAccessDashboard(role: UserRole): boolean {
-  return ["developer", "maintainer", "administrator","super_admin", "creator"].includes(role)
+  return ["player", "developer", "maintainer", "administrator","super_admin", "creator"].includes(role)
 }
 
 export function canAccessLogs(role: UserRole): boolean {

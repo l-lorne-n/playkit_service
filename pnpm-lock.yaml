@@ -789,6 +789,9 @@ importers:
       '@clerk/nextjs':
         specifier: ^6.35.1
         version: 6.35.1(next@16.1.6(@babel/core@7.28.5)(@opentelemetry/api@1.9.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@playkit/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@playkit/common':
         specifier: workspace:*
         version: link:../../packages/common

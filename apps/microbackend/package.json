@@ -16,6 +16,7 @@
     "@ai-sdk/replicate": "^2.0.4",
     "@clerk/backend": "latest",
     "@clerk/nextjs": "^6.35.1",
+    "@playkit/auth": "workspace:*",
     "@playkit/common": "workspace:*",
     "@playkit/db": "workspace:*",
     "@playkit/microbackend-db": "workspace:*",

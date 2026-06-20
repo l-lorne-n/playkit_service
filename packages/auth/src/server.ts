@@ -1,4 +1,9 @@
-import { Roles } from "./types"
+import {
+  platformRoleAllowed,
+  platformRoleAtLeast,
+  ROLE_HIERARCHY,
+  type Roles,
+} from "./types"
 import { auth } from '@clerk/nextjs/server'
 import { getTokenById } from "@playkit/db"
 import { tokenAllows, SCOPES } from "./scopes"
@@ -20,7 +25,9 @@ export interface AuthResult {
  */
 export const checkPlatformRole = async (role: Roles): Promise<boolean> => {
   const { sessionClaims } = await auth()
-  return sessionClaims?.metadata?.role === role
+  if (!sessionClaims) return false
+  const userRole = sessionClaims.metadata?.role || "player"
+  return platformRoleAllowed(userRole, [role])
 }
 
 /**
@@ -28,8 +35,9 @@ export const checkPlatformRole = async (role: Roles): Promise<boolean> => {
  */
 export const hasAnyPlatformRole = async (roles: Roles[]): Promise<boolean> => {
   const { sessionClaims } = await auth()
-  const userRole = sessionClaims?.metadata?.role
-  return userRole ? roles.includes(userRole) : false
+  if (!sessionClaims) return false
+  const userRole = sessionClaims.metadata?.role || "player"
+  return platformRoleAllowed(userRole, roles)
 }
 
 /**
@@ -42,23 +50,11 @@ export const getCurrentPlatformRole = async (): Promise<Roles> => {
 
 /**
  * 权限级别检查 - 检查用户权限是否满足最低要求
- * 权限级别: player < developer < maintainer < administrator < super_admin < creator
+ * 授权级别: player = developer < maintainer < administrator < super_admin < creator
  */
 export const hasMinimumPlatformRole = async (minimumRole: Roles): Promise<boolean> => {
-  const roleHierarchy: Record<Roles, number> = {
-    'player': 1,
-    'developer': 2,
-    'maintainer': 3,
-    'administrator': 4,
-    'super_admin': 5,
-    'creator': 6
-  }
-
   const userRole = await getCurrentPlatformRole()
-  const userLevel = roleHierarchy[userRole]
-  const requiredLevel = roleHierarchy[minimumRole]
-
-  return userLevel >= requiredLevel
+  return platformRoleAtLeast(userRole, minimumRole)
 }
 
 /**
@@ -78,7 +74,7 @@ export const requirePlatformRole = async (allowedRoles: Roles[]): Promise<{
 
   const userRole = sessionClaims?.metadata?.role || 'player'
   
-  if (!allowedRoles.includes(userRole)) {
+  if (!platformRoleAllowed(userRole, allowedRoles)) {
     console.error(`[SERVER] Access denied - user ${userId} has role ${userRole}, required: ${allowedRoles.join(", ")}`)
     throw new Error("Insufficient permissions")
   }
@@ -154,15 +150,7 @@ export const canModifyUserRole = async (targetRole: Roles, newRole?: Roles): Pro
  * 获取角色级别数字
  */
 export const getPlatformRoleLevel = (role: Roles): number => {
-  const roleHierarchy: Record<Roles, number> = {
-    'player': 1,
-    'developer': 2,
-    'maintainer': 3,
-    'administrator': 4,
-    'super_admin': 5,
-    'creator': 6
-  }
-  return roleHierarchy[role]
+  return ROLE_HIERARCHY[role]
 }
 
 /**

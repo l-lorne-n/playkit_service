@@ -320,8 +320,8 @@ export async function getAvailableGiftsForUser(userId: string, userRole: string)
       const conditions = gift.claim_condition || {}
       let isValid = true
 
-      // 基本的开发者角色检查（确保只有developer及以上角色能领取开发者礼品）
-      const developerRoles = ['developer', 'maintainer', 'administrator', 'super_admin', 'creator']
+      // player/developer share the baseline product identity after identity merge.
+      const developerRoles = ['player', 'developer', 'maintainer', 'administrator', 'super_admin', 'creator']
       if (!developerRoles.includes(userRole)) {
         isValid = false
       }

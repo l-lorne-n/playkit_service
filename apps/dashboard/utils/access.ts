@@ -11,7 +11,7 @@ import {
   type Title,
 } from "@playkit/db"
 import { hasScope, requireScope, type Scope } from "@playkit/auth/scopes"
-import type { Roles } from "@playkit/auth"
+import { platformRoleAllowed, type Roles } from "@playkit/auth"
 import { fail, type ActionFail } from "@playkit/console/server"
 import { ERROR_CODES, getErrorMessage } from "@playkit/common/errors"
 import type { OwnerContext } from "@/utils/owner"
@@ -47,7 +47,7 @@ import type { OwnerContext } from "@/utils/owner"
  *   - `platformRoles` → enforce the dashboard platform-role floor
  */
 
-/** The dashboard platform-role floor: every dashboard API requires ≥ developer. */
+/** The dashboard platform-role floor: player and developer share the baseline level. */
 export const DASHBOARD_ROLES: readonly Roles[] = [
   "developer",
   "maintainer",
@@ -181,7 +181,7 @@ export async function requireAccess(
   if (!id.ok) return id
   const { ctx } = id
 
-  if (opts.platformRoles && !opts.platformRoles.includes(ctx.role)) {
+  if (opts.platformRoles && !platformRoleAllowed(ctx.role, opts.platformRoles)) {
     return roleFloorDenial()
   }
 
@@ -228,7 +228,7 @@ export async function requireGameAccess(
   const id = await resolveIdentity()
   if (!id.ok) return id
   const { ctx } = id
-  if (roles && !roles.includes(ctx.role)) return roleFloorDenial()
+  if (roles && !platformRoleAllowed(ctx.role, roles)) return roleFloorDenial()
 
   const staff = allowStaff && ctx.platformAdmin
   const game = staff
@@ -298,7 +298,7 @@ export async function requireTitleAccess(
   const id = await resolveIdentity()
   if (!id.ok) return id
   const { ctx } = id
-  if (roles && !roles.includes(ctx.role)) return roleFloorDenial()
+  if (roles && !platformRoleAllowed(ctx.role, roles)) return roleFloorDenial()
 
   const staff = allowStaff && ctx.platformAdmin
   const title = await getTitleById(titleId)

@@ -2,7 +2,13 @@
 
 // Type exports
 export type { Roles, UserRole } from "./types"
-export { ROLE_HIERARCHY } from "./types"
+export {
+  ROLE_HIERARCHY,
+  AUTHORIZATION_ROLE_HIERARCHY,
+  platformRoleAllowed,
+  platformRoleAtLeast,
+  getAuthorizationRoleLevel,
+} from "./types"
 
 // Server-side functions (for API routes and server components).
 // All platform-role helpers carry the `Platform` suffix to disambiguate from

@@ -1,9 +1,11 @@
 "use client"
 
-export type UserRole = "player" | "developer" | "maintainer" |"super_admin"| "administrator" | "creator"
+import { platformRoleAtLeast, type Roles } from "./types"
+
+export type UserRole = Roles
 
 export function canAccessDashboard(role: UserRole): boolean {
-  return ["developer", "maintainer", "administrator","super_admin", "creator"].includes(role)
+  return platformRoleAtLeast(role, "developer")
 }
 
 export function canAccessLogs(role: UserRole): boolean {

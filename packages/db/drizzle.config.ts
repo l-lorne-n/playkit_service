@@ -9,7 +9,7 @@ export default defineConfig({
   schema: './src/schema/schema.ts',
 
   // Output directory for migrations
-  out: './drizzle',
+  out: './migrations',
 
   // Database driver
   dialect: 'postgresql',

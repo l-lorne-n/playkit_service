@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server"
 import type { Roles } from "@playkit/auth"
-import { ROLE_HIERARCHY } from "@playkit/auth"
+import { platformRoleAllowed, platformRoleAtLeast } from "@playkit/auth"
 import { fail, type ActionFail } from "./action-result"
 
 export type Actor = { userId: string; role: Roles }
@@ -14,7 +14,8 @@ export async function getActor(): Promise<Actor | ActionFail> {
 
 /**
  * Gate a server action on the caller's PlayKit platform role
- * (player / developer / maintainer / administrator / super_admin / creator).
+ * (player and developer share the baseline authorization level; higher
+ * platform roles remain distinct).
  * Returns the resolved Actor or an ActionFail to surface directly.
  *
  * Per-tenant authz (can THIS user edit THIS specific game) lives in
@@ -26,7 +27,7 @@ export async function requireActorPlatformRole(
 ): Promise<Actor | ActionFail> {
   const actor = await getActor()
   if ("ok" in actor) return actor
-  if (!allowed.includes(actor.role)) {
+  if (!platformRoleAllowed(actor.role, allowed)) {
     return fail("FORBIDDEN", "权限不足")
   }
   return actor
@@ -37,7 +38,7 @@ export async function requireActorMinPlatformRole(
 ): Promise<Actor | ActionFail> {
   const actor = await getActor()
   if ("ok" in actor) return actor
-  if (ROLE_HIERARCHY[actor.role] < ROLE_HIERARCHY[min]) {
+  if (!platformRoleAtLeast(actor.role, min)) {
     return fail("FORBIDDEN", "权限不足")
   }
   return actor

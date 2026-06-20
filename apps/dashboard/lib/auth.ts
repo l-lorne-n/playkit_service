@@ -1,4 +1,5 @@
 import { auth, currentUser } from "@clerk/nextjs/server"
+import { platformRoleAllowed } from "@playkit/auth"
 
 export type UserRole = "player" | "developer" | "maintainer" | "super_admin" | "administrator" | "creator"
 
@@ -22,7 +23,7 @@ export async function requirePlatformRole(allowedRoles: UserRole[]) {
   }
 
   const userRole = await getCurrentPlatformRole()
-  if (!allowedRoles.includes(userRole)) {
+  if (!platformRoleAllowed(userRole, allowedRoles)) {
     console.error(`[SERVER] Access denied - user ${userId} has role ${userRole}, required: ${allowedRoles.join(", ")}`)
     throw new Error("Insufficient permissions")
   }
@@ -31,7 +32,7 @@ export async function requirePlatformRole(allowedRoles: UserRole[]) {
 }
 
 export function canAccessDashboard(role: UserRole): boolean {
-  return ["developer", "maintainer", "administrator","super_admin", "creator"].includes(role)
+  return ["player", "developer", "maintainer", "administrator","super_admin", "creator"].includes(role)
 }
 
 export function canAccessLogs(role: UserRole): boolean {

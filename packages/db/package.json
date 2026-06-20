@@ -25,7 +25,9 @@
     "db:pull": "drizzle-kit pull",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "tsx scripts/run-migrations.ts up",
+    "db:migrate:baseline": "tsx scripts/run-migrations.ts baseline",
+    "db:migrate:drop-token-type": "tsx scripts/run-migrations.ts deferred 0030_drop_token_type.deferred.sql",
     "db:studio": "drizzle-kit studio",
     "db:drop": "drizzle-kit drop"
   },
