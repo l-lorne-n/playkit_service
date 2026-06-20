@@ -38,10 +38,13 @@ export default defineModel({
       isMultimodalTextModel: true,
     },
     {
-      provider: "v36",
-      correspondingModelName: "nano-banana",
+      provider: "302ai",
+      sdkType: "google" as const,
+      baseUrl: "https://api.302.ai/v1beta",
+      correspondingModelName: "gemini-2.5-flash-image",
       weight: 100,
       enabled: true,
+      isMultimodalTextModel: true,
     },
   ],
 })
